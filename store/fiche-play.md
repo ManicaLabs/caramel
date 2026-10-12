@@ -22,44 +22,46 @@ Nom sous l'icône (launcherName) : « Caramel ».
 
 ## 2. Description courte (80 caractères au plus)
 
-Proposée (72 caractères) :
+Mise à jour du 12/10/2026 (2.6.3 : 16 compagnons, Missions, dictée, poésies) — 78 caractères :
 
-> Lire à voix haute et compter, du CP au CM2, avec un compagnon à soigner.
+> Lire, compter, écrire du CP au CM2, avec un compagnon à adopter et à soigner.
 
-Variante (79) : « Lecture, tables, calcul : 10 minutes par jour avec son compagnon, du CP au CM2. »
 Interdits dans le titre, l'icône et le nom du développeur : « gratuit », « sans pub », « n° 1 », « meilleur ».
 
-## 3. Description longue (4 000 caractères au plus ; ≈ 2 400 ici)
+## 3. Description longue (4 000 caractères au plus ; ≈ 2 900 ici, mise à jour du 12/10/2026)
 
 ```
-Caramel accompagne votre enfant en lecture et en maths, du CP au CM2 (6-11 ans). Chaque jour, une courte « balade » de 10 à 20 minutes enchaîne des petits jeux qui s'adaptent en douceur à ses forces et à ses besoins : pas de note, pas de niveau affiché, un indice puis une nouvelle chance à chaque erreur.
+Caramel accompagne votre enfant en lecture, en maths et en orthographe, du CP au CM2 (6-11 ans). Chaque jour, une courte « balade » de 10 à 20 minutes enchaîne des petits jeux qui s'adaptent en douceur à son niveau et suivent le rythme de la classe : pas de note, un indice puis une nouvelle chance à chaque erreur.
 
-🐴 UN COMPAGNON À SOIGNER
-Poney, licorne, dragon… L'enfant nourrit, brosse et promène son compagnon, qui grandit avec le temps d'apprentissage. Le compagnon lit les consignes à voix haute : les plus jeunes lecteurs avancent seuls, une étape à la fois.
+🐴 UN COMPAGNON À ADOPTER
+Poney, chat, chien, ours, koala, licorne, dragon, baleine, chouette, perroquet… 16 compagnons à choisir. L'enfant le nourrit, le brosse, le promène ; il grandit avec lui. Le compagnon lit les consignes à voix haute : les plus jeunes avancent seuls, une étape à la fois.
 
 📖 LIRE À VOIX HAUTE
-Dans la course de lecture, l'enfant lit une histoire à voix haute. Caramel suit sa lecture mot à mot et le fait courir contre Zip le papillon, puis pose une question de compréhension. La voix est reconnue sur l'appareil, sans rien enregistrer.
+Dans la course de lecture, l'enfant lit une histoire à voix haute : Caramel suit sa lecture mot à mot, puis pose une question de compréhension. Ses poésies de la semaine s'y apprennent aussi, jusqu'à les savoir par cœur.
 
-🔢 COMPTER ET CALCULER
-• Le Galop des tables : les tables et les faits numériques, au doigt ou à la voix
-• Pommes express : le calcul rapide
-• Le Chemin de la clôture : placer les nombres sur une ligne graduée
-• L'Atelier des opérations : les opérations posées, étape par étape
-• Le Chef d'orchestre : la conjugaison et l'accord du verbe
+🔢 COMPTER, CALCULER, RÉSOUDRE
+• Le Galop des tables et Pommes express : tables et calcul mental, au doigt ou à la voix
+• Le Chemin de la clôture : les nombres sur une ligne graduée
+• L'Atelier des opérations : les opérations posées, pas à pas
+• Les Missions du ranch : des problèmes avec un schéma pour comprendre
+
+✏️ FRANÇAIS
+• La dictée de la semaine : vous tapez la liste de mots, Caramel la dicte lentement, l'enfant écrit sur papier et se corrige
+• Le Chef d'orchestre : conjugaison et accord du verbe
 
 👪 POUR LES PARENTS
-L'espace parents, protégé par une porte (un calcul d'adulte ou votre code), montre en 30 secondes où en est votre enfant : ce qui progresse, ce qui est à revoir, sa vitesse de lecture, des radars de compétences. Vous pouvez y saisir sa fiche d'évaluation de rentrée (photo lue sur l'appareil, ou saisie à la main) pour adapter son parcours. Plusieurs enfants peuvent jouer sur le même appareil, chacun à son niveau, et se lancer des défis en famille.
+Un espace protégé montre en 30 secondes où en est votre enfant : ce qui progresse, ce qui est à revoir, sa vitesse de lecture. Vous y réglez le temps de jeu du jour (1 h par défaut ; la dictée et les poésies n'en font pas partie), le rythme de l'année et les devoirs. Plusieurs enfants peuvent jouer sur le même appareil et se lancer des défis, ou jouer avec un copain sur deux téléphones, sans réseau.
 
 🔒 VIE PRIVÉE
 • Pas de compte, pas de publicité, pas d'achat, aucun pisteur.
 • Les progrès restent sur l'appareil ; vous pouvez en télécharger une sauvegarde.
-• Le micro et l'appareil photo sont facultatifs et analysés sur l'appareil : aucun son ni aucune photo n'est enregistré ni envoyé.
+• Le micro est facultatif et la voix est reconnue sur l'appareil : aucun son n'est enregistré ni envoyé.
 • Tout s'efface en un geste depuis l'espace parents.
 
 📶 HORS CONNEXION
 À la première ouverture, Caramel télécharge sa voix et son moteur de reconnaissance vocale (environ 93 Mo, une seule fois ; en données mobiles, il vous demande avant). Ensuite, tout fonctionne sans Internet.
 
-Les contenus suivent les programmes de l'école (cycles 2 et 3) et s'inspirent des formats des évaluations nationales de début d'année. Caramel n'est pas affilié au ministère de l'Éducation nationale.
+Les contenus suivent les programmes de l'école (cycles 2 et 3). Caramel n'est pas affilié au ministère de l'Éducation nationale.
 ```
 
 **Décidé (07/10/2026) : secours Google coupé dans l'appli Android** (v2.3 : `?app=android` → js/core/speech.js n'appelle jamais Web Speech). La phrase « aucun son … n'est envoyé » n'est vraie que parce que la version Android
