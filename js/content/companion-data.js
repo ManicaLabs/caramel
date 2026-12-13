@@ -174,5 +174,8 @@ export const PET = {
   FULL: 90,
   BRUSH: { joie: 15, price: 5 },
   WALK: { forme: 25, joie: 8, price: 10 },
+  /* v2.8, bâtiments du village (js/content/village-data.js) : la cabane-dodo (+30 forme) et l'aire de jeux (+25 joie) */
+  SLEEP: { forme: 30, price: 10 },
+  PLAY: { joie: 25, price: 10 },
   TAP: { joie: 2 }
 };

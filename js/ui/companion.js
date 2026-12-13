@@ -808,9 +808,9 @@ export function renderCompanionCard(container, opts = {}) {
       const o = foodOffer(p, f.id);
       const fit = o.why !== 'full' && o.why !== 'big', afford = o.why !== 'short';
       if (o.why === 'full') full = true;
-      const label = f.name + ', ' + f.price + ' pommes' + (!fit ? (o.why === 'full' ? say(p, ' : {N} n’a plus faim') : ' : trop gros pour sa faim, plus tard')
+      const label = f.name + ', ' + (o.free ? 'gratuit (la cantine du village)' : f.price + ' pommes') + (!fit ? (o.why === 'full' ? say(p, ' : {N} n’a plus faim') : ' : trop gros pour sa faim, plus tard')
         : afford ? '' : ' (pas assez de pommes)');
-      foodGrid.appendChild(item(fit ? (afford ? 'can' : 'cant') : 'full', f.e, f.name, fit ? f.price + ' 🍎' : 'plus tard', label, b => feedPet(f.id, b)));
+      foodGrid.appendChild(item(fit ? (afford ? 'can' : 'cant') : 'full', f.e, f.name, fit ? (o.free ? 'gratuit' : f.price + ' 🍎') : 'plus tard', label, b => feedPet(f.id, b)));
     }
     foodNote.hidden = !full;
     foodNote.textContent = full ? say(p, '{N} n’a plus faim 😊') : '';

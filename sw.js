@@ -19,7 +19,7 @@
    - Rappels quotidiens (periodicsync 'caramel-daily', enregistré par js/core/notifs.js) et notificationclick. */
 
 /* ASSETS:START */
-const VERSION = '2.7.0';
+const VERSION = '2.8.0';
 const ASSETS = [
   'index.html',
   'manifest.webmanifest',
@@ -85,6 +85,7 @@ const ASSETS = [
   'js/content/stories/index.js',
   'js/content/stories/legacy.js',
   'js/content/stories/questions.js',
+  'js/content/village-data.js',
   'js/content/voice-lines.js',
   'js/content/voice-manifest.js',
   'js/core/adaptive.js',
@@ -123,6 +124,7 @@ const ASSETS = [
   'js/core/themes.js',
   'js/core/tts.js',
   'js/core/util.js',
+  'js/core/village.js',
   'js/core/voice-choice.js',
   'js/core/voice-clips.js',
   'js/core/voice-fluid.js',
@@ -176,7 +178,9 @@ const ASSETS = [
   'js/ui/radar.js',
   'js/ui/sound-toggle.js',
   'js/ui/theme-picker.js',
+  'js/ui/village-art.js',
   'js/ui/village-plan.js',
+  'js/ui/village-sheets.js',
   'js/ui/village.js',
   'js/ui/voice-answer.js',
   'js/ui/voice-fluid.js',

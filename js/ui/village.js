@@ -21,56 +21,40 @@
    Temps de jeu du jour épuisé (js/core/playtime.js) : écran .is-rest, tous les animaux dorment, aucun ne marche.
    Accessibilité : bâtiments et animaux = boutons avec nom accessible, ordre de tabulation = ordre du chemin puis les
    animaux, Échap ferme la bulle, mouvement réduit = les animaux ne marchent pas (js/core/motion.js), cibles ≥ 48 px.
-   Écritures : store.mutateProfile (companion.type) seulement ; le reste passe par les modules existants. */
+   Écritures : store.mutateProfile (companion.type) seulement ; le reste passe par les modules existants.
+
+   v2.8 — « créer son univers » (demande du parent du 13/12/2026) : le plateau GRANDIT (portrait : il défile en hauteur, le
+   chemin continue ; paysage : il défile en largeur) et porte 6 terrains « 🚧 » à bâtir avec les 🍎 (js/content/village-data.js :
+   catalogue, prix, seuils ; js/core/village.js : acheter, améliorer ; feuilles : js/ui/village-sheets.js). Un terrain
+   s'ouvre avec le temps d'apprentissage (2 au départ) : fermé = un petit cadenas. Bâtiments de soins : 🛏️ la cabane-dodo
+   (la nuit, les animaux y dorment), 🛁 le bain moussant, 🥕 la cantine, 🎠 l'aire de jeux, 🌳 le parc ; décors ⛲ 🌸. Toucher
+   un bâtiment de soins ouvre sa feuille (UN gros bouton : le soin de care.js, 1 gratuit par jour puis payant) ; les animaux
+   viennent alors devant le bâtiment pour une courte animation. « ⬆️ Améliorer » (niveaux 1 à 3, dessin et bonus) est en
+   second plan dans la feuille des bâtiments de soins ; pour tous les bâtiments (fixes compris), le bouton « ⬆️ Améliorer » de
+   la barre du haut ouvre un mode où toucher un bâtiment propose son amélioration (l'action habituelle reste le geste
+   principal). Le temps de jeu épuisé n'empêche ni de construire ni de soigner. */
 
 import { h, clear, dayStr, frTypo, loadCSS } from '../core/util.js';
 import * as store from '../core/store.js';
 import * as router from '../router.js';
 import * as motion from '../core/motion.js';
 import * as audio from '../core/audio.js';
-import { MOUNTS, inWater } from '../content/companion-data.js';
+import { MOUNTS, inWater, foodLine, FOOD_BY_ID } from '../content/companion-data.js';
 import { mountReady, renderCompanionCard, avatarSVG, stageOf, setAvatar } from './companion.js';
 import * as life from './companion-life.js';
 import { openFreeGames } from './balade.js';
 import { playNow, restKind, restNotice, hasHomework, homeworkOpen } from './play-limit.js';
 import { readAloud, speak as voiceSpeak, hush as voiceHush } from './voice.js';
 import * as vp from './village-plan.js';
+import { buildingSVG, NS_INK } from './village-art.js';
+import { openBuildSheet, openBuildingSheet, openUpgradeSheet } from './village-sheets.js';
+import * as vcore from '../core/village.js';
+import { doCare, feed } from '../core/care.js';
+import { BUILDINGS, KIND_BUILDING, isPlotId, levelOf, plotOfBuilding } from '../content/village-data.js';
 
-const NS_INK = '#4a2c1a';
 const HZ = { portrait: 76, paysage: 84 };                    /* l'horizon du décor, en unités du plan, sous le haut du plateau */
+const SCALE_MAX = 1.6;                                       /* plus gros que ça, les bâtiments deviendraient énormes (tablette, bureau) */
 let st = null;
-
-/* ---------- dessins des bâtiments (108 × 100, mur du bas = y 96 ; couleurs par variables CSS : css/ui/village.css) ---------- */
-const ART = {
-  jeux: '<path class="b-wall" d="M18,54H90V94Q54,99 18,94Z"/>'
-    + '<path class="b-roof" d="M6,58L54,16L102,58Q93,66 84,58Q75,66 66,58Q57,66 48,58Q39,66 30,58Q21,66 12,58Q8,61 6,58Z"/>'
-    + '<path class="b-stripe" d="M54,16L34,60L46,60ZM54,16L74,60L62,60Z"/>'
-    + '<path class="b-trim" d="M54,16V3L68,8L54,13" stroke-linecap="round"/>',
-  maison: '<rect class="b-wall" x="16" y="46" width="76" height="48" rx="5"/>'
-    + '<rect class="b-trim" x="74" y="14" width="12" height="26" rx="2"/>'
-    + '<path class="b-roof" d="M5,52L54,12L103,52Z" stroke-linejoin="round"/>'
-    + '<rect class="b-win" x="26" y="58" width="16" height="16" rx="3"/><rect class="b-win" x="66" y="58" width="16" height="16" rx="3"/>',
-  boutique: '<rect class="b-wall" x="14" y="38" width="80" height="56" rx="4"/>'
-    + '<path class="b-roof" d="M8,38H100V52Q91,61 82,52Q73,61 64,52Q55,61 46,52Q37,61 28,52Q19,61 10,52Z" stroke-linejoin="round"/>'
-    + '<path class="b-stripe" d="M20,38H34V54L27,58L20,54ZM48,38H62V54L55,58L48,54ZM76,38H90V54L83,58L76,54Z"/>'
-    + '<rect class="b-win" x="22" y="64" width="26" height="20" rx="3"/><rect class="b-win" x="60" y="64" width="26" height="20" rx="3"/>',
-  balade: '<rect class="b-wall" x="26" y="56" width="62" height="38" rx="4"/>'
-    + '<path class="b-roof" d="M16,60L57,26L98,60Z" stroke-linejoin="round"/>'
-    + '<rect class="b-trim" x="6" y="34" width="7" height="60" rx="2"/>'
-    + '<path class="b-stripe" d="M13,38H34L41,45L34,52H13Z"/><rect class="b-win" x="42" y="68" width="18" height="16" rx="3"/>',
-  ecole: '<rect class="b-wall" x="8" y="50" width="92" height="44" rx="4"/>'
-    + '<rect class="b-trim" x="38" y="22" width="32" height="32" rx="3"/>'
-    + '<path class="b-roof" d="M33,26L54,6L75,26Z" stroke-linejoin="round"/>'
-    + '<rect class="b-win" x="16" y="62" width="14" height="14" rx="3"/><rect class="b-win" x="78" y="62" width="14" height="14" rx="3"/>'
-    + '<circle class="b-win" cx="54" cy="38" r="7"/>',
-  place: '<ellipse class="b-wall" cx="54" cy="88" rx="50" ry="9"/>'
-    + '<rect class="b-trim" x="16" y="52" width="9" height="36" rx="3"/><rect class="b-trim" x="83" y="52" width="9" height="36" rx="3"/>'
-    + '<rect class="b-trim" x="38" y="56" width="9" height="32" rx="3"/><rect class="b-trim" x="61" y="56" width="9" height="32" rx="3"/>'
-    + '<path class="b-roof" d="M8,56A46,40 0 0 1 100,56Z" stroke-linejoin="round"/>'
-};
-const EMOJI = { jeux: '🎪', maison: '🏡', boutique: '🛍️', balade: '🗺️', ecole: '📚', place: '🏆' };
-const buildingSVG = id => '<svg class="vl-art" viewBox="0 0 108 100" focusable="false" aria-hidden="true">'
-  + '<ellipse class="b-shadow" cx="54" cy="96" rx="52" ry="6"/><g class="b-g" stroke="' + NS_INK + '" stroke-width="2.4" stroke-linejoin="round">' + ART[id] + '</g></svg>';
 
 /* ---------- décor du plateau (SVG, plan en unités) ---------- */
 const tree = d => `<g transform="translate(${d.x} ${d.y}) scale(${d.s})"><ellipse class="v-shade" cx="0" cy="2" rx="22" ry="7"/><rect class="v-trunk" x="-4.5" y="-22" width="9" height="24" rx="3" stroke="${NS_INK}" stroke-width="2"/>`
@@ -115,31 +99,35 @@ const VILLAGE = {
     if (!p || !p.classe) return;
     const my = st = {
       root, timers: new Set(), unsubs: [], sheet: null, card: null, care: '', pets: new Map(), bubble: null, L: null, kind: '', key: '',
-      rest: false, ready: false, ro: null, returnTo: null
+      rest: false, night: false, up: false, busy: false, ready: false, ro: null, returnTo: null, said: null
     };
     const later = (fn, ms) => { const t = setTimeout(() => { my.timers.delete(t); if (st === my) fn(); }, ms); my.timers.add(t); return t; };
     const noMove = () => motion.reduced();
 
-    /* ----- barre du haut ----- */
+    /* ----- barre du haut : retour, titre, et « ⬆️ Améliorer » (le mode où toucher un bâtiment propose son amélioration) ----- */
     const back = h('button', { type: 'button', class: 'back', 'aria-label': 'Retour à l’accueil' }, '←');
     const title = h('h1', { class: 'topbar-title' }, 'Mon village');
-    const top = h('div', { class: 'topbar vl-top' }, back, title, h('span', { class: 'vl-top-gap', 'aria-hidden': 'true' }));
+    const upBtn = h('button', { type: 'button', class: 'vl-upmode', 'aria-pressed': 'false' }, '⬆️ Améliorer');
+    const top = h('div', { class: 'topbar vl-top' }, back, title, upBtn);
 
-    /* ----- ciel (selon l'heure), collines ----- */
+    /* ----- ciel (selon l'heure), collines : DANS le monde qui défile (au-dessus de l'herbe, comme l'horizon du plateau) ----- */
     const sky = h('div', { class: 'vl-sky', 'aria-hidden': 'true' },
-      h('span', { class: 'vl-stars' }), h('span', { class: 'vl-sun' }), h('span', { class: 'vl-moon' }),
-      h('span', { class: 'vl-cloud c1', html: CLOUD }), h('span', { class: 'vl-cloud c2', html: CLOUD }),
+      h('div', { class: 'vl-celestial' },        /* collé à gauche : le soleil et les nuages restent dans la fenêtre quand le plateau défile en largeur */
+        h('span', { class: 'vl-stars' }), h('span', { class: 'vl-sun' }), h('span', { class: 'vl-moon' }),
+        h('span', { class: 'vl-cloud c1', html: CLOUD }), h('span', { class: 'vl-cloud c2', html: CLOUD })),
       h('div', { class: 'vl-hills', html: HILLS }));
 
-    /* ----- plateau ----- */
+    /* ----- plateau : le monde (ciel + herbe) défile, le plateau est posé dedans ----- */
     const board = h('div', { class: 'vl-board' });
     const mapBox = h('div', { class: 'vl-map-box' });
     const bldBox = h('div', { class: 'vl-blds', role: 'group', 'aria-label': 'Les bâtiments du village' });
     const petBox = h('div', { class: 'vl-pets', role: 'group', 'aria-label': 'Les animaux du village' });
     board.append(mapBox, bldBox, petBox);
-    const stage = h('div', { class: 'vl-stage' }, board);
+    const world = h('div', { class: 'vl-world' }, sky, board);
+    const stage = h('div', { class: 'vl-stage', tabindex: '-1' }, world);
+    const sayBox = h('p', { class: 'vl-say', role: 'status', hidden: true });
     const careBox = h('div', { class: 'vl-care', hidden: true });
-    const screen = h('div', { class: 'screen vl' }, sky, top, stage, careBox);
+    const screen = h('div', { class: 'screen vl' }, top, stage, sayBox, careBox);
     clear(root);
     root.appendChild(screen);
 
@@ -172,49 +160,93 @@ const VILLAGE = {
     }
 
     /* ================= plateau : échelle, plan, bâtiments ================= */
-    const idsNow = () => vp.visibleBuildings({ homework: hasHomework(profile()), kids: store.listProfiles().length });
+    const idsNow = () => vp.stationOrder(vp.visibleBuildings({ homework: hasHomework(profile()), kids: store.listProfiles().length }));
     function fit() {
       if (my.care) return;
       const w = stage.clientWidth, hgt = stage.clientHeight;
       if (!w || !hgt) return;
       const kind = vp.kindFor(w, hgt);
-      const P = vp.PLANS[kind];
-      const sc = Math.min(w / P.VW, hgt / P.VH);
+      const ids = idsNow();
+      const P = vp.planFor(kind, ids.length);
+      /* portrait : à la largeur de l'écran, le plateau défile en hauteur ; paysage : à la hauteur, il défile en largeur */
+      const sc = Math.min(SCALE_MAX, kind === 'portrait' ? w / P.VW : hgt / P.VH);
       board.style.width = Math.round(P.VW * sc) + 'px';
       board.style.height = Math.round(P.VH * sc) + 'px';
       board.style.setProperty('--u', sc.toFixed(4));
+      stage.classList.toggle('is-wide', kind === 'paysage');
+      screen.style.setProperty('--vl-vw', w + 'px');
       my.u = sc;
-      const sr = screen.getBoundingClientRect(), br = board.getBoundingClientRect();
-      screen.style.setProperty('--vl-hz', Math.round(br.top - sr.top + HZ[kind] * sc) + 'px');
-      const ids = idsNow();
+      screen.style.setProperty('--vl-hz', Math.round(board.offsetTop + HZ[kind] * sc) + 'px');
       const key = kind + '|' + ids.join(',');
-      if (key !== my.key) { my.key = key; my.kind = kind; rebuild(kind, ids); }
+      const fresh = key !== my.key;
+      if (fresh) { my.key = key; my.kind = kind; rebuild(kind, ids); }
       applySky();
+      if (fresh) scrollToActive();
     }
     const unit = (x, y) => ({ left: (x / my.L.VW * 100).toFixed(3) + '%', top: (y / my.L.VH * 100).toFixed(3) + '%' });
+    /* le plateau défile : à l'ouverture (ou si le plan change), l'animal actif est dans la fenêtre */
+    function scrollToActive() {
+      const a = [...my.pets.values()].find(o => o.active);
+      if (!a || !my.L) return;
+      try {
+        stage.scrollTo({
+          left: my.kind === 'paysage' ? Math.max(0, a.x * my.u + board.offsetLeft - stage.clientWidth / 2) : 0,
+          top: my.kind === 'portrait' ? Math.max(0, a.y * my.u + board.offsetTop - stage.clientHeight * 0.55) : 0, behavior: 'instant'
+        });
+      } catch (_) {}
+    }
+
+    /* ----- ce que montre chaque étape : bâtiment fixe, bâtiment construit, terrain libre ou fermé ----- */
+    function stationInfo(s) {
+      const q = profile();
+      if (isPlotId(s.id)) {
+        const ps = vcore.plotStates(q).find(x => x.id === s.id);
+        if (!ps.building) {
+          const pi = vp.plotInfo(ps);
+          return { kind: pi.locked ? 'locked' : 'open', b: pi.locked ? 'locked' : 'plot', art: pi.locked ? 'locked' : 'open', level: 1,
+            em: pi.locked ? '🔒' : '🚧', label: pi.label, aria: pi.aria, closed: false };
+        }
+        return builtInfo(ps.building, 'built', q);
+      }
+      return builtInfo(s.id, 'fixed', q);
+    }
+    function builtInfo(b, kind, q) {
+      const lv = levelOf(q, b);
+      const info = vp.buildingInfo(b, { name: nameOf(q), rest: my.rest, level: lv });
+      const up = vcore.upgradeOffer(q, b);
+      let aria = info.aria;
+      if (my.up) aria = frTypo((b === 'maison' ? 'La maison' : BUILDINGS[b].name) + ' : ' + (up.why === 'max' ? 'niveau maximum' : 'améliorer, ' + up.price + ' pommes'));
+      return { kind, b, art: b, level: lv, em: BUILDINGS[b].em, label: info.label, aria, closed: info.closed && !my.up,
+        up: up.why === 'max' ? '⭐' : '⬆️' + NBSP + up.price + NBSP + '🍎' };
+    }
+    const sigOf = i => [i.kind, i.b, i.level, i.label, i.aria, i.closed, i.up || ''].join('|');
 
     function buildingEl(s) {
-      const q = profile();
-      const info = vp.buildingInfo(s.id, { name: nameOf(q), rest: my.rest });
+      const i = stationInfo(s);
       const r = vp.rectOf(s);
-      const b = h('button', { type: 'button', class: 'vl-b', 'data-b': s.id, 'aria-label': info.aria },
-        h('span', { class: 'vl-b-art', html: buildingSVG(s.id), 'aria-hidden': 'true' }),
-        h('span', { class: 'vl-badge', 'aria-hidden': 'true' }, EMOJI[s.id]),
-        h('span', { class: 'vl-sign', 'aria-hidden': 'true' }, h('span', { class: 'vl-sign-t' }, info.label), h('span', { class: 'vl-sign-sub' }, info.closed ? vp.REST_SIGN : '')));
+      const b = h('button', { type: 'button', class: 'vl-b is-' + i.kind, 'data-b': i.b, 'data-s': s.id, 'aria-label': i.aria },
+        h('span', { class: 'vl-b-art', html: buildingSVG(i.art, i.level), 'aria-hidden': 'true' }),
+        h('span', { class: 'vl-badge', 'aria-hidden': 'true' }, i.em),
+        i.level >= 2 ? h('span', { class: 'vl-lv', 'aria-hidden': 'true' }, '⭐'.repeat(i.level)) : null,
+        h('span', { class: 'vl-sign', 'aria-hidden': 'true' }, h('span', { class: 'vl-sign-t' }, i.label), h('span', { class: 'vl-sign-sub' }, i.closed ? vp.REST_SIGN : '')),
+        i.up ? h('span', { class: 'vl-uptag', 'aria-hidden': 'true' }, i.up) : null);
       Object.assign(b.style, unit(r.x0, r.y0), { width: (vp.BW / my.L.VW * 100).toFixed(3) + '%', height: (vp.BH / my.L.VH * 100).toFixed(3) + '%', zIndex: String(Math.round(s.y)) });
-      b.classList.toggle('is-closed', info.closed);
-      b.addEventListener('click', () => onBuilding(s.id, b));
+      b.classList.toggle('is-closed', i.closed);
+      b.dataset.sig = sigOf(i);
+      b.addEventListener('click', () => onStation(s.id, b));
       return b;
     }
-    function refreshBuildings() {
-      const q = profile();
-      for (const b of bldBox.children) {
-        const id = b.getAttribute('data-b');
-        const info = vp.buildingInfo(id, { name: nameOf(q), rest: my.rest });
-        b.setAttribute('aria-label', info.aria);
-        b.classList.toggle('is-closed', info.closed);
-        b.querySelector('.vl-sign-t').textContent = info.label;
-        b.querySelector('.vl-sign-sub').textContent = info.closed ? vp.REST_SIGN : '';
+    /* met à jour ce qui a changé (construction, niveau, repos, mode améliorer) : seuls les boutons concernés sont refaits */
+    function refreshBuildings(popId) {
+      if (!my.L) return;
+      for (const s of my.L.stations) {
+        const old = bldBox.querySelector('[data-s="' + s.id + '"]');
+        if (old && old.dataset.sig === sigOf(stationInfo(s)) && s.id !== popId) continue;
+        const had = old && old.contains(document.activeElement);
+        const nb = buildingEl(s);
+        if (old) old.replaceWith(nb); else bldBox.appendChild(nb);
+        if (had || s.id === popId) { try { nb.focus({ preventScroll: true }); } catch (_) {} }
+        if (s.id === popId && !noMove()) { try { motion.pop(nb, { scale: 1.18, dur: 560 }); motion.sparkle(nb, { count: 12 }); } catch (_) {} }
       }
     }
     function rebuild(kind, ids) {
@@ -235,7 +267,7 @@ const VILLAGE = {
       a.life = null;
       if (svg) {
         try {
-          a.life = life.bringToLife(svg, { species: a.type, stage: stageOf(q), interactive: false, greet: false, light: !a.active && my.pets.size > 8, sleep: my.rest ? true : null });
+          a.life = life.bringToLife(svg, { species: a.type, stage: stageOf(q), interactive: false, greet: false, light: !a.active && my.pets.size > 8, sleep: my.rest || my.night ? true : null });
         } catch (_) { a.life = null; }
       }
       a.drawnActive = a.active;
@@ -251,7 +283,8 @@ const VILLAGE = {
     }
     const put = (a, x, y) => {
       a.x = x; a.y = y;
-      Object.assign(a.el.style, unit(x, y), { zIndex: String(Math.round(y)) });
+      /* l'animal actif passe devant les autres : son étiquette « ⭐ Noisette » n'est jamais cachée */
+      Object.assign(a.el.style, unit(x, y), { zIndex: String(Math.round(y) + (a.active ? 5000 : 0)) });
     };
     function makePet(type, pos) {
       const pic = h('span', { class: 'vl-pet-pic', 'aria-hidden': 'true' });
@@ -276,7 +309,8 @@ const VILLAGE = {
       if (place) for (const a of my.pets.values()) { clearTimeout(a.t); a.walking = false; }
       const taken = place ? [] : [...my.pets.values()];
       const spots = my.L.spots.filter(s => !taken.some(a => Math.hypot(a.x - s.x, a.y - s.y) < 40));
-      const pos = vp.placeAnimals(spawn, spots, rng);
+      const near = my.kind === 'paysage' ? { axis: 'x', base: 420, per: 180 } : { axis: 'y', base: 480, per: 200 };
+      const pos = vp.placeAnimals(spawn, spots, rng, near);
       spawn.forEach((t, i) => {
         const a = my.pets.get(t) || makePet(t, pos[i]);
         a.el.style.transition = 'none';
@@ -285,12 +319,15 @@ const VILLAGE = {
       });
       for (const t of types) {
         const a = my.pets.get(t);
+        const was = a.active;
         a.active = t === q.companion.type;
         a.el.classList.toggle('is-active', a.active);
+        if (was !== a.active) put(a, a.x, a.y);
         a.nameEl.textContent = petLabel(a, q);
         a.el.setAttribute('aria-label', petAria(a, q));
         if (a.drawnActive !== a.active || !a.life) drawPet(a);
       }
+      if (my.night) gatherNight(true);
       walkAll();
     }
     function arrive(a) {
@@ -301,7 +338,7 @@ const VILLAGE = {
     function schedule(a, ms) { clearTimeout(a.t); a.t = later(() => step(a), ms); }
     function step(a) {
       if (my.care || a.frozen || !my.L) { schedule(a, 1500); return; }
-      const asleep = my.rest || (a.life && a.life.state && a.life.state.sleeping);
+      const asleep = my.rest || my.night || (a.life && a.life.state && a.life.state.sleeping);
       if (noMove() || asleep || document.visibilityState === 'hidden') { schedule(a, 5000); return; }
       const taken = [...my.pets.values()].filter(o => o !== a);
       const to = vp.pickSpot({ type: a.type, from: a, spots: my.L.spots, taken, rng });
@@ -341,7 +378,7 @@ const VILLAGE = {
       audio.neigh();
       try { motion.pop(a.inner, { scale: 1.14, dur: 380 }); } catch (_) {}
       try { if (a.life) a.life.react('tap'); } catch (_) {}
-      const b = vp.bubbleFor({ type: a.type, active: a.active, count: my.pets.size, asleep: my.rest });
+      const b = vp.bubbleFor({ type: a.type, active: a.active, count: my.pets.size, asleep: my.rest || my.night });
       showBubble(a, b, kbd);
       if (b.hint === 'boutique') {
         const shop = bldBox.querySelector('[data-b="boutique"]');
@@ -403,13 +440,32 @@ const VILLAGE = {
     my.unsubs.push(() => document.removeEventListener('keydown', onKey));
 
     /* ================= bâtiments ================= */
-    function onBuilding(id, el) {
-      if (my.care || sheetOpen()) return;
+    /* ce que dit le compagnon (en bas de l'écran : visible où que le plateau ait défilé), écrit et dit */
+    function sayOut(text, ms = 4600) {
+      const t = frTypo(text);
+      const a = [...my.pets.values()].find(o => o.active);
+      sayBox.textContent = (a ? MOUNTS[a.type].em + NBSP : '') + t;
+      sayBox.hidden = false;
+      sayBox.classList.remove('is-in'); void sayBox.offsetWidth; sayBox.classList.add('is-in');
+      clearTimeout(my.sayT);
+      my.sayT = later(() => { sayBox.hidden = true; }, ms);
+      try { if (readAloud(profile())) voiceSpeak(t); } catch (_) {}
+    }
+    const speakOnly = t => { try { if (readAloud(profile())) voiceSpeak(t); } catch (_) {} };
+
+    function onStation(sid, el) {
+      if (my.care || sheetOpen() || my.busy) return;
       closeBubble();
       const q = profile(); if (!q) return;
+      const info = stationInfo({ id: sid });
+      my.returnTo = el;
+      if (info.kind === 'locked') { audio.tap(); sayOut(vp.LOCKED_TEXT); return; }
+      if (info.kind === 'open') { audio.tap(); my.sheet = openBuildSheet(ctx, sid) || null; return; }
+      const id = info.b;
+      if (my.up) { audio.tap(); my.sheet = openUpgradeSheet(ctx, id) || null; return; }
+      if (info.kind === 'built') { audio.tap(); my.sheet = openBuildingSheet(ctx, id, { onUpgrade: id2 => { my.sheet = openUpgradeSheet(ctx, id2) || null; } }) || null; return; }
       if (id === 'jeux' && my.rest) { restNotice(q, { el, kind: 'why' }); return; }      /* fermé : « À demain ! » */
       audio.tap();
-      my.returnTo = el;
       if (id === 'jeux') my.sheet = openFreeGames({ title: frTypo('Choisis ton jeu'), from: '#/village' }) || null;
       else if (id === 'ecole') {
         const only = ['dictee', 'course'].filter(g => homeworkOpen(q, g));
@@ -418,6 +474,121 @@ const VILLAGE = {
       else if (id === 'boutique') openCare('shop');
       else if (id === 'balade') router.go('balade');
       else if (id === 'place') router.go('famille');
+    }
+
+    /* ----- les actions des feuilles (la logique est dans js/core : ici, le profil, la fête et les animaux) ----- */
+    const ctx = {
+      profile, petName: () => nameOf(profile()), say: t => sayOut(t, 5200), speak: speakOnly, motionOff: noMove,
+      build(plotId, id) {
+        let ok = false;
+        store.mutateProfile(pp => { ok = vcore.build(pp, plotId, id).ok; });
+        if (!ok) return false;
+        try { audio.fanfare(); } catch (_) {}
+        if (!noMove()) { try { motion.confetti({ count: 30 }); } catch (_) {} }
+        later(() => { refreshBuildings(plotId); sayOut('Bravo ! ' + BUILDINGS[id].built + ' 🎉'); }, 380);
+        return true;
+      },
+      upgrade(id) {
+        let o = null;
+        store.mutateProfile(pp => { o = vcore.upgrade(pp, id); });
+        if (!o || !o.ok) return false;
+        try { audio.success(3); } catch (_) {}
+        const sid = stationOf(id);
+        later(() => { refreshBuildings(sid); sayOut('Niveau ' + o.next + ' ! Quelle belle amélioration ✨'); }, 300);
+        return true;
+      },
+      care(kind) {
+        let ok = false;
+        store.mutateProfile(pp => { ok = doCare(pp, kind, dayStr()).ok; });
+        if (!ok) return false;
+        try { audio.beep(880, 0.08, 0.08); } catch (_) {}
+        const B = BUILDINGS[KIND_BUILDING[kind]];
+        performAt(plotOfBuilding(profile(), KIND_BUILDING[kind]), kind, { text: B.done });
+        return true;
+      },
+      feed(foodId) {
+        let ok = false;
+        store.mutateProfile(pp => { ok = feed(pp, foodId).ok; });
+        if (!ok) return false;
+        try { audio.beep(660, 0.08, 0.1); } catch (_) {}
+        const f = FOOD_BY_ID[foodId];
+        performAt(plotOfBuilding(profile(), 'cantine'), 'feed', { text: foodLine(f), food: f.e });
+        return true;
+      }
+    };
+    /* l'étape (terrain ou bâtiment fixe) où se trouve ce bâtiment */
+    const stationOf = id => (BUILDINGS[id] && BUILDINGS[id].fixed ? id : plotOfBuilding(profile(), id));
+
+    /* ----- les animaux viennent devant le bâtiment, une courte animation, puis ils repartent ----- */
+    function moveTo(a, to) {
+      clearTimeout(a.t);
+      a.pic.classList.toggle('is-left', to.x < a.x - 4);
+      if (noMove()) { a.el.style.transition = 'none'; put(a, to.x, to.y); a.walking = false; return; }
+      const ms = Math.min(1700, vp.walkMs(a, to, 90));
+      a.el.style.transition = 'left ' + ms + 'ms ease-in-out, top ' + ms + 'ms ease-in-out';
+      a.el.classList.add('is-walking');
+      a.walking = true;
+      put(a, to.x, to.y);
+      a.t = later(() => { a.walking = false; a.el.classList.remove('is-walking'); }, ms);
+    }
+    const EMO = { brush: ['🫧', '✨', '🫧'], sleep: ['💤', '💤', '🌙'], play: ['🎈', '🎉', '✨'], walk: ['🌳', '🦋', '🌸'], feed: ['🍴', '✨'] };
+    function performAt(sid, kind, { text = '', food = null } = {}) {
+      const s = my.L && my.L.stations.find(x => x.id === sid);
+      if (!s) { if (text) sayOut(text); return; }
+      my.busy = true;
+      closeBubble();
+      const pets = [...my.pets.values()].sort((x, y) => (y.active ? 1 : 0) - (x.active ? 1 : 0));
+      const pos = vp.gatherSpots(pets.map(a => a.type), { x: s.x, y: s.y + 100 }, my.L.spots);
+      const moved = [];
+      pets.forEach((a, i) => { if (pos[i]) { freeze(a); a.frozen = true; moveTo(a, pos[i]); moved.push(a); } });
+      const wait = noMove() ? 0 : 1500;
+      later(() => {
+        const el = bldBox.querySelector('[data-s="' + sid + '"]');
+        if (el && !noMove()) {
+          const r = el.getBoundingClientRect();
+          try { motion.burst(r.left + r.width / 2, r.top + r.height * 0.45, { emojis: food ? [food, ...EMO.feed] : EMO[kind], count: 14, spread: 110 }); } catch (_) {}
+        }
+        for (const a of moved) {
+          try {
+            if (kind === 'sleep') { if (a.life) a.life.sleep(true); }
+            else if (a.life) a.life.react(kind === 'brush' ? 'brush' : kind === 'feed' && a.active ? 'eat' : 'tap', kind === 'feed' ? { food, flightMs: 0 } : undefined);
+          } catch (_) {}
+          if (!noMove()) { try { motion.pop(a.inner, { scale: 1.12, dur: 420 }); } catch (_) {} }
+        }
+        if (text) sayOut(text);
+      }, wait);
+      later(() => {
+        my.busy = false;
+        moved.forEach((a, i) => {
+          a.frozen = false;
+          if (kind === 'sleep') { try { if (a.life) a.life.sleep(my.rest || my.night ? true : null); } catch (_) {} }
+          schedule(a, 1200 + i * 500);
+        });
+        refreshBuildings();
+      }, wait + (kind === 'sleep' ? 3200 : 2600));
+    }
+
+    /* ----- la nuit (22 h – 7 h) : avec une cabane-dodo, tout le monde y dort ----- */
+    function gatherNight(instant) {
+      const sid = plotOfBuilding(profile(), 'cabane');
+      const s = my.L && my.L.stations.find(x => x.id === sid);
+      if (!s) return;
+      const pets = [...my.pets.values()].sort((x, y) => (y.active ? 1 : 0) - (x.active ? 1 : 0));
+      const pos = vp.gatherSpots(pets.map(a => a.type), { x: s.x, y: s.y + 100 }, my.L.spots);
+      pets.forEach((a, i) => {
+        if (!pos[i]) return;
+        clearTimeout(a.t);
+        if (instant || noMove()) { a.el.style.transition = 'none'; a.walking = false; put(a, pos[i].x, pos[i].y); }
+        else moveTo(a, pos[i]);
+        try { if (a.life) a.life.sleep(true); } catch (_) {}
+      });
+    }
+    function applyNight() {
+      const night = life.isNight(new Date()) && !!plotOfBuilding(profile(), 'cabane');
+      if (night === my.night) return;
+      my.night = night;
+      if (night) { gatherNight(!my.ready); if (!my.ready) scrollToActive(); }
+      else for (const a of my.pets.values()) { try { if (a.life) a.life.sleep(my.rest ? true : null); } catch (_) {} schedule(a, 1200); }
     }
 
     /* ----- la maison et la boutique : la scène de soins de l'accueil (companion.js), dans cet écran ----- */
@@ -466,6 +637,16 @@ const VILLAGE = {
       else { const nb = bldBox.querySelector('.vl-b'); if (nb) { try { nb.focus(); } catch (_) {} } }
     }
     back.addEventListener('click', () => { audio.tap(); if (my.care) closeCare(); else leave(); });
+    upBtn.addEventListener('click', () => {
+      audio.tap();
+      my.up = !my.up;
+      upBtn.setAttribute('aria-pressed', String(my.up));
+      upBtn.textContent = my.up ? '✓ Fini' : '⬆️ Améliorer';
+      screen.classList.toggle('is-up', my.up);
+      refreshBuildings();
+      if (my.up) sayOut('Touche un bâtiment pour l’améliorer ⬆️');
+      else sayBox.hidden = true;
+    });
 
     /* ================= temps de jeu du jour : les animaux dorment ================= */
     function applyRest() {
@@ -477,7 +658,7 @@ const VILLAGE = {
       if (rest) screen.setAttribute('data-rest', restKind()); else screen.removeAttribute('data-rest');
       if (rest !== was || !my.ready) {
         for (const a of my.pets.values()) {
-          try { if (a.life) a.life.sleep(rest ? true : null); } catch (_) {}
+          try { if (a.life) a.life.sleep(rest || my.night ? true : null); } catch (_) {}
           if (rest) {                                       /* il s'arrête où il est et dort */
             if (a.walking && !my.care) { freeze(a); a.frozen = false; }
             clearTimeout(a.t);
@@ -486,6 +667,7 @@ const VILLAGE = {
         if (!rest) walkAll();
       }
       refreshBuildings();
+      applyNight();
     }
 
     /* ================= mises à jour ================= */

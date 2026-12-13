@@ -251,3 +251,94 @@ test('scène du compagnon : garde-manger de SON espèce, refus doux, étiquettes
   assert.ok(/\.cc\.is-hero \.cc-act-price\.is-free \{[^}]*color: var\(--ok-ink\)/.test(css), '« gratuit » au contraste plein');
   assert.ok(/\.cc-item\.full \.cc-item-ico/.test(css), 'aliment grisé');
 });
+
+/* ---------- v2.8 : les bâtiments du village (cabane-dodo, aire de jeux, bain, parc, cantine) ---------- */
+const built = (p, plots, lvl = {}) => { p.village = { plots, lvl, day: { d: '', sleep: 0, play: 0, feed: 0 } }; return p; };
+
+test('village : dodo et jeu exigent leur bâtiment, gains et prix cohérents avec PET, jamais jauge pleine', () => {
+  const p = kid({ forme: 40, joie: 40 }, 100);
+  assert.deepEqual([C.careOffer(p, 'sleep', D, NOW).ok, C.careOffer(p, 'sleep', D, NOW).why], [false, 'unbuilt']);
+  assert.equal(C.doCare(p, 'play', D, NOW).ok, false);
+  assert.equal(p.wallet.apples, 100, 'rien de dépensé sans bâtiment');
+  assert.deepEqual(PET.SLEEP, { forme: 30, price: 10 }); assert.deepEqual(PET.PLAY, { joie: 25, price: 10 });
+  built(p, { t1: 'cabane', t2: 'aire' });
+  let o = C.doCare(p, 'sleep', D, NOW);                       /* le 1er du jour : gratuit, +30 forme */
+  assert.deepEqual([o.ok, o.free, o.price, o.gain], [true, true, 0, 30]);
+  assert.equal(p.companion.pet.forme, 70); assert.equal(p.wallet.apples, 100);
+  assert.deepEqual(p.village.day, { d: D, sleep: 1, play: 0, feed: 0 });
+  assert.deepEqual(p.companion.pet.care, undefined, 'pet.care (brossage, promenade) reste à part');
+  p.companion.pet.forme = 50;
+  o = C.doCare(p, 'sleep', D, NOW);                           /* le 2e : 10 🍎 */
+  assert.deepEqual([o.ok, o.free, o.price], [true, false, 10]);
+  assert.equal(p.wallet.apples, 90); assert.equal(p.companion.pet.forme, 80);
+  o = C.doCare(p, 'play', D, NOW);                            /* jeu : +25 joie, gratuit puis 10 */
+  assert.deepEqual([o.ok, o.free, o.gain], [true, true, 25]); assert.equal(p.companion.pet.joie, 65);
+  /* jauge pleine : refusé même gratuit, rien n'est dépensé */
+  p.companion.pet.forme = 100;
+  const full = C.doCare(p, 'sleep', addDays(D, 1), NOW);
+  assert.deepEqual([full.ok, full.why], [false, 'full']);
+  assert.equal(p.wallet.apples, 90);
+  /* le lendemain, le compteur repart de zéro */
+  p.companion.pet.forme = 40;
+  assert.equal(C.careOffer(p, 'sleep', addDays(D, 1), NOW).free, true);
+  /* pommes manquantes */
+  const poor = built(kid({ forme: 40 }, 3), { t1: 'cabane' }); poor.village.day = { d: D, sleep: 1, play: 0, feed: 0 };
+  o = C.careOffer(poor, 'sleep', D, NOW);
+  assert.deepEqual([o.ok, o.why, o.missing], [false, 'short', 7]);
+});
+
+test('village : niveau 2 = +1 usage gratuit par jour, niveau 3 = gains ×1,5 (bain, parc, cabane, aire)', () => {
+  for (const [kind, id, gauge, base] of [['brush', 'bain', 'joie', 15], ['walk', 'parc', 'forme', 25], ['sleep', 'cabane', 'forme', 30], ['play', 'aire', 'joie', 25]]) {
+    const mk = lv => built(kid({ forme: 20, joie: 20 }, 100), { t1: id }, { [id]: lv });
+    const at = lv => C.careOffer(mk(lv), kind, D, NOW);
+    assert.deepEqual([at(1).free, at(1).gain], [true, base], id + ' niveau 1');
+    /* niveau 1 : le 2e usage se paie */
+    const p1 = mk(1); C.doCare(p1, kind, D, NOW);
+    assert.equal(C.careOffer(p1, kind, D, NOW).free, false, id + ' : 2e payant');
+    /* niveau 2 : le 2e est gratuit, le 3e se paie */
+    const p2 = mk(2); C.doCare(p2, kind, D, NOW);
+    assert.equal(C.careOffer(p2, kind, D, NOW).free, true, id + ' niveau 2 : 2e gratuit');
+    C.doCare(p2, kind, D, NOW);
+    assert.equal(C.careOffer(p2, kind, D, NOW).free, false, id + ' niveau 2 : 3e payant');
+    assert.equal(C.careOffer(mk(2), kind, D, NOW).gain, base, 'niveau 2 : même gain');
+    /* niveau 3 : ×1,5 */
+    const p3 = mk(3), g0 = p3.companion.pet[gauge];
+    assert.equal(C.careOffer(p3, kind, D, NOW).gain, Math.round(base * 1.5));
+    C.doCare(p3, kind, D, NOW);
+    assert.equal(p3.companion.pet[gauge], Math.min(100, g0 + Math.round(base * 1.5)), id + ' niveau 3 : gain ×1,5, plafonné à 100');
+  }
+});
+
+test('village : sans bâtiment, le brossage et la promenade de l’accueil restent exactement ce qu’ils étaient', () => {
+  const p = kid({ joie: 60, forme: 60 });
+  assert.deepEqual([C.careOffer(p, 'brush', D, NOW).free, C.careOffer(p, 'brush', D, NOW).gain], [true, 15]);
+  C.doCare(p, 'brush', D, NOW);
+  assert.deepEqual(p.companion.pet.care, { d: D, brush: 1, walk: 0 });
+  assert.equal(p.village, undefined, 'aucun champ village créé pour un soin de l’accueil');
+  const o = C.careOffer(p, 'brush', D, NOW);
+  assert.deepEqual([o.free, o.price], [false, 5]);
+});
+
+test('village : la cantine (repas gratuit au niveau 2, aliment ×1,5 au niveau 3), la règle « ça sert » inchangée', () => {
+  const base = kid({ faim: 40 }, 100);
+  assert.deepEqual([C.foodOffer(base, 'carotte', NOW, D).free, C.foodOffer(base, 'carotte', NOW, D).price], [false, 5], 'sans cantine : payant');
+  const p = built(kid({ faim: 40 }, 100), { t1: 'cantine' }, { cantine: 2 });
+  let o = C.foodOffer(p, 'carotte', NOW, D);
+  assert.deepEqual([o.ok, o.free, o.price], [true, true, 0]);
+  o = C.feed(p, 'carotte', NOW, D);
+  assert.equal(p.wallet.apples, 100, '1er repas gratuit'); assert.equal(p.companion.pet.faim, 55);
+  assert.equal(C.foodOffer(p, 'carotte', NOW, D).price, 5, '2e repas payant');
+  assert.equal(C.foodOffer(p, 'carotte', NOW, addDays(D, 1)).price, 0, 'gratuit le lendemain');
+  /* niveau 1 : la cantine ne change pas les prix */
+  const p1 = built(kid({ faim: 40 }, 100), { t1: 'cantine' }, { cantine: 1 });
+  assert.equal(C.foodOffer(p1, 'carotte', NOW, D).price, 5);
+  /* niveau 3 : +50 % de faim (15 → 23, 70 → 105 plafonné), mais « trop gros » se juge sur le gain de base */
+  const p3 = built(kid({ faim: 40 }, 100), { t1: 'cantine' }, { cantine: 3 });
+  assert.equal(C.foodOffer(p3, 'carotte', NOW, D).gain, 23);
+  C.feed(p3, 'carotte', NOW, D);
+  assert.equal(p3.companion.pet.faim, 63);
+  const big = built(kid({ faim: 70 }, 100), { t1: 'cantine' }, { cantine: 3 });
+  assert.equal(C.foodOffer(big, 'tarte', NOW, D).why, 'big', 'même règle qu’avant');
+  const full = built(kid({ faim: 95 }, 100), { t1: 'cantine' }, { cantine: 2 });
+  assert.equal(C.foodOffer(full, 'carotte', NOW, D).why, 'full');
+});

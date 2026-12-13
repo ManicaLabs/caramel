@@ -14,6 +14,7 @@ import { normalizeTheme, DEFAULT_THEME } from './themes.js';
 import { normDailyMin, DAILY_DEFAULT } from './playtime.js';
 import { normDictee } from './dictee.js';
 import { normPoems } from '../content/poems.js';
+import { PLOT_IDS, BUILD_IDS, FIXED_IDS, MAX_LEVEL } from '../content/village-data.js';
 
 export const DEFAULT_HERO = 'Léa';            /* héros par défaut de la v11 (defaultSave) */
 export const DEFAULT_MOUNT_NAME = 'Caramel';
@@ -148,6 +149,7 @@ export function normalizeProfile(p, today) {
   if (has(src, 'seen')) out.seen = normSeen(src.seen);                   /* facultatif (v2.2.1, « déjà vu ») */
   if (has(src, 'playBonus')) out.playBonus = normPlayBonus(src.playBonus); /* facultatif (v2.4) : minutes accordées en plus aujourd'hui */
   if (has(src, 'cal')) out.cal = normCal(src.cal);                       /* facultatif (v2.5) : reports « Pas encore appris », réglages du parent */
+  if (has(src, 'village')) out.village = normVillage(src.village);       /* facultatif (v2.8) : terrains, bâtiments et niveaux du village (js/content/village-data.js) */
   if (has(src, 'poems')) out.poems = normPoems(src.poems);               /* facultatif (v2.6) : « Mes poésies », tapées par un adulte (js/content/poems.js) */
   /* médailles gagnées (v2.1) : jamais retirées ; un profil d'avant la 2.1 (champ absent) garde celles que la v2.0
      lui montrait (legacyMedals), même si la nouvelle règle ne les donnerait plus (CDC §1 : aucune perte) */
@@ -169,6 +171,32 @@ function normPlayBonus(v) {
 function normCare(v) {
   const c = isObj(v) ? v : {};
   return { d: isDay(c.d) ? c.d : '', brush: clamp(int(c.brush, 0), 0, 99), walk: clamp(int(c.walk, 0), 0, 99) };
+}
+
+/* ---------- village (v2.8) ----------
+   village = { plots: { <terrain t1…t6>: <bâtiment à construire> }, lvl: { <bâtiment>: 1-3 }, day: { d, sleep, play, feed } }
+   Seuls les ids connus passent (un terrain inconnu, un bâtiment fixe sur un terrain ou le même bâtiment sur deux terrains
+   sont écartés ; les clés dangereuses, jamais copiées) ; lvl : bâtiments fixes et bâtiments construits seulement, bornés à
+   1-3 ; day = soins du jour de la cabane, de l'aire de jeux et de la cantine (usages gratuits). Absent ou illisible →
+   village vide, sans erreur. */
+export function normVillage(v) {
+  const src = isObj(v) ? v : {};
+  const plots = {};
+  const placed = new Set();
+  const sp = isObj(src.plots) ? src.plots : {};
+  for (const t of PLOT_IDS) {
+    const b = has(sp, t) ? sp[t] : null;
+    if (typeof b === 'string' && BUILD_IDS.includes(b) && !placed.has(b)) { plots[t] = b; placed.add(b); }
+  }
+  const lvl = {};
+  const sl = isObj(src.lvl) ? src.lvl : {};
+  for (const id of [...FIXED_IDS, ...BUILD_IDS]) {
+    if (!has(sl, id) || (!FIXED_IDS.includes(id) && !placed.has(id))) continue;
+    lvl[id] = clamp(int(sl[id], 1), 1, MAX_LEVEL);
+  }
+  const d = isObj(src.day) ? src.day : {};
+  const n = k => clamp(int(d[k], 0), 0, 99);
+  return { plots, lvl, day: { d: isDay(d.d) ? d.d : '', sleep: n('sleep'), play: n('play'), feed: n('feed') } };
 }
 
 /* ---------- calendrier des notions (v2.5, js/content/calendar.js) ----------

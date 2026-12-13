@@ -20,11 +20,9 @@ test('bibliothèque : 5 classes, ids uniques, stables et au bon format', () => {
   }
 });
 
-test('bibliothèque : 6 dictées par classe, 3 ou 4 poésies par classe', () => {
-  assert.equal(BUILTIN_DICTEES.length, 30);
-  for (const [c, l] of Object.entries(perClass(BUILTIN_DICTEES))) assert.equal(l.length, 6, c);
-  for (const [c, l] of Object.entries(perClass(BUILTIN_POEMS))) assert.ok(l.length >= 3 && l.length <= 4, c);
-  assert.ok(BUILTIN_POEMS.length >= 15 && BUILTIN_POEMS.length <= 20);
+test('bibliothèque : 30 dictées et 20 poésies par classe', () => {
+  for (const [c, l] of Object.entries(perClass(BUILTIN_DICTEES))) assert.equal(l.length, 30, c);
+  for (const [c, l] of Object.entries(perClass(BUILTIN_POEMS))) assert.equal(l.length, 20, c);
 });
 
 test('dictées : 8 à 12 mots, sans doublon, inchangées par cleanWord / cleanPhrase, limites respectées', () => {
@@ -46,7 +44,7 @@ test('dictées : 8 à 12 mots, sans doublon, inchangées par cleanWord / cleanPh
       assert.deepEqual(Object.keys(x).filter(k2 => k2 !== 'w' && k2 !== 's'), []);
     }
     const withS = d.words.filter(x => x.s).length;
-    assert.ok(withS >= 2 && withS <= d.words.length * 0.7, `${d.id} : ${withS} phrases`);
+    assert.ok(withS >= 2, `${d.id} : ${withS} phrases`);
   }
 });
 

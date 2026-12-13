@@ -1,32 +1,40 @@
 /* ============ « 🏡 MON VILLAGE » (js/ui/village.js, js/ui/village-plan.js) ============
-   Un plateau 2D dessiné, mis à l'échelle (--u = pixels par unité du plan) : portrait 360 × 700 ou paysage 840 × 440, il tient
-   sur l'écran sans défiler. Ciel, collines, herbe et eau : couleurs de l'heure (skyAt, posées en variables par le JS :
+   Un plateau 2D dessiné, mis à l'échelle (--u = pixels par unité du plan) : portrait 360 × (700 et plus), paysage (840 et plus) × 440.
+   v2.8 : le plateau grandit avec le village : il DÉFILE (portrait : en hauteur, paysage : en largeur) dans .vl-stage ; le monde
+   (.vl-world : ciel, collines, herbe) défile avec lui, les bords s'estompent (masque). Ciel, collines, herbe et eau : couleurs de l'heure (skyAt, posées en variables par le JS :
    --vl-*) ; chemin, cases, bâtiments : jetons du thème (--amber-*, --pink-*, --card, --ink). Les bâtiments et les animaux sont
    des boutons posés par-dessus le dessin (positions en % du plateau). La maison et la boutique montrent la scène de soins
    de l'accueil (css/ui/companion.css) à la place du plateau (.is-care : l'écran redevient une page qui défile).
    Mouvement réduit : rien ne bouge (les animaux ne marchent pas : village.js). */
 
 .screen.vl {
-  --vl-hz: 120px; --u: 1;
+  --vl-hz: 120px; --u: 1; --vl-vw: 100vw; --vl-topbar: calc(66px + var(--safe-t));
   position: relative; isolation: isolate; max-width: none; margin: 0; height: 100vh; height: 100dvh;
   display: flex; flex-direction: column; overflow: hidden;
-  padding: calc(8px + var(--safe-t)) calc(10px + var(--safe-r)) calc(8px + var(--safe-b)) calc(10px + var(--safe-l));
-  background: linear-gradient(180deg, var(--vl-sky-top, #8fd0f7) 0, var(--vl-sky-bot, #dcf2ff) var(--vl-hz), var(--vl-grass-top, #8fe6a0) var(--vl-hz), var(--vl-grass-bot, #57cd78) 100%);
+  padding: calc(8px + var(--safe-t)) 0 0 0;
+  background: linear-gradient(180deg, var(--vl-sky-top, #8fd0f7) 0, var(--vl-sky-top, #8fd0f7) var(--vl-topbar), var(--vl-grass-bot, #57cd78) var(--vl-topbar));
 }
 
 /* ---------- barre du haut : des pastilles claires, lisibles sur le ciel de jour comme de nuit ---------- */
-.vl-top { position: relative; z-index: 6; margin-bottom: 0; }
+.vl-top { position: relative; z-index: 6; margin: 0 calc(10px + var(--safe-r)) 0 calc(10px + var(--safe-l)); }
 .vl-top .back { background: var(--card); border: 2px solid var(--pink-200); box-shadow: var(--shadow-1); }
 .vl-top .topbar-title {
-  flex: 0 1 auto; margin: 0 auto; max-width: calc(100% - 120px); padding: 6px 18px; border-radius: var(--r-pill);
+  flex: 0 1 auto; margin: 0 auto; max-width: calc(100% - 200px); padding: 6px 14px; border-radius: var(--r-pill);
   background: color-mix(in srgb, var(--card) 94%, transparent); box-shadow: var(--shadow-1); color: var(--title);
 }
-.vl-top-gap { flex: none; width: 48px; }
+/* « ⬆️ Améliorer » : en second plan (une pastille claire, comme le retour) ; pressé, il devient « ✓ Fini » */
+.vl-upmode {
+  flex: none; min-height: 48px; padding: 6px 14px; border-radius: var(--r-pill); background: var(--card); color: var(--title);
+  border: 2px solid var(--pink-200); box-shadow: var(--shadow-1); font-weight: 700; font-size: 1rem; white-space: nowrap;
+}
+.vl-upmode[aria-pressed="true"] { background: var(--amber-200); border-color: var(--amber-500); color: var(--amber-900); }
+.vl-upmode:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 
-/* ---------- ciel ---------- */
-.vl-sky { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+/* ---------- ciel (dans le monde : il défile avec le plateau ; soleil et nuages restent collés à gauche) ---------- */
+.vl-sky { position: absolute; left: 0; top: 0; width: 100%; height: var(--vl-hz); pointer-events: none; background: linear-gradient(180deg, var(--vl-sky-top, #8fd0f7), var(--vl-sky-bot, #dcf2ff)); }
+.vl-celestial { position: sticky; left: 0; top: 0; width: var(--vl-vw); height: 100%; overflow: hidden; }
 .vl-stars {
-  position: absolute; left: 0; right: 0; top: 0; height: var(--vl-hz); opacity: calc(var(--vl-night, 0) * 1.1);
+  position: absolute; left: 0; right: 0; top: 0; height: 100%; opacity: calc(var(--vl-night, 0) * 1.1);
   background-image:
     radial-gradient(1.6px 1.6px at 8% 20%, #fff8d6 98%, transparent), radial-gradient(1.4px 1.4px at 22% 8%, #fff8d6 98%, transparent),
     radial-gradient(1.8px 1.8px at 35% 30%, #fff8d6 98%, transparent), radial-gradient(1.4px 1.4px at 48% 12%, #fff8d6 98%, transparent),
@@ -47,10 +55,25 @@
 .vl-hills svg { display: block; width: 100%; height: 100%; }
 .h-far { fill: var(--vl-hill-far, #c3ecc8); } .h-near { fill: var(--vl-hill-near, #9ddfa7); }
 
-/* ---------- plateau ---------- */
-.vl-stage { position: relative; z-index: 1; flex: 1; min-height: 0; display: grid; place-items: center; }
+/* ---------- plateau : une fenêtre qui défile sur le monde ---------- */
+.vl-stage {
+  position: relative; z-index: 1; flex: 1; min-height: 0; display: flex; overflow: auto; overscroll-behavior: contain;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 18px, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 18px, #000 calc(100% - 22px), transparent 100%);
+}
+.vl-stage.is-wide {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+}
+.vl-stage::-webkit-scrollbar { display: none; }
 .vl-stage[hidden] { display: none; }
-.vl-board { position: relative; width: 100%; height: 100%; }
+.vl-stage:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.vl-world {
+  position: relative; display: flex; flex: none; box-sizing: border-box; width: max-content; min-width: 100%; min-height: 100%; padding-top: 22px;
+  background: linear-gradient(180deg, transparent 0, transparent var(--vl-hz), var(--vl-grass-top, #8fe6a0) var(--vl-hz), var(--vl-grass-bot, #57cd78) 100%);
+}
+.vl-board { position: relative; flex: none; margin: auto; }
 .vl-map-box, .vl-blds, .vl-pets { position: absolute; inset: 0; pointer-events: none; }
 .vl-map { display: block; width: 100%; height: 100%; overflow: visible; filter: brightness(calc(1 - var(--vl-night, 0) * .2)); }
 .v-pond-edge { fill: var(--vl-wood, #e9c391); }
@@ -70,16 +93,30 @@
 /* ---------- bâtiments : de vrais boutons, l'enseigne dit ce qu'on y fait ---------- */
 .vl-b {
   position: absolute; pointer-events: auto; min-width: 48px; min-height: 48px; padding: 0; border-radius: 14px;
-  --wall: var(--card); --roof: var(--amber-400); --trim: var(--amber-200); --win: var(--n-sky-1); --stripe: var(--card);
   transition: transform var(--dur-1) var(--ease-out);
 }
-.vl-b[data-b="jeux"] { --wall: var(--amber-100); --roof: var(--pink-400); --trim: var(--amber-400); }
-.vl-b[data-b="maison"] { --wall: var(--pink-50); --roof: var(--amber-500); --trim: var(--pink-200); }
-.vl-b[data-b="boutique"] { --wall: var(--pink-100); --roof: var(--amber-400); --stripe: var(--pink-400); --trim: var(--amber-200); }
-.vl-b[data-b="balade"] { --wall: var(--amber-100); --roof: var(--ok); --trim: var(--amber-500); --stripe: var(--amber-400); }
-.vl-b[data-b="ecole"] { --wall: var(--amber-200); --roof: var(--pink-400); --trim: var(--pink-100); }
-.vl-b[data-b="place"] { --wall: var(--amber-100); --roof: var(--amber-400); --trim: var(--card); }
+:is(.vl-b, .vl-card-art)[data-b="jeux"] { --wall: var(--amber-100); --roof: var(--pink-400); --trim: var(--amber-400); }
+:is(.vl-b, .vl-card-art)[data-b="maison"] { --wall: var(--pink-50); --roof: var(--amber-500); --trim: var(--pink-200); }
+:is(.vl-b, .vl-card-art)[data-b="boutique"] { --wall: var(--pink-100); --roof: var(--amber-400); --stripe: var(--pink-400); --trim: var(--amber-200); }
+:is(.vl-b, .vl-card-art)[data-b="balade"] { --wall: var(--amber-100); --roof: var(--ok); --trim: var(--amber-500); --stripe: var(--amber-400); }
+:is(.vl-b, .vl-card-art)[data-b="ecole"] { --wall: var(--amber-200); --roof: var(--pink-400); --trim: var(--pink-100); }
+:is(.vl-b, .vl-card-art)[data-b="place"] { --wall: var(--amber-100); --roof: var(--amber-400); --trim: var(--card); }
+/* v2.8 : les bâtiments à construire, les décors et les terrains */
+:is(.vl-b, .vl-card-art)[data-b="cabane"] { --wall: var(--pink-100); --roof: var(--pink-400); --trim: var(--amber-200); --win: var(--amber-200); }
+:is(.vl-b, .vl-card-art)[data-b="bain"] { --wall: var(--card); --roof: var(--n-sky-2, #7cc4ee); --trim: var(--amber-200); --stripe: var(--card); --win: var(--n-sky-1); }
+:is(.vl-b, .vl-card-art)[data-b="cantine"] { --wall: var(--amber-100); --roof: var(--ok); --trim: var(--amber-500); --stripe: var(--card); --win: var(--pink-200); }
+:is(.vl-b, .vl-card-art)[data-b="aire"] { --wall: var(--ok-bg, #d9f6e0); --roof: var(--pink-400); --trim: var(--amber-400); --stripe: var(--n-sky-2, #7cc4ee); }
+:is(.vl-b, .vl-card-art)[data-b="parc"] { --wall: var(--ok-bg, #d9f6e0); --trim: var(--amber-400); }
+:is(.vl-b, .vl-card-art)[data-b="fontaine"] { --wall: var(--card); --trim: var(--amber-200); --win: var(--n-sky-1); }
+:is(.vl-b, .vl-card-art)[data-b="jardin"] { --wall: var(--amber-100); --trim: var(--amber-500); --roof: var(--pink-400); --stripe: var(--amber-400); --win: var(--amber-200); }
+:is(.vl-b, .vl-card-art)[data-b="plot"], .vl-b[data-b="locked"] { --dirt: #d9b98a; --trim: var(--amber-400); --stripe: var(--amber-200); --roof: var(--n-outline); }
+:is(.vl-b, .vl-card-art)[data-b="locked"] { --trim: #c9c2b8; --roof: #7b7468; }
+.b-dirt { fill: var(--dirt, #d9b98a); } .b-leaf { fill: var(--vl-leaf, #62bf73); } .b-trunk { fill: var(--vl-trunk, #b07a4b); }
+.b-bulb { fill: #ffd95a; } .b-star { fill: #ffc93c; }
+.b-lights .b-bulb { filter: drop-shadow(0 0 2px #ffd95a); }
+.vl[data-phase="night"] .b-lights .b-bulb, .vl[data-phase="dusk"] .b-lights .b-bulb { filter: drop-shadow(0 0 4px #fff2a8) drop-shadow(0 0 7px #ffd95a); }
 .vl-b:active { transform: scale(.96); }
+.vl-b, .vl-card-art { --wall: var(--card); --roof: var(--amber-400); --trim: var(--amber-200); --win: var(--n-sky-1); --stripe: var(--card); }
 .vl-b-art, .vl-art { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .vl-art { overflow: visible; filter: brightness(calc(1 - var(--vl-night, 0) * .2)); }
 .b-shadow { fill: rgba(30, 60, 30, .22); }
@@ -133,7 +170,7 @@
 
 /* ---------- bulle d'un animal touché ---------- */
 .vl-bubble {
-  position: absolute; z-index: 3000; transform: translate(-50%, -100%); width: max-content; max-width: min(240px, 70%);
+  position: absolute; z-index: 9000; transform: translate(-50%, -100%); width: max-content; max-width: min(240px, 70%);
   padding: 10px 14px; border-radius: 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
   background: var(--card); color: var(--ink); border: 2.5px solid var(--n-outline); box-shadow: var(--shadow-2);
   font-weight: 600; font-size: 1.05rem; line-height: 1.25; animation: vl-pop .26s var(--ease-out) both;
@@ -175,3 +212,75 @@
 }
 html.motion-soft .vl-cloud, html.motion-soft .vl-pet.is-walking .vl-pet-in, html.motion-soft .vl-b.is-hint .vl-badge, html.motion-soft .vl-bubble { animation: none; }
 html.motion-soft .vl-b, html.motion-soft .vl-pet { transition: none; }
+
+/* ============ v2.8 : construire, améliorer, les feuilles ============ */
+/* pastille de niveau (⭐⭐) au coin du bâtiment ; en mode « Améliorer », l'étiquette de prix au-dessus */
+.vl-lv {
+  position: absolute; right: calc(var(--u) * -24px); top: calc(var(--u) * -8px); z-index: 1; padding: 0 5px; border-radius: var(--r-pill);
+  background: var(--card); border: 2px solid var(--n-outline); font-size: max(11px, calc(var(--u) * 11px)); line-height: 1.35; letter-spacing: -1px;
+}
+.vl-uptag {
+  position: absolute; left: 50%; top: calc(var(--u) * -34px); transform: translateX(-50%); z-index: 2; width: max-content; padding: 3px 10px;
+  border-radius: var(--r-pill); background: var(--amber-200); color: var(--amber-900); border: 2px solid var(--amber-500); font-weight: 800;
+  font-size: max(13px, calc(var(--u) * 13px)); line-height: 1.2; box-shadow: 0 2px 6px rgba(0, 0, 0, .22);
+}
+.vl-b .vl-uptag { display: none; }
+.vl.is-up .vl-b .vl-uptag { display: block; }
+.vl.is-up .vl-b.is-fixed .vl-badge, .vl.is-up .vl-b.is-built .vl-badge { visibility: hidden; }
+.vl.is-up .vl-b.is-fixed, .vl.is-up .vl-b.is-built { outline: 3px dashed var(--amber-500); outline-offset: 2px; }
+/* terrains : le chantier respire doucement, le cadenas est grisé */
+.vl-b.is-locked .vl-art { filter: grayscale(.5) brightness(.98); }
+.vl-b.is-locked .vl-sign { background: color-mix(in srgb, var(--card) 85%, #bdb6aa); color: var(--ink); }
+.vl-b.is-open .vl-badge { background: var(--amber-200); border-color: var(--amber-500); }
+
+/* ce que dit le compagnon : une bande en bas de l'écran, lisible où que le plateau ait défilé */
+.vl-say {
+  position: absolute; left: 50%; bottom: calc(14px + var(--safe-b)); z-index: 20; transform: translateX(-50%); margin: 0; width: max-content;
+  max-width: min(420px, calc(100% - 28px)); padding: 12px 18px; border-radius: 20px; text-align: center; background: var(--card); color: var(--ink);
+  border: 2.5px solid var(--n-outline); box-shadow: var(--shadow-2); font-weight: 700; font-size: 1.1rem; line-height: 1.3;
+}
+.vl-say[hidden] { display: none; }
+.vl-say.is-in { animation: vl-pop .26s var(--ease-out) both; }
+
+/* feuilles : construire, bâtiment, améliorer */
+.vl-sheet { display: flex; flex-direction: column; gap: 12px; }
+.vl-purse { margin: 0; align-self: flex-start; padding: 4px 14px; border-radius: var(--r-pill); background: var(--amber-100); color: var(--amber-900); font-weight: 800; font-size: 1.15rem; }
+.vl-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.vl-card {
+  position: relative; display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; grid-template-areas: 'art main listen' 'go go go'; gap: 8px 12px; align-items: center;
+  padding: 12px; border-radius: var(--r-l); background: var(--card); border: 2.5px solid var(--pink-200); box-shadow: var(--shadow-1);
+}
+.vl-card-art { position: relative; grid-area: art; display: block; width: 96px; height: 90px; pointer-events: none; }
+.vl-card-main { grid-area: main; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.vl-card-name { margin: 0; font-size: 1.2rem; line-height: 1.2; color: var(--title); }
+.vl-card-what, .vl-card-bonus { margin: 0; color: var(--ink-2); font-size: 1rem; line-height: 1.3; }
+.vl-card-price { margin: 2px 0 0; font-weight: 800; font-size: 1.15rem; color: var(--amber-900); }
+.vl-card-listen {
+  grid-area: listen; align-self: start; width: 48px; height: 48px; border-radius: 50%; background: var(--pink-50); border: 2px solid var(--pink-200); font-size: 1.3rem; line-height: 1;
+}
+.vl-card-go { grid-area: go; display: flex; width: 100%; min-height: 56px; font-size: 1.15rem; }
+.vl-card-go.is-short, .vl-do.is-short, .vl-do.is-off { background: var(--pink-50); color: var(--ink-2); box-shadow: none; border: 2px dashed var(--pink-400); filter: none; opacity: 1; }
+.vl-bhead .vl-card-art, .vl-bhead .vl-card-main { grid-area: auto; }
+.vl-bhead { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: center; }
+.vl-lvl { margin: 0; font-weight: 800; color: var(--amber-900); font-size: 1.1rem; }
+.vl-card-bonus { color: var(--ink); font-weight: 600; }
+.vl-do { justify-content: space-between; gap: 12px; }
+.vl-do-price { padding: 2px 12px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .75); color: var(--amber-900); font-weight: 800; }
+.vl-note { margin: 0; color: var(--ink-2); font-weight: 600; text-align: center; }
+.vl-up-btn { align-self: center; }
+.vl-foods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.vl-food {
+  min-height: 96px; padding: 8px 4px; border-radius: var(--r-l); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: var(--card); border: 2.5px solid var(--ok); box-shadow: var(--shadow-1); color: var(--ink);
+}
+.vl-food.is-off { border: 2px dashed var(--pink-400); box-shadow: none; opacity: .75; }
+.vl-food-ico { font-size: 2.2rem; line-height: 1; }
+.vl-food-name { font-weight: 700; font-size: .95rem; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+.vl-food-sub { font-weight: 800; font-size: .95rem; color: var(--amber-900); }
+.vl-card-go:focus-visible, .vl-card-listen:focus-visible, .vl-food:focus-visible, .vl-do:focus-visible, .vl-up-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.vl-card .vl-card-art svg, .vl-bhead .vl-card-art svg { display: block; width: 100%; height: 100%; overflow: visible; }
+@media (min-width: 700px) {
+  .vl-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { .vl-say.is-in { animation: none; } }
+html.motion-soft .vl-say.is-in { animation: none; }

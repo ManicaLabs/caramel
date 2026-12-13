@@ -4,15 +4,20 @@
    est ici, sans DOM (importable par Node, testé par tests/village.test.mjs) :
      visibleBuildings({ homework, kids }) → ids des bâtiments utiles (ordre = ordre le long du chemin) ;
      kindFor(largeur, hauteur)            → 'portrait' | 'paysage' (deux plans : le plateau est redessiné, pas étiré) ;
+     stationOrder(fixes, terrains)        → l'ordre des étapes le long du chemin (un terrain après chaque bâtiment fixe) ;
      layoutFor(kind, ids)                 → { VW, VH, stations, door, path, tiles, pond, spots, decor } en UNITÉS DU PLAN
-                                            (le conteneur les met à l'échelle : 360 × 700 en portrait, 840 × 440 en paysage) ;
+                                            (le conteneur les met à l'échelle). v2.8 : le plateau GRANDIT avec le nombre d'étapes
+                                            (planFor : portrait 360 × (700 et plus), il défile en hauteur ; paysage (840 et plus)
+                                            × 440, il défile en largeur ; le chemin continue) ;
      ownedTypes(profil)                   → les animaux du village (l'actif d'abord) ;
      placeAnimals / pickSpot / walkMs     → où se tiennent et où vont les animaux (l'eau pour les nageurs, jamais sous un
-                                            bâtiment ni sur l'étang pour les autres) ;
+                                            bâtiment ni sur l'étang pour les autres ; v2.8 : jamais l'un sur l'autre, étiquette
+                                            comprise : clash) ; gatherSpots → où ils se retrouvent devant un bâtiment ;
      buildingInfo / bubbleFor / followLabel → les petits textes (tutoiement, une phrase). */
 
 import { MOUNTS, inWater } from '../content/companion-data.js';
 import { frTypo } from '../core/util.js';
+import { BUILDINGS, PLOT_IDS } from '../content/village-data.js';
 
 /* ---------- bâtiments ---------- */
 export const BUILDING_IDS = Object.freeze(['jeux', 'maison', 'boutique', 'balade', 'ecole', 'place']);
@@ -32,25 +37,41 @@ export function visibleBuildings({ homework = false, kids = 1 } = {}) {
 }
 
 /* ---------- plans ---------- */
-export const PLANS = Object.freeze({ portrait: { VW: 360, VH: 700 }, paysage: { VW: 840, VH: 440 } });
+export const PLANS = Object.freeze({ portrait: { VW: 360, VH: 700 }, paysage: { VW: 840, VH: 440 } });   /* tailles de base (4 étapes) */
 /* portrait si le plateau est plus haut que large (ou presque) ; paysage sinon */
 export const kindFor = (w, h) => (Number(w) > Number(h) * 1.15 ? 'paysage' : 'portrait');
+const STEP_P = 140;                                   /* portrait : écart vertical entre deux étapes */
+const STEP_L = 150;                                   /* paysage : écart horizontal minimal (les étapes alternent haut / bas) */
+/* taille du plan pour n étapes : le plateau s'allonge (portrait) ou s'élargit (paysage) */
+export function planFor(kind, n) {
+  const k = kind === 'paysage' ? 'paysage' : 'portrait';
+  const c = Math.max(1, Number(n) || 1);
+  if (k === 'portrait') return { VW: 360, VH: Math.max(700, 140 + (c - 1) * STEP_P + 224) };
+  const step = stepL(c);
+  return { VW: Math.max(840, Math.round(2 * 110 + (c - 1) * step)), VH: 440 };
+}
+const stepL = n => (n > 1 ? Math.max(STEP_L, Math.min(190, 670 / (n - 1))) : 0);
 
-const POND = Object.freeze({
-  portrait: { cx: 180, cy: 656, rx: 124, ry: 36 },
-  paysage: { cx: 420, cy: 410, rx: 200, ry: 26 }
-});
+/* l'ordre des étapes : un terrain à bâtir derrière chaque bâtiment fixe, les terrains restants à la suite */
+export function stationOrder(fixed, plots = PLOT_IDS) {
+  const out = [];
+  const rest = [...plots];
+  for (const f of fixed) { out.push(f); if (rest.length) out.push(rest.shift()); }
+  return out.concat(rest);
+}
+
+const pondFor = (kind, VW, VH) => (kind === 'paysage'
+  ? { cx: Math.round(VW / 2), cy: 414, rx: 200, ry: 26 }
+  : { cx: 180, cy: VH - 44, rx: 124, ry: 36 });
 
 function stationsFor(kind, ids) {
   const n = ids.length;
   if (kind === 'paysage') {
-    const step = n > 1 ? Math.min(190, 670 / (n - 1)) : 0;
-    const x0 = (840 - (n - 1) * step) / 2;
-    return ids.map((id, i) => ({ id, x: Math.round(x0 + i * step), y: i % 2 ? 322 : 192 }));
+    const step = stepL(n);
+    const x0 = (planFor(kind, n).VW - (n - 1) * step) / 2;
+    return ids.map((id, i) => ({ id, x: Math.round(x0 + i * step), y: i % 2 ? 296 : 180 }));
   }
-  const y0 = 140, yEnd = 560;
-  const step = n > 1 ? Math.min(112, (yEnd - y0) / (n - 1)) : 0;
-  return ids.map((id, i) => ({ id, x: i % 2 ? 262 : 98, y: Math.round(y0 + i * step) }));
+  return ids.map((id, i) => ({ id, x: i % 2 ? 262 : 98, y: 140 + i * STEP_P }));
 }
 
 /* ---------- chemin : Béziers à tangentes horizontales aux cases des portes (S d'un bâtiment à l'autre) ---------- */
@@ -58,9 +79,9 @@ const bez = (a, b, c, d, t) => {
   const u = 1 - t;
   return u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d;
 };
-function routeOf(kind, stations) {
+function routeOf(kind, stations, vh) {
   const pts = stations.map(s => ({ x: s.x, y: s.y + DOOR_DY }));
-  if (kind === 'portrait' && pts.length) pts.push({ x: 180, y: 584 });        /* le chemin descend jusqu'à l'étang */
+  if (kind === 'portrait' && pts.length) pts.push({ x: 180, y: vh - 116 });   /* le chemin descend jusqu'à l'étang */
   return pts;
 }
 function segmentsOf(pts, kind) {
@@ -122,42 +143,50 @@ const distToPoly = (x, y, dense) => {
 export const rectOf = s => ({ x0: s.x - BW / 2, x1: s.x + BW / 2, y0: s.y - BH, y1: s.y });
 const inRect = (x, y, r, pad = 0) => x >= r.x0 - pad && x <= r.x1 + pad && y >= r.y0 - pad && y <= r.y1 + pad;
 /* le bâtiment et sa marge (au-dessus : l'écusson d'emoji et le nom de l'animal qui se tiendrait derrière) */
-const inHouse = (x, y, r) => x >= r.x0 - 18 && x <= r.x1 + 18 && y >= r.y0 - 40 && y <= r.y1 + 12;
+const inHouse = (x, y, r) => x >= r.x0 - 8 && x <= r.x1 + 8 && y >= r.y0 - 36 && y <= r.y1 + 12;
 /* devant l'enseigne d'un bâtiment, personne ne se tient (le corps d'un animal cacherait le nom) */
-const inSign = (x, y, r) => x >= r.x0 - SIGN_PAD && x <= r.x1 + SIGN_PAD && y >= r.y1 - 36 && y <= r.y1 + 50;
-const SIGN_PAD = 28;
+const inSign = (x, y, r) => x >= r.x0 - SIGN_PAD && x <= r.x1 + SIGN_PAD && y >= r.y1 - 36 && y <= r.y1 + 80;
+const SIGN_PAD = 62;
 const inEllipse = (x, y, e, dx = 0, dy = 0) => {
   const rx = e.rx + dx, ry = e.ry + dy;
   return rx > 0 && ry > 0 && ((x - e.cx) / rx) ** 2 + ((y - e.cy) / ry) ** 2 <= 1;
 };
 
 /* ---------- le plan complet ---------- */
-const SPOT_STEP = 30;
-const DECOR_CANDIDATES = {
-  portrait: [['tree', 30, 240, 1], ['tree', 332, 150, 1], ['tree', 36, 520, 1.05], ['tree', 330, 392, 0.95], ['bush', 168, 112, 1], ['bush', 182, 326, 1],
-    ['bush', 22, 352, 1], ['bush', 340, 556, 1], ['bush', 40, 612, 1], ['flower', 150, 216, 1], ['flower', 214, 262, 1], ['flower', 140, 420, 1],
-    ['flower', 220, 520, 1], ['flower', 76, 300, 1], ['flower', 300, 300, 1], ['flower', 60, 560, 1], ['flower', 300, 620, 1], ['flower', 120, 610, 1]],
-  paysage: [['tree', 36, 170, 1.1], ['tree', 804, 330, 1.1], ['tree', 792, 150, 1], ['tree', 44, 330, 1], ['bush', 420, 70, 1], ['bush', 250, 270, 1],
-    ['bush', 600, 120, 1], ['bush', 700, 255, 1], ['bush', 150, 360, 1], ['bush', 706, 385, 1], ['flower', 300, 360, 1], ['flower', 520, 350, 1],
-    ['flower', 420, 250, 1], ['flower', 90, 250, 1], ['flower', 760, 230, 1], ['flower', 610, 270, 1], ['flower', 220, 90, 1], ['flower', 34, 400, 1],
-    ['flower', 820, 410, 1]]
-};
+const SPOT_STEP = 24;
+/* décor : des candidats répartis sur tout le plateau (déterministes, sans hasard), écartés là où ils gêneraient */
+function decorCandidates(kind, VW, VH) {
+  const out = [];
+  if (kind === 'portrait') {
+    for (let k = 0, y = 100; y < VH - 30; k++, y += 92) {
+      out.push(['tree', k % 2 ? 332 : 30, y + (k % 3) * 14, 0.95 + (k % 3) * 0.05]);
+      out.push([k % 3 === 0 ? 'bush' : 'flower', [168, 182, 150, 214][k % 4], y + 20, 1]);
+      out.push(['flower', [76, 300, 120, 240][k % 4], y + 52, 1]);
+      if (k % 2) out.push(['bush', [22, 340][k % 4 > 1 ? 1 : 0], y + 40, 1]);
+    }
+  } else {
+    for (let k = 0, x = 36; x < VW - 20; k++, x += 70) {
+      out.push([['flower', 'bush', 'flower', 'tree', 'flower'][k % 5], x, [360, 80, 250, 400, 120, 300][k % 6], k % 5 === 3 ? 1.05 : 1]);
+    }
+  }
+  return out;
+}
 
 export function layoutFor(kind, ids) {
   const k = kind === 'paysage' ? 'paysage' : 'portrait';
-  const { VW, VH } = PLANS[k];
+  const { VW, VH } = planFor(k, ids.length);
   const stations = stationsFor(k, ids);
   const rects = stations.map(rectOf);
   const door = stations.map(s => ({ id: s.id, x: s.x, y: s.y + DOOR_DY }));
-  const pts = routeOf(k, stations);
+  const pts = routeOf(k, stations, VH);
   const segs = segmentsOf(pts, k);
   const dense = densify(segs);
   const tiles = tilesOf(dense, door);
-  const pond = POND[k];
+  const pond = pondFor(k, VW, VH);
   /* positions où un animal peut se tenir : une grille, sans les bâtiments ni la rive */
   const spots = [];
   for (let y = 66; y <= VH - 22; y += SPOT_STEP) {
-    for (let x = 30; x <= VW - 30; x += SPOT_STEP) {
+    for (let x = 54; x <= VW - 54; x += SPOT_STEP) {      /* 54 : la moitié de l'actif + une marge, l'étiquette ne sort pas de l'écran */
       if (rects.some(r => inHouse(x, y, r) || inSign(x, y, r))) continue;
       if (inEllipse(x, y, pond, -16, -8)) { spots.push({ x, y, zone: 'water' }); continue; }
       if (inEllipse(x, y, pond, 14, 12)) continue;                                  /* la rive : ni l'un ni l'autre */
@@ -165,9 +194,9 @@ export function layoutFor(kind, ids) {
     }
   }
   /* décor : seulement où il ne gêne ni un bâtiment, ni le chemin, ni l'étang */
-  const decor = DECOR_CANDIDATES[k]
+  const decor = decorCandidates(k, VW, VH)
     .filter(([, x, y]) => !rects.some(r => inRect(x, y, r, 26)) && distToPoly(x, y, dense) > 24 && !inEllipse(x, y, pond, 24, 20))
-    .map(([t, x, y, s]) => ({ t, x, y, s }));
+    .map(([t, x, y, sc]) => ({ t, x, y, s: sc }));
   return { kind: k, VW, VH, stations, rects, door, path: pathD(segs), dense, tiles, pond, spots, decor };
 }
 
@@ -184,33 +213,66 @@ export function ownedTypes(profile) {
   return out;
 }
 export const ANIMAL_W = Object.freeze({ active: 112, other: 80 });          /* largeur en unités du plan */
+const LABEL_H = 26;                                                         /* l'étiquette sous les pieds */
+const HEIGHT_K = 0.84;                                                      /* hauteur du dessin = 0,84 × largeur */
 
 const allowed = (type, spot) => (inWater(type) ? spot.zone === 'water' : spot.zone !== 'water');
-const away = (spot, taken, gap) => !taken.some(t => Math.hypot(t.x - spot.x, t.y - spot.y) < gap);
+/* la boîte d'un animal : le dessin et son étiquette ; deux animaux se « chevauchent » si leurs boîtes se touchent (pad :
+   marge, négative = on tolère un peu de recouvrement quand il n'y a plus de place) */
+const wOf = o => (o && o.active ? ANIMAL_W.active : ANIMAL_W.other);
+export function clash(a, b, pad = 0) {
+  const wa = wOf(a), wb = wOf(b);
+  return Math.abs(a.x - b.x) < (wa + wb) / 2 + pad
+    && a.y - HEIGHT_K * wa < b.y + LABEL_H + pad && b.y - HEIGHT_K * wb < a.y + LABEL_H + pad;
+}
+const away = (spot, taken, pad, active = false) => !taken.some(t => clash({ x: spot.x, y: spot.y, active }, t, pad));
+const PADS = [10, 0, -10, -22, -40];
 
-/* prochaine destination d'un animal : près de lui (entre lo et far), loin des autres (gap), sur le bon terrain ;
-   rien de libre → on desserre l'écart, puis on renonce (null : il reste là) */
-export function pickSpot({ type, from, spots, taken = [], rng = Math.random, lo = 40, far = 200, gap = 62 } = {}) {
+/* prochaine destination d'un animal : près de lui (entre lo et far), loin des autres (leurs boîtes ne se touchent pas),
+   sur le bon terrain ; rien de libre → on desserre la marge, puis on renonce (null : il reste là) */
+export function pickSpot({ type, from, spots, taken = [], rng = Math.random, lo = 40, far = 200, active = false } = {}) {
   const f = from || { x: 0, y: 0 };
-  for (const g of [gap, gap * 0.7, gap * 0.45]) {
+  for (const pad of PADS) {
     const c = spots.filter(s => allowed(type, s)
-      && Math.hypot(s.x - f.x, s.y - f.y) >= lo && Math.hypot(s.x - f.x, s.y - f.y) <= far && away(s, taken, g));
+      && Math.hypot(s.x - f.x, s.y - f.y) >= lo && Math.hypot(s.x - f.x, s.y - f.y) <= far && away(s, taken, pad, active));
     if (c.length) return c[Math.min(c.length - 1, Math.floor(rng() * c.length))];
   }
   return null;
 }
-/* positions de départ : chaque animal sur un emplacement à lui (nageurs dans l'étang) ; actif en premier */
-export function placeAnimals(types, spots, rng = Math.random) {
+/* positions de départ : chaque animal sur un emplacement à lui (nageurs dans l'étang) ; actif en premier. near = { axis: 'x' | 'y',
+   base, per } : sur un grand plateau qui défile, le n-ième animal apparaît dans les (base + per × n) premières unités, pour que
+   l'actif et ses amis soient là dès l'ouverture (sans place, n'importe où) */
+export function placeAnimals(types, spots, rng = Math.random, near = null) {
   const taken = [];
   return types.map((type, i) => {
+    const active = i === 0;
     let pick = null;
-    for (const g of [64, 48, 34, 20, 0]) {
-      const c = spots.filter(s => allowed(type, s) && away(s, taken, g));
-      if (c.length) { pick = c[Math.min(c.length - 1, Math.floor(rng() * c.length))]; break; }
+    const pools = near ? [spots.filter(s => s[near.axis] <= near.base + near.per * i), spots] : [spots];
+    for (const pad of PADS) {
+      for (const pool of pools) {
+        const c = pool.filter(s => allowed(type, s) && away(s, taken, pad, active));
+        if (c.length) { pick = c[Math.min(c.length - 1, Math.floor(rng() * c.length))]; break; }
+      }
+      if (pick) break;
     }
     if (!pick) pick = spots.find(s => allowed(type, s)) || spots[0] || { x: 0, y: 0, zone: 'grass' };
-    taken.push(pick);
-    return { type, x: pick.x, y: pick.y, zone: pick.zone, active: i === 0 };
+    taken.push({ x: pick.x, y: pick.y, active });
+    return { type, x: pick.x, y: pick.y, zone: pick.zone, active };
+  });
+}
+/* où les animaux se retrouvent devant un bâtiment : les emplacements libres les plus proches de `target`, sans se
+   recouvrir ; un nageur ne vient pas (null) ; l'actif d'abord, donc le plus près */
+export function gatherSpots(types, target, spots) {
+  /* au-dessous du point visé : le corps des animaux ne cache pas l'enseigne */
+  const near = spots.filter(s => s.zone !== 'water' && s.y >= target.y - 14).sort((a, b) => Math.hypot(a.x - target.x, a.y - target.y) - Math.hypot(b.x - target.x, b.y - target.y));
+  const taken = [];
+  return types.map((type, i) => {
+    if (inWater(type)) return null;
+    for (const pad of PADS) {
+      const s = near.find(c => away(c, taken, pad, i === 0));
+      if (s) { taken.push({ x: s.x, y: s.y, active: i === 0 }); return { x: s.x, y: s.y }; }
+    }
+    return null;
   });
 }
 /* durée d'une marche (ms) à vitesse tranquille (unités par seconde) */
@@ -223,21 +285,34 @@ export const followLabel = type => frTypo(MOUNTS[type] && MOUNTS[type].g === 'f'
 export const speciesLabel = type => (MOUNTS[type] || MOUNTS.pony).label;
 export const REST_SIGN = '💤 À demain !';
 
-/* bâtiment : libellé court sur l'enseigne, nom accessible (dit ce qu'on y fait), état fermé */
-export function buildingInfo(id, { name = '', rest = false } = {}) {
+/* bâtiment : libellé court sur l'enseigne, nom accessible (dit ce qu'on y fait), état fermé ; level (2 ou 3) ajouté au nom
+   accessible. Bâtiments à construire (v2.8) : leur enseigne et ce qu'ils font. */
+export function buildingInfo(id, { name = '', rest = false, level = 1 } = {}) {
   const N = String(name || '').trim() || 'ton compagnon';
+  const lv = level >= 2 ? ' (niveau ' + level + ')' : '';
+  const mk = (label, aria, closed = false) => ({ label: frTypo(label), aria: frTypo(aria + lv), closed });
   switch (id) {
-    case 'jeux': return rest
-      ? { label: frTypo('Les jeux'), aria: frTypo('Les jeux : fermés, à demain !'), closed: true }
-      : { label: frTypo('Les jeux'), aria: frTypo('Les jeux : choisir un jeu'), closed: false };
-    case 'maison': return { label: frTypo('La maison de ' + N), aria: frTypo('La maison de ' + N + ' : donner à manger, brosser, promener'), closed: false };
-    case 'boutique': return { label: frTypo('La boutique'), aria: frTypo('La boutique : habits et nouveaux animaux'), closed: false };
-    case 'balade': return { label: frTypo('La balade'), aria: frTypo('La balade : la carte du pré'), closed: false };
-    case 'ecole': return { label: frTypo('L’école'), aria: frTypo('L’école : les devoirs, dictée et poésies'), closed: false };
-    case 'place': return { label: frTypo('La place'), aria: frTypo('La place : les classements de la famille'), closed: false };
-    default: return { label: '', aria: '', closed: false };
+    case 'jeux': return rest ? mk('Les jeux', 'Les jeux : fermés, à demain !', true) : mk('Les jeux', 'Les jeux : choisir un jeu');
+    case 'maison': return mk('La maison de ' + N, 'La maison de ' + N + ' : donner à manger, brosser, promener');
+    case 'boutique': return mk('La boutique', 'La boutique : habits et nouveaux animaux');
+    case 'balade': return mk('La balade', 'La balade : la carte du pré');
+    case 'ecole': return mk('L’école', 'L’école : les devoirs, dictée et poésies');
+    case 'place': return mk('La place', 'La place : les classements de la famille');
+    default: {
+      const B = BUILDINGS[id];
+      return B && !B.fixed ? mk(B.name, B.name + ' : ' + B.what.replace(/\.$/, '')) : { label: '', aria: '', closed: false };
+    }
   }
 }
+/* terrain : { id, open, left } d'après village.plotStates */
+export function plotInfo(st) {
+  return st && st.open
+    ? { label: frTypo('À construire'), aria: frTypo('Terrain libre : touche pour choisir un bâtiment à construire'), locked: false }
+    : { label: frTypo('Bientôt'), aria: frTypo('Terrain fermé. Continue à apprendre pour agrandir ton village !'), locked: true };
+}
+export const LOCKED_TEXT = frTypo('Continue à apprendre pour agrandir ton village !');
+/* « Il te manque 40 🍎 » (même phrase que la boutique du compagnon) */
+export const missingText = n => frTypo('Il te manque ' + n + ' 🍎');
 /* bulle d'un animal touché : texte court, bouton « Il me suit » (sauf l'actif), invitation à la boutique s'il est seul */
 export function bubbleFor({ type, active = false, count = 1, asleep = false } = {}) {
   const m = MOUNTS[type] || MOUNTS.pony;
