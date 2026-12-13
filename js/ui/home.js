@@ -10,8 +10,9 @@
        déjà fait, 🛍️ dorée quand un objet nouveau est à portée de pommes) ;
      - sous le bouton : les pierres de la balade (icônes des jeux ; toucher = la carte du pré #/balade), puis
        🎲 « Jeux » (feuille de tuiles, sans description ; en bas, « 👫 Avec un copain » : le même défi sur deux
-       téléphones, js/ui/duel.js) et 📈 « Mes progrès » — ce dernier seulement quand le radar a
-       quelque chose à montrer (une partie jouée ou une fiche importée) : divulgation progressive.
+       téléphones, js/ui/duel.js), 🏡 « Mon village » (v2.7 : l'écran où vivent tous les animaux et d'où l'on rejoint jeux,
+       soins, boutique, balade, devoirs et place ; js/ui/village.js) et 📈 « Mes progrès » — ce dernier seulement quand
+       le radar a quelque chose à montrer (une partie jouée ou une fiche importée) : divulgation progressive.
    Balade finie : le bouton devient « 🎲 Encore un jeu ? » (couleur secondaire).
    Déplacés dans l'espace parents (js/ui/parents.js) : rappels quotidiens, crédits et liens, version, moteur vocal.
    Bandeau « Je passe en … ! » (rentrée) : inchangé.
@@ -50,7 +51,7 @@ import { ensureToday } from '../core/session.js';
 import { MOUNTS } from '../content/companion-data.js';
 import { themeOf } from '../core/themes.js';
 import { renderCompanionCard, mountReady, avatarOf, setAvatar } from './companion.js';
-import { stepInfo, currentStep, launchStep, openGamePicker } from './balade.js';
+import { stepInfo, currentStep, launchStep, openFreeGames } from './balade.js';
 import { openThemeSheet } from './theme-picker.js';
 import { stageOf } from '../core/family.js';
 import { kidCard, kidActions } from './profiles.js';
@@ -61,7 +62,6 @@ import { preloadBar, cssReady as preloadCSS } from './preload.js';
 import { playNow, timeUp, restLine, restNotice, restKind, nearLine, REST_TEXT, hasHomework } from './play-limit.js';
 import { soundButton } from './sound-toggle.js';
 
-const FROM_KEY = 'caramel-play-from';
 const ssGet = k => { try { return sessionStorage.getItem(k); } catch (_) { return null; } };
 const ssSet = (k, v) => { try { sessionStorage.setItem(k, v); } catch (_) {} };
 
@@ -155,10 +155,14 @@ const HOME = {
     const gamesIco = h('span', { class: 'hm-alt-ico', 'aria-hidden': 'true' }, '🎲'), gamesTxt = h('span', null, 'Jeux');
     const gamesBtn = h('button', { type: 'button', class: 'hm-alt-btn hm-games-btn' }, gamesIco, gamesTxt);
     gamesBtn.addEventListener('click', () => { audio.tap(); openGames(frTypo('Choisis ton jeu')); });
+    /* v2.7 : 🏡 « Mon village » (js/ui/village.js) : l'espace où vivent tous les animaux ; secondaire, jamais devant « Jouer ▶ » */
+    const villageBtn = h('button', { type: 'button', class: 'hm-alt-btn hm-village-btn' },
+      h('span', { class: 'hm-alt-ico', 'aria-hidden': 'true' }, '🏡'), h('span', null, 'Mon village'));
+    villageBtn.addEventListener('click', () => { audio.tap(); router.go('village'); });
     const progressBtn = h('button', { type: 'button', class: 'hm-alt-btn hm-progress' },
       h('span', { class: 'hm-alt-ico', 'aria-hidden': 'true' }, '📈'), h('span', null, 'Mes progrès'));
     progressBtn.addEventListener('click', () => { audio.tap(); router.go('progres'); });
-    const alt = h('nav', { class: 'hm-alt', 'aria-label': 'Autres activités' }, gamesBtn, progressBtn);
+    const alt = h('nav', { class: 'hm-alt', 'aria-label': 'Autres activités' }, gamesBtn, villageBtn, progressBtn);
 
     /* ----- invitation à installer (v2.2.2) : tout en bas, discrète ----- */
     const instBan = my.inst = inst.homeBanner({ onHide: () => screen.classList.remove('has-inst') });
@@ -274,7 +278,6 @@ const HOME = {
       gamesIco.textContent = hw ? '📝' : '🎲';
       gamesTxt.textContent = hw ? 'Devoirs' : 'Jeux';
       progressBtn.hidden = !hasRadar(q);                /* enfant tout neuf : rien à voir encore, « Jouer ▶ » suffit */
-      alt.hidden = gamesBtn.hidden && progressBtn.hidden;
       if (rest) {
         goTxt.textContent = frTypo(REST_TEXT.button);
         goIco.textContent = kind === 'nuit' ? '🌙' : '💤';
@@ -317,9 +320,7 @@ const HOME = {
     /* partie libre (hors balade) ; en bas de la feuille, « 👫 Avec un copain » (chacun sur son téléphone, js/ui/duel.js) */
     function openGames(title) {
       if (sheetOpen()) return;
-      const duel = { id: 'duel', icon: '👫', title: 'Avec un copain', label: 'Avec un copain : le même défi, chacun sur son téléphone',
-        onPick: () => router.go('duel') };
-      const s = openGamePicker({ title, onPick: id => { ssSet(FROM_KEY, '#/home'); router.go('play/' + id); }, extras: [duel] });
+      const s = openFreeGames({ title, from: '#/home' });
       if (s) my.sheet = s;
     }
 

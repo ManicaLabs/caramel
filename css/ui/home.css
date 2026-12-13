@@ -130,6 +130,25 @@
 .hm-alt-btn:active { transform: scale(.96); background: var(--pink-100); }
 .hm-alt-ico { font-size: 1.25rem; line-height: 1; }
 
+/* v2.7 : trois boutons secondaires (🎲 Jeux, 🏡 Mon village, 📈 Mes progrès) : sur un téléphone debout ils se resserrent pour
+   tenir sur UNE ligne (390 px puis 360 px) ; en dessous de 345 px ils passent sur deux et la scène rend ces 58 px (--hm-rest) :
+   tout tient toujours sans défiler */
+@media (max-width: 420px) {
+  .hm-alt { gap: 8px; }
+  .hm-alt-btn { gap: 5px; padding: 6px 12px; font-size: .88rem; }
+  .hm-alt-ico { font-size: 1.1rem; }
+}
+@media (max-width: 380px) {
+  .hm-alt { gap: 6px; }
+  .hm-alt-btn { gap: 4px; padding: 6px 8px; font-size: .85rem; }
+}
+@media (max-width: 345px) {
+  .hm:has(.hm-games-btn:not([hidden])):has(.hm-progress:not([hidden])) { --hm-rest: 468px; }
+}
+@media (max-width: 345px) and (max-height: 700px) {
+  .hm:has(.hm-games-btn:not([hidden])):has(.hm-progress:not([hidden])) { --hm-rest: 438px; }
+}
+
 /* ---------- survol (souris uniquement) ---------- */
 @media (hover: hover) and (pointer: fine) {
   .hm-alt-btn:hover, .hm-theme-btn:hover { border-color: var(--pink-400); }

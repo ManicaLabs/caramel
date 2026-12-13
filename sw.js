@@ -19,7 +19,7 @@
    - Rappels quotidiens (periodicsync 'caramel-daily', enregistré par js/core/notifs.js) et notificationclick. */
 
 /* ASSETS:START */
-const VERSION = '2.6.3';
+const VERSION = '2.7.0';
 const ASSETS = [
   'index.html',
   'manifest.webmanifest',
@@ -66,6 +66,7 @@ const ASSETS = [
   'css/ui/progres.css',
   'css/ui/radar.css',
   'css/ui/shell.css',
+  'css/ui/village.css',
   'css/ui/voice-answer.css',
   'js/content/calendar.js',
   'js/content/companion-data.js',
@@ -73,6 +74,7 @@ const ASSETS = [
   'js/content/fr/dictee.js',
   'js/content/fr/verbs.js',
   'js/content/index.js',
+  'js/content/library-fr.js',
   'js/content/maths/faits.js',
   'js/content/maths/ligne.js',
   'js/content/maths/operations.js',
@@ -99,6 +101,7 @@ const ASSETS = [
   'js/core/leitner.js',
   'js/core/levels.js',
   'js/core/lexicon.js',
+  'js/core/library.js',
   'js/core/manche.js',
   'js/core/mic-worklet.js',
   'js/core/migrate.js',
@@ -158,6 +161,7 @@ const ASSETS = [
   'js/ui/import-eval.js',
   'js/ui/install.js',
   'js/ui/kit.js',
+  'js/ui/library-parents.js',
   'js/ui/mount-svg.js',
   'js/ui/move.js',
   'js/ui/onboarding.js',
@@ -172,6 +176,8 @@ const ASSETS = [
   'js/ui/radar.js',
   'js/ui/sound-toggle.js',
   'js/ui/theme-picker.js',
+  'js/ui/village-plan.js',
+  'js/ui/village.js',
   'js/ui/voice-answer.js',
   'js/ui/voice-fluid.js',
   'js/ui/voice.js',

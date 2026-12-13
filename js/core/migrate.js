@@ -11,6 +11,7 @@ import { safeJSON, deepClone } from './util.js';
 import { MOUNTS } from '../content/companion-data.js';
 import { defaultProfile, normalizeProfile, sanitizeName, toDay, DEFAULT_HERO, DEFAULT_MOUNT_NAME } from './profiles.js';
 import { totalStars } from './economy.js';
+import { normLibrary } from './library.js';
 
 export const KEY = 'caramel-v3', V11 = 'caramel-save-v2', V1 = 'caramel-progress-v1', BACKUP = 'caramel-backup-v11';
 /* copie brute d'un caramel-v3 illisible, faite avant de le remplacer (écrite une seule fois) */
@@ -164,6 +165,7 @@ export function normalizeData(data, today) {
     created: typeof src.created === 'string' && DAY_RE.test(src.created) ? src.created : d,
     profiles
   };
+  if (has(src, 'library')) out.library = normLibrary(src.library);   /* facultatif (v2.7) : bibliothèque de dictées et de poésies de la famille (js/core/library.js) */
   for (const k of Object.keys(src)) {                         /* clés inconnues conservées */
     if (has(out, k) || BAD_KEYS.has(k) || src[k] === undefined) continue;
     try { out[k] = deepClone(src[k]); } catch (_) { /* valeur non clonable : ignorée */ }

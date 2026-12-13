@@ -35,6 +35,7 @@ const ROUTES = {
   'profiles': () => import('./ui/profiles.js'),
   'onboarding': () => import('./ui/onboarding.js'),
   'welcome': { load: () => import('./ui/onboarding.js'), params: { mode: 'welcome' } },
+  'village': () => import('./ui/village.js'),                  /* v2.7 : « 🏡 Mon village » : les animaux, les bâtiments (jeux, soins, boutique…) */
   'balade': () => import('./ui/balade.js'),
   'play/:id': () => import('./ui/game-shell.js'),
   'progres': () => import('./ui/progres.js'),

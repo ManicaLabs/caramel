@@ -438,6 +438,9 @@ docs/CDC-v2.md
 
 ## 18. Journal de livraison
 
+### v2.7.0 (13/12/2026) — la bibliothèque et le village
+**Retours de familles** : plusieurs dictées et poésies, une bibliothèque, des textes déjà prêts ; un « univers » autour des compagnons. Choix du parent : bibliothèque commune à la famille (`data.library`, js/core/library.js), chaque enfant reçoit une copie de ce qu'il travaille (`src`) ; 30 dictées prêtes (6 par classe) et 20 poésies du domaine public (js/content/library-fr.js, à faire relire) ; « 🏡 Mon village » (#/village, écran à part, js/ui/village.js) : tous les animaux possédés y vivent, les bâtiments mènent aux jeux, à la maison (soins), à la boutique, à la balade, à l'école (devoirs) et à la place (en famille) ; jauges communes, « ⭐ Il me suit » change l'animal actif.
+
 ### v2.6.3 (10/10/2026) — les pages publiques
 Mentions légales complètes (Manica Labs, SAS au capital de 1 000 €, 999 397 490 R.C.S. Grenoble, TVA FR82 999 397 490, siège 11 avenue Paul Verlaine 38100 Grenoble, contact hello@manica.fr et téléphone, directeur de la publication Cédric Delalande) : les pages publiques (confidentialité, mentions légales, aide, licences) sont publiées sur caramel.manica.fr et liées depuis l'espace parents › À propos (`PAGES_READY`). La préparation Google Play (store/ : fiche, appli Android `fr.manica.caramel`, visuels, captures) entre dans le dépôt ; restent pour Play : compte Play, clé de signature, empreintes de assetlinks.
 

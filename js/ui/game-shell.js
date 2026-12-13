@@ -480,6 +480,7 @@ export default {
        carte du pré (fin de la course, qui a déjà montré ses résultats) */
     function exit(toMap) { exitTo(mode === 'balade' && (toMap || ssGet(FROM_KEY) === '#/balade') ? 'balade' : 'home'); }
     function exitTo(dest) {
+      if (dest === 'home' && ssGet(FROM_KEY) === '#/village') dest = 'village';      /* lancé depuis le village : on y revient */
       if (dest === 'home') ssSet('caramel-vt-game', id);
       const from = ssGet(FROM_KEY);
       if (from === '#/' + dest && depth() > 0) router.back();

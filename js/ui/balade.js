@@ -76,11 +76,12 @@ function waitSheet(q, why) {
    refermée ; onCancel(raison) si l'enfant la referme sans choisir (croix, fond, glissé, Échap) → api de la feuille ;
    extras = tuiles en plus, sur toute la largeur après les jeux : [{ id, icon, title, label?, onPick() }] (accueil :
    « 👫 Avec un copain », js/ui/duel.js) */
-export function openGamePicker({ title = 'Choisis ton jeu', exclude = null, onPick, onCancel, extras = null } = {}) {
+export function openGamePicker({ title = 'Choisis ton jeu', exclude = null, only = null, onPick, onCancel, extras = null } = {}) {
   const q = store.getProfile();
   if (!q) return null;
   const skip = new Set([].concat(exclude || []).filter(Boolean));
-  const list = gamesFor(q.classe).filter(g => !skip.has(g.id));
+  const keep = only ? new Set([].concat(only).filter(Boolean)) : null;       /* only : ces jeux-là seulement (l'école du village) */
+  const list = gamesFor(q.classe).filter(g => !skip.has(g.id) && (!keep || keep.has(g.id)));
   const grid = h('div', { class: 'bl-pick' });
   /* temps de jeu du jour atteint (v2.4, js/ui/play-limit.js) : tuiles grisées, une petite phrase au-dessus ; toucher
      une tuile la fait juste remuer et redit la phrase (aucun jeu ne démarre) */
@@ -137,6 +138,15 @@ export function openGamePicker({ title = 'Choisis ton jeu', exclude = null, onPi
   });
   if (s && s.el) motion.stagger(grid.children, el => motion.enter(el, { from: 'scale', dur: 320 }), 40);
   return s;
+}
+
+/* feuille des jeux libres (hors balade), la même sur l'accueil et au village ; en bas, « 👫 Avec un copain » (chacun sur son
+   téléphone, js/ui/duel.js) ; from = écran où revenir après le jeu ('#/home', '#/village') ; only = seulement ces jeux-là
+   (l'école : les devoirs, sans « copain ») → api de la feuille, ou null */
+export function openFreeGames({ title = 'Choisis ton jeu', from = '#/home', only = null } = {}) {
+  const duel = { id: 'duel', icon: '👫', title: 'Avec un copain', label: 'Avec un copain : le même défi, chacun sur son téléphone',
+    onPick: () => router.go('duel') };
+  return openGamePicker({ title, only, onPick: id => { ssSet(FROM_KEY, from); router.go('play/' + id); }, extras: only ? null : [duel] });
 }
 
 /* lance l'étape i de la balade du jour (jeu imposé, ou feuille de choix pour la récompense « au choix ») ;
