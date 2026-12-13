@@ -438,6 +438,9 @@ docs/CDC-v2.md
 
 ## 18. Journal de livraison
 
+### v2.8.1 (13/12/2026) — chaque animal a sa tenue
+**Demande du parent** : « décorer les animaux indépendamment des autres ». `companion.equip.looks = { espèce: [ids] }` garde la tenue des animaux non actifs (`equip.worn` reste celle de l'actif) ; changer d'animal (`switchActive`, js/core/profiles.js) range la tenue de l'un et reprend celle de l'autre ; au village, chaque animal porte sa tenue et « 🎀 Habiller » ouvre sa feuille. Un objet acheté une fois habille autant d'animaux qu'on veut.
+
 ### v2.8.0 (13/12/2026) — bâtir son village, 30 dictées et 20 poésies par classe
 **Demande du parent** : une trentaine de dictées et une vingtaine de poésies par classe ; au village, « créer son univers » en achetant des bâtiments avec les pommes. Bibliothèque : 150 dictées et 100 poésies du domaine public (sources tools/library/*.txt, générateur tools/library/build.mjs : ids stables, ajouter à la fin ; textes à faire relire). Village : 6 terrains à bâtir 🚧 le long du chemin, ouverts au fil du temps d'apprentissage (0, 0, 30, 90, 180, 300 min) ; bâtiments de soins à construire (cabane-dodo, bain moussant, cantine, aire de jeux, parc ; 80 à 200 🍎) et décors (fontaine, jardin) ; « ⬆️ Améliorer » 3 niveaux (niveau 2 : +1 usage gratuit par jour ; niveau 3 : gains ×1,5) ; le plateau grandit et défile ; nouvelles sortes de soins `sleep` et `play` (js/core/care.js) ; données `profile.village` (js/content/village-data.js, js/core/village.js).
 

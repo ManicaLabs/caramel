@@ -309,6 +309,49 @@ function oneBySlot(ids) {
   return keep;
 }
 
+/* ---------- la tenue de chaque animal (v2.9) : fonctions pures, à appeler dans store.mutateProfile ----------
+   equip.worn = la tenue de l'animal actif (companion.type), lue partout ; equip.looks = { espèce: [ids] } = celle des autres.
+   equip.owned reste commun : un objet acheté une fois peut être porté par plusieurs animaux à la fois. */
+export function wornOf(c, type) {
+  const e = isObj(c) && isObj(c.equip) ? c.equip : {};
+  if (type === c.type) return Array.isArray(e.worn) ? e.worn : [];
+  return isObj(e.looks) && has(e.looks, type) && Array.isArray(e.looks[type]) ? e.looks[type] : [];
+}
+/* change l'animal actif : l'ancien range sa tenue dans looks, le nouveau reprend la sienne (ou rien) */
+export function switchActive(c, t) {
+  if (!isObj(c) || !has(MOUNTS, t) || t === c.type) return false;
+  const e = c.equip = isObj(c.equip) ? c.equip : { owned: [], worn: [] };
+  const looks = isObj(e.looks) ? e.looks : {};
+  const worn = Array.isArray(e.worn) ? e.worn : [];
+  if (has(MOUNTS, c.type)) { if (worn.length) looks[c.type] = worn; else delete looks[c.type]; }
+  e.worn = has(looks, t) && Array.isArray(looks[t]) ? looks[t] : [];
+  delete looks[t];
+  if (Object.keys(looks).length) e.looks = looks; else delete e.looks;
+  c.type = t;
+  return true;
+}
+/* porte (ou retire, si déjà porté) un objet possédé sur un animal possédé ; un seul objet par emplacement.
+   → { ok, on: l'objet est porté maintenant, replaced: id de l'objet remplacé | null } */
+export function wearOn(c, type, id) {
+  const it = SHOP_BY_ID.get(id);
+  const e = isObj(c) && isObj(c.equip) ? c.equip : null;
+  if (!it || !e || !has(MOUNTS, type) || !Array.isArray(c.owned) || !c.owned.includes(type) || !Array.isArray(e.owned) || !e.owned.includes(id)) return { ok: false, on: false, replaced: null };
+  const cur = wornOf(c, type).slice();
+  let replaced = null, next;
+  if (cur.includes(id)) next = cur.filter(x => x !== id);
+  else {
+    replaced = cur.find(x => { const o = SHOP_BY_ID.get(x); return o && o.slot === it.slot; }) || null;
+    next = cur.filter(x => { const o = SHOP_BY_ID.get(x); return o && o.slot !== it.slot; }).concat(id);
+  }
+  if (type === c.type) e.worn = next;
+  else {
+    const looks = isObj(e.looks) ? e.looks : {};
+    if (next.length) looks[type] = next; else delete looks[type];
+    if (Object.keys(looks).length) e.looks = looks; else delete e.looks;
+  }
+  return { ok: true, on: next.includes(id), replaced };
+}
+
 function normCompanion(c) {
   c = isObj(c) ? c : {};
   const type = has(MOUNTS, c.type) ? c.type : 'pony';
@@ -318,12 +361,23 @@ function normCompanion(c) {
   const e = isObj(c.equip) ? c.equip : {};
   const eqOwned = uniq((Array.isArray(e.owned) ? e.owned : []).filter(id => SHOP_BY_ID.has(id)));
   const worn = oneBySlot((Array.isArray(e.worn) ? e.worn : []).filter(id => eqOwned.includes(id)));
+  /* v2.9 : la tenue de chaque animal qui n'est PAS l'actif (celle de l'actif reste equip.worn) ; absente si personne n'est habillé */
+  const looks = {};
+  if (isObj(e.looks)) {
+    for (const [t, ids] of Object.entries(e.looks)) {
+      if (BAD_KEYS.has(t) || !has(MOUNTS, t) || t === type || !owned.includes(t) || !Array.isArray(ids)) continue;
+      const l = oneBySlot(ids.filter(id => eqOwned.includes(id)));
+      if (l.length) looks[t] = l;
+    }
+  }
+  const equip = withExtras({ owned: eqOwned, worn, ...(Object.keys(looks).length ? { looks } : {}) }, e);
+  if (!Object.keys(looks).length) delete equip.looks;
   const pet = isObj(c.pet) ? c.pet : {};
   return withExtras({
     type,
     name: sanitizeName(c.name, DEFAULT_MOUNT_NAME),
     owned,
-    equip: withExtras({ owned: eqOwned, worn }, e),
+    equip,
     pet: withExtras({
       faim: gauge(pet.faim), forme: gauge(pet.forme), joie: gauge(pet.joie),
       last: Math.max(0, num(pet.last, 0)),

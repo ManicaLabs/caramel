@@ -47,9 +47,10 @@ import { playNow, restKind, restNotice, hasHomework, homeworkOpen } from './play
 import { readAloud, speak as voiceSpeak, hush as voiceHush } from './voice.js';
 import * as vp from './village-plan.js';
 import { buildingSVG, NS_INK } from './village-art.js';
-import { openBuildSheet, openBuildingSheet, openUpgradeSheet } from './village-sheets.js';
+import { openBuildSheet, openBuildingSheet, openUpgradeSheet, openDressSheet } from './village-sheets.js';
 import * as vcore from '../core/village.js';
 import { doCare, feed } from '../core/care.js';
+import { switchActive, wearOn, wornOf } from '../core/profiles.js';
 import { BUILDINGS, KIND_BUILDING, isPlotId, levelOf, plotOfBuilding } from '../content/village-data.js';
 
 const HZ = { portrait: 76, paysage: 84 };                    /* l'horizon du décor, en unités du plan, sous le haut du plateau */
@@ -261,7 +262,7 @@ const VILLAGE = {
     const rng = Math.random;
     function drawPet(a) {
       const q = profile(); if (!q) return;
-      const html = avatarSVG(a.type, a.active ? (q.companion.equip && q.companion.equip.worn) : [], 100, '', { stage: stageOf(q) });
+      const html = avatarSVG(a.type, wornOf(q.companion, a.type), 100, '', { stage: stageOf(q) });
       setAvatar(a.pic, html, { live: false });
       const svg = a.pic.querySelector('svg.c-rig');
       a.life = null;
@@ -271,6 +272,7 @@ const VILLAGE = {
         } catch (_) { a.life = null; }
       }
       a.drawnActive = a.active;
+      a.drawnLook = wornOf(q.companion, a.type).join(',');
     }
     function petLabel(a, q) {
       const m = MOUNTS[a.type];
@@ -325,7 +327,7 @@ const VILLAGE = {
         if (was !== a.active) put(a, a.x, a.y);
         a.nameEl.textContent = petLabel(a, q);
         a.el.setAttribute('aria-label', petAria(a, q));
-        if (a.drawnActive !== a.active || !a.life) drawPet(a);
+        if (a.drawnActive !== a.active || !a.life || a.drawnLook !== wornOf(q.companion, t).join(',')) drawPet(a);
       }
       if (my.night) gatherNight(true);
       walkAll();
@@ -337,7 +339,7 @@ const VILLAGE = {
     /* ----- marche : une pause, puis un trajet tranquille vers un endroit libre ----- */
     function schedule(a, ms) { clearTimeout(a.t); a.t = later(() => step(a), ms); }
     function step(a) {
-      if (my.care || a.frozen || !my.L) { schedule(a, 1500); return; }
+      if (my.care || a.frozen || !my.L || sheetOpen()) { schedule(a, 1500); return; }
       const asleep = my.rest || my.night || (a.life && a.life.state && a.life.state.sleeping);
       if (noMove() || asleep || document.visibilityState === 'hidden') { schedule(a, 5000); return; }
       const taken = [...my.pets.values()].filter(o => o !== a);
@@ -395,6 +397,9 @@ const VILLAGE = {
         btn.addEventListener('click', () => follow(a, el, txt, btn));
         el.appendChild(btn);
       }
+      const dress = h('button', { type: 'button', class: 'vl-dress-btn', 'aria-label': 'Habiller ' + (a.active ? nameOf(profile()) : MOUNTS[a.type].noun) }, '🎀 Habiller');
+      dress.addEventListener('click', () => { audio.tap(); closeBubble(); my.returnTo = a.el; try { a.el.focus({ preventScroll: true }); } catch (_) {} my.sheet = openDressSheet(ctx, a.type, a.active ? nameOf(profile()) : '') || null; });
+      el.appendChild(dress);
       board.appendChild(el);
       my.bubble = { a, el };
       placeBubble(a, el);
@@ -413,7 +418,7 @@ const VILLAGE = {
     }
     function follow(a, el, txt, btn) {
       const q = profile(); if (!q || !q.companion.owned.includes(a.type)) return;
-      store.mutateProfile(pp => { if (pp.companion.owned.includes(a.type)) pp.companion.type = a.type; });
+      store.mutateProfile(pp => { if (pp.companion.owned.includes(a.type)) switchActive(pp.companion, a.type); });
       audio.success(2);
       try { motion.sparkle(a.el, { count: 9 }); } catch (_) {}
       txt.textContent = frTypo('Youpi ! Je te suis partout ⭐');
@@ -497,6 +502,13 @@ const VILLAGE = {
         later(() => { refreshBuildings(sid); sayOut('Niveau ' + o.next + ' ! Quelle belle amélioration ✨'); }, 300);
         return true;
       },
+      avatar: type => { const q = profile(); return avatarSVG(type, wornOf(q.companion, type), 170, '', { stage: stageOf(q) }); },
+      wear(type, id) {
+        let r = null;
+        store.mutateProfile(pp => { r = wearOn(pp.companion, type, id); });
+        return r;
+      },
+      openShop() { openCare('shop'); },
       care(kind) {
         let ok = false;
         store.mutateProfile(pp => { ok = doCare(pp, kind, dayStr()).ok; });

@@ -18,7 +18,10 @@ import { BUILDINGS, MAX_LEVEL, levelOf } from '../content/village-data.js';
 import { buildable, buildOffer, upgradeOffer } from '../core/village.js';
 import { careOffer, foodOffer } from '../core/care.js';
 import { foodsOf } from '../content/companion-data.js';
-import { missingText } from './village-plan.js';
+import { missingText, dressOf } from './village-plan.js';
+import { wornWord, removedWord, setAvatar } from './companion.js';
+import { SHOP } from '../content/companion-data.js';
+import { wornOf } from '../core/profiles.js';
 
 const NB = ' ';
 const price = n => n + NB + '🍎';
@@ -179,5 +182,61 @@ export function openUpgradeSheet(ctx, id) {
   }
   const sheet = kit.sheet({ title: frTypo('Améliorer : ' + name), content: body, label: 'Améliorer ' + name });
   ctx.speak(o.why === 'max' ? frTypo(name + ' est au niveau maximum !') : frTypo('Améliorer ' + name + '. ' + B.lines[o.next - 1]));
+  return sheet;
+}
+
+/* ---------- La tenue d'un animal (v2.9) : l'animal en grand, les habits possédés à toucher (mettre / retirer) ----------
+   Sans habit : une phrase et un bouton vers la boutique. ctx.dress = { type, name } ; ctx.wear(type, id) → { ok, on } ;
+   ctx.avatar(type) → SVG de l'animal avec SA tenue ; ctx.openShop() */
+export function openDressSheet(ctx, type, name = '') {
+  const p = ctx.profile();
+  if (!p || !p.companion.owned.includes(type)) return null;
+  const who = dressOf(type, name);
+  const title = frTypo('La tenue ' + who);
+  const owned = SHOP.filter(it => p.companion.equip.owned.includes(it.id));
+  const pic = h('div', { class: 'vl-dress-pic', 'aria-hidden': 'true' });
+  const draw = () => setAvatar(pic, ctx.avatar(type), { live: !ctx.motionOff() });
+  draw();
+  const status = h('p', { class: 'vl-dress-say', role: 'status' });
+  const body = h('div', { class: 'vl-sheet vl-dress' }, pic, status);
+  let sheet = null;
+  if (!owned.length) {
+    status.textContent = frTypo('Tu n’as pas encore d’habits : va en choisir à la boutique !');
+    const shop = h('button', { type: 'button', class: 'btn big block vl-do' }, '🛍️ Aller à la boutique');
+    shop.addEventListener('click', () => { sheet.close('action'); ctx.openShop(); });
+    body.appendChild(shop);
+  } else {
+    status.textContent = frTypo('Touche un habit pour l’essayer.');
+    const grid = h('div', { class: 'vl-wears', role: 'group', 'aria-label': frTypo('Les habits ' + who) });
+    const tiles = new Map();
+    const paint = () => {
+      const now = wornOf(ctx.profile().companion, type);
+      for (const [id, [b, sub]] of tiles) {
+        const on = now.includes(id);
+        b.setAttribute('aria-pressed', String(on));
+        b.classList.toggle('is-on', on);
+        sub.textContent = on ? wornWord(id) + ' ✓' : 'à mettre';
+      }
+    };
+    for (const it of owned) {
+      const sub = h('span', { class: 'vl-wear-sub' });
+      const b = h('button', { type: 'button', class: 'vl-wear', 'aria-pressed': 'false', 'aria-label': it.name },
+        h('span', { class: 'vl-wear-ico', 'aria-hidden': 'true' }, it.e), h('span', { class: 'vl-wear-name', 'aria-hidden': 'true' }, it.name), sub);
+      b.addEventListener('click', () => {
+        const r = ctx.wear(type, it.id);
+        if (!r || !r.ok) return;
+        audio.beep(760, 0.08, 0.1);
+        paint(); draw();
+        if (!ctx.motionOff()) { try { motion.pop(pic, { scale: 1.08, dur: 320 }); } catch (_) {} }
+        status.textContent = frTypo(it.name + ' ' + (r.on ? wornWord(it.id) + ' ✨' : removedWord(it.id) + '.'));
+      });
+      tiles.set(it.id, [b, sub]);
+      grid.appendChild(b);
+    }
+    paint();
+    body.appendChild(grid);
+  }
+  sheet = kit.sheet({ title, content: body, label: 'La tenue', actions: [{ label: '✓ J’ai fini', kind: 'ghost' }] });
+  ctx.speak(frTypo(owned.length ? title + '. Touche un habit pour l’essayer.' : title + '. Tu n’as pas encore d’habits.'));
   return sheet;
 }

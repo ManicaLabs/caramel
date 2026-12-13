@@ -16,7 +16,7 @@
      buildingInfo / bubbleFor / followLabel → les petits textes (tutoiement, une phrase). */
 
 import { MOUNTS, inWater } from '../content/companion-data.js';
-import { frTypo } from '../core/util.js';
+import { frTypo, deNom } from '../core/util.js';
 import { BUILDINGS, PLOT_IDS } from '../content/village-data.js';
 
 /* ---------- bâtiments ---------- */
@@ -282,6 +282,13 @@ export const idleMs = (rng = Math.random) => Math.round(2600 + rng() * 5200);
 
 /* ---------- textes (tutoiement, une phrase, l'emoji dit le reste) ---------- */
 export const followLabel = type => frTypo(MOUNTS[type] && MOUNTS[type].g === 'f' ? '⭐ Elle me suit' : '⭐ Il me suit');
+export const DRESS_LABEL = '🎀 Habiller';
+/* « de Caramel » (l'actif, par son prénom) ou « du lion », « de la chouette », « de l’ours » (les autres, par leur espèce) */
+export function dressOf(type, name = '') {
+  const m = MOUNTS[type] || MOUNTS.pony, n = String(name || '').trim();
+  if (n) return frTypo(deNom(n));
+  return frTypo(/^[aeiouyéèh]/i.test(m.noun) ? 'de l’' + m.noun : (m.g === 'f' ? 'de la ' : 'du ') + m.noun);
+}
 export const speciesLabel = type => (MOUNTS[type] || MOUNTS.pony).label;
 export const REST_SIGN = '💤 À demain !';
 

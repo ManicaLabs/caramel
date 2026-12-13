@@ -56,7 +56,7 @@ import * as store from '../core/store.js';
 import * as audio from '../core/audio.js';
 import * as motion from '../core/motion.js';
 import { MOUNTS, SHOP, PET, FOOD_BY_ID, foodsOf, foodLine, coatOf, inWater } from '../content/companion-data.js';
-import { fillTemplate, sanitizeName, DEFAULT_HERO } from '../core/profiles.js';
+import { fillTemplate, sanitizeName, DEFAULT_HERO, switchActive } from '../core/profiles.js';
 import { addApples } from '../core/economy.js';
 import { gaugesAt, settle, foodOffer, feed, careOffer, doCare } from '../core/care.js';
 import { playState, napOrNight } from '../core/playtime.js';
@@ -172,6 +172,7 @@ const ITEM_WORDS = {
 };
 /* « porté », « portée », « portées » selon l'accessoire ; « choisi », « choisie » selon l'animal (exportés : testés) */
 export const wornWord = id => { const w = ITEM_WORDS[id]; return accorde('porté', { pl: !!(w && w[1]), f: !!(w && w[2]) }); };
+export const removedWord = id => { const w = ITEM_WORDS[id]; return accorde('retiré', { pl: !!(w && w[1]), f: !!(w && w[2]) }); };
 export const chosenWord = t => accorde('choisi', { f: !!(MOUNTS[t] && MOUNTS[t].g === 'f') });
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 const SLOT_ITEM = id => SHOP.find(o => o.id === id) || null;
@@ -1228,7 +1229,7 @@ export function renderCompanionCard(container, opts = {}) {
     if (!same) swapping = true;                       /* la scène redessine elle-même le compagnon */
     store.mutateProfile(pp => {
       if (!pp.companion.owned.includes(t)) { addApples(pp, -m.price); pp.companion.owned.push(t); bought = true; }
-      pp.companion.type = t;
+      switchActive(pp.companion, t);
     });
     if (bought) { audio.fanfare(); motion.confetti(); sayOut(frTypo('C’est à toi ! ' + m.em)); }
     renderMounts(); renderShop(); refresh();

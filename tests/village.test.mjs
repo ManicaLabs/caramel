@@ -14,7 +14,9 @@ import {
   careBonus, dayCount, plotsOpen, upgradePrice
 } from '../js/content/village-data.js';
 import { plotStates, buildable, buildOffer, build, upgradeOffer, upgrade } from '../js/core/village.js';
-import { normVillage, normalizeProfile, defaultProfile } from '../js/core/profiles.js';
+import { normVillage, normalizeProfile, defaultProfile, switchActive, wearOn, wornOf } from '../js/core/profiles.js';
+import { dressOf } from '../js/ui/village-plan.js';
+import { mountSVG } from '../js/ui/mount-svg.js';
 import { buildingSVG, ART_IDS, PLOT_ART } from '../js/ui/village-art.js';
 
 const SRC = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -195,7 +197,7 @@ test('câblage : route #/village, bouton 🏡 de l’accueil, feuille des jeux p
   const v = SRC('js/ui/village.js');
   assert.match(v, /openFreeGames\(\{ title: frTypo\('Choisis ton jeu'\), from: '#\/village' \}\)/);
   assert.match(v, /router\.go\('famille'\)/); assert.match(v, /router\.go\('balade'\)/);
-  assert.match(v, /pp\.companion\.type = a\.type/);
+  assert.match(v, /switchActive\(pp\.companion, a\.type\)/);
   assert.match(SRC('js/ui/game-shell.js'), /'#\/village'/);
 });
 
@@ -403,4 +405,90 @@ test('câblage v2.8 : feuilles (focus, 48 px, aria-label), mode Améliorer, mouv
   assert.match(CSS, /overflow: auto/, 'le plateau défile');
   assert.match(CSS, /\.vl-stage\.is-wide/);
   assert.match(SRC('js/core/care.js'), /careBonus/); assert.match(SRC('js/core/profiles.js'), /normVillage/);
+});
+
+/* ---------- v2.9 : la tenue de chaque animal ---------- */
+const tkid = (o = {}) => normalizeProfile({ ...defaultProfile({ id: 'k1', name: 'Zoé', classe: 'CE1' }), companion: {
+  type: 'pony', owned: ['pony', 'cat', 'lion'], equip: { owned: ['foulard', 'chapeau', 'couronne', 'lunettes'], worn: ['chapeau'] }, ...o } });
+
+test('tenue : changer d’animal, aller-retour entre trois animaux, chacun garde la sienne', () => {
+  const p = tkid(), c = p.companion;
+  assert.equal(wearOn(c, 'cat', 'foulard').ok, true);                 /* le chat (non actif) : looks */
+  assert.deepEqual(c.equip.looks, { cat: ['foulard'] }); assert.deepEqual(c.equip.worn, ['chapeau']);
+  assert.equal(wearOn(c, 'lion', 'couronne').ok, true);
+  assert.equal(switchActive(c, 'cat'), true);
+  assert.equal(c.type, 'cat'); assert.deepEqual(c.equip.worn, ['foulard']);
+  assert.deepEqual(c.equip.looks, { pony: ['chapeau'], lion: ['couronne'] }, 'le chat n’est plus dans looks');
+  assert.equal(switchActive(c, 'lion'), true);
+  assert.deepEqual(c.equip.worn, ['couronne']); assert.deepEqual(c.equip.looks, { pony: ['chapeau'], cat: ['foulard'] });
+  assert.equal(switchActive(c, 'pony'), true);
+  assert.deepEqual(c.equip.worn, ['chapeau']); assert.deepEqual(c.equip.looks, { cat: ['foulard'], lion: ['couronne'] });
+  assert.equal(switchActive(c, 'pony'), false, 'déjà actif : rien ne change');
+  assert.equal(switchActive(c, '__proto__'), false); assert.equal(switchActive(c, 'dodo'), false);
+  assert.deepEqual(normalizeProfile(p).companion.equip, c.equip, 'l’état reste valide après normalisation');
+});
+
+test('tenue : un animal nu ne laisse pas de trace, looks disparaît quand personne n’est habillé', () => {
+  const c = tkid({ equip: { owned: ['foulard'], worn: [] } }).companion;
+  assert.equal('looks' in c.equip, false);
+  switchActive(c, 'cat'); assert.equal('looks' in c.equip, false); assert.deepEqual(c.equip.worn, []);
+  wearOn(c, 'pony', 'foulard'); assert.deepEqual(c.equip.looks, { pony: ['foulard'] });
+  wearOn(c, 'pony', 'foulard'); assert.equal('looks' in c.equip, false, 'retiré : plus de tenue à garder');
+});
+
+test('tenue : porter et retirer — un objet par emplacement, objets possédés, animaux possédés, objet partagé', () => {
+  const c = tkid().companion;
+  assert.deepEqual(wearOn(c, 'pony', 'couronne'), { ok: true, on: true, replaced: 'chapeau' });   /* même emplacement : remplace */
+  assert.deepEqual(c.equip.worn, ['couronne']);
+  assert.deepEqual(wearOn(c, 'pony', 'couronne'), { ok: true, on: false, replaced: null });
+  assert.deepEqual(c.equip.worn, []);
+  assert.equal(wearOn(c, 'pony', 'ailes').ok, false, 'pas possédé');
+  assert.equal(wearOn(c, 'koala', 'foulard').ok, false, 'animal pas à toi');
+  assert.equal(wearOn(c, 'dodo', 'foulard').ok, false); assert.equal(wearOn(c, 'pony', 'inconnu').ok, false);
+  wearOn(c, 'pony', 'foulard'); wearOn(c, 'cat', 'foulard'); wearOn(c, 'lion', 'foulard');
+  assert.deepEqual([wornOf(c, 'pony'), wornOf(c, 'cat'), wornOf(c, 'lion'), wornOf(c, 'koala')], [['foulard'], ['foulard'], ['foulard'], []], 'le même foulard sur trois animaux');
+  wearOn(c, 'cat', 'chapeau'); wearOn(c, 'cat', 'lunettes');
+  assert.deepEqual(wornOf(c, 'cat'), ['foulard', 'chapeau', 'lunettes']);
+  wearOn(c, 'cat', 'couronne'); assert.deepEqual(wornOf(c, 'cat'), ['foulard', 'lunettes', 'couronne']);
+});
+
+test('tenue : normalisation hostile (frontière de confiance des sauvegardes importées)', () => {
+  const hostile = JSON.parse('{"type":"cat","owned":["pony","cat","lion"],"equip":{"owned":["foulard","chapeau","couronne"],"worn":["foulard"],'
+    + '"looks":{"__proto__":["chapeau"],"constructor":["chapeau"],"cat":["chapeau"],"koala":["chapeau"],"dodo":["chapeau"],'
+    + '"pony":["couronne","chapeau","ailes","inconnu",7,null],"lion":[],"x":"chapeau"}}}');
+  const e = normalizeProfile({ ...defaultProfile({ id: 'k', name: 'Zoé', classe: 'CE1' }), companion: hostile }).companion.equip;
+  assert.deepEqual(Object.keys(e.looks), ['pony'], 'ni __proto__, ni l’actif, ni animal absent ou inconnu, ni tenue vide');
+  assert.deepEqual(e.looks.pony, ['chapeau'], 'objets possédés seulement, un par emplacement (le dernier)');
+  assert.equal(Object.getPrototypeOf(e.looks), Object.prototype); assert.equal({}.chapeau, undefined);
+  for (const bad of ['oui', 5, [], [['pony']], null]) {
+    const q = normalizeProfile({ ...defaultProfile({ id: 'k', name: 'Zoé', classe: 'CE1' }), companion: { type: 'pony', equip: { owned: ['foulard'], worn: ['foulard'], looks: bad } } }).companion.equip;
+    assert.equal('looks' in q, false); assert.deepEqual(q.worn, ['foulard']);
+  }
+});
+
+test('tenue : un profil ancien (sans looks) garde sa tenue sur l’actif, les autres commencent nus', () => {
+  const old = JSON.parse('{"type":"lion","owned":["pony","lion"],"equip":{"owned":["couronne","foulard"],"worn":["couronne","foulard"]}}');
+  const c = normalizeProfile({ ...defaultProfile({ id: 'k', name: 'Zoé', classe: 'CE1' }), companion: old }).companion;
+  assert.deepEqual(c.equip.worn, ['couronne', 'foulard']); assert.equal('looks' in c.equip, false);
+  assert.deepEqual(wornOf(c, 'pony'), []); assert.deepEqual(wornOf(c, 'lion'), ['couronne', 'foulard']);
+  assert.deepEqual(defaultProfile({ id: 'n', name: 'Zoé', classe: 'CE1' }).companion.equip, { owned: [], worn: [] });
+});
+
+test('tenue : titre de la feuille « La tenue de … » (prénom de l’actif, espèce des autres, élisions)', () => {
+  assert.equal(dressOf('pony', 'Caramel'), 'de Caramel'); assert.equal(dressOf('pony', 'Opale'), 'd’Opale');
+  assert.equal(dressOf('lion'), 'du lion'); assert.equal(dressOf('owl'), 'de la chouette'); assert.equal(dressOf('bear'), 'de l’ours');
+  for (const t of ALL) assert.match(dressOf(t), /^(du |de la |de l’)\S+$/, t);
+});
+
+test('tenue : câblage (mountTap et « Il me suit » passent par switchActive ; feuille accessible ; mouvement réduit ; toutes espèces dessinées)', () => {
+  const V = SRC('js/ui/village.js'), SH = SRC('js/ui/village-sheets.js'), C = SRC('js/ui/companion.js'), CSS = SRC('css/ui/village.css');
+  assert.match(V, /switchActive\(pp\.companion, a\.type\)/); assert.match(C, /switchActive\(pp\.companion, t\)/);
+  assert.doesNotMatch(V + C, /companion\.type = /, 'plus d’échange direct du type : la tenue suivrait le nouvel animal');
+  assert.match(V, /wornOf\(q\.companion, a\.type\)/, 'chaque animal dessiné avec SA tenue');
+  assert.match(SH, /openDressSheet/); assert.match(SH, /aria-pressed/); assert.match(SH, /kit\.sheet\(/); assert.match(SH, /motionOff\(\)/);
+  assert.match(CSS, /\.vl-wear \{[^}]*min-height: 96px/); assert.match(CSS, /\.vl-dress-btn \{[^}]*min-height: 48px/);
+  for (const t of ALL) {                                              /* tous les objets se dessinent sur toutes les espèces */
+    const svg = mountSVG(t, ['foulard', 'chapeau', 'lunettes', 'selle', 'noeud'], 100, '', {});
+    assert.match(svg, /acc-chapeau/, t); assert.match(svg, /acc-foulard/, t);
+  }
 });
