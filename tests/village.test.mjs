@@ -195,7 +195,7 @@ test('câblage : route #/village, bouton 🏡 de l’accueil, feuille des jeux p
   assert.match(home, /openFreeGames\(\{ title, from: '#\/home' \}\)/);
   assert.match(SRC('js/ui/balade.js'), /export function openFreeGames/);
   const v = SRC('js/ui/village.js');
-  assert.match(v, /openFreeGames\(\{ title: frTypo\('Choisis ton jeu'\), from: '#\/village' \}\)/);
+  assert.match(v, /openFreeGames\(\{ title: frTypo\('Choisis ton jeu'\), from: '#\/village', more \}\)/);
   assert.match(v, /router\.go\('famille'\)/); assert.match(v, /router\.go\('balade'\)/);
   assert.match(v, /switchActive\(pp\.companion, a\.type\)/);
   assert.match(SRC('js/ui/game-shell.js'), /'#\/village'/);

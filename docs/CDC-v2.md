@@ -438,6 +438,9 @@ docs/CDC-v2.md
 
 ## 18. Journal de livraison
 
+### v2.9.0 (13/12/2026) — les vrais mini-jeux des animaux : la Canopée des Koalas
+**Demande du parent** : de vrais mini-jeux dans la section jeux ; adopter un animal débloque son jeu. Premier jeu : « La Canopée des Koalas » (fait avec AI Studio ; React + Vite, sources `minijeux/koala/`, compilé par `npm run build` vers `jeux/koala/`, page à part). Au village, 🎪 Les jeux montre la tuile du mini-jeu de chaque animal possédé (`MINI_GAMES`, js/games/index.js) ; le jeu reçoit `?p=<profil>` (une partie par enfant) et son bouton « Retour au village » ramène à `#/village`. Retiré du jeu d'origine : le « Monde 3D » (Genie 4, serveur et clé Gemini payante) ; polices de Caramel au lieu de Google Fonts. Limites : le temps passé dans le mini-jeu n'entre pas dans le temps de jeu du jour (la tuile est grisée une fois la limite atteinte) ; hors précache, en ligne au premier lancement.
+
 ### v2.8.1 (13/12/2026) — chaque animal a sa tenue
 **Demande du parent** : « décorer les animaux indépendamment des autres ». `companion.equip.looks = { espèce: [ids] }` garde la tenue des animaux non actifs (`equip.worn` reste celle de l'actif) ; changer d'animal (`switchActive`, js/core/profiles.js) range la tenue de l'un et reprend celle de l'autre ; au village, chaque animal porte sa tenue et « 🎀 Habiller » ouvre sa feuille. Un objet acheté une fois habille autant d'animaux qu'on veut.
 

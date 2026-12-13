@@ -142,11 +142,12 @@ export function openGamePicker({ title = 'Choisis ton jeu', exclude = null, only
 
 /* feuille des jeux libres (hors balade), la même sur l'accueil et au village ; en bas, « 👫 Avec un copain » (chacun sur son
    téléphone, js/ui/duel.js) ; from = écran où revenir après le jeu ('#/home', '#/village') ; only = seulement ces jeux-là
-   (l'école : les devoirs, sans « copain ») → api de la feuille, ou null */
-export function openFreeGames({ title = 'Choisis ton jeu', from = '#/home', only = null } = {}) {
+   (l'école : les devoirs, sans « copain ») ; more = tuiles en plus, avant « copain » (les mini-jeux du village)
+   → api de la feuille, ou null */
+export function openFreeGames({ title = 'Choisis ton jeu', from = '#/home', only = null, more = null } = {}) {
   const duel = { id: 'duel', icon: '👫', title: 'Avec un copain', label: 'Avec un copain : le même défi, chacun sur son téléphone',
     onPick: () => router.go('duel') };
-  return openGamePicker({ title, only, onPick: id => { ssSet(FROM_KEY, from); router.go('play/' + id); }, extras: only ? null : [duel] });
+  return openGamePicker({ title, only, onPick: id => { ssSet(FROM_KEY, from); router.go('play/' + id); }, extras: only ? null : [...(more || []), duel] });
 }
 
 /* lance l'étape i de la balade du jour (jeu imposé, ou feuille de choix pour la récompense « au choix ») ;

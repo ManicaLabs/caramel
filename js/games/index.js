@@ -41,6 +41,13 @@ export const GAMES = [
     primary: 'fr.ortho', minGrade: 0, tint: '#e0e7ff', manche: { 10: 20, 15: 20, 20: 20 }, ready: hasDictee, due: dicteeDue, measure: false }
 ];
 
+/* v2.9 : les vrais mini-jeux, un par animal (demande du parent du 13/12/2026) : adopter l'animal ouvre son jeu, au village
+   (🎪 Les jeux). Chaque mini-jeu est une page à part, compilée depuis minijeux/<id>/ (npm run build) vers jeux/<id>/ ;
+   il reçoit ?p=<id du profil> pour garder une partie par enfant, et son bouton « Retour au village » revient ici. */
+export const MINI_GAMES = [
+  { id: 'koala', pet: 'koala', icon: '🐨', title: 'La Canopée des Koalas', url: 'jeux/koala/index.html' }
+];
+
 export const GAME_BY_ID = Object.fromEntries(GAMES.map(g => [g.id, g]));
 /* axe → jeu qui l'entraîne (axe principal) */
 export const AXIS_GAME = Object.fromEntries(GAMES.map(g => [g.primary, g.id]));

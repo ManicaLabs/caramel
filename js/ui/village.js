@@ -51,6 +51,7 @@ import { openBuildSheet, openBuildingSheet, openUpgradeSheet, openDressSheet } f
 import * as vcore from '../core/village.js';
 import { doCare, feed } from '../core/care.js';
 import { switchActive, wearOn, wornOf } from '../core/profiles.js';
+import { MINI_GAMES } from '../games/index.js';
 import { BUILDINGS, KIND_BUILDING, isPlotId, levelOf, plotOfBuilding } from '../content/village-data.js';
 
 const HZ = { portrait: 76, paysage: 84 };                    /* l'horizon du décor, en unités du plan, sous le haut du plateau */
@@ -471,7 +472,13 @@ const VILLAGE = {
       if (info.kind === 'built') { audio.tap(); my.sheet = openBuildingSheet(ctx, id, { onUpgrade: id2 => { my.sheet = openUpgradeSheet(ctx, id2) || null; } }) || null; return; }
       if (id === 'jeux' && my.rest) { restNotice(q, { el, kind: 'why' }); return; }      /* fermé : « À demain ! » */
       audio.tap();
-      if (id === 'jeux') my.sheet = openFreeGames({ title: frTypo('Choisis ton jeu'), from: '#/village' }) || null;
+      if (id === 'jeux') {
+        /* v2.9 : le mini-jeu de chaque animal adopté (page à part : on quitte l'appli, le jeu y ramène) */
+        const owned = vp.ownedTypes(q);
+        const more = MINI_GAMES.filter(m => owned.includes(m.pet)).map(m => ({ id: 'mini-' + m.id, icon: m.icon, title: m.title,
+          onPick: () => { location.href = m.url + '?p=' + encodeURIComponent(q.id || ''); } }));
+        my.sheet = openFreeGames({ title: frTypo('Choisis ton jeu'), from: '#/village', more }) || null;
+      }
       else if (id === 'ecole') {
         const only = ['dictee', 'course'].filter(g => homeworkOpen(q, g));
         my.sheet = openFreeGames({ title: frTypo('Mes devoirs 📝'), from: '#/village', only }) || null;
