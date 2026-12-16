@@ -1,14 +1,15 @@
-import React from 'react';
+import { EXIT_LABEL, EXIT_SHORT } from '../games/caramel';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
   Award,
+  Gamepad2,
+  Home,
+  Music,
   Pause,
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { koalaAudio } from '../game/audio';
 import type { TouchInputState } from '../game/CanopyCanvas';
 import {
   getClanChapterProgress,
@@ -25,6 +26,7 @@ import {
   SeasonIcon,
   WeatherIcon,
 } from './KoalaIcons';
+import { VirtualJoystick, type JoystickVector } from './VirtualJoystick';
 
 interface KoalaHudProps {
   family: FamilyState;
@@ -32,10 +34,13 @@ interface KoalaHudProps {
   nearestZone: 'nest' | 'school' | null;
   announcement: string | null;
   muted: boolean;
+  musicOn: boolean;
   touchInputRef: React.MutableRefObject<TouchInputState>;
   onSwitchParent: (role: ParentRole) => void;
   onOpenSchool: () => void;
   onOpenChapters: () => void;
+  onBackToHub?: () => void;
+  onToggleMusic: () => void;
   onToggleMute: () => void;
   onPause: () => void;
 }
@@ -87,10 +92,13 @@ export const KoalaHud: React.FC<KoalaHudProps> = ({
   nearestZone,
   announcement,
   muted,
+  musicOn,
   touchInputRef,
   onSwitchParent,
   onOpenSchool,
   onOpenChapters,
+  onBackToHub,
+  onToggleMusic,
   onToggleMute,
   onPause,
 }) => {
@@ -100,34 +108,124 @@ export const KoalaHud: React.FC<KoalaHudProps> = ({
   const studentCount = family.children.filter((c) => c.stage !== 'baby').length;
   const clanProgress = getClanChapterProgress(family, climate);
 
-  const setTouchFlag = (
-    key: 'left' | 'right' | 'up' | 'down' | 'jumpHeld',
-    pressed: boolean,
-  ) => {
-    const t = touchInputRef.current;
-    t[key] = pressed;
-    if (key === 'jumpHeld' && pressed) {
-      t.jumpJustPressed = true;
+  const [showTouchPad, setShowTouchPad] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    return (
+      window.innerWidth < 1280 ||
+      'ontouchstart' in window ||
+      navigator.maxTouchPoints > 0 ||
+      Boolean(window.matchMedia?.('(pointer: coarse)').matches)
+    );
+  });
+
+  const [jumpPressed, setJumpPressed] = useState(false);
+  const jumpPointerIdRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const onResize = () => {
+      if (window.innerWidth < 1280) setShowTouchPad(true);
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  const handleJoystickChange = useCallback(
+    (vec: JoystickVector) => {
+      const t = touchInputRef.current;
+      t.left = vec.active && vec.x < -0.25;
+      t.right = vec.active && vec.x > 0.25;
+      t.up = vec.active && vec.y < -0.35;
+      t.down = vec.active && vec.y > 0.4;
+    },
+    [touchInputRef],
+  );
+
+  const handleJumpDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    koalaAudio.unlock();
+    jumpPointerIdRef.current = e.pointerId;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore synthetic events
+    }
+    touchInputRef.current.jumpHeld = true;
+    touchInputRef.current.jumpJustPressed = true;
+    setJumpPressed(true);
+  };
+
+  const handleJumpRelease = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (jumpPointerIdRef.current === e.pointerId) {
+      jumpPointerIdRef.current = null;
+      touchInputRef.current.jumpHeld = false;
+      setJumpPressed(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 pointer-events-none z-20 flex flex-col justify-between p-2.5 md:p-4">
+    <div
+      className="fixed inset-0 pointer-events-none z-20 flex flex-col justify-between p-2.5 md:p-4"
+      onPointerDown={(e) => {
+        if (e.pointerType === 'touch' && !showTouchPad) {
+          setShowTouchPad(true);
+        }
+      }}
+    >
       {/* Top Perimeter Clusters */}
       <div className="flex flex-wrap items-start justify-between gap-2 md:gap-4">
-        {/* Top-Left: Family Satiety & Basket */}
+        {/* Top-Left: Family Satiety & Direct Parent Switcher */}
         <div
           className="pointer-events-auto rounded-xl px-3 py-2 md:px-3.5 md:py-2.5 border border-[#4a6150]/70 shadow-lg max-w-full"
           style={{ backgroundColor: 'rgba(22, 34, 27, 0.88)' }}
         >
-          <div className="flex items-center gap-3 md:gap-4 flex-wrap">
-            <SatietyBar label="Papa" value={family.papaSatiety} role="papa" />
-            <SatietyBar label="Maman" value={family.mamanSatiety} role="maman" />
-            <SatietyBar
-              label={baby ? `Bébé ${baby.name}` : 'Enfants'}
-              value={family.babySatiety}
-              role="baby"
-            />
+          <div className="flex items-center gap-2 md:gap-3 flex-wrap">
+            <button
+              type="button"
+              tabIndex={-1}
+              data-testid="select-parent-papa"
+              onPointerDown={(e) => e.preventDefault()}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                koalaAudio.playUiClick();
+                onSwitchParent('papa');
+              }}
+              className={`rounded-lg px-2 py-1 border transition-colors cursor-pointer text-left ${
+                family.activeParent === 'papa'
+                  ? 'border-[#a3e635] bg-[#2a4232]'
+                  : 'border-transparent hover:bg-white/5 opacity-80'
+              }`}
+              title="Jouer Papa Koala"
+            >
+              <SatietyBar label="Papa" value={family.papaSatiety} role="papa" />
+            </button>
+
+            <button
+              type="button"
+              tabIndex={-1}
+              data-testid="select-parent-maman"
+              onPointerDown={(e) => e.preventDefault()}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                koalaAudio.playUiClick();
+                onSwitchParent('maman');
+              }}
+              className={`rounded-lg px-2 py-1 border transition-colors cursor-pointer text-left ${
+                family.activeParent === 'maman'
+                  ? 'border-[#f472b6] bg-[#362635]'
+                  : 'border-transparent hover:bg-white/5 opacity-80'
+              }`}
+              title="Jouer Maman Koala"
+            >
+              <SatietyBar label="Maman" value={family.mamanSatiety} role="maman" />
+            </button>
+
+            <div className="px-1">
+              <SatietyBar
+                label={baby ? `Bébé ${baby.name}` : 'Enfants'}
+                value={family.babySatiety}
+                role="baby"
+              />
+            </div>
           </div>
 
           <div className="mt-1.5 pt-1.5 border-t border-[#3b4f41]/70 flex flex-wrap items-center justify-between gap-2 md:gap-4 text-xs">
@@ -169,9 +267,10 @@ export const KoalaHud: React.FC<KoalaHudProps> = ({
               type="button"
               tabIndex={-1}
               data-testid="switch-parent-btn"
-              onMouseDown={(e) => e.preventDefault()}
+              onPointerDown={(e) => e.preventDefault()}
               onClick={(e) => {
                 e.currentTarget.blur();
+                koalaAudio.playUiClick();
                 onSwitchParent(family.activeParent === 'maman' ? 'papa' : 'maman');
               }}
               className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#2e4436] hover:bg-[#3a5644] text-[#f4efe4] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
@@ -215,7 +314,7 @@ export const KoalaHud: React.FC<KoalaHudProps> = ({
           </div>
         </div>
 
-        {/* Top-Right: School, Chapters, Mute, Pause */}
+        {/* Top-Right: School, Chapters, Genie 4, Mute, Pause */}
         <div className="pointer-events-auto flex items-center gap-1.5 md:gap-2 flex-wrap">
           <button
             type="button"
@@ -250,6 +349,70 @@ export const KoalaHud: React.FC<KoalaHudProps> = ({
             <span>Défis [O]</span>
           </button>
 
+          {onBackToHub && (
+            <button
+              type="button"
+              tabIndex={-1}
+              data-testid="back-to-hub-btn"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={(e) => {
+                e.currentTarget.blur();
+                onBackToHub();
+              }}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#5d7a66]/70 text-xs font-semibold text-[#e2f2e5] hover:brightness-110 transition-all shadow-lg whitespace-nowrap shrink-0 cursor-pointer"
+              style={{ backgroundColor: 'rgba(26, 44, 34, 0.92)' }}
+              title={EXIT_LABEL}
+            >
+              <Home className="w-4 h-4 text-[#a3e635]" />
+              <span className="hidden sm:inline">{EXIT_SHORT}</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            tabIndex={-1}
+            data-testid="koala-toggle-touch-btn"
+            aria-label={
+              showTouchPad
+                ? 'Masquer le joystick tactile'
+                : 'Afficher le joystick tactile'
+            }
+            onPointerDown={(e) => e.preventDefault()}
+            onClick={(e) => {
+              e.currentTarget.blur();
+              koalaAudio.playUiClick();
+              setShowTouchPad((v) => !v);
+            }}
+            className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-colors shadow-lg cursor-pointer ${
+              showTouchPad
+                ? 'border-[#a3e635]/70 text-[#a3e635]'
+                : 'border-[#4a6150]/70 text-[#f4efe4] hover:bg-[#2b4032]'
+            }`}
+            style={{ backgroundColor: 'rgba(22, 34, 27, 0.88)' }}
+          >
+            <Gamepad2 className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
+            tabIndex={-1}
+            data-testid="koala-music-btn"
+            aria-label={musicOn ? 'Couper la musique' : 'Activer la musique'}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={(e) => {
+              e.currentTarget.blur();
+              onToggleMusic();
+            }}
+            className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-colors shadow-lg cursor-pointer ${
+              musicOn
+                ? 'border-[#a3e635]/60 text-[#a3e635]'
+                : 'border-[#4a6150]/70 text-[#9db0a2]'
+            }`}
+            style={{ backgroundColor: 'rgba(22, 34, 27, 0.88)' }}
+          >
+            <Music className="w-4 h-4" />
+          </button>
+
           <button
             type="button"
             tabIndex={-1}
@@ -272,6 +435,7 @@ export const KoalaHud: React.FC<KoalaHudProps> = ({
             onMouseDown={(e) => e.preventDefault()}
             onClick={(e) => {
               e.currentTarget.blur();
+              koalaAudio.playUiClick();
               onPause();
             }}
             className="w-9 h-9 rounded-xl border border-[#4a6150]/70 flex items-center justify-center text-[#f4efe4] hover:bg-[#2b4032] transition-colors shadow-lg cursor-pointer"
@@ -299,81 +463,52 @@ export const KoalaHud: React.FC<KoalaHudProps> = ({
           </div>
         )}
 
-        {/* Mobile / Android WebView On-Screen Touch Pad */}
-        <div
-          className="flex md:hidden [@media(pointer:coarse)]:flex items-end justify-between gap-3 pointer-events-none"
-          data-testid="mobile-touch-controls"
-        >
-          <div className="pointer-events-auto flex items-center gap-1.5 touch-none select-none">
-            <button
-              type="button"
-              aria-label="Aller à gauche"
-              onPointerDown={() => setTouchFlag('left', true)}
-              onPointerUp={() => setTouchFlag('left', false)}
-              onPointerCancel={() => setTouchFlag('left', false)}
-              onPointerLeave={() => setTouchFlag('left', false)}
-              className="w-11 h-11 rounded-xl border border-[#5a7560] bg-[#1a2920]/85 active:bg-[#314f3b] text-[#f4efe4] flex items-center justify-center shadow-lg"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-            <div className="flex flex-col gap-1.5">
+        {/* Mobile / Android WebView Virtual Joystick + Jump & Action */}
+        {showTouchPad && (
+          <div
+            className="flex items-end justify-between gap-3 pointer-events-none"
+            data-testid="mobile-touch-controls"
+          >
+            <div className="pointer-events-auto">
+              <VirtualJoystick
+                testId="koala-joystick"
+                label="Joystick Koala"
+                size={118}
+                accentColor={family.activeParent === 'maman' ? '#f472b6' : '#a3e635'}
+                onVectorChange={handleJoystickChange}
+              />
+            </div>
+
+            <div className="pointer-events-auto flex items-center gap-2 touch-none select-none pb-2">
               <button
                 type="button"
-                aria-label="Grimper"
-                onPointerDown={() => setTouchFlag('up', true)}
-                onPointerUp={() => setTouchFlag('up', false)}
-                onPointerCancel={() => setTouchFlag('up', false)}
-                onPointerLeave={() => setTouchFlag('up', false)}
-                className="w-11 h-10 rounded-xl border border-[#5a7560] bg-[#1a2920]/85 active:bg-[#314f3b] text-[#f4efe4] flex items-center justify-center shadow-lg"
+                onPointerDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  koalaAudio.playUiClick();
+                  onOpenSchool();
+                }}
+                className="px-3.5 h-12 rounded-2xl border border-[#d9a05b]/70 bg-[#33291b]/90 active:scale-95 text-[#fef3c7] text-xs font-bold shadow-lg whitespace-nowrap cursor-pointer"
               >
-                <ArrowUp className="w-4 h-4" />
+                École
               </button>
               <button
                 type="button"
-                aria-label="Descendre"
-                onPointerDown={() => setTouchFlag('down', true)}
-                onPointerUp={() => setTouchFlag('down', false)}
-                onPointerCancel={() => setTouchFlag('down', false)}
-                onPointerLeave={() => setTouchFlag('down', false)}
-                className="w-11 h-10 rounded-xl border border-[#5a7560] bg-[#1a2920]/85 active:bg-[#314f3b] text-[#f4efe4] flex items-center justify-center shadow-lg"
+                data-testid="koala-jump-btn"
+                aria-label="Sauter"
+                onPointerDown={handleJumpDown}
+                onPointerUp={handleJumpRelease}
+                onPointerCancel={handleJumpRelease}
+                className={`px-5 h-14 rounded-2xl border text-[#fefce8] text-sm font-bold shadow-lg whitespace-nowrap transition-transform touch-none cursor-pointer ${
+                  jumpPressed
+                    ? 'scale-95 border-white bg-[#42754e]'
+                    : 'border-[#a3e635]/70 bg-[#2b4d33]/92'
+                }`}
               >
-                <ArrowDown className="w-4 h-4" />
+                Sauter
               </button>
             </div>
-            <button
-              type="button"
-              aria-label="Aller à droite"
-              onPointerDown={() => setTouchFlag('right', true)}
-              onPointerUp={() => setTouchFlag('right', false)}
-              onPointerCancel={() => setTouchFlag('right', false)}
-              onPointerLeave={() => setTouchFlag('right', false)}
-              className="w-11 h-11 rounded-xl border border-[#5a7560] bg-[#1a2920]/85 active:bg-[#314f3b] text-[#f4efe4] flex items-center justify-center shadow-lg"
-            >
-              <ArrowRight className="w-5 h-5" />
-            </button>
           </div>
-
-          <div className="pointer-events-auto flex items-center gap-2 touch-none select-none">
-            <button
-              type="button"
-              onClick={onOpenSchool}
-              className="px-3 h-11 rounded-xl border border-[#d9a05b]/70 bg-[#33291b]/90 active:bg-[#4d3d28] text-[#fef3c7] text-xs font-bold shadow-lg whitespace-nowrap"
-            >
-              École
-            </button>
-            <button
-              type="button"
-              aria-label="Sauter"
-              onPointerDown={() => setTouchFlag('jumpHeld', true)}
-              onPointerUp={() => setTouchFlag('jumpHeld', false)}
-              onPointerCancel={() => setTouchFlag('jumpHeld', false)}
-              onPointerLeave={() => setTouchFlag('jumpHeld', false)}
-              className="px-4 h-12 rounded-xl border border-[#a3e635]/70 bg-[#2b4d33]/90 active:bg-[#42754e] text-[#fefce8] text-xs font-bold shadow-lg whitespace-nowrap"
-            >
-              Sauter
-            </button>
-          </div>
-        </div>
+        )}
 
         {/* Desktop & Tablet Bottom Strip */}
         <div className="flex items-end justify-between gap-4">

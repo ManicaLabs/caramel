@@ -1,15 +1,17 @@
+import { EXIT_LABEL } from '../games/caramel';
 import React from 'react';
-import { Play, Home } from 'lucide-react';
+import { Home, Play } from 'lucide-react';
+import { koalaAudio } from '../game/audio';
 import titleBgImg from '../assets/images/title_bg.webp';
 
 interface TitleScreenProps {
   onStart: () => void;
-  onExit: () => void;
+  onBackToHub?: () => void;
 }
 
 export const TitleScreen: React.FC<TitleScreenProps> = ({
   onStart,
-  onExit,
+  onBackToHub,
 }) => {
   return (
     <div
@@ -34,7 +36,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       />
 
       {/* Main Content anchored in the calm left third */}
-      <div className="relative z-10 flex-1 flex items-center px-8 md:px-16 max-w-2xl">
+      <div className="relative z-10 flex-1 flex items-center px-5 md:px-16 max-w-2xl">
         <div className="space-y-6">
           {/* Bespoke Inline SVG Title Lockup */}
           <svg
@@ -94,27 +96,37 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <button
               type="button"
               data-start="true"
-              onClick={onStart}
-              className="flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-[#274c33] hover:bg-[#1e3d28] text-[#fefce8] font-bold text-base shadow-lg transition-colors cursor-pointer whitespace-nowrap"
+              onClick={() => {
+                koalaAudio.unlock();
+                koalaAudio.playUiClick();
+                onStart();
+              }}
+              className="flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-[#274c33] hover:bg-[#1e3d28] text-[#fefce8] font-bold text-base shadow-lg transition-colors cursor-pointer whitespace-nowrap active:scale-95"
             >
               <Play className="w-4 h-4 fill-current" />
-              <span>Jouer</span>
+              <span>Jouer à la simulation</span>
             </button>
 
-            <button
-              type="button"
-              onClick={onExit}
-              className="flex items-center gap-2 px-5 py-3.5 rounded-xl bg-[#ebe3cd] hover:bg-[#e1d6ba] text-[#223628] border border-[#b5a988] font-semibold text-sm transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <Home className="w-4 h-4 text-[#3e6b48]" />
-              <span>Retour au village</span>
-            </button>
+            {onBackToHub && (
+              <button
+                type="button"
+                onClick={() => {
+                  koalaAudio.unlock();
+                  koalaAudio.playUiClick();
+                  onBackToHub();
+                }}
+                className="flex items-center gap-2 px-5 py-3.5 rounded-xl bg-[#ebe3cd] hover:bg-[#e1d6ba] text-[#223628] border border-[#b5a988] font-semibold text-sm transition-colors cursor-pointer whitespace-nowrap active:scale-95"
+              >
+                <Home className="w-4 h-4 text-[#3e6b48]" />
+                <span>{EXIT_LABEL}</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
 
       {/* Single flat control-hint line in the bottom safe margin */}
-      <div className="relative z-10 px-8 md:px-16 pb-5 [@media(max-height:500px)]:hidden">
+      <div className="hidden md:block relative z-10 px-8 md:px-16 pb-5 [@media(max-height:500px)]:hidden">
         <p className="text-xs font-medium text-[#2c4031]/90">
           WASD / Flèches Déplacer · Espace Sauter · E Récolter / École · K École Koala · Échap Pause · Entrée Commencer
         </p>

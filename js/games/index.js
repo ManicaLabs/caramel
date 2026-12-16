@@ -41,11 +41,28 @@ export const GAMES = [
     primary: 'fr.ortho', minGrade: 0, tint: '#e0e7ff', manche: { 10: 20, 15: 20, 20: 20 }, ready: hasDictee, due: dicteeDue, measure: false }
 ];
 
-/* v2.9 : les vrais mini-jeux, un par animal (demande du parent du 13/12/2026) : adopter l'animal ouvre son jeu, au village
-   (🎪 Les jeux). Chaque mini-jeu est une page à part, compilée depuis minijeux/<id>/ (npm run build) vers jeux/<id>/ ;
-   il reçoit ?p=<id du profil> pour garder une partie par enfant, et son bouton « Retour au village » revient ici. */
+/* v2.9 : les vrais mini-jeux, un par animal (demande du parent du 13/12/2026) : adopter l'animal ouvre son jeu, dans
+   la feuille des jeux (accueil 🎲 et village 🎪). v2.9.1 : les 16 jeux sont dans une seule page, compilée depuis
+   minijeux/koala/ (npm run build) vers jeux/koala/ ; elle reçoit ?game=<id du jeu>&p=<id du profil> (une partie par
+   enfant), et son bouton « Retour au village » revient ici. pet = clé de MOUNTS, game = id du jeu dans la page. */
+export const MINI_GAMES_URL = 'jeux/koala/index.html';
 export const MINI_GAMES = [
-  { id: 'koala', pet: 'koala', icon: '🐨', title: 'La Canopée des Koalas', url: 'jeux/koala/index.html' }
+  { pet: 'koala',   game: 'koala',     title: 'La Canopée des Koalas' },
+  { pet: 'pony',    game: 'poney',     title: 'Paddock en Rythme' },
+  { pet: 'horse',   game: 'cheval',    title: 'Grand Galop de la Prairie' },
+  { pet: 'cat',     game: 'chat',      title: 'Chat sur les Toits' },
+  { pet: 'capy',    game: 'capybara',  title: 'Source Chaude Zen' },
+  { pet: 'dolphin', game: 'dauphin',   title: 'Vagues & Anneaux' },
+  { pet: 'lion',    game: 'lion',      title: 'Roi de la Savane' },
+  { pet: 'unicorn', game: 'licorne',   title: 'Tisseuse d’Arc-en-Ciel' },
+  { pet: 'dragon',  game: 'dragon',    title: 'Gardien des Cavernes' },
+  { pet: 'bear',    game: 'ours',      title: 'Torrent des Saumons' },
+  { pet: 'dog',     game: 'chien',     title: 'Le Jardin du Toutou' },
+  { pet: 'whale',   game: 'baleine',   title: 'Chant des Abysses' },
+  { pet: 'owl',     game: 'chouette',  title: 'Chasse au Clair de Lune' },
+  { pet: 'parrot',  game: 'perroquet', title: 'Écho de la Jungle' },
+  { pet: 'penguin', game: 'pingouin',  title: 'Glissade sur Banquise' },
+  { pet: 'chick',   game: 'poussin',   title: 'Labyrinthe Basse-Cour' }
 ];
 
 export const GAME_BY_ID = Object.fromEntries(GAMES.map(g => [g.id, g]));

@@ -735,9 +735,9 @@ export function stepFamilyTick(
     weatherCfg.hungerMult *
     (1 - bonuses.hungerReduction);
 
-  // Balanced gentle drain so early game is welcoming while seasons noticeably pressure food supply
-  const baseDrain = 0.72 * drainMult * dt;
-  const babyDrain = 0.88 * drainMult * dt;
+  // Gentle primary-school friendly drain while keeping seasons noticeably impactful
+  const baseDrain = 0.56 * drainMult * dt;
+  const babyDrain = 0.68 * drainMult * dt;
 
   let papaSatiety = Math.max(0, family.papaSatiety - baseDrain);
   let mamanSatiety = Math.max(0, family.mamanSatiety - baseDrain);

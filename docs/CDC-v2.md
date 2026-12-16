@@ -438,6 +438,9 @@ docs/CDC-v2.md
 
 ## 18. Journal de livraison
 
+### v2.9.1 (16/12/2026) — un jeu pour chaque animal
+**Demande du parent** : intégrer sa nouvelle version des mini-jeux (AI Studio) : un menu et 16 jeux, un par animal. Une seule page `jeux/koala/index.html?game=<jeu>&p=<profil>` (sources `minijeux/koala/`) ; `MINI_GAMES` (js/games/index.js) relie chaque animal de Caramel à son jeu. La feuille « Choisis ton jeu », à l'accueil (🎲) comme au village (🎪), montre le jeu de chaque animal adopté et une seule tuile 🔒 « D'autres jeux d'animaux » (« Adopte un nouvel animal à la boutique : il apporte son jeu ! »). Depuis Caramel, le jeu s'ouvre directement (pas de menu des animaux) et ses boutons de sortie disent « Retour au village » ; scores, niveaux et partie du koala propres à chaque enfant (`minijeux/koala/src/games/caramel.ts`). Mêmes limites qu'en 2.9.0 (hors temps de jeu du jour, hors précache).
+
 ### v2.9.0 (13/12/2026) — les vrais mini-jeux des animaux : la Canopée des Koalas
 **Demande du parent** : de vrais mini-jeux dans la section jeux ; adopter un animal débloque son jeu. Premier jeu : « La Canopée des Koalas » (fait avec AI Studio ; React + Vite, sources `minijeux/koala/`, compilé par `npm run build` vers `jeux/koala/`, page à part). Au village, 🎪 Les jeux montre la tuile du mini-jeu de chaque animal possédé (`MINI_GAMES`, js/games/index.js) ; le jeu reçoit `?p=<profil>` (une partie par enfant) et son bouton « Retour au village » ramène à `#/village`. Retiré du jeu d'origine : le « Monde 3D » (Genie 4, serveur et clé Gemini payante) ; polices de Caramel au lieu de Google Fonts. Limites : le temps passé dans le mini-jeu n'entre pas dans le temps de jeu du jour (la tuile est grisée une fois la limite atteinte) ; hors précache, en ligne au premier lancement.
 

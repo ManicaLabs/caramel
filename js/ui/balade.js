@@ -21,10 +21,11 @@ import * as audio from '../core/audio.js';
 import * as kit from './kit.js';
 import { fillTemplate } from '../core/profiles.js';
 import { ensureToday } from '../core/session.js';
-import { gamesFor, GAME_BY_ID } from '../games/index.js';
+import { gamesFor, GAME_BY_ID, MINI_GAMES, MINI_GAMES_URL } from '../games/index.js';
 import { mountReady, avatarOf, setAvatar } from './companion.js';
 import { timeUp, restLine, restNotice, restKind, REST_TEXT, homeworkOpen, hasHomework } from './play-limit.js';
-import { inWater } from '../content/companion-data.js';
+import { inWater, MOUNTS } from '../content/companion-data.js';
+import { ownedTypes } from './village-plan.js';
 import * as voice from './voice.js';
 
 /* étapes : libellés enfant (jamais de niveau scolaire) — JEUX.md §8 */
@@ -123,11 +124,19 @@ export function openGamePicker({ title = 'Choisis ton jeu', exclude = null, only
     grid.appendChild(t);
   }
   for (const x of Array.isArray(extras) ? extras : []) {
-    if (!x || typeof x.onPick !== 'function') continue;
+    if (!x || (typeof x.onPick !== 'function' && !x.wait)) continue;
     const label = frTypo(x.label || x.title);
     const t = h('button', { type: 'button', class: 'bl-pick-tile is-wide', 'data-id': x.id || null, 'aria-label': label },
       h('span', { class: 'bl-pick-ico', 'aria-hidden': 'true' }, x.icon),
       h('span', { class: 'bl-pick-t', 'aria-hidden': 'true' }, frTypo(x.title)));
+    if (x.wait) {                                         /* v2.9.1 : mini-jeu d'un animal pas encore adopté */
+      t.classList.add('is-wait');
+      t.setAttribute('aria-label', label + ' : ' + x.wait);
+      t.appendChild(h('span', { class: 'bl-pick-zz', 'aria-hidden': 'true' }, '🔒'));
+      t.addEventListener('click', () => { audio.tap(); waitSheet(q, x.wait); });
+      grid.appendChild(t);
+      continue;
+    }
     tile(t, label, () => { try { x.onPick(); } catch (e) { console.error(e); } });
     grid.appendChild(t);
   }
@@ -144,10 +153,20 @@ export function openGamePicker({ title = 'Choisis ton jeu', exclude = null, only
    téléphone, js/ui/duel.js) ; from = écran où revenir après le jeu ('#/home', '#/village') ; only = seulement ces jeux-là
    (l'école : les devoirs, sans « copain ») ; more = tuiles en plus, avant « copain » (les mini-jeux du village)
    → api de la feuille, ou null */
-export function openFreeGames({ title = 'Choisis ton jeu', from = '#/home', only = null, more = null } = {}) {
+export function openFreeGames({ title = 'Choisis ton jeu', from = '#/home', only = null } = {}) {
+  /* v2.9.1 : les mini-jeux des animaux adoptés, à l'accueil comme au village, et une seule tuile 🔒 pour les autres
+     (16 tuiles verrouillées surchargeraient la feuille) */
+  const q = store.getProfile();
+  const owned = ownedTypes(q);
+  const more = MINI_GAMES.filter(m => owned.includes(m.pet)).map(m => ({ id: 'mini-' + m.game, icon: MOUNTS[m.pet].em, title: m.title,
+    onPick: () => { location.href = MINI_GAMES_URL + '?game=' + m.game + '&p=' + encodeURIComponent((q && q.id) || ''); } }));
+  if (more.length < MINI_GAMES.length) {
+    more.push({ id: 'mini-more', icon: '🎪', title: 'D’autres jeux d’animaux',
+      wait: frTypo('Adopte un nouvel animal à la boutique : il apporte son jeu !') });
+  }
   const duel = { id: 'duel', icon: '👫', title: 'Avec un copain', label: 'Avec un copain : le même défi, chacun sur son téléphone',
     onPick: () => router.go('duel') };
-  return openGamePicker({ title, only, onPick: id => { ssSet(FROM_KEY, from); router.go('play/' + id); }, extras: only ? null : [...(more || []), duel] });
+  return openGamePicker({ title, only, onPick: id => { ssSet(FROM_KEY, from); router.go('play/' + id); }, extras: only ? null : [...more, duel] });
 }
 
 /* lance l'étape i de la balade du jour (jeu imposé, ou feuille de choix pour la récompense « au choix ») ;

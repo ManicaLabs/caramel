@@ -348,8 +348,8 @@ export function stepCanopyWorld(
   const p = world.player;
   const speedScale = weatherCfg.speedMult * (1 + bonuses.speedBonus);
   const moveSpeed = 290 * speedScale;
-  const climbSpeed = 235 * speedScale;
-  const jumpVelocity = -565 * (1 + bonuses.jumpBonus);
+  const climbSpeed = 240 * speedScale;
+  const jumpVelocity = -595 * (1 + bonuses.jumpBonus);
 
   // Squash & stretch exponential damping back to 1
   const damp = 1 - Math.exp(-16 * dt);
@@ -403,6 +403,19 @@ export function stepCanopyWorld(
       p.scaleX = 0.84;
       p.scaleY = 1.2;
       callbacks.onJump();
+    } else if (dirX !== 0 && !input.up && !input.down) {
+      // Assist stepping smoothly onto an intersecting branch while climbing past it
+      const nearBranch = world.branches.find(
+        (br) =>
+          p.x >= br.x1 - 12 &&
+          p.x <= br.x2 + 12 &&
+          Math.abs(p.y - br.y) <= 18,
+      );
+      if (nearBranch) {
+        p.y = nearBranch.y;
+        p.vy = 0;
+        p.onGround = true;
+      }
     }
   } else {
     const targetVx = dirX * moveSpeed + gustPush;
@@ -747,8 +760,18 @@ export function drawKoalaCharacter(
   ctx.scale(facing * scaleX, scaleY);
 
   const bob = climbing ? Math.sin(walkCycle * 2.5) * 2 : Math.abs(Math.sin(walkCycle)) * 2.5;
-  const fur = hitFlash ? '#ffffff' : role === 'papa' ? '#7a858d' : '#96a1a8';
-  const belly = hitFlash ? '#ffffff' : '#ede6d9';
+  const stride = climbing ? Math.sin(walkCycle * 2.5) * 3.5 : Math.sin(walkCycle) * 4.5;
+  const furBase = hitFlash ? '#ffffff' : role === 'papa' ? '#7b8994' : '#b2a7c0';
+  const furShade = hitFlash ? '#ffffff' : role === 'papa' ? '#58646e' : '#8d829b';
+  const belly = hitFlash ? '#ffffff' : role === 'papa' ? '#efe8dc' : '#faf0f5';
+
+  const makeFurGrad = (cx: number, cy: number, r: number) => {
+    if (hitFlash) return '#ffffff';
+    const g = ctx.createRadialGradient(cx + 3, cy - 4, 2, cx, cy, r);
+    g.addColorStop(0, furBase);
+    g.addColorStop(1, furShade);
+    return g;
+  };
 
   // Soft shadow on branch
   ctx.fillStyle = 'rgba(20, 30, 22, 0.28)';
@@ -756,30 +779,60 @@ export function drawKoalaCharacter(
   ctx.ellipse(0, 0, 18, 5, 0, 0, Math.PI * 2);
   ctx.fill();
 
+  // Far-side arm & foot for depth
+  ctx.fillStyle = furShade;
+  ctx.strokeStyle = '#1b2d22';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.ellipse(-6 - stride * 0.6, -2.5, 5.2, 3.6, -0.15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
   // Optional tiny baby peeking from Maman's back
   if (hasBabyOnBack) {
     ctx.save();
-    ctx.translate(-12, -26 - bob * 0.5);
-    ctx.fillStyle = '#bcc4c9';
+    ctx.translate(-12.5, -26 - bob * 0.5);
+    const babyGrad = ctx.createRadialGradient(2, -2, 1.5, 0, 0, 10);
+    babyGrad.addColorStop(0, '#d0d7dc');
+    babyGrad.addColorStop(1, '#9ca6ae');
+    ctx.fillStyle = babyGrad;
     ctx.strokeStyle = '#1b2d22';
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.arc(0, 0, 9, 0, Math.PI * 2);
+    ctx.arc(-6, -5.5, 4.4, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+    ctx.fillStyle = '#f5d0dc';
     ctx.beginPath();
-    ctx.arc(-6, -5, 4.2, 0, Math.PI * 2);
+    ctx.arc(-6, -5.5, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = babyGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, 9.2, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+    // Baby nose, eye & rosy cheek
     ctx.fillStyle = '#252a2e';
     ctx.beginPath();
-    ctx.ellipse(3, 0, 2, 2.8, 0, 0, Math.PI * 2);
+    ctx.ellipse(4.5, 0, 2.1, 2.9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#162019';
+    ctx.beginPath();
+    ctx.arc(1.2, -2.2, 1.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(1.5, -2.6, 0.55, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(244, 114, 182, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(2, 2.5, 2.2, 1.4, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
 
-  // Body
-  ctx.fillStyle = fur;
+  // Body with fur gradient
+  ctx.fillStyle = makeFurGrad(0, -18 - bob, 19);
   ctx.strokeStyle = '#1b2d22';
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -795,41 +848,54 @@ export function drawKoalaCharacter(
 
   // Woven leaf basket on side/back if carrying leaves
   if (basketCount > 0) {
-    ctx.fillStyle = '#b98548';
+    ctx.fillStyle = '#c48d4e';
     ctx.strokeStyle = '#1b2d22';
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.roundRect(-17, -23 - bob, 12, 13, 3);
+    ctx.roundRect(-18, -23 - bob, 13, 13.5, 3);
     ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#925d27';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(-17, -18 - bob);
+    ctx.lineTo(-6, -18 - bob);
+    ctx.moveTo(-17, -14 - bob);
+    ctx.lineTo(-6, -14 - bob);
     ctx.stroke();
     ctx.fillStyle = '#84cc16';
     ctx.beginPath();
-    ctx.ellipse(-11, -25 - bob, 5, 3, -0.3, 0, Math.PI * 2);
+    ctx.ellipse(-12, -25 - bob, 5.2, 3, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#4ade80';
+    ctx.beginPath();
+    ctx.ellipse(-8.5, -26 - bob, 4, 2.2, 0.4, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Head
-  ctx.fillStyle = fur;
+  // Head + ears
   ctx.strokeStyle = '#1b2d22';
   ctx.lineWidth = 2;
   // Back ear
+  ctx.fillStyle = makeFurGrad(-8, -40 - bob, 9);
   ctx.beginPath();
   ctx.arc(-8, -40 - bob, 8, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = '#efe5d8';
   ctx.beginPath();
-  ctx.arc(-8, -40 - bob, 4.2, 0, Math.PI * 2);
+  ctx.arc(-8, -40 - bob, 4.3, 0, Math.PI * 2);
   ctx.fill();
 
   // Head circle
-  ctx.fillStyle = fur;
+  ctx.fillStyle = makeFurGrad(3, -36 - bob, 15);
   ctx.beginPath();
   ctx.arc(3, -36 - bob, 13, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
 
   // Front ear
+  ctx.fillStyle = makeFurGrad(-2, -45 - bob, 8);
   ctx.beginPath();
   ctx.arc(-2, -45 - bob, 7.2, 0, Math.PI * 2);
   ctx.fill();
@@ -839,33 +905,77 @@ export function drawKoalaCharacter(
   ctx.arc(-2, -45 - bob, 3.8, 0, Math.PI * 2);
   ctx.fill();
 
-  // Leathery nose & eye
+  // Leathery nose with highlight & gentle smile + eye
   ctx.fillStyle = '#252a2e';
   ctx.beginPath();
-  ctx.ellipse(12, -35 - bob, 3.3, 4.8, 0, 0, Math.PI * 2);
+  ctx.ellipse(12, -35 - bob, 3.4, 4.9, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.28)';
+  ctx.beginPath();
+  ctx.ellipse(11.3, -37 - bob, 1.1, 1.6, -0.2, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.fillStyle = '#162019';
   ctx.beginPath();
-  ctx.arc(6.5, -39 - bob, 1.8, 0, Math.PI * 2);
+  ctx.arc(6.5, -39 - bob, 1.9, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
-  ctx.arc(7, -39.5 - bob, 0.7, 0, Math.PI * 2);
+  ctx.arc(7, -39.6 - bob, 0.75, 0, Math.PI * 2);
   ctx.fill();
 
-  // Subtle role ribbon (Papa wears warm ochre scarf, Maman wears sage flower)
+  // Distinct role outfit (Papa wears amber scarf with tail, Maman wears rosy cheek & 5-petal blossom crown)
   if (role === 'papa') {
     ctx.fillStyle = '#d97706';
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.roundRect(-5, -26 - bob, 15, 4, 2);
+    ctx.roundRect(-5, -26 - bob, 16, 4.8, 2.2);
     ctx.fill();
-  } else {
-    ctx.fillStyle = '#f9a8d4';
+    ctx.stroke();
     ctx.beginPath();
-    ctx.arc(-4, -49 - bob, 3.2, 0, Math.PI * 2);
+    ctx.roundRect(-7, -24 - bob, 5, 7, 2);
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = 'rgba(244, 114, 182, 0.45)';
+    ctx.beginPath();
+    ctx.ellipse(8.5, -32.5 - bob, 3.2, 2.1, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f472b6';
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(-4 + Math.cos(a) * 3.1, -50 - bob + Math.sin(a) * 3.1, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.arc(-4, -50 - bob, 1.9, 0, Math.PI * 2);
     ctx.fill();
   }
 
+  // Near-side articulated arm & foot
+  ctx.fillStyle = furBase;
+  ctx.strokeStyle = '#1b2d22';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.ellipse(6 + stride * 0.5, -2.5, 5.4, 3.8, 0.15, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(
+    climbing ? 11 : 7 + stride * 0.35,
+    climbing ? -23 - bob : -14 - bob,
+    4.6,
+    6.4,
+    climbing ? -0.55 : -0.35,
+    0,
+    Math.PI * 2,
+  );
+  ctx.fill();
+  ctx.stroke();
+
   ctx.restore();
 }
+

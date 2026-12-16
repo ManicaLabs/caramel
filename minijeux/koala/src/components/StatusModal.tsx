@@ -1,16 +1,20 @@
+import { EXIT_LABEL } from '../games/caramel';
 import React from 'react';
-import { Play, RotateCcw, Home, Trophy, HeartCrack } from 'lucide-react';
+import { Play, RotateCcw, Home, Trophy, HeartCrack, Star } from 'lucide-react';
+import type { TrophyDef } from '../games/progression';
 
 interface PauseModalProps {
   onResume: () => void;
   onRestart: () => void;
   onToTitle: () => void;
+  onBackToHub?: () => void;
 }
 
 export const PauseModal: React.FC<PauseModalProps> = ({
   onResume,
   onRestart,
   onToTitle,
+  onBackToHub,
 }) => {
   return (
     <div
@@ -60,6 +64,17 @@ export const PauseModal: React.FC<PauseModalProps> = ({
             <Home className="w-4 h-4" />
             <span>Écran titre</span>
           </button>
+
+          {onBackToHub && (
+            <button
+              type="button"
+              onClick={onBackToHub}
+              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#445c4b] hover:bg-[#24362a] text-[#d9f99d] font-semibold text-sm transition-colors cursor-pointer"
+            >
+              <Home className="w-4 h-4" />
+              <span>{EXIT_LABEL}</span>
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -73,6 +88,8 @@ export interface OutcomeSnapshot {
   score: number;
   leavesDelivered: number;
   graduatedCount: number;
+  stars?: 0 | 1 | 2 | 3;
+  unlockedTrophies?: TrophyDef[];
 }
 
 interface OutcomeModalProps {
@@ -147,12 +164,39 @@ export const OutcomeModal: React.FC<OutcomeModalProps> = ({
           </div>
         </div>
 
+        <div className="flex items-center justify-center gap-2">
+          {[1, 2, 3].map((st) => (
+            <Star
+              key={st}
+              className={`w-6 h-6 ${
+                st <= (snapshot.stars ?? 0)
+                  ? 'text-[#fde047] fill-[#fde047]'
+                  : 'text-white/20'
+              }`}
+            />
+          ))}
+        </div>
+
         <div className="text-center text-xs text-[#b5cab7]">
           Score familial final :{' '}
           <strong className="font-mono-num text-sm text-[#fefce8]">
             {Math.round(snapshot.score)}
           </strong>
         </div>
+
+        {snapshot.unlockedTrophies && snapshot.unlockedTrophies.length > 0 && (
+          <div className="rounded-xl border border-[#fde047]/40 bg-[#252418] p-3 space-y-1.5">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-[#fde047]">
+              Trophées débloqués
+            </div>
+            {snapshot.unlockedTrophies.map((tr) => (
+              <div key={tr.id} className="flex items-center gap-2 text-xs text-[#fef9c3]">
+                <span>{tr.badge}</span>
+                <span className="font-semibold">{tr.title}</span>
+              </div>
+            ))}
+          </div>
+        )}
 
         <div className="flex flex-col sm:flex-row gap-2.5">
           {isVictory && onContinueFreePlay && (
