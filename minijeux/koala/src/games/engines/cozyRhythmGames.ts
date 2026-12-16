@@ -31,6 +31,9 @@ import {
 /* ============================================================================
  * 10. PONEY — Paddock en Rythme (Vraies mélodies, notes tenues & Fièvre ×2)
  * ============================================================================ */
+/** Niveau à partir duquel le poney peut envoyer 3 notes ensemble (avant : 2 au plus, pour deux doigts). */
+export const PONEY_THREE_NOTES_LEVEL = 6;
+
 export type PoneyCueKind = 'normal' | 'golden' | 'heart' | 'shield' | 'thorn';
 
 export interface PoneyMelodyNote {
@@ -372,8 +375,20 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
         kind,
       });
 
+      // Sur téléphone, on joue à deux doigts : jamais plus de 2 notes ensemble (ronces comprises, elles se voient
+      // comme des notes), 3 seulement aux niveaux avancés.
+      const spawnY = LANE_TOP_Y - 12;
+      const maxTogether = rt.level >= PONEY_THREE_NOTES_LEVEL ? 3 : 2;
+      const together = () =>
+        s.cues.filter((c) => !c.hit && !c.missed && c.y - c.holdLength <= spawnY + 0.3 * speed).length;
+
       // Level 4+ spawns duo harmony chord notes on selected steps
-      if (rt.level >= 4 && nextNote.harmonyLane !== undefined && nextNote.harmonyLane !== nextNote.lane) {
+      if (
+        rt.level >= 4 &&
+        nextNote.harmonyLane !== undefined &&
+        nextNote.harmonyLane !== nextNote.lane &&
+        together() < maxTogether
+      ) {
         s.cues.push({
           lane: nextNote.harmonyLane,
           y: LANE_TOP_Y - 12,
@@ -389,8 +404,14 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
       }
 
       // Level 3+ teasing magpie drops occasional crimson thorn obstacle note in an open lane
-      if (rt.level >= 3 && Math.random() < 0.15 && nextNote.holdSec === 0) {
-        const thornLane = ((nextNote.lane + 2) % 4) as 0 | 1 | 2 | 3;
+      const thornLane = ((nextNote.lane + 2) % 4) as 0 | 1 | 2 | 3;
+      if (
+        rt.level >= 3 &&
+        Math.random() < 0.15 &&
+        nextNote.holdSec === 0 &&
+        together() < maxTogether &&
+        !s.cues.some((c) => c.lane === thornLane && c.y <= spawnY + 0.3 * speed) // jamais sur une note à taper
+      ) {
         s.cues.push({
           lane: thornLane,
           y: LANE_TOP_Y - 12,

@@ -438,6 +438,9 @@ docs/CDC-v2.md
 
 ## 18. Journal de livraison
 
+### v2.9.3 (16/12/2026) — le paddock à deux doigts
+**Demande du parent** : le jeu de musique du cheval (poney, « Paddock en Rythme ») est trop difficile ; sur téléphone on joue à deux doigts au plus, 3 notes ensemble seulement aux niveaux avancés. Avant le niveau 6 (`PONEY_THREE_NOTES_LEVEL`), jamais plus de 2 notes ensemble, ronces comprises (elles se voient comme des notes) ; les accords à 2 notes restent dès le niveau 4 ; une ronce ne tombe plus sur une note à taper. Test : minijeux/koala/src/games/games.test.ts.
+
 ### v2.9.2 (16/12/2026) — les jeux des animaux au doigt
 **Demande du parent** : adapter les jeux au téléphone et améliorer le multi-touche, qui gênait parfois le jeu. Jeux d'arcade : chaque doigt est suivi par son groupe de touches (croix, action, pistes du rythme) et peut glisser d'une touche à l'autre sans se relever ; zoom, défilement, menu d'appui long et surlignage bloqués (un 2e doigt faisait annuler les touches tenues) ; touches plus grandes ; en paysage, le jeu prend toute la hauteur et les touches passent sur les côtés. Koala : plus de touches de clavier affichées sur écran tactile ; en paysage, interface allégée et joystick plus petit.
 

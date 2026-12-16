@@ -1728,3 +1728,20 @@ test('dragon narrows cavern, boosts speed & radius, extends durations, and stack
 });
 
 
+
+test('poney : jamais plus de 2 notes ensemble avant les niveaux avancés (deux doigts sur téléphone)', () => {
+  for (const level of [3, 4, 5]) {
+    const rt = ARCADE_ENGINES.poney.createInitial();
+    let most = 0;
+    for (let i = 0; i < 6000; i++) {
+      rt.level = level;
+      rt.lives = 99;
+      ARCADE_ENGINES.poney.step(rt, emptyInput(), 0.016, stubFx());
+      // notes apparues ensemble : toutes encore tout en haut des pistes
+      const fresh = rt.state.cues.filter((c: { y: number; hit: boolean; missed: boolean }) => !c.hit && !c.missed && c.y < 124);
+      most = Math.max(most, fresh.length);
+    }
+    assert.ok(most <= 2, `niveau ${level} : ${most} notes ensemble`);
+    assert.ok(level < 4 || most === 2, `niveau ${level} : les accords à deux notes restent`);
+  }
+});
