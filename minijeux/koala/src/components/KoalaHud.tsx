@@ -28,6 +28,11 @@ import {
 } from './KoalaIcons';
 import { VirtualJoystick, type JoystickVector } from './VirtualJoystick';
 
+
+// écran tactile : on ne parle pas des touches du clavier
+const COARSE_POINTER =
+  typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+
 interface KoalaHudProps {
   family: FamilyState;
   climate: ClimateState;
@@ -121,9 +126,14 @@ export const KoalaHud: React.FC<KoalaHudProps> = ({
   const [jumpPressed, setJumpPressed] = useState(false);
   const jumpPointerIdRef = useRef<number | null>(null);
 
+  const [shortScreen, setShortScreen] = useState(
+    () => typeof window !== 'undefined' && window.innerHeight <= 500,
+  );
+
   useEffect(() => {
     const onResize = () => {
       if (window.innerWidth < 1280) setShowTouchPad(true);
+      setShortScreen(window.innerHeight <= 500);
     };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
@@ -276,7 +286,7 @@ export const KoalaHud: React.FC<KoalaHudProps> = ({
               className="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-[#2e4436] hover:bg-[#3a5644] text-[#f4efe4] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               title="Changer de parent koala actif (Tab)"
             >
-              Actif : {family.activeParent === 'maman' ? 'Maman' : 'Papa'} [Tab]
+              Actif : {family.activeParent === 'maman' ? 'Maman' : 'Papa'}<span className="[@media(pointer:coarse)]:hidden"> [Tab]</span>
             </button>
           </div>
         </div>
@@ -293,7 +303,7 @@ export const KoalaHud: React.FC<KoalaHudProps> = ({
               <div className="text-xs font-bold text-[#f6f3ea] leading-tight whitespace-nowrap">
                 Jour <span className="font-mono-num">{climate.day}</span> · {seasonCfg.label}
               </div>
-              <div className="hidden sm:block text-[11px] text-[#bfd1c2] leading-tight whitespace-nowrap">
+              <div className="hidden [@media(min-width:640px)_and_(min-height:501px)]:block text-[11px] text-[#bfd1c2] leading-tight whitespace-nowrap">
                 {seasonCfg.subtitle}
               </div>
             </div>
@@ -307,7 +317,7 @@ export const KoalaHud: React.FC<KoalaHudProps> = ({
               <div className="text-xs font-bold text-[#fde68a] leading-tight whitespace-nowrap">
                 {weatherCfg.label}
               </div>
-              <div className="hidden sm:block text-[11px] text-[#bfd1c2] leading-tight whitespace-nowrap">
+              <div className="hidden [@media(min-width:640px)_and_(min-height:501px)]:block text-[11px] text-[#bfd1c2] leading-tight whitespace-nowrap">
                 {weatherCfg.impactLabel}
               </div>
             </div>
@@ -329,7 +339,7 @@ export const KoalaHud: React.FC<KoalaHudProps> = ({
             style={{ backgroundColor: 'rgba(54, 43, 27, 0.92)' }}
           >
             <SchoolIcon className="w-4 h-4" />
-            <span>École ({studentCount}) [K]</span>
+            <span>École ({studentCount})<span className="[@media(pointer:coarse)]:hidden"> [K]</span></span>
           </button>
 
           <button
@@ -346,7 +356,7 @@ export const KoalaHud: React.FC<KoalaHudProps> = ({
             title={`Objectif en cours : ${clanProgress.activeChapter.title}`}
           >
             <Award className="w-4 h-4 text-[#fde047]" />
-            <span>Défis [O]</span>
+            <span>Défis<span className="[@media(pointer:coarse)]:hidden"> [O]</span></span>
           </button>
 
           {onBackToHub && (
@@ -458,7 +468,9 @@ export const KoalaHud: React.FC<KoalaHudProps> = ({
                 ? announcement
                 : nearestZone === 'nest'
                   ? 'Au Nid Familial — Déposez vos feuilles pour nourrir la famille'
-                  : 'À l’École des Koalas — Appuyez sur E ou École pour gérer les savoirs'}
+                  : COARSE_POINTER
+                    ? 'À l’École des Koalas — Touchez École pour gérer les savoirs'
+                    : 'À l’École des Koalas — Appuyez sur E ou École pour gérer les savoirs'}
             </div>
           </div>
         )}
@@ -473,7 +485,7 @@ export const KoalaHud: React.FC<KoalaHudProps> = ({
               <VirtualJoystick
                 testId="koala-joystick"
                 label="Joystick Koala"
-                size={118}
+                size={shortScreen ? 96 : 118}
                 accentColor={family.activeParent === 'maman' ? '#f472b6' : '#a3e635'}
                 onVectorChange={handleJoystickChange}
               />
@@ -510,8 +522,8 @@ export const KoalaHud: React.FC<KoalaHudProps> = ({
           </div>
         )}
 
-        {/* Desktop & Tablet Bottom Strip */}
-        <div className="flex items-end justify-between gap-4">
+        {/* Desktop & Tablet Bottom Strip (masqué sur un téléphone en paysage : place pour le jeu) */}
+        <div className="flex items-end justify-between gap-4 [@media(max-height:500px)]:hidden">
           <div
             className="rounded-lg px-3 py-1.5 text-xs text-[#d6e0d7] border border-[#4a6150]/50 flex items-center gap-2 flex-wrap"
             style={{ backgroundColor: 'rgba(20, 31, 24, 0.82)' }}

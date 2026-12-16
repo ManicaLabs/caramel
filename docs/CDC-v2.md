@@ -438,6 +438,9 @@ docs/CDC-v2.md
 
 ## 18. Journal de livraison
 
+### v2.9.2 (16/12/2026) — les jeux des animaux au doigt
+**Demande du parent** : adapter les jeux au téléphone et améliorer le multi-touche, qui gênait parfois le jeu. Jeux d'arcade : chaque doigt est suivi par son groupe de touches (croix, action, pistes du rythme) et peut glisser d'une touche à l'autre sans se relever ; zoom, défilement, menu d'appui long et surlignage bloqués (un 2e doigt faisait annuler les touches tenues) ; touches plus grandes ; en paysage, le jeu prend toute la hauteur et les touches passent sur les côtés. Koala : plus de touches de clavier affichées sur écran tactile ; en paysage, interface allégée et joystick plus petit.
+
 ### v2.9.1 (16/12/2026) — un jeu pour chaque animal
 **Demande du parent** : intégrer sa nouvelle version des mini-jeux (AI Studio) : un menu et 16 jeux, un par animal. Une seule page `jeux/koala/index.html?game=<jeu>&p=<profil>` (sources `minijeux/koala/`) ; `MINI_GAMES` (js/games/index.js) relie chaque animal de Caramel à son jeu. La feuille « Choisis ton jeu », à l'accueil (🎲) comme au village (🎪), montre le jeu de chaque animal adopté et une seule tuile 🔒 « D'autres jeux d'animaux » (« Adopte un nouvel animal à la boutique : il apporte son jeu ! »). Depuis Caramel, le jeu s'ouvre directement (pas de menu des animaux) et ses boutons de sortie disent « Retour au village » ; scores, niveaux et partie du koala propres à chaque enfant (`minijeux/koala/src/games/caramel.ts`). Mêmes limites qu'en 2.9.0 (hors temps de jeu du jour, hors précache).
 

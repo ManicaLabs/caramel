@@ -22,6 +22,10 @@ import {
   type CanopyWorld,
 } from './world';
 
+// écran tactile : on ne parle pas des touches du clavier
+const COARSE_POINTER =
+  typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches);
+
 export interface TouchInputState {
   left: boolean;
   right: boolean;
@@ -798,7 +802,7 @@ function drawDynamicZones(
   ctx.fill();
   ctx.fillStyle = '#fde68a';
   ctx.font = '600 12px Andika, sans-serif';
-  ctx.fillText('École Koala [E]', 0, 29);
+  ctx.fillText(COARSE_POINTER ? 'École Koala' : 'École Koala [E]', 0, 29);
   ctx.restore();
 }
 

@@ -26,6 +26,11 @@
     color: #f6f3ea;
     user-select: none;
     -webkit-font-smoothing: antialiased;
+    /* jeu sur téléphone : un 2e doigt ne doit ni zoomer ni faire défiler (le navigateur annulerait les touches tenues) */
+    touch-action: none;
+    overscroll-behavior: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
   }
 }
 

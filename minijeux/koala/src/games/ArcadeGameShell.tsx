@@ -555,18 +555,11 @@ export function ArcadeGameShell<TState>({
     setPressedPad(next);
   };
 
-  const handlePadPointerDown = (
-    e: React.PointerEvent<HTMLButtonElement>,
-    key: PadKey,
-  ) => {
-    e.preventDefault();
-    koalaAudio.unlock();
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {
-      // ignore synthetic test pointer errors
-    }
-    activePointersRef.current.set(e.pointerId, key);
+  // Un doigt est suivi par son groupe de touches (croix, bouton d'action, pistes du rythme) : il peut glisser
+  // d'une touche à l'autre sans se relever ; hors des touches, il garde la dernière (pouce qui déborde).
+  const setPadKey = (pointerId: number, key: PadKey) => {
+    if (activePointersRef.current.get(pointerId) === key) return;
+    activePointersRef.current.set(pointerId, key);
     const t = touchStateRef.current;
     if (key === 'left') t.justLeft = true;
     if (key === 'right') t.justRight = true;
@@ -576,10 +569,39 @@ export function ArcadeGameShell<TState>({
     recomputePadBooleans();
   };
 
-  const handlePadPointerRelease = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (activePointersRef.current.delete(e.pointerId)) {
-      recomputePadBooleans();
-    }
+  const padKeyAt = (group: HTMLElement, x: number, y: number): PadKey | null => {
+    const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-pad]');
+    return el && group.contains(el) ? (el.dataset.pad as PadKey) : null;
+  };
+
+  const padGroupHandlers = {
+    onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+      e.preventDefault();
+      koalaAudio.unlock();
+      const key = padKeyAt(e.currentTarget, e.clientX, e.clientY);
+      if (!key) return;
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // ignore synthetic test pointer errors
+      }
+      setPadKey(e.pointerId, key);
+    },
+    onPointerMove: (e: React.PointerEvent<HTMLElement>) => {
+      if (!activePointersRef.current.has(e.pointerId)) return;
+      const key = padKeyAt(e.currentTarget, e.clientX, e.clientY);
+      if (key) setPadKey(e.pointerId, key);
+    },
+    onPointerUp: (e: React.PointerEvent<HTMLElement>) => {
+      if (activePointersRef.current.delete(e.pointerId)) recomputePadBooleans();
+    },
+    onPointerCancel: (e: React.PointerEvent<HTMLElement>) => {
+      if (activePointersRef.current.delete(e.pointerId)) recomputePadBooleans();
+    },
+    onLostPointerCapture: (e: React.PointerEvent<HTMLElement>) => {
+      if (activePointersRef.current.delete(e.pointerId)) recomputePadBooleans();
+    },
+    onContextMenu: (e: React.MouseEvent<HTMLElement>) => e.preventDefault(),
   };
 
   const toLogicalCoords = (clientX: number, clientY: number) => {
@@ -655,7 +677,7 @@ export function ArcadeGameShell<TState>({
   ];
 
   const padBtnClass = (active: boolean) =>
-    `min-w-[46px] h-12 rounded-2xl border font-bold text-[#fefce8] flex items-center justify-center shadow-lg transition-transform select-none touch-none ${
+    `min-w-[58px] h-14 rounded-2xl border font-bold text-[#fefce8] flex items-center justify-center shadow-lg transition-transform select-none touch-none ${
       active
         ? 'scale-95 border-white bg-white/25'
         : 'border-white/25 bg-[#121a16]/88 active:scale-95'
@@ -903,12 +925,13 @@ export function ArcadeGameShell<TState>({
 
       {/* Multi-Touch Controls Footer */}
       {mode === 'playing' && (
-        <footer className="relative z-20 shrink-0 px-3 pb-3 pt-1 flex flex-col gap-2">
+        <footer className="relative z-20 shrink-0 px-3 pb-3 pt-1 flex flex-col gap-2 [@media(max-height:500px)]:absolute [@media(max-height:500px)]:inset-x-0 [@media(max-height:500px)]:bottom-0 [@media(max-height:500px)]:pointer-events-none">
           {showTouchPad &&
             (engine.controlScheme === 'rhythm-4' ? (
               <div
-                className="flex items-center justify-center gap-2.5 touch-none max-w-md mx-auto w-full"
+                className="flex items-center justify-center gap-2.5 touch-none max-w-md mx-auto w-full [@media(max-height:500px)]:max-w-none"
                 data-testid="mobile-rhythm-pad"
+                {...padGroupHandlers}
               >
                 {(
                   [
@@ -917,14 +940,13 @@ export function ArcadeGameShell<TState>({
                     ['down', pads[2]],
                     ['right', pads[3]],
                   ] as const
-                ).map(([dir, pad]) => (
+                ).map(([dir, pad], i) => (
+                  <React.Fragment key={dir}>
+                  {i === 2 && <div className="hidden [@media(max-height:500px)]:block flex-1" aria-hidden="true" />}
                   <button
-                    key={dir}
                     type="button"
-                    onPointerDown={(e) => handlePadPointerDown(e, dir)}
-                    onPointerUp={handlePadPointerRelease}
-                    onPointerCancel={handlePadPointerRelease}
-                    className={`flex-1 h-14 rounded-2xl border font-bold text-xs text-[#111827] shadow-lg transition-transform select-none touch-none cursor-pointer ${
+                    data-pad={dir}
+                    className={`pointer-events-auto flex-1 h-14 [@media(max-height:500px)]:flex-none [@media(max-height:500px)]:w-[92px] [@media(max-height:500px)]:h-20 rounded-2xl border font-bold text-xs text-[#111827] shadow-lg transition-transform select-none touch-none cursor-pointer ${
                       pressedPad[dir]
                         ? 'scale-95 border-white ring-2 ring-white/80'
                         : 'border-white/30'
@@ -933,21 +955,20 @@ export function ArcadeGameShell<TState>({
                   >
                     {pad.label}
                   </button>
+                  </React.Fragment>
                 ))}
               </div>
             ) : (
               <div
-                className="flex items-end justify-between gap-2 max-w-3xl mx-auto w-full"
+                className="flex items-end justify-between gap-2 max-w-3xl mx-auto w-full [@media(max-height:500px)]:max-w-none"
                 data-testid="mobile-touch-pad"
               >
                 {/* Directional Pad */}
-                <div className="flex items-center gap-1.5 touch-none">
+                <div className="flex items-center gap-1.5 touch-none pointer-events-auto" {...padGroupHandlers}>
                   <button
                     type="button"
                     aria-label={engine.leftLabel ?? 'Gauche'}
-                    onPointerDown={(e) => handlePadPointerDown(e, 'left')}
-                    onPointerUp={handlePadPointerRelease}
-                    onPointerCancel={handlePadPointerRelease}
+                    data-pad="left"
                     className={`${padBtnClass(pressedPad.left)} px-2.5 gap-1`}
                   >
                     <ArrowLeft className="w-5 h-5" />
@@ -963,10 +984,8 @@ export function ArcadeGameShell<TState>({
                       <button
                         type="button"
                         aria-label="Haut"
-                        onPointerDown={(e) => handlePadPointerDown(e, 'up')}
-                        onPointerUp={handlePadPointerRelease}
-                        onPointerCancel={handlePadPointerRelease}
-                        className={`w-11 h-10 rounded-xl border border-white/25 active:scale-95 text-[#fefce8] flex items-center justify-center shadow-lg touch-none ${
+                        data-pad="up"
+                        className={`w-14 h-12 rounded-xl border border-white/25 active:scale-95 text-[#fefce8] flex items-center justify-center shadow-lg touch-none ${
                           pressedPad.up ? 'bg-white/25 border-white' : 'bg-[#121a16]/88'
                         }`}
                       >
@@ -975,10 +994,8 @@ export function ArcadeGameShell<TState>({
                       <button
                         type="button"
                         aria-label="Bas"
-                        onPointerDown={(e) => handlePadPointerDown(e, 'down')}
-                        onPointerUp={handlePadPointerRelease}
-                        onPointerCancel={handlePadPointerRelease}
-                        className={`w-11 h-10 rounded-xl border border-white/25 active:scale-95 text-[#fefce8] flex items-center justify-center shadow-lg touch-none ${
+                        data-pad="down"
+                        className={`w-14 h-12 rounded-xl border border-white/25 active:scale-95 text-[#fefce8] flex items-center justify-center shadow-lg touch-none ${
                           pressedPad.down ? 'bg-white/25 border-white' : 'bg-[#121a16]/88'
                         }`}
                       >
@@ -990,9 +1007,7 @@ export function ArcadeGameShell<TState>({
                   <button
                     type="button"
                     aria-label={engine.rightLabel ?? 'Droite'}
-                    onPointerDown={(e) => handlePadPointerDown(e, 'right')}
-                    onPointerUp={handlePadPointerRelease}
-                    onPointerCancel={handlePadPointerRelease}
+                    data-pad="right"
                     className={`${padBtnClass(pressedPad.right)} px-2.5 gap-1`}
                   >
                     {engine.rightLabel && (
@@ -1009,10 +1024,9 @@ export function ArcadeGameShell<TState>({
                   <button
                     type="button"
                     data-testid="mobile-action-btn"
-                    onPointerDown={(e) => handlePadPointerDown(e, 'action')}
-                    onPointerUp={handlePadPointerRelease}
-                    onPointerCancel={handlePadPointerRelease}
-                    className={`touch-none px-4 min-w-[104px] h-14 rounded-2xl border font-bold text-sm text-[#111827] shadow-lg transition-transform whitespace-nowrap select-none cursor-pointer ${
+                    data-pad="action"
+                    {...padGroupHandlers}
+                    className={`pointer-events-auto touch-none px-4 min-w-[112px] h-16 rounded-2xl border font-bold text-sm text-[#111827] shadow-lg transition-transform whitespace-nowrap select-none cursor-pointer ${
                       pressedPad.action
                         ? 'scale-95 border-white ring-2 ring-white/80'
                         : 'border-white/30'
