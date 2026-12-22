@@ -18,28 +18,31 @@ interface Framing {
 
 const WHOLE: [number, number, number, number] = [0, 0, ARCADE_W, ARCADE_H];
 // jeux qui défilent : l'animal reste à gauche, on garde la vue devant lui
-const RUNNER: Framing = { area: [50, 0, ARCADE_W, ARCADE_H], see: [480, 420], focus: (_x, y) => [0, y] };
+const RUNNER: Framing = { area: [50, 0, ARCADE_W, ARCADE_H], see: [440, 420], focus: (_x, y) => [0, y] };
 
 const FRAMING: Record<NonKoalaAnimalId, Framing> = {
-  chat: { see: [460, 400] },
-  chien: { see: [460, 400] },
+  chat: { see: [430, 400] },
+  chien: { see: [430, 400] },
   // les lionceaux à protéger sont au centre
-  lion: { see: [500, 420], focus: (x, y) => [x * 0.65 + 126, y * 0.65 + 112] },
+  lion: { see: [460, 420], focus: (x, y) => [x * 0.65 + 126, y * 0.65 + 112] },
   cheval: { ...RUNNER, focus: (_x, y) => [0, Math.min(360, y + 100)] },
   // il plonge et bondit : on garde la surface et les anneaux en vue
-  dauphin: { ...RUNNER, see: [480, 520], focus: (_x, y) => [0, y * 0.5 + 165] },
+  dauphin: { ...RUNNER, see: [440, 520], focus: (_x, y) => [0, y * 0.5 + 165] },
   licorne: RUNNER,
   // les obstacles arrivent d'en haut
-  pingouin: { see: [480, 460], focus: (x) => [x, 330] },
-  dragon: { see: [480, 460], focus: (x, y) => [x, y - 60] },
-  capybara: { see: [460, 440], focus: (x) => [x, 360] },
-  chouette: { see: [460, 400] },
-  baleine: { see: [460, 400] },
+  pingouin: { see: [440, 460], focus: (x) => [x, 330] },
+  dragon: { see: [440, 460], focus: (x, y) => [x, y - 60] },
+  capybara: { see: [430, 440], focus: (x) => [x, 360] },
+  chouette: { see: [430, 400] },
+  baleine: { see: [430, 400] },
   poney: { area: [112, 30, 608, 524] },
   perroquet: { area: [84, 40, 636, 430] },
-  ours: { area: [66, 60, 654, 590] },
+  ours: { area: [108, 60, 612, 590] },
   poussin: { area: [60, 70, 660, 592] },
 };
+
+/** Téléphone debout : le sol passe sous les commandes transparentes ; au-delà, l'animal serait caché. */
+export const UNDER_CONTROLS = 52;
 
 const MAX_CLOSE_UP = 0.95;
 const BOSS_SEE = 600;

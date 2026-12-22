@@ -4,8 +4,9 @@ import { ANIMAL_GAMES, isValidAnimalId } from './registry';
 import { ARCADE_ENGINES, type NonKoalaAnimalId } from './engineMap';
 import { PERROQUET_SONGS, PONEY_SONGS } from './engines/cozyRhythmGames';
 import type { ArcadeInput, AudioFxBridge } from './types';
-import { computeView } from './view';
-import { GAME_LEVELS, LEVEL_COUNT, levelDone, startLevel, victoryStars } from './levels';
+import { stickKeys, type StickKey } from './stick';
+import { computeView, UNDER_CONTROLS } from './view';
+import { DRAGON_BOSSES, GAME_LEVELS, levelDone, startLevel, victoryStars } from './levels';
 
 function emptyInput(): ArcadeInput {
   return {
@@ -740,7 +741,7 @@ test('ours upgrades: lightning paw catches across adjacent rocks and bark shield
   frenzyRt.state.rockIdx = 2;
   frenzyRt.state.frenzyTimer = 8;
   frenzyRt.state.salmonList = [
-    { rockIdx: 3, y: 350, vy: 0, kind: 'salmon', caught: false, telegraph: 0 },
+    { rockIdx: 1, y: 350, vy: 0, kind: 'salmon', caught: false, telegraph: 0 },
   ];
   ARCADE_ENGINES.ours.step(frenzyRt, { ...emptyInput(), justAction: true }, 0.016, fx);
   assert.equal(frenzyRt.state.salmonList.length, 0, 'Lightning paw catches salmon on adjacent rock');
@@ -1737,13 +1738,15 @@ test('poney : jamais plus de 2 notes ensemble avant les niveaux avancés (deux d
 });
 
 test('plein écran : sur téléphone le terrain est agrandi et l’animal reste entre le bandeau et les touches', () => {
-  const screens = [
-    { name: 'portrait', w: 390, h: 760, pad: { top: 92, right: 0, bottom: 125, left: 0 } },
-    { name: 'paysage', w: 800, h: 360, pad: { top: 52, right: 140, bottom: 0, left: 210 } },
-  ];
   for (const [id, engine] of Object.entries(ARCADE_ENGINES)) {
+    const rhythm = engine.controlScheme === 'rhythm-4';
+    const side = rhythm ? 200 : 0;
+    const screens = [
+      { name: 'portrait', w: 390, h: 760, pad: { top: 92, right: 0, bottom: rhythm ? 76 : UNDER_CONTROLS, left: 0 } },
+      { name: 'paysage', w: 800, h: 360, pad: { top: 52, right: side, bottom: 0, left: side } },
+    ];
     for (const { name, w, h, pad } of screens) {
-      const before = Math.min((w - 16) / 720, (h - pad.top - pad.bottom - 12) / 640);
+      const before = Math.min((w - 16) / 720, (h - pad.top - (name === 'portrait' ? 125 : 0) - 12) / 640);
       const state = engine.createInitial().state;
       const free = typeof state.x === 'number' && id !== 'dauphin' && id !== 'pingouin';
       for (const x of free ? [128, 360, 592] : [state.x]) {
@@ -1756,7 +1759,8 @@ test('plein écran : sur téléphone le terrain est agrandi et l’animal reste 
           }
           if (y !== undefined) {
             const sy = v.oy + y * v.s;
-            assert.ok(sy >= pad.top && sy <= h - pad.bottom, `${id} ${name} : animal caché en y (${sy})`);
+            // debout, jamais sous le joystick (118 px + 12 de marge)
+            assert.ok(sy >= pad.top && sy <= h - (name === 'portrait' && free ? 125 : pad.bottom), `${id} ${name} : animal caché en y (${sy})`);
           }
         }
       }
@@ -1765,7 +1769,7 @@ test('plein écran : sur téléphone le terrain est agrandi et l’animal reste 
 });
 
 test('plein écran : en paysage, un boss placé en haut reste visible sous le bandeau', () => {
-  const pad = { top: 52, right: 140, bottom: 0, left: 210 };
+  const pad = { top: 52, right: 0, bottom: 0, left: 0 };
   for (const [id, y] of [['dragon', 420], ['pingouin', 470]] as const) {
     const v = computeView(id, { x: 360, y, boss: { x: 360, y: 112, hp: 3 } }, 800, 360, pad);
     assert.ok(v.oy + 112 * v.s >= pad.top + 40, `${id} : boss caché`);
@@ -1796,11 +1800,60 @@ test('poney : on choisit sa musique et son niveau ; le niveau 1 reste sans ronce
   }
 });
 
+test('dragon, niveaux 7 à 20 : tous les boss viennent, et leurs défenses tiennent', () => {
+  const eng = ARCADE_ENGINES.dragon;
+  for (let level = 7; level <= 20; level++) {
+    const rt = startLevel(eng, level);
+    const met: string[] = [];
+    for (let i = 0; i < 60 * 200 && !levelDone(eng, rt, level); i++) {
+      rt.lives = 5;
+      rt.state.eggsRemaining = 5;
+      if (rt.state.boss && met.length < rt.state.bossesSeen) {
+        met.push(rt.state.boss.kind);
+        rt.state.boss = null;
+      }
+      eng.step(rt, emptyInput(), 1 / 60, fx);
+    }
+    assert.deepEqual(met, DRAGON_BOSSES[level], `niveau ${level}`);
+    assert.equal(levelDone(eng, rt, level), true, `niveau ${level} : il a une fin`);
+  }
+  const hit = (boss: object) => {
+    const rt = startLevel(eng, 9);
+    rt.state.boss = { x: 360, y: 112, vx: 0, hp: 20, maxHp: 20, fireTimer: 9, invuln: 0, trick: 9, ...boss };
+    rt.state.fireballs = [{ x: 360, y: 112, vx: 0, vy: 0, kind: 'plasma', damage: 5, pierce: 0, radius: 10 }];
+    eng.step(rt, emptyInput(), 0.001, fx);
+    return rt.state.boss;
+  };
+  assert.equal(hit({}).hp, 15, 'niveaux 1 à 6 : le Roi Magma prend tout');
+  assert.equal(hit({ kind: 'magma' }).hp, 18);
+  assert.equal(hit({ kind: 'magma', invuln: 0.1 }).hp, 20, 'une rafale compte pour un coup');
+  assert.equal(hit({ kind: 'pierre' }).hp, 19, 'la pierre arrête les gros tirs');
+  assert.equal(hit({ kind: 'ombre', blink: 0.5 }).hp, 20, 'invisible : rien ne le touche');
+  const queen = hit({ kind: 'glace', guard: 3 });
+  assert.deepEqual([queen.hp, queen.guard], [20, 2], 'la bulle d’abord');
+});
+
+test('ours : 3 rochers, et un saumon reste en l’air au moins 2 secondes à portée de patte', () => {
+  const rt = startLevel(ARCADE_ENGINES.ours, 1);
+  const seen = new Map<object, number>();
+  let top = 999;
+  for (let i = 0; i < 60 * 20; i++) {
+    ARCADE_ENGINES.ours.step(rt, emptyInput(), 1 / 60, fx);
+    for (const f of rt.state.salmonList) {
+      assert.ok(f.rockIdx >= 0 && f.rockIdx <= 2);
+      assert.notEqual(f.kind, 'crab', 'pas de crabe au niveau 1');
+      top = Math.min(top, f.y);
+      if (f.telegraph <= 0 && f.y > 175 && f.y < 475) seen.set(f, (seen.get(f) ?? 0) + 1 / 60);
+    }
+  }
+  assert.ok(Math.max(...seen.values()) >= 2 && top < 250 && top > 175, `${top}`);
+});
+
 test('niveaux : chaque jeu démarre au niveau choisi, vies pleines, et le niveau a une fin', () => {
   for (const engine of Object.values(ARCADE_ENGINES)) {
     const { hints, goal, clear } = GAME_LEVELS[engine.id as NonKoalaAnimalId];
-    assert.equal(hints.length, LEVEL_COUNT);
-    for (let level = 1; level <= LEVEL_COUNT; level++) {
+    assert.equal(hints.length, engine.id === 'dragon' ? 20 : 6);
+    for (let level = 1; level <= hints.length; level++) {
       const at = `${engine.id} niveau ${level}`;
       const rt = startLevel(engine, level);
       assert.equal(rt.level, level, at);
@@ -1882,4 +1935,18 @@ test('dragon : cumul de pouvoirs limité, doigt posé = tir continu', () => {
     ARCADE_ENGINES.dragon.step(held, { ...emptyInput(), pointerDown: true, pointerX: 360, pointerY: 420 }, 1 / 60, { ...stubFx(), fire: () => { shots += 1; } });
   }
   assert.ok(shots >= 4, `${shots} tirs en une seconde`);
+});
+
+test('joystick : diagonales, zone morte, pouce qui tremble, une direction à la fois dans le labyrinthe', () => {
+  const keys = (x: number, y: number, held: StickKey[] = [], scheme = 'dpad-action') =>
+    [...stickKeys(x, y, new Set(held), scheme)].sort().join(' ');
+  assert.equal(keys(0.1, -0.1), '');
+  assert.equal(keys(0.7, -0.7), 'right up');
+  assert.equal(keys(0.95, -0.3), 'right', 'courir sans sauter par mégarde');
+  assert.equal(keys(0.25, 0), '');
+  assert.equal(keys(0.25, 0, ['right']), 'right');
+  assert.equal(keys(0.1, 0, ['right']), '');
+  assert.equal(keys(-0.6, 0.9, [], 'lr-action'), 'left');
+  assert.equal(keys(0.66, -0.74, ['right'], 'dpad-only'), 'right');
+  assert.equal(keys(0.4, -0.9, ['right'], 'dpad-only'), 'up');
 });

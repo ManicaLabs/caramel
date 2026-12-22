@@ -1088,3 +1088,101 @@ export function drawRoyalEagleBoss(
   drawCrown(ctx, 12, -27, 0.78);
   ctx.restore();
 }
+
+/** Début commun : place, et clignotement quand le boss vient d'être touché. */
+function bossStart(ctx: CanvasRenderingContext2D, x: number, y: number, invuln: number, time: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  if (invuln > 0 && Math.floor(time * 18) % 2 === 0) ctx.globalAlpha *= 0.55;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.4;
+  ctx.lineJoin = 'round';
+}
+
+function polygon(ctx: CanvasRenderingContext2D, points: Array<[number, number]>) {
+  ctx.beginPath();
+  points.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+}
+
+export function drawIceQueenBoss(ctx: CanvasRenderingContext2D, x: number, y: number, invuln: number, time: number) {
+  bossStart(ctx, x, y + Math.sin(time * 3) * 3, invuln, time);
+  // ailes de cristal
+  ctx.fillStyle = '#7dd3fc';
+  const flap = Math.sin(time * 5) * 6;
+  for (const side of [-1, 1]) {
+    polygon(ctx, [[side * 20, -4], [side * 58, -40 + flap], [side * 74, -8 + flap], [side * 50, 4], [side * 60, 24 + flap], [side * 24, 14]]);
+  }
+  // robe
+  const dress = ctx.createLinearGradient(0, -10, 0, 40);
+  dress.addColorStop(0, '#e0f2fe');
+  dress.addColorStop(1, '#0284c7');
+  ctx.fillStyle = dress;
+  polygon(ctx, [[-14, -6], [14, -6], [34, 34], [18, 28], [0, 40], [-18, 28], [-34, 34]]);
+  // visage et couronne de glaçons
+  ctx.fillStyle = '#f0f9ff';
+  ctx.beginPath();
+  ctx.arc(0, -18, 22, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#38bdf8';
+  polygon(ctx, [[-20, -30], [-22, -50], [-10, -40], [0, -60], [10, -40], [22, -50], [20, -30]]);
+  angryBrowsEyes(ctx, -8, 8, -18, 4, '#0ea5e9');
+  ctx.restore();
+}
+
+export function drawStoneGolemBoss(ctx: CanvasRenderingContext2D, x: number, y: number, invuln: number, time: number) {
+  bossStart(ctx, x, y, invuln, time);
+  // poings
+  ctx.fillStyle = '#78716c';
+  for (const side of [-1, 1]) {
+    const lift = Math.sin(time * 4 + side) * 5;
+    polygon(ctx, [[side * 40, -8 + lift], [side * 62, -14 + lift], [side * 72, 6 + lift], [side * 64, 26 + lift], [side * 44, 22 + lift]]);
+  }
+  // corps en blocs
+  const rock = ctx.createLinearGradient(0, -44, 0, 36);
+  rock.addColorStop(0, '#d6d3d1');
+  rock.addColorStop(1, '#57534e');
+  ctx.fillStyle = rock;
+  polygon(ctx, [[-30, -42], [28, -44], [44, -16], [40, 24], [14, 36], [-24, 34], [-44, 14], [-42, -20]]);
+  // mousse et fissures qui brillent
+  ctx.fillStyle = '#65a30d';
+  polygon(ctx, [[-30, -42], [28, -44], [36, -30], [12, -34], [-6, -28], [-20, -35], [-36, -29]]);
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-14, 32);
+  ctx.lineTo(-4, 18);
+  ctx.lineTo(6, 26);
+  ctx.lineTo(18, 12);
+  ctx.stroke();
+  ctx.strokeStyle = INK;
+  angryBrowsEyes(ctx, -14, 14, -10, 5.5, '#fbbf24');
+  ctx.restore();
+}
+
+export function drawShadowDragonBoss(ctx: CanvasRenderingContext2D, x: number, y: number, invuln: number, time: number) {
+  bossStart(ctx, x, y, invuln, time);
+  // grandes ailes découpées
+  ctx.fillStyle = '#4c1d95';
+  const flap = Math.sin(time * 6) * 9;
+  for (const side of [-1, 1]) {
+    polygon(ctx, [[side * 16, -12], [side * 48, -46 + flap], [side * 82, -20 + flap], [side * 66, -4 + flap], [side * 60, 18 + flap], [side * 42, 6], [side * 18, 16]]);
+  }
+  // corps et tête
+  const body = ctx.createLinearGradient(0, -40, 0, 40);
+  body.addColorStop(0, '#7c3aed');
+  body.addColorStop(1, '#1e1b4b');
+  ctx.fillStyle = body;
+  polygon(ctx, [[-20, -14], [20, -14], [22, 14], [8, 30], [0, 46], [-8, 30], [-22, 14]]);
+  ctx.beginPath();
+  ctx.ellipse(0, -20, 26, 21, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#e9d5ff';
+  for (const side of [-1, 1]) polygon(ctx, [[side * 10, -37], [side * 28, -58], [side * 22, -30]]);
+  angryBrowsEyes(ctx, -10, 10, -22, 5, '#f0abfc');
+  ctx.restore();
+}

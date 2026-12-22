@@ -1,10 +1,6 @@
 import { EXIT_LABEL, EXIT_SHORT, FROM_CARAMEL, JOY_TRY, JOY_WIN, mayStart, noteJoy, PROFILE_ID, setPlaying } from './caramel';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
   Gamepad2,
   Home,
   Music,
@@ -17,8 +13,10 @@ import {
 } from 'lucide-react';
 import { bossBarSpot } from './bonusVisuals';
 import type { NonKoalaAnimalId } from './engineMap';
-import { computeView, createSurround, easeView, type Insets, type View } from './view';
-import { GAME_LEVELS, LEVEL_COUNT, levelDone, startLevel, victoryStars } from './levels';
+import { stickKeys, type StickKey } from './stick';
+import { computeView, createSurround, easeView, UNDER_CONTROLS, type Insets, type View } from './view';
+import { VirtualJoystick, type JoystickVector } from '../components/VirtualJoystick';
+import { GAME_LEVELS, levelDone, startLevel, victoryStars } from './levels';
 import { AnimalBadgeIcon } from '../components/AnimalIcons';
 import { Confetti, VictoryStars } from '../components/Victory';
 import { koalaAudio, type MusicTheme } from '../game/audio';
@@ -96,7 +94,7 @@ export function ArcadeGameShell<TState>({
   const [levelStars, setLevelStars] = useState(() => loadProgression().animals[engine.id]?.levelStars ?? []);
   const [song, setSong] = useState(0);
   // le premier niveau pas encore gagné ; au poney tout est ouvert, on choisit sa musique et son niveau
-  const reached = Math.min(LEVEL_COUNT, levelStars.length + 1);
+  const reached = Math.min(hints.length, levelStars.length + 1);
   const [level, setLevel] = useState(reached);
   const isOpen = (n: number) => Boolean(engine.songs) || n <= reached;
   const [bestScore, setBestScore] = useState(
@@ -142,6 +140,7 @@ export function ArcadeGameShell<TState>({
   const [topInset, setTopInset] = useState(0);
 
   const activePointersRef = useRef<Map<number, PadKey>>(new Map());
+  const stickRef = useRef({ keys: new Set<StickKey>(), heldFor: 0 });
   const canvasGestureRef = useRef<{
     pointerId: number | null;
     startX: number;
@@ -216,6 +215,7 @@ export function ArcadeGameShell<TState>({
 
   const clearAllTouchInputs = useCallback(() => {
     activePointersRef.current.clear();
+    stickRef.current = { keys: new Set(), heldFor: 0 };
     fingersRef.current.clear();
     canvasGestureRef.current.pointerId = null;
     const t = touchStateRef.current;
@@ -371,8 +371,11 @@ export function ArcadeGameShell<TState>({
       }
       const top = Math.ceil(headerRef.current?.getBoundingClientRect().bottom ?? 0);
       const next: Insets = { top, right: 0, bottom: 0, left: 0 };
-      if (cssH <= 500) {
-        // téléphone en paysage : les touches sont sur les côtés
+      if (engine.controlScheme !== 'rhythm-4') {
+        // joystick et bouton sont transparents, posés sur le jeu ; couché, le terrain est entre les deux
+        if (cssH > 500) next.bottom = Math.min(UNDER_CONTROLS, footerRef.current?.offsetHeight ?? 0);
+      } else if (cssH <= 500) {
+        // téléphone en paysage : les touches de couleur sont sur les côtés
         footerRef.current?.querySelectorAll('[data-pad]').forEach((el) => {
           const b = el.getBoundingClientRect();
           if (b.left + b.width / 2 < cssW / 2) next.left = Math.max(next.left, b.right + 6);
@@ -409,11 +412,21 @@ export function ArcadeGameShell<TState>({
 
       if (isPlaying) {
         const t = touchStateRef.current;
+        // rocher ou allure : joystick maintenu, on avance d'un cran de plus de temps en temps
+        const stick = stickRef.current;
+        if (engine.controlScheme === 'lr-action' && stick.keys.size > 0) {
+          stick.heldFor += dt;
+          if (stick.heldFor >= 0.45) {
+            stick.heldFor = 0;
+            if (t.left) t.justLeft = true;
+            if (t.right) t.justRight = true;
+          }
+        }
         // la caméra bouge sous un doigt immobile : la position visée se recalcule à chaque image
         const g = canvasGestureRef.current;
         if (t.pointerDown) {
           if (engine.fingerDrag) {
-            // la croix a la main tant qu'elle est tenue ; le doigt reprend de là
+            // le joystick a la main tant qu'il est tenu ; le doigt reprend de là
             if (t.left || t.right || t.up || t.down) anchorDrag();
             t.pointerX = g.dragX;
             t.pointerY = g.dragY;
@@ -601,6 +614,9 @@ export function ArcadeGameShell<TState>({
     activePointersRef.current.forEach((k) => {
       next[k] = true;
     });
+    stickRef.current.keys.forEach((k) => {
+      next[k] = true;
+    });
     const t = touchStateRef.current;
     t.left = next.left;
     t.right = next.right;
@@ -610,17 +626,33 @@ export function ArcadeGameShell<TState>({
     setPressedPad(next);
   };
 
-  // Un doigt est suivi par son groupe de touches (croix, bouton d'action, pistes du rythme) : il peut glisser
-  // d'une touche à l'autre sans se relever ; hors des touches, il garde la dernière (pouce qui déborde).
-  const setPadKey = (pointerId: number, key: PadKey) => {
-    if (activePointersRef.current.get(pointerId) === key) return;
-    activePointersRef.current.set(pointerId, key);
+  const pressJust = (key: PadKey) => {
     const t = touchStateRef.current;
     if (key === 'left') t.justLeft = true;
     if (key === 'right') t.justRight = true;
     if (key === 'up') t.justUp = true;
     if (key === 'down') t.justDown = true;
     if (key === 'action') t.justAction = true;
+  };
+
+  const handleStick = (vec: JoystickVector) => {
+    if (vec.active) koalaAudio.unlock();
+    const held = stickRef.current.keys;
+    const keys = stickKeys(vec.x, vec.y, held, engine.controlScheme);
+    if (keys.size === held.size && [...keys].every((k) => held.has(k))) return;
+    keys.forEach((k) => {
+      if (!held.has(k)) pressJust(k);
+    });
+    stickRef.current = { keys, heldFor: 0 };
+    recomputePadBooleans();
+  };
+
+  // Un doigt est suivi par son groupe de touches (bouton d'action, pistes du rythme) : il peut glisser
+  // d'une touche à l'autre sans se relever ; hors des touches, il garde la dernière (pouce qui déborde).
+  const setPadKey = (pointerId: number, key: PadKey) => {
+    if (activePointersRef.current.get(pointerId) === key) return;
+    activePointersRef.current.set(pointerId, key);
+    pressJust(key);
     recomputePadBooleans();
   };
 
@@ -781,13 +813,6 @@ export function ArcadeGameShell<TState>({
     { label: '▼', color: '#3b82f6', keyHint: '▼' },
     { label: '►', color: '#22c55e', keyHint: '►' },
   ];
-
-  const padBtnClass = (active: boolean) =>
-    `min-w-[58px] h-14 rounded-2xl border font-bold text-[#fefce8] flex items-center justify-center shadow-lg transition-transform select-none touch-none ${
-      active
-        ? 'scale-95 border-white bg-white/25'
-        : 'border-white/25 bg-[#121a16]/88 active:scale-95'
-    }`;
 
   return (
     <div
@@ -1024,7 +1049,7 @@ export function ArcadeGameShell<TState>({
 
       {/* Multi-Touch Controls Footer */}
       {mode === 'playing' && (
-        <footer ref={footerRef} className="relative z-20 shrink-0 px-3 pb-3 pt-1 flex flex-col gap-2 [@media(max-height:500px)]:absolute [@media(max-height:500px)]:inset-x-0 [@media(max-height:500px)]:bottom-0 [@media(max-height:500px)]:pointer-events-none">
+        <footer ref={footerRef} className="absolute inset-x-0 bottom-0 z-20 px-3 pb-3 pt-1 flex flex-col gap-2 pointer-events-none">
           {showTouchPad &&
             (engine.controlScheme === 'rhythm-4' ? (
               <div
@@ -1056,78 +1081,35 @@ export function ArcadeGameShell<TState>({
               </div>
             ) : (
               <div
-                className="flex items-end justify-between gap-2 max-w-3xl mx-auto w-full [@media(max-height:500px)]:max-w-none"
+                className="flex items-end justify-between gap-2 max-w-5xl mx-auto w-full [@media(max-height:500px)]:max-w-none"
                 data-testid="mobile-touch-pad"
               >
-                {/* Directional Pad */}
-                <div className="flex items-center gap-1.5 touch-none pointer-events-auto" {...padGroupHandlers}>
-                  <button
-                    type="button"
-                    aria-label={engine.leftLabel ?? 'Gauche'}
-                    data-pad="left"
-                    className={`${padBtnClass(pressedPad.left)} px-2.5 gap-1`}
-                  >
-                    <ArrowLeft className="w-5 h-5" />
-                    {engine.leftLabel && (
-                      <span className="text-[11px] whitespace-nowrap">
-                        {engine.leftLabel}
-                      </span>
-                    )}
-                  </button>
-
-                  {engine.controlScheme !== 'lr-action' && (
-                    <div className="flex flex-col gap-1">
-                      <button
-                        type="button"
-                        aria-label="Haut"
-                        data-pad="up"
-                        className={`w-14 h-12 rounded-xl border border-white/25 active:scale-95 text-[#fefce8] flex items-center justify-center shadow-lg touch-none ${
-                          pressedPad.up ? 'bg-white/25 border-white' : 'bg-[#121a16]/88'
-                        }`}
-                      >
-                        <ArrowUp className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="Bas"
-                        data-pad="down"
-                        className={`w-14 h-12 rounded-xl border border-white/25 active:scale-95 text-[#fefce8] flex items-center justify-center shadow-lg touch-none ${
-                          pressedPad.down ? 'bg-white/25 border-white' : 'bg-[#121a16]/88'
-                        }`}
-                      >
-                        <ArrowDown className="w-4 h-4" />
-                      </button>
-                    </div>
+                <div className="pointer-events-auto flex flex-col items-center gap-1">
+                  {engine.stickLabel && (
+                    <span className="rounded-full bg-black/45 px-2.5 py-0.5 text-[11px] font-bold text-[#fefce8]">
+                      {engine.stickLabel}
+                    </span>
                   )}
-
-                  <button
-                    type="button"
-                    aria-label={engine.rightLabel ?? 'Droite'}
-                    data-pad="right"
-                    className={`${padBtnClass(pressedPad.right)} px-2.5 gap-1`}
-                  >
-                    {engine.rightLabel && (
-                      <span className="text-[11px] whitespace-nowrap">
-                        {engine.rightLabel}
-                      </span>
-                    )}
-                    <ArrowRight className="w-5 h-5" />
-                  </button>
+                  <VirtualJoystick
+                    testId="arcade-joystick"
+                    label={engine.stickLabel ?? 'Déplacer'}
+                    size={window.innerHeight <= 500 ? 104 : 118}
+                    accentColor={meta.accentColor}
+                    horizontal={engine.controlScheme === 'lr-action'}
+                    onVectorChange={handleStick}
+                  />
                 </div>
 
-                {/* Action Button */}
                 {engine.controlScheme !== 'dpad-only' && (
                   <button
                     type="button"
                     data-testid="mobile-action-btn"
                     data-pad="action"
                     {...padGroupHandlers}
-                    className={`pointer-events-auto touch-none px-4 min-w-[112px] h-16 rounded-2xl border font-bold text-sm text-[#111827] shadow-lg transition-transform whitespace-nowrap select-none cursor-pointer ${
-                      pressedPad.action
-                        ? 'scale-95 border-white ring-2 ring-white/80'
-                        : 'border-white/30'
+                    className={`pointer-events-auto touch-none w-24 h-24 p-1.5 rounded-full border-[3px] font-bold text-[13px] leading-tight text-[#fefce8] [text-shadow:0_1px_3px_rgb(0_0_0/0.9)] shadow-lg transition-transform select-none cursor-pointer ${
+                      pressedPad.action ? 'scale-95 ring-2 ring-white/80 bg-white/25' : 'bg-[#121a16]/45'
                     }`}
-                    style={{ backgroundColor: meta.accentColor }}
+                    style={{ borderColor: meta.accentColor }}
                   >
                     {engine.actionLabel ?? 'Action'}
                   </button>
@@ -1184,7 +1166,7 @@ export function ArcadeGameShell<TState>({
                 ))}
               </div>
             )}
-            <div role="group" aria-label="Niveau" className="grid grid-cols-6 gap-1.5">
+            <div role="group" aria-label="Niveau" className={`grid gap-1.5 ${hints.length > 6 ? 'grid-cols-5 [@media(max-height:500px)]:grid-cols-10' : 'grid-cols-6'}`}>
               {hints.map((hint, i) => {
                 const n = i + 1;
                 const open = isOpen(n);
@@ -1201,7 +1183,7 @@ export function ArcadeGameShell<TState>({
                       koalaAudio.playUiClick();
                       setLevel(n);
                     }}
-                    className={`h-14 rounded-xl border-2 flex flex-col items-center justify-center leading-none ${
+                    className={`${hints.length > 6 ? 'h-12' : 'h-14'} rounded-xl border-2 flex flex-col items-center justify-center leading-none ${
                       level === n
                         ? 'border-[#fde047] bg-white/20 text-[#fefce8]'
                         : open ? 'border-white/25 text-[#fefce8] cursor-pointer' : 'border-white/10 bg-black/20'
@@ -1338,7 +1320,7 @@ export function ArcadeGameShell<TState>({
       {/* Fin du niveau : la page Victoire, ou un encouragement */}
       {mode === 'ended' && (() => {
         const won = hudSnapshot.status === 'victory';
-        const next = won && level < LEVEL_COUNT;
+        const next = won && level < hints.length;
         const big = 'w-full flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl font-bold text-base text-[#111827] cursor-pointer active:scale-95 transition-transform';
         const small = 'flex-1 flex items-center justify-center gap-2 px-3 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-sm font-semibold cursor-pointer';
         return (

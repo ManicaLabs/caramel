@@ -499,7 +499,7 @@ export const KoalaHud: React.FC<KoalaHudProps> = ({
                   koalaAudio.playUiClick();
                   onOpenSchool();
                 }}
-                className="px-3.5 h-12 rounded-2xl border border-[#d9a05b]/70 bg-[#33291b]/90 active:scale-95 text-[#fef3c7] text-xs font-bold shadow-lg whitespace-nowrap cursor-pointer"
+                className="px-3.5 h-12 rounded-2xl border border-[#d9a05b]/70 bg-[#33291b]/55 active:scale-95 text-[#fef3c7] text-xs font-bold shadow-lg whitespace-nowrap cursor-pointer"
               >
                 École
               </button>
@@ -510,10 +510,10 @@ export const KoalaHud: React.FC<KoalaHudProps> = ({
                 onPointerDown={handleJumpDown}
                 onPointerUp={handleJumpRelease}
                 onPointerCancel={handleJumpRelease}
-                className={`px-5 h-14 rounded-2xl border text-[#fefce8] text-sm font-bold shadow-lg whitespace-nowrap transition-transform touch-none cursor-pointer ${
+                className={`w-24 h-24 rounded-full border-[3px] text-[#fefce8] text-sm font-bold [text-shadow:0_1px_3px_rgb(0_0_0/0.9)] shadow-lg whitespace-nowrap transition-transform touch-none cursor-pointer ${
                   jumpPressed
                     ? 'scale-95 border-white bg-[#42754e]'
-                    : 'border-[#a3e635]/70 bg-[#2b4d33]/92'
+                    : 'border-[#a3e635]/70 bg-[#2b4d33]/45'
                 }`}
               >
                 Sauter

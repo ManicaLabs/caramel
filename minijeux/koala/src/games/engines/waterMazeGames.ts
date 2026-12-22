@@ -61,7 +61,7 @@ const OURS_BONUS_VIS: Record<OursBonusKind, { color: string; symbol: string; tag
 };
 
 export interface OursState {
-  rockIdx: number; // 0..4
+  rockIdx: number; // 0..2
   swipeTimer: number;
   swipeBufferTimer: number;
   frenzyTimer: number;
@@ -104,30 +104,32 @@ export interface OursState {
   discoveredLevel?: number;
 }
 
-const ROCK_X = [120, 240, 360, 480, 600] as const;
+const ROCK_X = [180, 360, 540] as const;
+const anyRock = () => Math.floor(Math.random() * ROCK_X.length);
+/** Les sauts montent haut et retombent doucement : on a le temps d'arriver. */
+const LEAP_GRAVITY = 380;
+const leap = () => -(470 + Math.random() * 45);
 
 export const oursEngine: ArcadeGameEngine<OursState> = {
   id: 'ours',
   controlScheme: 'lr-action',
   actionLabel: 'Coup de patte',
-  leftLabel: 'Rocher',
-  rightLabel: 'Rocher',
   backdropColors: ['#1e3a8a', '#0f172a'],
   instructions:
     'Saute de rocher en rocher et donne un coup de patte aux saumons.',
   createInitial: () => ({
     state: {
-      rockIdx: 2,
+      rockIdx: 1,
       swipeTimer: 0,
       swipeBufferTimer: 0,
       frenzyTimer: 0,
       reflexStacks: 0,
       shield: 0,
       combo: 1,
-      bonuses: [{ rockIdx: 1, y: 520, vy: -410, kind: 'frenzy', caught: false }],
+      bonuses: [{ rockIdx: 0, y: 520, vy: -480, kind: 'frenzy', caught: false }],
       popups: [],
       salmonList: [
-        { rockIdx: 2, y: 520, vy: -430, kind: 'salmon', caught: false, telegraph: 0.9 },
+        { rockIdx: 1, y: 520, vy: -490, kind: 'salmon', caught: false, telegraph: 0.9 },
       ],
       spawnTimer: 1.5,
       winterProgress: 0,
@@ -138,11 +140,11 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
       logSpawnTimer: 3.0,
       pikes: [],
       cubCatchCooldown: 3.0,
-      cubX: ROCK_X[1],
+      cubX: ROCK_X[0],
       cubY: 472,
       cubLogCooldown: 0,
       cubBeam: null,
-      bearVisX: ROCK_X[2],
+      bearVisX: ROCK_X[1],
       particles: [],
       discoveredLevel: 1,
     },
@@ -155,7 +157,6 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
     banner: 'Frappez les saumons et les orbes bonus quand ils bondissent !',
     metrics: [
       { label: 'Hiver', value: '0%' },
-      { label: 'Rocher', value: '3/5' },
     ],
   }),
   step: (rt, input, dt, fx) => {
@@ -185,12 +186,12 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
     if (!s.boss) {
       if ((rt.goal ? bossTime(rt, rt.count ?? 0) : s.winterProgress >= 40) && s.bossesSpawned === 0) {
         s.bossesSpawned = 1;
-        s.boss = { rockIdx: 2, hp: 3, maxHp: 3, timer: 2.2, state: 'wait', invuln: 0, snapHitDone: false };
+        s.boss = { rockIdx: 1, hp: 3, maxHp: 3, timer: 2.2, state: 'wait', invuln: 0, snapHitDone: false };
         fx.warn();
         rt.banner = 'BOSS : Roi Crabe surgit sur le torrent ! Frappez-le avec Coup de patte !';
       } else if (!rt.goal && s.winterProgress >= 80 && s.bossesSpawned === 1) {
         s.bossesSpawned = 2;
-        s.boss = { rockIdx: 3, hp: 3, maxHp: 3, timer: 2.0, state: 'wait', invuln: 0, snapHitDone: false };
+        s.boss = { rockIdx: 2, hp: 3, maxHp: 3, timer: 2.0, state: 'wait', invuln: 0, snapHitDone: false };
         fx.warn();
         rt.banner = 'BOSS FINAL : Roi Crabe revient défier l’ours !';
       }
@@ -205,7 +206,7 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
     if (input.justLeft && s.rockIdx > 0) {
       s.rockIdx -= 1;
       fx.jump();
-    } else if (input.justRight && s.rockIdx < 4) {
+    } else if (input.justRight && s.rockIdx < ROCK_X.length - 1) {
       s.rockIdx += 1;
       fx.jump();
     } else if (input.justTap && input.tapX !== null) {
@@ -318,9 +319,9 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
               if (s.reflexStacks < 3) pool.push('reflex');
               if (s.shield < 2) pool.push('shield');
               s.bonuses.push({
-                rockIdx: Math.floor(Math.random() * 5),
+                rockIdx: anyRock(),
                 y: 525,
-                vy: -415,
+                vy: -480,
                 kind: pool[Math.floor(Math.random() * pool.length)],
                 caught: false,
               });
@@ -400,7 +401,7 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
         } else {
           b.state = 'wait';
           b.timer = 2.1;
-          b.rockIdx = (b.rockIdx + 1) % 5;
+          b.rockIdx = (b.rockIdx + 1) % ROCK_X.length;
         }
       }
       if (b.state === 'snap' && !b.snapHitDone && b.rockIdx === s.rockIdx && s.frenzyTimer <= 0) {
@@ -428,20 +429,27 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
     if (s.spawnTimer <= 0) {
       s.spawnTimer = Math.max(0.75, 1.5 - rt.level * 0.06);
       const roll = Math.random();
-      const kind = roll < 0.22 ? 'crab' : roll < 0.45 ? 'golden' : 'salmon';
-      s.salmonList.push({
-        rockIdx: Math.floor(Math.random() * 5),
-        y: 530,
-        vy: -(395 + Math.random() * 65),
-        kind,
-        caught: false,
-        telegraph: 0.85,
-      });
+      const crabs = Math.min(0.2, (rt.level - 1) * 0.06);
+      const kind = roll < crabs ? 'crab' : roll < crabs + 0.23 ? 'golden' : 'salmon';
+      // jamais un crabe et un saumon sur le même rocher : on sait toujours quoi taper
+      const free = ROCK_X.map((_, i) => i).filter(
+        (i) => !s.salmonList.some((o) => o.rockIdx === i && (kind === 'crab' || o.kind === 'crab')),
+      );
+      if (free.length > 0) {
+        s.salmonList.push({
+          rockIdx: free[Math.floor(Math.random() * free.length)],
+          y: 530,
+          vy: leap(),
+          kind,
+          caught: false,
+          telegraph: 0.85,
+        });
+      }
     }
 
     for (let i = s.bonuses.length - 1; i >= 0; i--) {
       const bn = s.bonuses[i];
-      bn.vy += 470 * dt;
+      bn.vy += LEAP_GRAVITY * dt;
       bn.y += bn.vy * dt;
       if (bn.caught || bn.y > 570) s.bonuses.splice(i, 1);
     }
@@ -452,7 +460,7 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
         sm.telegraph -= dt;
         continue;
       }
-      sm.vy += 560 * dt;
+      sm.vy += LEAP_GRAVITY * dt;
       sm.y += sm.vy * dt;
       if (sm.caught || sm.y > 570) {
         s.salmonList.splice(i, 1);
@@ -501,7 +509,7 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
       if (s.logSpawnTimer <= 0 && s.logs.length < (rt.level >= 4 ? 2 : 1)) {
         s.logSpawnTimer = 3.2;
         s.logs.push({
-          rockIdx: Math.floor(Math.random() * 5),
+          rockIdx: anyRock(),
           y: 110,
           vy: 115 + rt.level * 12,
           broken: false,
@@ -539,9 +547,9 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
     // Level 3+: Leaping Pike monsters
     if (rt.level >= 3 && s.spawnTimer <= 0.04 && s.pikes.length < (rt.level >= 4 ? 2 : 1)) {
       s.pikes.push({
-        rockIdx: Math.floor(Math.random() * 5),
+        rockIdx: anyRock(),
         y: 530,
-        vy: -475,
+        vy: -500,
         caught: false,
         telegraph: 0.9,
       });
@@ -552,7 +560,7 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
         pk.telegraph -= dt;
         continue;
       }
-      pk.vy += 580 * dt;
+      pk.vy += LEAP_GRAVITY * dt;
       pk.y += pk.vy * dt;
       if (!pk.caught && pk.vy > 0 && pk.y >= 435 && pk.y <= 472 && pk.rockIdx === s.rockIdx) {
         pk.caught = true;
@@ -598,9 +606,7 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
     rt.metrics = [
       { label: 'Hiver', value: `${Math.round(s.winterProgress)}%`, tone: s.winterProgress > 75 ? 'warn' : 'normal' },
       { label: 'Combo', value: `×${s.combo}`, tone: s.combo > 1 ? 'good' : 'normal' },
-      passives.length > 0
-        ? { label: 'Bonus', value: passives.join(' · '), tone: 'good' }
-        : { label: 'Rocher', value: `${s.rockIdx + 1}/5` },
+      ...(passives.length > 0 ? [{ label: 'Bonus', value: passives.join(' · '), tone: 'good' as const }] : []),
     ];
   },
   draw: (ctx, rt) => {

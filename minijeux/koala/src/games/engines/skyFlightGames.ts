@@ -1,4 +1,4 @@
-import { bossTime, levelNow } from '../levels';
+import { bossTime, DRAGON_BOSSES, levelNow, type DragonBossKind } from '../levels';
 import { ARCADE_H, ARCADE_W, type ArcadeGameEngine } from '../types';
 import {
   drawBossHealthBar,
@@ -15,8 +15,11 @@ import {
   type FloatingPopup,
 } from '../bonusVisuals';
 import {
+  drawIceQueenBoss,
   drawMagmaKingBoss,
   drawRoyalEagleBoss,
+  drawShadowDragonBoss,
+  drawStoneGolemBoss,
   drawStormKingBoss,
 } from '../bossSprites';
 import {
@@ -104,15 +107,25 @@ export interface DragonState {
   killsSinceDrop: number;
   fireballs: DragonFireball[];
   bonuses: Array<{ x: number; y: number; vy: number; kind: DragonBonusKind }>;
-  threats: Array<{ x: number; y: number; vy: number; kind: 'stalactite' | 'drone'; hp: number }>;
-  boss: { x: number; y: number; vx: number; hp: number; maxHp: number; fireTimer: number; invuln: number; charge?: DragonBossCharge } | null;
+  threats: Array<{ x: number; y: number; vy: number; kind: 'stalactite' | 'drone'; hp: number; armor?: number }>;
+  boss: { x: number; y: number; vx: number; hp: number; maxHp: number; fireTimer: number; invuln: number; charge?: DragonBossCharge;
+    kind?: DragonBossKind;
+    /** Bulle de glace : coups à donner avant de la toucher. */
+    guard?: number;
+    /** Compte à rebours : la bulle revient (glace), il change de place (ombre). */
+    trick?: number;
+    /** Dragon d'Ombre : invisible, rien ne le touche. */
+    blink?: number;
+  } | null;
+  /** Boss du niveau déjà venus (à partir du niveau 7). */
+  bossesSeen?: number;
   lastBossLevel: number;
   popups: FloatingPopup[];
   spawnTimer: number;
   eggsRemaining: number;
   invuln: number;
   time: number;
-  imps?: Array<{ x: number; y: number; vx: number; vy: number; hp: number; shootTimer: number }>;
+  imps?: Array<{ x: number; y: number; vx: number; vy: number; hp: number; shootTimer: number; armor?: number }>;
   enemyEmbers?: Array<{ x: number; y: number; vx: number; vy: number }>;
   babyCooldown?: number;
   babyX?: number;
@@ -133,6 +146,27 @@ const BOSS_DIVE_MAX_Y = ARCADE_H - 150;
 
 /** Cumul des pouvoirs : il en reste beaucoup, sans rendre le dragon invincible. */
 const DRAGON_CAP = { weapon: 4, extras: 1, speed: 3, fireRate: 3, orbs: 3, power: 6, killsPerDrop: 3 };
+
+const BOSS_NAME: Record<DragonBossKind, string> = {
+  magma: 'Roi Magma',
+  glace: 'Reine de Glace',
+  pierre: 'Golem de Pierre',
+  ombre: 'Dragon d’Ombre',
+};
+const BOSS_INTRO: Record<DragonBossKind, string> = {
+  magma: 'le Roi Magma fonce sur toi !',
+  glace: 'Reine de Glace ! Casse sa bulle.',
+  pierre: 'Golem de Pierre ! Il est très solide.',
+  ombre: 'Dragon d’Ombre ! Il change de place.',
+};
+const BOSS_COLOR: Record<DragonBossKind, string> = { magma: '#f97316', glace: '#38bdf8', pierre: '#a8a29e', ombre: '#a855f7' };
+const bossHp = (kind: DragonBossKind, level: number) =>
+  level < 7 || kind === 'magma' ? 12 + level * 2 + (level < 7 ? 0 : 20) : (kind === 'ombre' ? 40 : 32) + level;
+const iceGuard = (level: number) => 4 + Math.floor(level / 4);
+/** Casques des monstres : chaque point arrête un tir, même très fort. */
+const helmet = (level: number) => (level < 8 ? 0 : level < 15 ? 1 : 2);
+/** Vitesse des chutes : elle monte moins vite après le niveau 6, ce sont les défenses qui montent. */
+const pace = (level: number) => Math.min(level, 6) + Math.max(0, level - 6) * 0.3;
 
 const WEAPON_LABELS: Record<DragonWeaponKind, string> = {
   normal: 'Normal',
@@ -160,6 +194,26 @@ const BONUS_VISUALS: Record<
   shield: { color: '#34d399', symbol: '🛡', tag: 'Bouclier' },
   heal: { color: '#fb7185', symbol: '♥', tag: 'Soin' },
 };
+
+const BOSS_DRAW = { magma: drawMagmaKingBoss, glace: drawIceQueenBoss, pierre: drawStoneGolemBoss, ombre: drawShadowDragonBoss };
+
+/** Casque d'acier : doré tant qu'il arrête encore plusieurs tirs. */
+function drawHelmet(ctx: CanvasRenderingContext2D, x: number, y: number, armor = 0) {
+  if (!armor) return;
+  ctx.save();
+  ctx.translate(x, y - 8);
+  ctx.fillStyle = armor > 1 ? '#fbbf24' : '#cbd5e1';
+  ctx.strokeStyle = '#1c1917';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.arc(0, 0, 17, Math.PI, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillRect(-3, -23, 6, 8);
+  ctx.strokeRect(-3, -23, 6, 8);
+  ctx.restore();
+}
 
 export const dragonEngine: ArcadeGameEngine<DragonState> = {
   id: 'dragon',
@@ -627,14 +681,15 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
 
     s.spawnTimer -= dt;
     if (s.spawnTimer <= 0) {
-      s.spawnTimer = Math.max(0.8, 1.75 - rt.level * 0.08) * (s.boss ? 1.35 : 1);
+      s.spawnTimer = Math.max(0.8, 1.75 - pace(rt.level) * 0.08) * (s.boss ? 1.35 : 1);
       const isDrone = Math.random() < 0.48;
       s.threats.push({
         x: DRAGON_MIN_X + 22 + Math.random() * (DRAGON_MAX_X - DRAGON_MIN_X - 44),
         y: -24,
-        vy: (isDrone ? 65 : 78) + rt.level * 8,
+        vy: (isDrone ? 65 : 78) + pace(rt.level) * 8,
         kind: isDrone ? 'drone' : 'stalactite',
         hp: isDrone && rt.level >= 3 ? 2 : 1,
+        armor: isDrone ? helmet(rt.level) : 0,
       });
     }
 
@@ -726,7 +781,12 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
             s.fireballs.splice(j, 1);
           }
 
-          th.hp -= fb.damage;
+          if (th.armor) {
+            th.armor -= 1;
+            spawnParticles(s.particles, th.x, th.y - 14, 4, { color: '#e2e8f0', kind: 'spark', speed: 110 });
+          } else {
+            th.hp -= fb.damage;
+          }
           if (th.hp <= 0) {
             rt.score += th.kind === 'drone' ? 120 : 80;
             fx.good();
@@ -748,7 +808,8 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
               if (k === i) continue;
               const other = s.threats[k];
               if (Math.hypot(other.x - hitX, other.y - hitY) < blastRadius) {
-                other.hp -= 2 + Math.floor(wLvl / 2);
+                if (other.armor) other.armor -= 1;
+                else other.hp -= 2 + Math.floor(wLvl / 2);
                 if (other.hp <= 0) {
                   rt.score += other.kind === 'drone' ? 120 : 80;
                   spawnParticles(s.particles, other.x, other.y, 5, { color: '#38bdf8', kind: 'spark', speed: 100 });
@@ -797,10 +858,22 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
       }
     }
 
-    // Magma King Boss (even levels >= 2)
+    // Boss : Roi Magma, puis Reine de Glace, Golem de Pierre et Dragon d'Ombre à partir du niveau 7
     if (s.boss && s.boss.hp > 0) {
       const b = s.boss;
+      const kind = b.kind ?? 'magma';
       b.invuln = Math.max(0, b.invuln - dt);
+      b.blink = Math.max(0, (b.blink ?? 0) - dt);
+      b.trick = (b.trick ?? 4) - dt;
+      if (kind === 'glace' && b.guard) b.trick = 5;
+      else if (kind === 'glace' && b.trick <= 0) {
+        b.guard = iceGuard(rt.level);
+        rt.banner = 'La bulle de glace est revenue !';
+      } else if (kind === 'ombre' && b.trick <= 0 && (b.charge?.phase ?? 'wait') === 'wait') {
+        b.trick = 4.5;
+        b.blink = 0.9;
+        b.x = BOSS_MIN_X + Math.random() * (BOSS_MAX_X - BOSS_MIN_X);
+      }
       const c = (b.charge ??= { phase: 'wait', timer: 4, tx: b.x, ty: BOSS_Y });
       c.timer -= dt;
       if (c.phase === 'wait') {
@@ -818,7 +891,7 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
             ty: Math.max(BOSS_Y + 80, Math.min(BOSS_DIVE_MAX_Y, s.y)),
           };
           fx.warn();
-          rt.banner = 'Le Roi Magma va foncer : écarte-toi !';
+          rt.banner = `${BOSS_NAME[kind]} va foncer : écarte-toi !`;
         }
       } else if (c.phase === 'warn') {
         if (c.timer <= 0) c.phase = 'dive';
@@ -849,19 +922,34 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
             fx.hit();
             if (rt.lives <= 0) {
               rt.status = 'gameover';
-              rt.statusText = 'Le Roi Magma a bousculé ton dragon !';
+              rt.statusText = `${BOSS_NAME[kind]} a bousculé ton dragon !`;
               return;
             }
           }
         }
       }
       if (b.fireTimer <= 0) {
-        b.fireTimer = 1.95;
-        s.threats.push({ x: b.x, y: b.y + 28, vy: 112 + rt.level * 6, kind: 'stalactite', hp: 1 });
+        if (kind === 'glace' || kind === 'ombre') {
+          b.fireTimer = 2.6;
+          const aim = Math.atan2(Math.max(80, s.y - b.y), s.x - b.x);
+          for (const turn of kind === 'glace' ? [-0.4, 0, 0.4] : [-0.2, 0.2]) {
+            s.enemyEmbers.push({ x: b.x, y: b.y + 24, vx: Math.cos(aim + turn) * 175, vy: Math.sin(aim + turn) * 175 });
+          }
+        } else {
+          b.fireTimer = 1.95;
+          s.threats.push({
+            x: b.x,
+            y: b.y + 28,
+            vy: 112 + pace(rt.level) * 6,
+            kind: 'stalactite',
+            hp: 1,
+            armor: kind === 'pierre' ? 1 : 0,
+          });
+        }
       }
 
       // Guardian orbs damage boss
-      if (s.orbCount > 0 && b.invuln <= 0) {
+      if (s.orbCount > 0 && b.invuln <= 0 && !b.guard && !b.blink) {
         for (let k = 0; k < s.orbCount; k++) {
           const ang = s.orbitAngle + (k * Math.PI * 2) / s.orbCount;
           const ox = s.x + Math.cos(ang) * 46;
@@ -879,10 +967,22 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
       for (let j = s.fireballs.length - 1; j >= 0 && b.hp > 0; j--) {
         const fb = s.fireballs[j];
         if (Math.hypot(fb.x - b.x, fb.y - b.y) < 48 + fb.radius) {
+          if (b.blink) continue;
           if (fb.pierce > 0) fb.pierce -= 1;
           else s.fireballs.splice(j, 1);
-          b.hp -= fb.damage;
-          b.invuln = 0.08;
+          // boss des niveaux 7 et plus : cuirassé, une rafale ne compte que pour un coup
+          if (b.kind && b.invuln > 0) continue;
+          if (b.guard) {
+            b.guard -= 1;
+            b.invuln = 0.14;
+            spawnParticles(s.particles, fb.x, fb.y, b.guard ? 3 : 14, { color: '#bae6fd', kind: 'spark', speed: 150 });
+            if (!b.guard) rt.banner = 'La bulle est cassée : vas-y !';
+            fx.good();
+            continue;
+          }
+          // la pierre arrête les gros tirs : chacun ne compte que pour un
+          b.hp -= kind === 'pierre' ? 1 : b.kind ? Math.min(2, fb.damage) : fb.damage;
+          b.invuln = b.kind ? 0.14 : 0.08;
           rt.score += 20;
           if (fx.bossHit) fx.bossHit();
           else fx.good();
@@ -893,8 +993,8 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
         rt.score += 800;
         s.lastBossLevel = Math.max(s.lastBossLevel, Math.floor(rt.score / 600) + 1);
         fx.win();
-        s.popups.push({ x: b.x, y: b.y + 10, text: 'ROI MAGMA KO +800!', color: '#fde047', life: 1.5 });
-        rt.banner = 'Roi Magma vaincu (+800 pts) ! Pluie de bonus draconiques !';
+        s.popups.push({ x: b.x, y: b.y + 10, text: `${BOSS_NAME[kind].toUpperCase()} KO +800!`, color: '#fde047', life: 1.5 });
+        rt.banner = `${BOSS_NAME[kind]} : vaincu ! Attrape les bonus !`;
         s.bonuses.push({ x: Math.max(DRAGON_MIN_X + 24, b.x - 32), y: b.y + 16, vy: 72, kind: 'phoenix' });
         s.bonuses.push({ x: Math.min(DRAGON_MAX_X - 24, b.x + 32), y: b.y + 16, vy: 72, kind: 'speed' });
         s.bonuses.push({ x: b.x, y: b.y + 28, vy: 72, kind: 'orb' });
@@ -953,14 +1053,15 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
     }
 
     // Level 3+: Fire Imp monsters weave and shoot slow embers
-    const impCap = rt.level >= 4 ? 2 : rt.level >= 3 ? 1 : 0;
+    const impCap = rt.level >= 13 ? 3 : rt.level >= 4 ? 2 : rt.level >= 3 ? 1 : 0;
     if (impCap > s.imps.length && s.spawnTimer <= 0.08) {
       s.imps.push({
-        x: s.imps.length === 0 ? 200 : 520,
+        x: [200, 520, 360][s.imps.length],
         y: 135 + s.imps.length * 48,
         vx: s.imps.length === 0 ? 125 : -135,
         vy: 0,
         hp: 2,
+        armor: rt.level >= 11 ? helmet(rt.level) : 0,
         shootTimer: 1.6,
       });
     }
@@ -968,7 +1069,7 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
       const imp = s.imps[i];
       imp.x += imp.vx * dt;
       if (imp.x < DRAGON_MIN_X + 20 || imp.x > DRAGON_MAX_X - 20) imp.vx *= -1;
-      imp.y = 140 + (i % 2) * 44 + Math.sin(s.time * 3 + i) * 18;
+      imp.y = 140 + i * 44 + Math.sin(s.time * 3 + i) * 18;
       imp.shootTimer -= dt;
       if (imp.shootTimer <= 0) {
         imp.shootTimer = 2.35;
@@ -982,7 +1083,8 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
         if (Math.hypot(fb.x - imp.x, fb.y - imp.y) < 29 + fb.radius) {
           if (fb.pierce > 0) fb.pierce -= 1;
           else s.fireballs.splice(j, 1);
-          imp.hp -= fb.damage;
+          if (imp.armor) imp.armor -= 1;
+          else imp.hp -= fb.damage;
           if (imp.hp <= 0) {
             rt.score += 175;
             fx.good();
@@ -1035,10 +1137,20 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
         rt.banner = 'Niveau 4 : un 2e Diablotin arrive !';
       }
     }
-    if (rt.level >= 2 && rt.level % 2 === 0 && s.lastBossLevel < rt.level && !s.boss && bossTime(rt, s.time)) {
+    const wave = rt.goal ? DRAGON_BOSSES[rt.level] : undefined;
+    const seen = s.bossesSeen ?? 0;
+    if (wave && !s.boss && seen < wave.length && s.time >= ((rt.goal ?? 0) * (seen + 1)) / (wave.length + 1)) {
+      const kind = wave[seen];
+      const hp = bossHp(kind, rt.level);
+      s.bossesSeen = seen + 1;
+      s.boss = { x: 360, y: BOSS_Y, vx: 110, hp, maxHp: hp, fireTimer: 1.5, invuln: 0, kind, guard: kind === 'glace' ? iceGuard(rt.level) : 0 };
+      fx.warn();
+      rt.banner = `Boss ${wave.length > 1 ? `${seen + 1} sur ${wave.length} ` : ''}: ${BOSS_INTRO[kind]}`;
+    }
+    if (!wave && rt.level >= 2 && rt.level % 2 === 0 && s.lastBossLevel < rt.level && !s.boss && bossTime(rt, s.time)) {
       s.lastBossLevel = rt.level;
-      const bossHp = 12 + rt.level * 2;
-      s.boss = { x: 360, y: BOSS_Y, vx: 110, hp: bossHp, maxHp: bossHp, fireTimer: 1.5, invuln: 0 };
+      const hp = bossHp('magma', rt.level);
+      s.boss = { x: 360, y: BOSS_Y, vx: 110, hp, maxHp: hp, fireTimer: 1.5, invuln: 0 };
       fx.warn();
       rt.banner = 'BOSS DE PALIER : Roi Magma entre dans la caverne !';
     }
@@ -1252,6 +1364,7 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
       } else {
         drawGargoyleBatSprite(ctx, th.x, th.y, th.hp, s.time);
       }
+      drawHelmet(ctx, th.x, th.y, th.armor);
     }
 
     // Speed wind streaks behind the dragon
@@ -1306,6 +1419,7 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
     // Fire Imps
     for (const imp of s.imps ?? []) {
       drawFireImpMonsterSprite(ctx, imp.x, imp.y, imp.hp, s.time);
+      drawHelmet(ctx, imp.x, imp.y, imp.armor);
     }
     for (const em of s.enemyEmbers ?? []) {
       ctx.fillStyle = '#fca5a5';
@@ -1339,8 +1453,23 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
         ctx.restore();
       }
       const shake = c?.phase === 'warn' ? Math.sin(s.time * 60) * 5 : 0;
-      drawMagmaKingBoss(ctx, s.boss.x + shake, s.boss.y, s.boss.invuln, s.time);
-      drawBossHealthBar(ctx, 'Roi Magma', s.boss.hp, s.boss.maxHp, '#f97316');
+      const kind = s.boss.kind ?? 'magma';
+      ctx.save();
+      if (s.boss.blink) ctx.globalAlpha = 0.25;
+      BOSS_DRAW[kind](ctx, s.boss.x + shake, s.boss.y, s.boss.invuln, s.time);
+      ctx.restore();
+      if (s.boss.guard) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(186, 230, 253, 0.28)';
+        ctx.strokeStyle = '#e0f2fe';
+        ctx.lineWidth = 2 + s.boss.guard;
+        ctx.beginPath();
+        ctx.arc(s.boss.x + shake, s.boss.y - 6, 62, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      drawBossHealthBar(ctx, BOSS_NAME[kind], s.boss.hp, s.boss.maxHp, BOSS_COLOR[kind]);
     }
 
     // Level 2+: Baby Dragon Companion

@@ -95,8 +95,7 @@ export const chevalEngine: ArcadeGameEngine<ChevalState> = {
   id: 'cheval',
   controlScheme: 'lr-action',
   actionLabel: 'Sauter',
-  leftLabel: 'Allure -',
-  rightLabel: 'Allure +',
+  stickLabel: '− Allure +',
   backdropColors: ['#c26d38', '#451a03'],
   instructions:
     'Saute par-dessus les obstacles. Gauche et droite changent la vitesse.',

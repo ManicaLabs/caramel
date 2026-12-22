@@ -88,8 +88,8 @@ export interface ArcadeGameEngine<TState> {
   id: AnimalGameId;
   controlScheme: ControlScheme;
   actionLabel?: string;
-  leftLabel?: string;
-  rightLabel?: string;
+  /** Petit mot au-dessus du joystick, quand il ne sert pas à se déplacer. */
+  stickLabel?: string;
   /** 4 pistes (◄ ▲ ▼ ►) ou 3 (◄ ▲ ►). */
   rhythmPads?: RhythmPadConfig[];
   /** Musiques proposées avant la partie. */

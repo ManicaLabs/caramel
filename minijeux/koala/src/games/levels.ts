@@ -1,15 +1,33 @@
 import type { NonKoalaAnimalId } from './engineMap';
 import type { ArcadeGameEngine, ArcadeInput, ArcadeRuntime, AudioFxBridge } from './types';
 
-/** Chaque jeu a 6 niveaux ; un niveau a un but, donc une fin. */
-export const LEVEL_COUNT = 6;
+// Chaque jeu a 6 niveaux, le dragon 20 ; un niveau a un but, donc une fin.
+
+export type DragonBossKind = 'magma' | 'glace' | 'pierre' | 'ombre';
+/** Dragon, à partir du niveau 7 : les boss du niveau, l'un après l'autre (avant : le Roi Magma aux niveaux pairs). */
+export const DRAGON_BOSSES: Record<number, DragonBossKind[]> = {
+  7: ['glace'],
+  8: ['magma', 'glace'],
+  9: ['pierre'],
+  10: ['magma', 'pierre'],
+  11: ['glace', 'pierre'],
+  12: ['ombre'],
+  13: ['magma', 'ombre'],
+  14: ['glace', 'ombre'],
+  15: ['pierre', 'ombre'],
+  16: ['magma', 'glace', 'pierre'],
+  17: ['glace', 'magma', 'ombre'],
+  18: ['pierre', 'glace', 'ombre'],
+  19: ['ombre', 'magma', 'pierre'],
+  20: ['magma', 'glace', 'pierre', 'ombre'],
+};
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Rt = ArcadeRuntime<any>;
 
 interface GameLevels {
   /** Ce qui change à chaque niveau, en une phrase. */
-  hints: [string, string, string, string, string, string];
+  hints: string[];
   /** But chiffré. Sans lui, le niveau est fini quand le moteur passe au suivant (toits nettoyés, étape finie…). */
   goal?: { icon: string; value: (rt: Rt) => number; target: (level: number) => number };
   /** Remplit la condition de fin du tableau en cours : sert à construire directement le tableau du niveau N. */
@@ -125,8 +143,30 @@ export const GAME_LEVELS: Record<NonKoalaAnimalId, GameLevels> = {
       'Deux diablotins, et le Roi Magma.',
       'Tout tombe plus vite.',
       'La grande caverne, avec le Roi Magma.',
+      'La Reine de Glace ! Casse sa bulle, puis touche-la.',
+      'Des chauves-souris casquées, et deux boss.',
+      'Le Golem de Pierre est très solide.',
+      'Le Roi Magma, puis le Golem de Pierre.',
+      'Des diablotins casqués, la Reine et le Golem.',
+      'Le Dragon d’Ombre disparaît et revient ailleurs !',
+      'Trois diablotins, le Roi Magma et l’Ombre.',
+      'La Reine de Glace, puis le Dragon d’Ombre.',
+      'Des casques plus solides, le Golem et l’Ombre.',
+      'Trois boss à la suite !',
+      'La Reine, le Roi Magma et l’Ombre.',
+      'Le Golem, la Reine et l’Ombre.',
+      'L’Ombre, le Roi Magma et le Golem.',
+      'La bataille finale : les quatre boss !',
     ],
-    goal: seconds(50, 5),
+    goal: {
+      icon: '⏳',
+      // tous les boss du niveau doivent être venus avant la fin
+      value: (rt) => {
+        const left = (DRAGON_BOSSES[rt.level]?.length ?? 0) > (rt.state.bossesSeen ?? 0);
+        return Math.floor(Math.min(rt.state.time, left ? (rt.goal ?? 0) - 1 : Infinity));
+      },
+      target: (level) => 45 + 5 * Math.min(level, 6) + 2 * Math.max(0, level - 6),
+    },
   },
   licorne: {
     hints: [
@@ -141,14 +181,14 @@ export const GAME_LEVELS: Record<NonKoalaAnimalId, GameLevels> = {
   },
   ours: {
     hints: [
-      'Attrape les saumons avant l’hiver.',
-      'Un ourson t’aide contre le Roi Crabe.',
+      'Attrape les saumons quand ils sautent.',
+      'Un ourson t’aide. Ne tape pas les crabes !',
       'Des brochets bondissent.',
       'Plus de troncs, et le Roi Crabe.',
       'Les saumons sautent plus vite.',
       'La grande pêche, avec le Roi Crabe.',
     ],
-    goal: counted('🐟', 9, 1),
+    goal: counted('🐟', 10, 2),
   },
   baleine: {
     hints: [

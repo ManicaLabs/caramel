@@ -12,6 +12,8 @@ interface VirtualJoystickProps {
   accentColor?: string;
   label?: string;
   testId?: string;
+  /** Gauche et droite seulement. */
+  horizontal?: boolean;
 }
 
 export const VirtualJoystick: React.FC<VirtualJoystickProps> = ({
@@ -20,6 +22,7 @@ export const VirtualJoystick: React.FC<VirtualJoystickProps> = ({
   accentColor = '#a3e635',
   label = 'Déplacer',
   testId = 'virtual-joystick',
+  horizontal = false,
 }) => {
   const padRef = useRef<HTMLDivElement | null>(null);
   const pointerIdRef = useRef<number | null>(null);
@@ -34,7 +37,7 @@ export const VirtualJoystick: React.FC<VirtualJoystickProps> = ({
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
     const dx = clientX - cx;
-    const dy = clientY - cy;
+    const dy = horizontal ? 0 : clientY - cy;
     const dist = Math.hypot(dx, dy);
     const clampedDist = Math.min(maxRadius, dist);
     const angle = Math.atan2(dy, dx);
@@ -92,19 +95,25 @@ export const VirtualJoystick: React.FC<VirtualJoystickProps> = ({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
+        onLostPointerCapture={handlePointerUp}
+        onContextMenu={(e) => e.preventDefault()}
         className="relative rounded-full border-2 flex items-center justify-center shadow-xl touch-none select-none cursor-grab active:cursor-grabbing"
         style={{
           width: `${size}px`,
           height: `${size}px`,
-          borderColor: knobOffset.active ? accentColor : 'rgba(255, 255, 255, 0.28)',
-          backgroundColor: 'rgba(18, 28, 22, 0.82)',
+          borderColor: knobOffset.active ? accentColor : 'rgba(255, 255, 255, 0.45)',
+          backgroundColor: 'rgba(18, 28, 22, 0.32)',
         }}
       >
         {/* Crosshair direction ticks */}
-        <span className="absolute top-2 text-[10px] text-white/40 pointer-events-none">▲</span>
-        <span className="absolute bottom-2 text-[10px] text-white/40 pointer-events-none">▼</span>
-        <span className="absolute left-2.5 text-[10px] text-white/40 pointer-events-none">◄</span>
-        <span className="absolute right-2.5 text-[10px] text-white/40 pointer-events-none">►</span>
+        {!horizontal && (
+          <>
+            <span className="absolute top-2 text-[10px] text-white/70 pointer-events-none">▲</span>
+            <span className="absolute bottom-2 text-[10px] text-white/70 pointer-events-none">▼</span>
+          </>
+        )}
+        <span className="absolute left-2.5 text-[10px] text-white/70 pointer-events-none">◄</span>
+        <span className="absolute right-2.5 text-[10px] text-white/70 pointer-events-none">►</span>
 
         {/* Inner guide ring */}
         <div
@@ -119,7 +128,7 @@ export const VirtualJoystick: React.FC<VirtualJoystickProps> = ({
             width: `${knobSize}px`,
             height: `${knobSize}px`,
             borderColor: '#ffffff',
-            backgroundColor: knobOffset.active ? accentColor : 'rgba(244, 239, 228, 0.88)',
+            backgroundColor: knobOffset.active ? accentColor : 'rgba(244, 239, 228, 0.62)',
             transform: `translate3d(${knobOffset.x}px, ${knobOffset.y}px, 0)`,
           }}
         />
