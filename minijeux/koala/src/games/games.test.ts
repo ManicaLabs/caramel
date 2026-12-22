@@ -888,7 +888,7 @@ test('music games play real melodies and require held button presses on long not
       kind: 'normal',
     },
   ];
-  ARCADE_ENGINES.poney.step(poneyRt, { ...emptyInput(), justDown: true, down: true }, 0.016, musicFx);
+  ARCADE_ENGINES.poney.step(poneyRt, { ...emptyInput(), justRight: true, right: true }, 0.016, musicFx);
   assert.equal(poneyRt.state.cues[0].holding, true, 'Poney should enter holding state on long ribbon');
   assert.ok(
     noteCalls.some((n) => (n.duration ?? 0) > 0.5),
@@ -896,7 +896,7 @@ test('music games play real melodies and require held button presses on long not
   );
   const scoreAtStartHold = poneyRt.score;
   for (let i = 0; i < 45; i++) {
-    ARCADE_ENGINES.poney.step(poneyRt, { ...emptyInput(), down: true }, 0.02, musicFx);
+    ARCADE_ENGINES.poney.step(poneyRt, { ...emptyInput(), right: true }, 0.02, musicFx);
   }
   assert.ok(poneyRt.score > scoreAtStartHold + 150, 'Holding ribbon accumulates sustain + completion bonus');
 
@@ -1243,7 +1243,7 @@ test('music games expand playable song catalogs and poussin mazes 1-4 remain BFS
   for (const song of PONEY_SONGS) {
     assert.ok(song.notes.length >= 6, `Poney song ${song.title} must have >= 6 notes`);
     for (const st of song.notes) {
-      assert.ok(st.lane >= 0 && st.lane <= 3);
+      assert.ok(st.lane >= 0 && st.lane <= 2);
       assert.ok(st.freq > 100);
     }
   }
@@ -1782,4 +1782,79 @@ test('plein écran : en paysage, un boss placé en haut reste visible sous le ba
     assert.ok(v.oy + 112 * v.s >= pad.top + 40, `${id} : boss caché`);
     assert.ok(v.oy + y * v.s <= 360 - 20, `${id} : animal caché`);
   }
+});
+
+test('poney : on choisit sa musique et son niveau ; facile reste sans ronces ni accords, difficile va jusqu’à 3 notes', () => {
+  for (const [level, thorns, most] of [[0, false, 1], [1, true, 2], [2, true, 3]] as const) {
+    const rt = ARCADE_ENGINES.poney.createInitial({ song: 4, level });
+    assert.equal(rt.state.songIdx, 4);
+    assert.equal(rt.level, 1);
+    let sawThorn = false;
+    let sawMost = 0;
+    for (let i = 0; i < 20000; i++) {
+      rt.lives = 99;
+      ARCADE_ENGINES.poney.step(rt, emptyInput(), 0.016, stubFx());
+      const fresh = rt.state.cues.filter((c: { y: number }) => c.y < 124);
+      sawMost = Math.max(sawMost, fresh.length);
+      sawThorn ||= fresh.some((c: { kind: string }) => c.kind === 'thorn');
+      assert.equal(new Set(fresh.map((c: { lane: number }) => c.lane)).size, fresh.length, 'une seule note par piste');
+    }
+    assert.ok(rt.level > 5, 'les mélodies s’enchaînent');
+    assert.equal(sawThorn, thorns, `niveau ${level} : ronces`);
+    assert.equal(sawMost, most, `niveau ${level} : notes ensemble`);
+  }
+});
+
+test('poney : deux doigts posés sur deux pistes comptent tous les deux', () => {
+  const rt = ARCADE_ENGINES.poney.createInitial();
+  const cue = { ...rt.state.cues[0], y: 458, holdSec: 1, holdLength: 100 };
+  rt.state.cues = [{ ...cue, lane: 0 }, { ...cue, lane: 2 }];
+  ARCADE_ENGINES.poney.step(rt, { ...emptyInput(), tapXs: [204, 516], heldXs: [204, 516] }, 0.016, stubFx());
+  ARCADE_ENGINES.poney.step(rt, { ...emptyInput(), heldXs: [204, 516] }, 0.016, stubFx());
+  assert.deepEqual(rt.state.cues.slice(0, 2).map((c: { holding: boolean }) => c.holding), [true, true]);
+});
+
+test('dragon : le Roi Magma prévient, fonce sur le dragon puis remonte ; s’écarter suffit à l’éviter', () => {
+  for (const dodge of [false, true]) {
+    const rt = ARCADE_ENGINES.dragon.createInitial();
+    rt.score = 600;
+    const phases = new Set<string>();
+    let lowest = 0;
+    let hits = 0;
+    for (let i = 0; i < 60 * 9; i++) {
+      rt.state.threats = [];
+      rt.state.fireballs = [];
+      rt.state.enemyEmbers = [];
+      const phase = rt.state.boss?.charge?.phase;
+      if (phase) phases.add(phase);
+      if (phase === 'wait' || !phase) rt.state.x = 360;
+      const before = rt.lives;
+      ARCADE_ENGINES.dragon.step(rt, { ...emptyInput(), left: dodge && phase === 'warn' }, 1 / 60, stubFx());
+      hits += before - rt.lives;
+      lowest = Math.max(lowest, rt.state.boss?.y ?? 0);
+    }
+    assert.deepEqual([...phases].sort(), ['back', 'dive', 'wait', 'warn']);
+    assert.ok(lowest > 400, `il descend jusqu’au dragon (${lowest})`);
+    assert.equal(hits, dodge ? 0 : 1);
+  }
+});
+
+test('dragon : cumul de pouvoirs limité, doigt posé = tir continu', () => {
+  const rt = ARCADE_ENGINES.dragon.createInitial();
+  const s = rt.state;
+  for (let k = 0; k < 8; k++) {
+    for (const kind of ['speed', 'firerate', 'orb', 'triple', 'phoenix', 'plasma']) {
+      s.bonuses = [{ x: s.x, y: s.y, vy: 0, kind }];
+      ARCADE_ENGINES.dragon.step(rt, emptyInput(), 0.001, stubFx());
+    }
+    s.bonuses = [{ x: s.x, y: s.y, vy: 0, kind: 'plasma' }];
+    ARCADE_ENGINES.dragon.step(rt, emptyInput(), 0.001, stubFx());
+  }
+  assert.deepEqual([s.speedStacks, s.fireRateStacks, s.orbCount, s.powerStacks, s.weaponLevel, s.extraWeapons.length], [3, 3, 3, 6, 4, 1]);
+  const held = ARCADE_ENGINES.dragon.createInitial();
+  let shots = 0;
+  for (let i = 0; i < 60; i++) {
+    ARCADE_ENGINES.dragon.step(held, { ...emptyInput(), pointerDown: true, pointerX: 360, pointerY: 420 }, 1 / 60, { ...stubFx(), fire: () => { shots += 1; } });
+  }
+  assert.ok(shots >= 4, `${shots} tirs en une seconde`);
 });

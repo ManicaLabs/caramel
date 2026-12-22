@@ -1735,33 +1735,6 @@ export function drawIceBoulderSprite(
   ctx.restore();
 }
 
-export function drawLavaGeyserSprite(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  height: number,
-  erupting: boolean,
-  warning: boolean,
-): void {
-  ctx.save();
-  if (warning && !erupting) {
-    ctx.fillStyle = 'rgba(251, 146, 60, 0.38)';
-    ctx.beginPath();
-    ctx.ellipse(x, ARCADE_BOTTOM_Y, 26, 9, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  if (erupting) {
-    ctx.fillStyle = 'rgba(239, 68, 68, 0.72)';
-    ctx.beginPath();
-    ctx.roundRect(x - 18, ARCADE_BOTTOM_Y - height, 36, height, 14);
-    ctx.fill();
-    ctx.fillStyle = '#fef08a';
-    ctx.beginPath();
-    ctx.roundRect(x - 8, ARCADE_BOTTOM_Y - height + 8, 16, Math.max(0, height - 10), 8);
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
 const ARCADE_BOTTOM_Y = 604;
 
 export function drawDriftingLogSprite(

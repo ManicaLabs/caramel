@@ -36,7 +36,6 @@ import {
   drawFairyButterflySprite,
   drawFireImpMonsterSprite,
   drawFireflyCompanionSprite,
-  drawLavaGeyserSprite,
   drawThornyBrambleSprite,
   drawWhirlpoolSprite,
 } from '../levelElements';
@@ -79,6 +78,14 @@ export interface DragonFireball {
   phase?: number;
 }
 
+/** Charge du Roi Magma : il attend, prévient, fonce là où était le dragon, puis remonte. */
+interface DragonBossCharge {
+  phase: 'wait' | 'warn' | 'dive' | 'back';
+  timer: number;
+  tx: number;
+  ty: number;
+}
+
 export interface DragonState {
   x: number;
   y: number;
@@ -97,7 +104,7 @@ export interface DragonState {
   fireballs: DragonFireball[];
   bonuses: Array<{ x: number; y: number; vy: number; kind: DragonBonusKind }>;
   threats: Array<{ x: number; y: number; vy: number; kind: 'stalactite' | 'drone'; hp: number }>;
-  boss: { x: number; y: number; vx: number; hp: number; maxHp: number; fireTimer: number; invuln: number } | null;
+  boss: { x: number; y: number; vx: number; hp: number; maxHp: number; fireTimer: number; invuln: number; charge?: DragonBossCharge } | null;
   lastBossLevel: number;
   popups: FloatingPopup[];
   spawnTimer: number;
@@ -106,7 +113,6 @@ export interface DragonState {
   time: number;
   imps?: Array<{ x: number; y: number; vx: number; vy: number; hp: number; shootTimer: number }>;
   enemyEmbers?: Array<{ x: number; y: number; vx: number; vy: number }>;
-  geysers?: Array<{ x: number; phase: number }>;
   babyCooldown?: number;
   babyX?: number;
   babyY?: number;
@@ -118,6 +124,14 @@ export interface DragonState {
 
 const DRAGON_MIN_X = 128;
 const DRAGON_MAX_X = ARCADE_W - 128;
+const BOSS_MIN_X = DRAGON_MIN_X + 42;
+const BOSS_MAX_X = DRAGON_MAX_X - 42;
+const BOSS_Y = 112;
+/** Il s'arrête au-dessus du nid. */
+const BOSS_DIVE_MAX_Y = ARCADE_H - 150;
+
+/** Cumul des pouvoirs : il en reste beaucoup, sans rendre le dragon invincible. */
+const DRAGON_CAP = { weapon: 4, extras: 1, speed: 3, fireRate: 3, orbs: 3, power: 6, killsPerDrop: 3 };
 
 const WEAPON_LABELS: Record<DragonWeaponKind, string> = {
   normal: 'Normal',
@@ -150,6 +164,7 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
   id: 'dragon',
   controlScheme: 'dpad-action',
   actionLabel: 'Boule de feu',
+  fingerDrag: [DRAGON_MIN_X, 60, DRAGON_MAX_X, ARCADE_H - 90],
   backdropColors: ['#450a0a', '#180707'],
   instructions:
     'Volez dans la caverne, brisez stalactites et chauves-souris et cumulez des orbes : nouvelles armes (Météore, Éclair, Vortex), niveaux d’arme et passifs (Vitesse+, Cadence+, Orbe, Bouclier) !',
@@ -181,10 +196,6 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
       time: 0,
       imps: [],
       enemyEmbers: [],
-      geysers: [
-        { x: 225, phase: 0 },
-        { x: 495, phase: 2.4 },
-      ],
       babyCooldown: 0,
       babyX: ARCADE_W / 2 - 46,
       babyY: 430,
@@ -213,10 +224,6 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
     s.invuln = Math.max(0, s.invuln - dt);
     s.imps ??= [];
     s.enemyEmbers ??= [];
-    s.geysers ??= [
-      { x: 225, phase: 0 },
-      { x: 495, phase: 2.4 },
-    ];
     s.babyCooldown = Math.max(0, (s.babyCooldown ?? 0) - dt);
     s.babyX = s.babyX ?? Math.max(DRAGON_MIN_X + 10, s.x - 46);
     s.babyY = s.babyY ?? Math.max(70, s.y + 10);
@@ -241,7 +248,7 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
       }
     }
 
-    const powerStacks = Math.min(10, s.powerStacks);
+    const powerStacks = Math.min(DRAGON_CAP.power, s.powerStacks);
     const speedMult = 1 + s.speedStacks * 0.22;
     const cdMult = Math.max(0.32, 1 - s.fireRateStacks * 0.13 - powerStacks * 0.025);
     const radBonus = Math.min(10, powerStacks * 1.25);
@@ -274,9 +281,9 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
     s.trail.push({ x: s.x, y: s.y + 8 });
     if (s.trail.length > 10) s.trail.shift();
 
-    const wLvl = Math.max(1, Math.min(5, s.weaponLevel));
+    const wLvl = Math.max(1, Math.min(DRAGON_CAP.weapon, s.weaponLevel));
 
-    if ((input.action || input.justAction || input.justTap) && s.fireCooldown <= 0) {
+    if ((input.action || input.justAction || input.justTap || input.pointerDown) && s.fireCooldown <= 0) {
       if (s.weaponMode === 'triple') {
         s.fireCooldown = 0.22 * cdMult;
         const spread =
@@ -286,9 +293,7 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
               ? [-195, -72, 72, 195]
               : wLvl === 3
                 ? [-225, -112, 0, 112, 225]
-                : wLvl === 4
-                  ? [-245, -148, -50, 50, 148, 245]
-                  : [-260, -172, -86, 0, 86, 172, 260];
+                : [-245, -148, -50, 50, 148, 245];
         for (const vx of spread) {
           s.fireballs.push({
             x: s.x,
@@ -458,7 +463,7 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
         }
       }
 
-      // Fire stacked companion weapons simultaneously (up to 2 extra stacked powers!)
+      // Fire stacked companion weapons simultaneously 
       if (s.weaponMode !== 'normal' && s.extraWeapons && s.extraWeapons.length > 0) {
         for (const extra of s.extraWeapons) {
           if (extra === 'triple') {
@@ -541,7 +546,7 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
       if (Math.hypot(bn.x - s.x, bn.y - s.y) < 46) {
         s.bonuses.splice(i, 1);
         rt.score += 75;
-        s.powerStacks = Math.min(10, (s.powerStacks ?? 0) + 1);
+        s.powerStacks = Math.min(DRAGON_CAP.power, (s.powerStacks ?? 0) + 1);
         fx.bonus();
         if (bn.kind === 'heal') {
           if (rt.lives < rt.maxLives) {
@@ -552,7 +557,7 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
             rt.banner = 'Cœur Draconique : +175 pts & souffle élargi !';
           }
         } else if (bn.kind === 'speed') {
-          if (s.speedStacks < 5) {
+          if (s.speedStacks < DRAGON_CAP.speed) {
             s.speedStacks += 1;
             rt.banner = `Ailes Rapides ×${s.speedStacks} : vol +${s.speedStacks * 22}% !`;
           } else {
@@ -560,7 +565,7 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
             rt.banner = 'Vitesse MAX : +175 pts !';
           }
         } else if (bn.kind === 'firerate') {
-          if (s.fireRateStacks < 5) {
+          if (s.fireRateStacks < DRAGON_CAP.fireRate) {
             s.fireRateStacks += 1;
             rt.banner = `Souffle Rapide ×${s.fireRateStacks} : tir accéléré !`;
           } else {
@@ -568,7 +573,7 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
             rt.banner = 'Cadence MAX : +175 pts !';
           }
         } else if (bn.kind === 'orb') {
-          if (s.orbCount < 4) {
+          if (s.orbCount < DRAGON_CAP.orbs) {
             s.orbCount += 1;
             rt.banner = `Orbe Gardien ×${s.orbCount} : protège le dragon !`;
           } else {
@@ -585,9 +590,9 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
           }
         } else {
           if (s.weaponMode === bn.kind) {
-            s.weaponLevel = Math.min(5, s.weaponLevel + 1);
+            s.weaponLevel = Math.min(DRAGON_CAP.weapon, s.weaponLevel + 1);
             s.weaponTimer = Math.min(48, s.weaponTimer + 18);
-            const lvlTag = s.weaponLevel >= 5 ? 'MAX' : `Niv.${s.weaponLevel}`;
+            const lvlTag = s.weaponLevel >= DRAGON_CAP.weapon ? 'MAX' : `Niv.${s.weaponLevel}`;
             rt.banner = `${WEAPON_LABELS[bn.kind]} amélioré ${lvlTag} (${Math.ceil(s.weaponTimer)}s) !`;
           } else {
             const carriedLevel = s.weaponMode !== 'normal' && s.weaponTimer > 0 ? Math.max(1, s.weaponLevel) : 1;
@@ -595,7 +600,7 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
               const prev: Exclude<DragonWeaponKind, 'normal'> = s.weaponMode;
               const currentExtras: Array<Exclude<DragonWeaponKind, 'normal'>> = s.extraWeapons ?? [];
               const nextExtras = [prev, ...currentExtras.filter((w) => w !== bn.kind && w !== prev)];
-              s.extraWeapons = nextExtras.slice(0, 2);
+              s.extraWeapons = nextExtras.slice(0, DRAGON_CAP.extras);
             }
             s.weaponMode = bn.kind;
             s.weaponLevel = carriedLevel;
@@ -636,7 +641,7 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
       const clampedX = Math.max(DRAGON_MIN_X + 24, Math.min(DRAGON_MAX_X - 24, x));
       s.killsSinceDrop += 1;
       const shouldDrop =
-        s.killsSinceDrop >= 2 || (wasDrone ? Math.random() < 0.55 : Math.random() < 0.35);
+        s.killsSinceDrop >= DRAGON_CAP.killsPerDrop || Math.random() < (wasDrone ? 0.4 : 0.25);
       if (!shouldDrop) return;
       s.killsSinceDrop = 0;
 
@@ -646,9 +651,9 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
       }
 
       const passivePool: DragonBonusKind[] = [];
-      if (s.speedStacks < 5) passivePool.push('speed');
-      if (s.fireRateStacks < 5) passivePool.push('firerate');
-      if (s.orbCount < 4) passivePool.push('orb');
+      if (s.speedStacks < DRAGON_CAP.speed) passivePool.push('speed');
+      if (s.fireRateStacks < DRAGON_CAP.fireRate) passivePool.push('firerate');
+      if (s.orbCount < DRAGON_CAP.orbs) passivePool.push('orb');
       if (s.shield < 3) passivePool.push('shield');
 
       const weaponPool: Array<Exclude<DragonWeaponKind, 'normal'>> = [
@@ -795,9 +800,60 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
     if (s.boss && s.boss.hp > 0) {
       const b = s.boss;
       b.invuln = Math.max(0, b.invuln - dt);
-      b.x += b.vx * dt;
-      if (b.x < DRAGON_MIN_X + 42 || b.x > DRAGON_MAX_X - 42) b.vx *= -1;
-      b.fireTimer -= dt;
+      const c = (b.charge ??= { phase: 'wait', timer: 4, tx: b.x, ty: BOSS_Y });
+      c.timer -= dt;
+      if (c.phase === 'wait') {
+        b.x += b.vx * dt;
+        if (b.x < BOSS_MIN_X || b.x > BOSS_MAX_X) {
+          b.x = Math.max(BOSS_MIN_X, Math.min(BOSS_MAX_X, b.x));
+          b.vx *= -1;
+        }
+        b.fireTimer -= dt;
+        if (c.timer <= 0) {
+          b.charge = {
+            phase: 'warn',
+            timer: 0.9,
+            tx: Math.max(BOSS_MIN_X, Math.min(BOSS_MAX_X, s.x)),
+            ty: Math.max(BOSS_Y + 80, Math.min(BOSS_DIVE_MAX_Y, s.y)),
+          };
+          fx.warn();
+          rt.banner = 'Le Roi Magma va foncer : écarte-toi !';
+        }
+      } else if (c.phase === 'warn') {
+        if (c.timer <= 0) c.phase = 'dive';
+      } else {
+        const ty = c.phase === 'dive' ? c.ty : BOSS_Y;
+        const tx = c.phase === 'dive' ? c.tx : b.x;
+        const dist = Math.hypot(tx - b.x, ty - b.y);
+        const move = (c.phase === 'dive' ? 520 : 260) * dt;
+        if (dist > move) {
+          b.x += ((tx - b.x) / dist) * move;
+          b.y += ((ty - b.y) / dist) * move;
+        } else {
+          b.x = tx;
+          b.y = ty;
+          if (c.phase === 'dive') c.phase = 'back';
+          else b.charge = { phase: 'wait', timer: 5 + Math.random() * 2, tx, ty };
+        }
+        if (s.invuln <= 0 && Math.hypot(b.x - s.x, b.y - s.y) < 54) {
+          if (s.shield > 0) {
+            s.shield -= 1;
+            s.invuln = 1.6;
+            if (fx.shield) fx.shield();
+            else fx.warn();
+            s.popups.push({ x: s.x, y: s.y - 22, text: 'Bouclier!', color: '#34d399', life: 1.0 });
+          } else {
+            s.invuln = 2.0;
+            rt.lives -= 1;
+            fx.hit();
+            if (rt.lives <= 0) {
+              rt.status = 'gameover';
+              rt.statusText = 'Le Roi Magma a bousculé ton dragon !';
+              return;
+            }
+          }
+        }
+      }
       if (b.fireTimer <= 0) {
         b.fireTimer = 1.95;
         s.threats.push({ x: b.x, y: b.y + 28, vy: 112 + rt.level * 6, kind: 'stalactite', hp: 1 });
@@ -895,35 +951,6 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
       }
     }
 
-    // Level 2+: Lava Geysers erupt along magma floor with clear warning telegraph
-    if (rt.level >= 2) {
-      for (const g of s.geysers) {
-        g.phase = (g.phase + dt * 0.9) % 5.0;
-        const erupting = g.phase >= 3.4;
-        if (erupting && Math.abs(s.x - g.x) < 28 && s.y > 604 - 175 - 16 && s.invuln <= 0) {
-          if (s.shield > 0) {
-            s.shield -= 1;
-            s.invuln = 1.5;
-            if (fx.shield) fx.shield();
-            else fx.warn();
-            s.popups.push({ x: s.x, y: s.y - 22, text: 'Bouclier!', color: '#34d399', life: 1.0 });
-          } else {
-            s.invuln = 1.8;
-            rt.lives -= 1;
-            s.y = Math.min(s.y, 380);
-            fx.hit();
-            rt.banner = 'Geyser de Lave ! Évitez les fissures brillantes au sol !';
-            s.popups.push({ x: g.x, y: 460, text: 'Geyser!', color: '#fb923c', life: 1.0 });
-            if (rt.lives <= 0) {
-              rt.status = 'gameover';
-              rt.statusText = 'Les geysers volcaniques ont submergé votre dragon !';
-              return;
-            }
-          }
-        }
-      }
-    }
-
     // Level 3+: Fire Imp monsters weave and shoot slow embers
     const impCap = rt.level >= 4 ? 2 : rt.level >= 3 ? 1 : 0;
     if (impCap > s.imps.length && s.spawnTimer <= 0.08) {
@@ -998,20 +1025,19 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
     if (rt.level > s.discoveredLevel) {
       s.discoveredLevel = rt.level;
       if (rt.level === 2) {
-        rt.banner = 'Niveau 2 : Bébé Dragon allié & Geysers de Lave débloqués !';
+        rt.banner = 'Niveau 2 : Bébé Dragon vient t’aider !';
         s.popups.push({ x: s.x, y: s.y - 36, text: 'Bébé Dragon!', color: '#fde047', life: 1.4 });
       } else if (rt.level === 3) {
         rt.banner = 'Niveau 3 : Diablotin de Feu apparaît dans la caverne !';
         s.popups.push({ x: ARCADE_W / 2, y: 120, text: 'Diablotin de Feu!', color: '#fb923c', life: 1.4 });
       } else if (rt.level === 4) {
-        if (s.geysers.length < 3) s.geysers.push({ x: 360, phase: 1.2 });
-        rt.banner = 'Niveau 4 : 2e Diablotin & triple Geysers actifs !';
+        rt.banner = 'Niveau 4 : un 2e Diablotin arrive !';
       }
     }
     if (rt.level >= 2 && rt.level % 2 === 0 && s.lastBossLevel < rt.level && !s.boss) {
       s.lastBossLevel = rt.level;
       const bossHp = 12 + rt.level * 2;
-      s.boss = { x: 360, y: 112, vx: 110, hp: bossHp, maxHp: bossHp, fireTimer: 1.5, invuln: 0 };
+      s.boss = { x: 360, y: BOSS_Y, vx: 110, hp: bossHp, maxHp: bossHp, fireTimer: 1.5, invuln: 0 };
       fx.warn();
       rt.banner = 'BOSS DE PALIER : Roi Magma entre dans la caverne !';
     }
@@ -1276,12 +1302,7 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
       }
     }
 
-    // Level 2+: Lava Geysers & Fire Imps
-    if (rt.level >= 2) {
-      for (const g of s.geysers ?? []) {
-        drawLavaGeyserSprite(ctx, g.x, 175, g.phase >= 3.4, g.phase >= 2.2);
-      }
-    }
+    // Fire Imps
     for (const imp of s.imps ?? []) {
       drawFireImpMonsterSprite(ctx, imp.x, imp.y, imp.hp, s.time);
     }
@@ -1298,7 +1319,26 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
 
     // Magma King Boss
     if (s.boss && s.boss.hp > 0) {
-      drawMagmaKingBoss(ctx, s.boss.x, s.boss.y, s.boss.invuln, s.time);
+      const c = s.boss.charge;
+      if (c?.phase === 'warn') {
+        // la cible clignote là où il va foncer
+        ctx.save();
+        ctx.globalAlpha = 0.55 + Math.sin(s.time * 22) * 0.3;
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 5;
+        ctx.setLineDash([14, 10]);
+        ctx.beginPath();
+        ctx.moveTo(s.boss.x, s.boss.y);
+        ctx.lineTo(c.tx, c.ty);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(c.tx, c.ty, 46, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      const shake = c?.phase === 'warn' ? Math.sin(s.time * 60) * 5 : 0;
+      drawMagmaKingBoss(ctx, s.boss.x + shake, s.boss.y, s.boss.invuln, s.time);
       drawBossHealthBar(ctx, 'Roi Magma', s.boss.hp, s.boss.maxHp, '#f97316');
     }
 

@@ -24,6 +24,9 @@ export interface ArcadeInput {
   justTap: boolean;
   tapX: number | null;
   tapY: number | null;
+  /** Tous les doigts posés sur le terrain, et tous ceux qui viennent de s'y poser (position en x). */
+  heldXs?: number[];
+  tapXs?: number[];
   swipeDir: SwipeDirection;
 }
 
@@ -71,16 +74,27 @@ export interface RhythmPadConfig {
   keyHint: string;
 }
 
+export interface SongChoice {
+  song: number;
+  level: number;
+}
+
 export interface ArcadeGameEngine<TState> {
   id: AnimalGameId;
   controlScheme: ControlScheme;
   actionLabel?: string;
   leftLabel?: string;
   rightLabel?: string;
-  rhythmPads?: [RhythmPadConfig, RhythmPadConfig, RhythmPadConfig, RhythmPadConfig];
+  /** 4 pistes (◄ ▲ ▼ ►) ou 3 (◄ ▲ ►). */
+  rhythmPads?: RhythmPadConfig[];
+  /** Choix proposé avant la partie : une musique et un niveau. */
+  songs?: string[];
+  songLevels?: Array<{ label: string; hint: string }>;
+  /** Le doigt déplace l'animal d'autant qu'il glisse, dans ces limites [gauche, haut, droite, bas] ; la vue peut bouger sans rien changer. */
+  fingerDrag?: [number, number, number, number];
   backdropColors: [string, string];
   instructions: string;
-  createInitial: () => ArcadeRuntime<TState>;
+  createInitial: (choice?: SongChoice) => ArcadeRuntime<TState>;
   step: (
     rt: ArcadeRuntime<TState>,
     input: ArcadeInput,

@@ -36,6 +36,7 @@ import {
   type ArcadeRuntime,
   type AudioFxBridge,
   type HudMetric,
+  type SongChoice,
   type SwipeDirection,
 } from './types';
 
@@ -89,6 +90,7 @@ export function ArcadeGameShell<TState>({
     down: false,
     action: false,
   });
+  const [choice, setChoice] = useState<SongChoice>({ song: 0, level: 0 });
   const [bestScore, setBestScore] = useState(
     () => loadAllGameScores()[engine.id] ?? 0,
   );
@@ -152,7 +154,12 @@ export function ArcadeGameShell<TState>({
     clientX: number;
     clientY: number;
     swiped: boolean;
-  }>({ pointerId: null, startX: 0, startY: 0, clientX: 0, clientY: 0, swiped: false });
+    dragX: number;
+    dragY: number;
+  }>({ dragX: 0, dragY: 0, pointerId: null, startX: 0, startY: 0, clientX: 0, clientY: 0, swiped: false });
+
+  // tous les doigts posés sur le terrain (position à l'écran)
+  const fingersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
 
   const touchStateRef = useRef({
     left: false,
@@ -171,6 +178,7 @@ export function ArcadeGameShell<TState>({
     justTap: false,
     tapX: null as number | null,
     tapY: null as number | null,
+    tapXs: [] as number[],
     swipeDir: null as SwipeDirection,
   });
 
@@ -213,6 +221,8 @@ export function ArcadeGameShell<TState>({
 
   const clearAllTouchInputs = useCallback(() => {
     activePointersRef.current.clear();
+    fingersRef.current.clear();
+    canvasGestureRef.current.pointerId = null;
     const t = touchStateRef.current;
     t.left = false;
     t.right = false;
@@ -237,7 +247,7 @@ export function ArcadeGameShell<TState>({
       document.activeElement.blur();
     }
     clearAllTouchInputs();
-    runtimeRef.current = engine.createInitial();
+    runtimeRef.current = engine.createInitial(engine.songs ? choice : undefined);
     prevLevelRef.current = runtimeRef.current.level;
     prevStarsRef.current = 0;
     setEarnedStars(0);
@@ -247,7 +257,7 @@ export function ArcadeGameShell<TState>({
     setMode('playing');
     koalaAudio.startMusic(musicTheme);
     window.dispatchEvent(new Event('arcade-canvas-sync'));
-  }, [clearAllTouchInputs, engine, musicTheme, syncHudFromRuntime]);
+  }, [choice, clearAllTouchInputs, engine, musicTheme, syncHudFromRuntime]);
 
   useEffect(() => {
     document.body.dataset.state = mode === 'ended' ? 'gameover' : mode;
@@ -412,9 +422,16 @@ export function ArcadeGameShell<TState>({
         // la caméra bouge sous un doigt immobile : la position visée se recalcule à chaque image
         const g = canvasGestureRef.current;
         if (t.pointerDown) {
-          const { lx, ly } = toLogicalCoords(g.clientX, g.clientY);
-          t.pointerX = lx;
-          t.pointerY = ly;
+          if (engine.fingerDrag) {
+            // la croix a la main tant qu'elle est tenue ; le doigt reprend de là
+            if (t.left || t.right || t.up || t.down) anchorDrag();
+            t.pointerX = g.dragX;
+            t.pointerY = g.dragY;
+          } else {
+            const { lx, ly } = toLogicalCoords(g.clientX, g.clientY);
+            t.pointerX = lx;
+            t.pointerY = ly;
+          }
         }
         const input: ArcadeInput = {
           left: keysHeld.has('ArrowLeft') || keysHeld.has('KeyA') || t.left,
@@ -448,6 +465,8 @@ export function ArcadeGameShell<TState>({
           justTap: t.justTap,
           tapX: t.tapX,
           tapY: t.tapY,
+          heldXs: [...fingersRef.current.values()].map((f) => toLogicalCoords(f.x, f.y).lx),
+          tapXs: t.tapXs,
           swipeDir: t.swipeDir,
         };
         justPressed.clear();
@@ -459,6 +478,7 @@ export function ArcadeGameShell<TState>({
         t.justTap = false;
         t.tapX = null;
         t.tapY = null;
+        t.tapXs = [];
         t.swipeDir = null;
 
         engine.step(runtimeRef.current, input, dt, fxBridge);
@@ -537,7 +557,7 @@ export function ArcadeGameShell<TState>({
 
         // Subtle live finger target indicator when steering directly on canvas
         const t = touchStateRef.current;
-        if (isPlaying && t.pointerDown && t.pointerX !== null && t.pointerY !== null) {
+        if (isPlaying && !engine.fingerDrag && t.pointerDown && t.pointerX !== null && t.pointerY !== null) {
           ctx.save();
           ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
           ctx.lineWidth = 2;
@@ -633,11 +653,28 @@ export function ArcadeGameShell<TState>({
     return el && group.contains(el) ? (el.dataset.pad as PadKey) : null;
   };
 
+  /** Doigt posé entre deux touches : il prend la plus proche, au lieu d'être perdu. */
+  const nearestPadKey = (group: HTMLElement, x: number, y: number): PadKey | null => {
+    let best: PadKey | null = null;
+    let bestDist = 40;
+    group.querySelectorAll<HTMLElement>('[data-pad]').forEach((el) => {
+      const b = el.getBoundingClientRect();
+      if (b.width === 0) return;
+      const d = Math.hypot(Math.max(b.left - x, 0, x - b.right), Math.max(b.top - y, 0, y - b.bottom));
+      if (d < bestDist) {
+        bestDist = d;
+        best = el.dataset.pad as PadKey;
+      }
+    });
+    return best;
+  };
+
   const padGroupHandlers = {
     onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
       e.preventDefault();
       koalaAudio.unlock();
-      const key = padKeyAt(e.currentTarget, e.clientX, e.clientY);
+      const key =
+        padKeyAt(e.currentTarget, e.clientX, e.clientY) ?? nearestPadKey(e.currentTarget, e.clientX, e.clientY);
       if (!key) return;
       try {
         e.currentTarget.setPointerCapture(e.pointerId);
@@ -674,6 +711,13 @@ export function ArcadeGameShell<TState>({
     };
   };
 
+  /** Point visé = position actuelle de l'animal. */
+  const anchorDrag = () => {
+    const st = runtimeRef.current.state as { x: number; y: number };
+    canvasGestureRef.current.dragX = st.x;
+    canvasGestureRef.current.dragY = st.y;
+  };
+
   const handleCanvasPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     e.preventDefault();
     koalaAudio.unlock();
@@ -684,14 +728,20 @@ export function ArcadeGameShell<TState>({
     }
     const { lx, ly } = toLogicalCoords(e.clientX, e.clientY);
     const t = touchStateRef.current;
-    t.pointerX = lx;
-    t.pointerY = ly;
-    t.pointerDown = true;
     t.justTap = true;
     t.tapX = lx;
     t.tapY = ly;
+    t.tapXs.push(lx);
+    fingersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    // le premier doigt garde la main : un deuxième ne fait que taper
+    if (t.pointerDown) return;
+    t.pointerX = lx;
+    t.pointerY = ly;
+    t.pointerDown = true;
 
     canvasGestureRef.current = {
+      dragX: 0,
+      dragY: 0,
       pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
@@ -699,11 +749,23 @@ export function ArcadeGameShell<TState>({
       clientY: e.clientY,
       swiped: false,
     };
+    if (engine.fingerDrag) anchorDrag();
   };
 
   const handleCanvasPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const finger = fingersRef.current.get(e.pointerId);
+    if (finger) {
+      finger.x = e.clientX;
+      finger.y = e.clientY;
+    }
     const g = canvasGestureRef.current;
     if (!touchStateRef.current.pointerDown || g.pointerId !== e.pointerId) return;
+    if (engine.fingerDrag && viewRef.current) {
+      const [x0, y0, x1, y1] = engine.fingerDrag;
+      const gain = 1.25 / viewRef.current.s;
+      g.dragX = Math.max(x0, Math.min(x1, g.dragX + (e.clientX - g.clientX) * gain));
+      g.dragY = Math.max(y0, Math.min(y1, g.dragY + (e.clientY - g.clientY) * gain));
+    }
     g.clientX = e.clientX;
     g.clientY = e.clientY;
 
@@ -722,9 +784,18 @@ export function ArcadeGameShell<TState>({
   };
 
   const handleCanvasPointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (canvasGestureRef.current.pointerId === e.pointerId) {
+    fingersRef.current.delete(e.pointerId);
+    const g = canvasGestureRef.current;
+    if (g.pointerId !== e.pointerId) return;
+    // un autre doigt est encore posé : il prend le relais
+    const next = fingersRef.current.entries().next().value;
+    if (next) {
+      g.pointerId = next[0];
+      g.clientX = next[1].x;
+      g.clientY = next[1].y;
+    } else {
       touchStateRef.current.pointerDown = false;
-      canvasGestureRef.current.pointerId = null;
+      g.pointerId = null;
     }
   };
 
@@ -990,20 +1061,17 @@ export function ArcadeGameShell<TState>({
                 data-testid="mobile-rhythm-pad"
                 {...padGroupHandlers}
               >
-                {(
-                  [
-                    ['left', pads[0]],
-                    ['up', pads[1]],
-                    ['down', pads[2]],
-                    ['right', pads[3]],
-                  ] as const
+                {/* 3 pistes : couché, la touche du milieu est sous les deux pouces */}
+                {(pads.length === 3
+                  ? ([['left', pads[0]], ['up', pads[1]], ['up', pads[1]], ['right', pads[2]]] as const)
+                  : ([['left', pads[0]], ['up', pads[1]], ['down', pads[2]], ['right', pads[3]]] as const)
                 ).map(([dir, pad], i) => (
-                  <React.Fragment key={dir}>
+                  <React.Fragment key={i}>
                   {i === 2 && <div className="hidden [@media(max-height:500px)]:block flex-1" aria-hidden="true" />}
                   <button
                     type="button"
                     data-pad={dir}
-                    className={`pointer-events-auto flex-1 h-14 [@media(max-height:500px)]:flex-none [@media(max-height:500px)]:w-[92px] [@media(max-height:500px)]:h-20 rounded-2xl border font-bold text-xs text-[#111827] shadow-lg transition-transform select-none touch-none cursor-pointer ${
+                    className={`${pads.length === 3 && i === 2 ? 'hidden [@media(max-height:500px)]:block' : ''} pointer-events-auto flex-1 h-14 [@media(max-height:500px)]:flex-none [@media(max-height:500px)]:w-[92px] [@media(max-height:500px)]:h-20 rounded-2xl border font-bold text-xs text-[#111827] shadow-lg transition-transform select-none touch-none cursor-pointer ${
                       pressedPad[dir]
                         ? 'scale-95 border-white ring-2 ring-white/80'
                         : 'border-white/30'
@@ -1111,9 +1179,9 @@ export function ArcadeGameShell<TState>({
       {/* Title Overlay */}
       {mode === 'title' && (
         <div className="fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/55">
-          <div className="w-full max-w-md rounded-2xl border border-white/20 bg-[#17211c] text-[#f6f3ea] p-6 shadow-2xl space-y-5 text-center">
-            <AnimalBadgeIcon animal={engine.id} className="w-16 h-16 mx-auto" />
-            <div className="space-y-1.5">
+          <div className={`w-full max-w-md max-h-full overflow-y-auto touch-pan-y rounded-2xl border border-white/20 bg-[#17211c] text-[#f6f3ea] shadow-2xl text-center ${engine.songs ? 'p-4 space-y-3 [@media(max-height:500px)]:max-w-2xl [@media(max-height:500px)]:p-3 [@media(max-height:500px)]:space-y-1.5' : 'p-6 space-y-5'}`}>
+            {!engine.songs && <AnimalBadgeIcon animal={engine.id} className="w-16 h-16 mx-auto" />}
+            <div className={engine.songs ? '[@media(max-height:500px)]:hidden space-y-1' : 'space-y-1.5'}>
               <div className="text-xs font-semibold uppercase tracking-wider text-[#a3e635]">
                 {meta.animalName} · {meta.genre}
               </div>
@@ -1124,6 +1192,48 @@ export function ArcadeGameShell<TState>({
                 {engine.instructions}
               </p>
             </div>
+
+            {engine.songs && engine.songLevels && (
+              <>
+                <div role="group" aria-label="Musique" className="grid grid-cols-2 [@media(max-height:500px)]:grid-cols-4 gap-2">
+                  {engine.songs.map((title, song) => (
+                    <button
+                      key={title}
+                      type="button"
+                      aria-pressed={choice.song === song}
+                      onClick={() => {
+                        koalaAudio.playUiClick();
+                        setChoice((c) => ({ ...c, song }));
+                      }}
+                      className={`min-h-12 px-2 py-1.5 rounded-xl border-2 text-sm font-semibold leading-tight cursor-pointer ${
+                        choice.song === song ? 'border-[#fde047] bg-white/20 text-[#fefce8]' : 'border-white/15 text-[#d6e2d9]'
+                      }`}
+                    >
+                      {choice.song === song ? '♪ ' : ''}{title}
+                    </button>
+                  ))}
+                </div>
+                <div role="group" aria-label="Niveau" className="flex gap-2">
+                  {engine.songLevels.map((lv, level) => (
+                    <button
+                      key={lv.label}
+                      type="button"
+                      aria-pressed={choice.level === level}
+                      onClick={() => {
+                        koalaAudio.playUiClick();
+                        setChoice((c) => ({ ...c, level }));
+                      }}
+                      className={`flex-1 min-h-12 px-2 rounded-xl border-2 text-sm font-bold cursor-pointer ${
+                        choice.level === level ? 'border-[#fde047] bg-white/20 text-[#fefce8]' : 'border-white/15 text-[#d6e2d9]'
+                      }`}
+                    >
+                      {'⭐'.repeat(level + 1)}<br />{lv.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs text-[#c4d3c8]" aria-live="polite">{engine.songLevels[choice.level].hint}</p>
+              </>
+            )}
 
             {bestScore > 0 && (
               <div className="text-xs text-[#fde047] font-semibold">
@@ -1194,6 +1304,19 @@ export function ArcadeGameShell<TState>({
                 <RotateCcw className="w-4 h-4" />
                 <span>Recommencer</span>
               </button>
+              {engine.songs && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    koalaAudio.playUiClick();
+                    setMode('title');
+                  }}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-sm font-semibold cursor-pointer"
+                >
+                  <Music className="w-4 h-4" />
+                  <span>Changer de musique</span>
+                </button>
+              )}
               {/* petit écran : ces deux réglages quittent le bandeau */}
               <div className="hidden max-sm:flex [@media(max-height:500px)]:flex gap-2">
                 <button
@@ -1310,6 +1433,19 @@ export function ArcadeGameShell<TState>({
               </div>
             )}
 
+            {engine.songs && (
+              <button
+                type="button"
+                onClick={() => {
+                  koalaAudio.playUiClick();
+                  setMode('title');
+                }}
+                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white/10 text-sm font-semibold cursor-pointer"
+              >
+                <Music className="w-4 h-4" />
+                <span>Changer de musique</span>
+              </button>
+            )}
             <div className="flex flex-col sm:flex-row gap-2.5">
               <button
                 type="button"

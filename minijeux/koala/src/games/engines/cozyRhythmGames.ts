@@ -37,11 +37,11 @@ export const PONEY_THREE_NOTES_LEVEL = 6;
 export type PoneyCueKind = 'normal' | 'golden' | 'heart' | 'shield' | 'thorn';
 
 export interface PoneyMelodyNote {
-  lane: 0 | 1 | 2 | 3;
+  lane: 0 | 1 | 2;
   freq: number;
   gap: number;
   holdSec: number;
-  harmonyLane?: 0 | 1 | 2 | 3;
+  harmonyLane?: 0 | 1 | 2;
 }
 
 export interface PoneySong {
@@ -78,11 +78,11 @@ export const PONEY_SONGS: PoneySong[] = [
       { lane: 2, freq: 659.25, gap: 0.54, holdSec: 0 },
       { lane: 0, freq: 523.25, gap: 0.65, holdSec: 0 },
       { lane: 2, freq: 659.25, gap: 0.54, holdSec: 0 },
-      { lane: 3, freq: 698.46, gap: 0.54, holdSec: 0 },
-      { lane: 3, freq: 783.99, gap: 1.2, holdSec: 0.75 },
+      { lane: 0, freq: 698.46, gap: 0.54, holdSec: 0 },
+      { lane: 1, freq: 783.99, gap: 1.2, holdSec: 0.75 },
       { lane: 2, freq: 659.25, gap: 0.54, holdSec: 0 },
-      { lane: 3, freq: 698.46, gap: 0.54, holdSec: 0 },
-      { lane: 3, freq: 783.99, gap: 1.3, holdSec: 0.82 },
+      { lane: 0, freq: 698.46, gap: 0.54, holdSec: 0 },
+      { lane: 1, freq: 783.99, gap: 1.3, holdSec: 0.82 },
     ],
   },
   {
@@ -90,15 +90,15 @@ export const PONEY_SONGS: PoneySong[] = [
     notes: [
       { lane: 0, freq: 523.25, gap: 0.55, holdSec: 0 },
       { lane: 0, freq: 523.25, gap: 0.55, holdSec: 0 },
-      { lane: 3, freq: 783.99, gap: 0.55, holdSec: 0 },
-      { lane: 3, freq: 783.99, gap: 0.55, holdSec: 0 },
-      { lane: 3, freq: 880.0, gap: 0.55, holdSec: 0 },
-      { lane: 3, freq: 880.0, gap: 0.55, holdSec: 0 },
-      { lane: 2, freq: 783.99, gap: 1.25, holdSec: 0.8 },
-      { lane: 2, freq: 698.46, gap: 0.55, holdSec: 0 },
-      { lane: 2, freq: 698.46, gap: 0.55, holdSec: 0 },
-      { lane: 1, freq: 659.25, gap: 0.55, holdSec: 0 },
-      { lane: 1, freq: 659.25, gap: 0.55, holdSec: 0 },
+      { lane: 1, freq: 783.99, gap: 0.55, holdSec: 0 },
+      { lane: 1, freq: 783.99, gap: 0.55, holdSec: 0 },
+      { lane: 2, freq: 880.0, gap: 0.55, holdSec: 0 },
+      { lane: 2, freq: 880.0, gap: 0.55, holdSec: 0 },
+      { lane: 1, freq: 783.99, gap: 1.25, holdSec: 0.8 },
+      { lane: 0, freq: 698.46, gap: 0.55, holdSec: 0 },
+      { lane: 0, freq: 698.46, gap: 0.55, holdSec: 0 },
+      { lane: 2, freq: 659.25, gap: 0.55, holdSec: 0 },
+      { lane: 2, freq: 659.25, gap: 0.55, holdSec: 0 },
       { lane: 1, freq: 587.33, gap: 0.55, holdSec: 0 },
       { lane: 1, freq: 587.33, gap: 0.55, holdSec: 0 },
       { lane: 0, freq: 523.25, gap: 1.35, holdSec: 0.88 },
@@ -109,11 +109,11 @@ export const PONEY_SONGS: PoneySong[] = [
     notes: [
       { lane: 2, freq: 659.25, gap: 0.52, holdSec: 0 },
       { lane: 2, freq: 659.25, gap: 0.52, holdSec: 0 },
-      { lane: 3, freq: 698.46, gap: 0.52, holdSec: 0 },
-      { lane: 3, freq: 783.99, gap: 0.52, holdSec: 0 },
-      { lane: 3, freq: 783.99, gap: 0.52, holdSec: 0 },
-      { lane: 2, freq: 698.46, gap: 0.52, holdSec: 0 },
-      { lane: 1, freq: 659.25, gap: 0.52, holdSec: 0 },
+      { lane: 0, freq: 698.46, gap: 0.52, holdSec: 0 },
+      { lane: 1, freq: 783.99, gap: 0.52, holdSec: 0 },
+      { lane: 1, freq: 783.99, gap: 0.52, holdSec: 0 },
+      { lane: 0, freq: 698.46, gap: 0.52, holdSec: 0 },
+      { lane: 2, freq: 659.25, gap: 0.52, holdSec: 0 },
       { lane: 1, freq: 587.33, gap: 0.52, holdSec: 0 },
       { lane: 0, freq: 523.25, gap: 0.52, holdSec: 0 },
       { lane: 0, freq: 523.25, gap: 0.52, holdSec: 0 },
@@ -131,7 +131,7 @@ export const PONEY_SONGS: PoneySong[] = [
       { lane: 1, freq: 587.33, gap: 0.5, holdSec: 0 },
       { lane: 2, freq: 659.25, gap: 0.52, holdSec: 0 },
       { lane: 0, freq: 523.25, gap: 0.52, holdSec: 0 },
-      { lane: 3, freq: 783.99, gap: 0.95, holdSec: 0.62 },
+      { lane: 2, freq: 783.99, gap: 0.95, holdSec: 0.62 },
       { lane: 2, freq: 659.25, gap: 0.5, holdSec: 0 },
       { lane: 1, freq: 587.33, gap: 0.5, holdSec: 0 },
       { lane: 0, freq: 523.25, gap: 0.55, holdSec: 0 },
@@ -144,15 +144,15 @@ export const PONEY_SONGS: PoneySong[] = [
     title: 'À la Claire Fontaine',
     notes: [
       { lane: 0, freq: 523.25, gap: 0.52, holdSec: 0 },
-      { lane: 2, freq: 659.25, gap: 0.52, holdSec: 0 },
-      { lane: 2, freq: 659.25, gap: 0.52, holdSec: 0 },
-      { lane: 1, freq: 587.33, gap: 0.52, holdSec: 0 },
-      { lane: 2, freq: 659.25, gap: 0.52, holdSec: 0 },
-      { lane: 1, freq: 587.33, gap: 0.95, holdSec: 0.6 },
+      { lane: 1, freq: 659.25, gap: 0.52, holdSec: 0 },
+      { lane: 1, freq: 659.25, gap: 0.52, holdSec: 0 },
+      { lane: 0, freq: 587.33, gap: 0.52, holdSec: 0 },
+      { lane: 1, freq: 659.25, gap: 0.52, holdSec: 0 },
+      { lane: 0, freq: 587.33, gap: 0.95, holdSec: 0.6 },
       { lane: 0, freq: 523.25, gap: 0.52, holdSec: 0 },
-      { lane: 2, freq: 659.25, gap: 0.52, holdSec: 0 },
-      { lane: 3, freq: 783.99, gap: 0.52, holdSec: 0, harmonyLane: 1 },
-      { lane: 2, freq: 659.25, gap: 1.2, holdSec: 0.78 },
+      { lane: 1, freq: 659.25, gap: 0.52, holdSec: 0 },
+      { lane: 2, freq: 783.99, gap: 0.52, holdSec: 0, harmonyLane: 0 },
+      { lane: 1, freq: 659.25, gap: 1.2, holdSec: 0.78 },
     ],
   },
   {
@@ -166,19 +166,19 @@ export const PONEY_SONGS: PoneySong[] = [
       { lane: 0, freq: 523.25, gap: 0.48, holdSec: 0 },
       { lane: 1, freq: 587.33, gap: 0.48, holdSec: 0 },
       { lane: 2, freq: 659.25, gap: 0.48, holdSec: 0 },
-      { lane: 0, freq: 523.25, gap: 0.95, holdSec: 0.65, harmonyLane: 3 },
-      { lane: 3, freq: 783.99, gap: 1.2, holdSec: 0.8 },
+      { lane: 0, freq: 523.25, gap: 0.95, holdSec: 0.65, harmonyLane: 2 },
+      { lane: 2, freq: 783.99, gap: 1.2, holdSec: 0.8 },
     ],
   },
   {
     title: 'Valse des Étoiles',
     notes: [
       { lane: 0, freq: 523.25, gap: 0.48, holdSec: 0, harmonyLane: 2 },
-      { lane: 2, freq: 659.25, gap: 0.48, holdSec: 0 },
-      { lane: 3, freq: 783.99, gap: 0.55, holdSec: 0 },
-      { lane: 1, freq: 587.33, gap: 0.48, holdSec: 0, harmonyLane: 3 },
-      { lane: 3, freq: 880.0, gap: 0.95, holdSec: 0.65 },
-      { lane: 2, freq: 698.46, gap: 0.48, holdSec: 0 },
+      { lane: 1, freq: 659.25, gap: 0.48, holdSec: 0 },
+      { lane: 2, freq: 783.99, gap: 0.55, holdSec: 0 },
+      { lane: 0, freq: 587.33, gap: 0.48, holdSec: 0, harmonyLane: 2 },
+      { lane: 2, freq: 880.0, gap: 0.95, holdSec: 0.65 },
+      { lane: 1, freq: 698.46, gap: 0.48, holdSec: 0 },
       { lane: 1, freq: 659.25, gap: 0.48, holdSec: 0 },
       { lane: 0, freq: 523.25, gap: 1.3, holdSec: 0.85, harmonyLane: 2 },
     ],
@@ -186,7 +186,7 @@ export const PONEY_SONGS: PoneySong[] = [
 ];
 
 export interface PoneyCue {
-  lane: 0 | 1 | 2 | 3;
+  lane: 0 | 1 | 2;
   y: number;
   freq: number;
   holdSec: number;
@@ -208,8 +208,10 @@ export interface PoneyState {
   shield: number;
   rings: Array<{ x: number; y: number; r: number; alpha: number; color: string }>;
   popups: FloatingPopup[];
-  activeFlash: [number, number, number, number];
-  laneBufferTimers: [number, number, number, number];
+  activeFlash: [number, number, number];
+  laneBufferTimers: [number, number, number];
+  /** Niveaux de difficulté de la partie : [premier, dernier]. */
+  band: [number, number];
   ponyBob: number;
   lastJudgement: string;
   foalCooldown: number;
@@ -221,31 +223,37 @@ export interface PoneyState {
   crowVx: number;
 }
 
-const LANE_X = [180, 300, 420, 540] as const;
-const LANE_COLORS = ['#f472b6', '#fde047', '#38bdf8', '#a3e635'] as const;
-const LANE_NOTES = [523.25, 587.33, 659.25, 783.99] as const;
+const LANE_X = [204, 360, 516] as const;
+const LANE_COLORS = ['#f472b6', '#fde047', '#38bdf8'] as const;
+const LANE_NOTES = [523.25, 659.25, 783.99] as const;
+const LANE_LABELS = ['◄ Rose', '▲ Or', '► Bleu'] as const;
+
+/** Difficulté : de quel niveau à quel niveau elle monte, au fil des mélodies. */
+const PONEY_BANDS: Array<[number, number]> = [[1, 2], [3, 5], [PONEY_THREE_NOTES_LEVEL, 99]];
+const poneyDifficulty = (level: number, [from, to]: [number, number]) => Math.min(to, from + level - 1);
 const LANE_TOP_Y = 124;
 const STRIKE_Y = 458;
 
 export const poneyEngine: ArcadeGameEngine<PoneyState> = {
   id: 'poney',
   controlScheme: 'rhythm-4',
-  rhythmPads: [
-    { label: '◄ Rose', color: '#f472b6', keyHint: '◄' },
-    { label: '▲ Or', color: '#fde047', keyHint: '▲' },
-    { label: '▼ Bleu', color: '#38bdf8', keyHint: '▼' },
-    { label: '► Vert', color: '#a3e635', keyHint: '►' },
+  rhythmPads: LANE_LABELS.map((label, i) => ({ label, color: LANE_COLORS[i], keyHint: label[0] })),
+  songs: PONEY_SONGS.map((song) => song.title),
+  songLevels: [
+    { label: 'Facile', hint: 'Une note à la fois, sans piège' },
+    { label: 'Moyen', hint: 'Des ronces à éviter, parfois deux notes' },
+    { label: 'Difficile', hint: 'Plus vite, jusqu’à trois notes' },
   ],
   backdropColors: ['#3b1b35', '#1b1122'],
   instructions:
-    '8 mélodies progressives ! Tapez au bon tempo, MAINTENEZ les longs rubans, esquivez les notes-ronces (Niv.3+) et débloquez le Poulain compagnon (Niv.2+) !',
-  createInitial: () => ({
+    'Tape quand la note arrive sur le rond. Garde le doigt posé sur les longs rubans !',
+  createInitial: (choice) => ({
     state: {
       cues: [
         {
-          lane: 0,
+          lane: PONEY_SONGS[choice?.song ?? 0].notes[0].lane,
           y: 155,
-          freq: 523.25,
+          freq: PONEY_SONGS[choice?.song ?? 0].notes[0].freq,
           holdSec: 0,
           holdLength: 0,
           holding: false,
@@ -255,7 +263,8 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
           kind: 'normal',
         },
       ],
-      songIdx: 0,
+      songIdx: choice?.song ?? 0,
+      band: choice ? PONEY_BANDS[choice.level] : [1, 99],
       noteIdx: 1,
       spawnTimer: 0.72,
       streak: 0,
@@ -263,10 +272,10 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
       shield: 0,
       rings: [],
       popups: [],
-      activeFlash: [0, 0, 0, 0],
-      laneBufferTimers: [0, 0, 0, 0],
+      activeFlash: [0, 0, 0],
+      laneBufferTimers: [0, 0, 0],
       ponyBob: 0,
-      lastJudgement: 'Au Clair de la Lune',
+      lastJudgement: PONEY_SONGS[choice?.song ?? 0].title,
       foalCooldown: 0,
       foalX: 272,
       foalFacing: 1,
@@ -281,7 +290,7 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
     level: 1,
     status: 'playing',
     statusText: '',
-    banner: 'Mélodie : Au Clair de la Lune · Maintenez sur les longs rubans !',
+    banner: `Mélodie : ${PONEY_SONGS[choice?.song ?? 0].title}`,
     metrics: [
       { label: 'Série', value: '0' },
       { label: 'Mélodie', value: 'Niv. 1' },
@@ -289,6 +298,7 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
   }),
   step: (rt, input, dt, fx) => {
     const s = rt.state;
+    let diff = poneyDifficulty(rt.level, s.band);
     s.ponyBob += dt * (s.feverTimer > 0 ? 10 : 7);
     s.feverTimer = Math.max(0, s.feverTimer - dt);
     s.foalCooldown = Math.max(0, (s.foalCooldown ?? 0) - dt);
@@ -308,7 +318,7 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
       s.foalFacing = foalTargetX >= prevFoalX ? 1 : -1;
     }
 
-    if (rt.level >= 3) {
+    if (diff >= 3) {
       s.crowX = (s.crowX ?? 110) + (s.crowVx ?? 95) * dt;
       if (s.crowX < 75) {
         s.crowX = 75;
@@ -327,12 +337,12 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
       if (rg.alpha <= 0) s.rings.splice(i, 1);
     }
 
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 3; i++) {
       s.activeFlash[i] = Math.max(0, s.activeFlash[i] - dt * 3.5);
       s.laneBufferTimers[i] = Math.max(0, s.laneBufferTimers[i] - dt);
     }
 
-    const speed = 106 + Math.min(44, (rt.level - 1) * 7);
+    const speed = 106 + Math.min(44, (diff - 1) * 7);
     s.spawnTimer -= dt;
     if (s.spawnTimer <= 0) {
       const song = PONEY_SONGS[s.songIdx % PONEY_SONGS.length];
@@ -340,24 +350,28 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
         s.songIdx = (s.songIdx + 1) % PONEY_SONGS.length;
         s.noteIdx = 0;
         rt.level += 1;
+        const before = diff;
+        diff = poneyDifficulty(rt.level, s.band);
         rt.score += 250;
         if (s.shield < 2) s.shield += 1;
         fx.win();
         const nextSong = PONEY_SONGS[s.songIdx];
         s.popups.push({ x: 360, y: 155, text: `Mélodie finie +250!`, color: '#fde047', life: 1.3 });
         const discovery =
-          rt.level === 2
+          diff === before
+            ? ''
+            : diff === 2
             ? ' · Compagnon : Poulain sauveur !'
-            : rt.level === 3
+            : diff === 3
               ? ' · Nouvel obstacle : Notes-Ronces (ne pas taper) & Pie !'
-              : rt.level === 4
+              : diff === 4
                 ? ' · Accords en Duo débloqués !'
                 : '';
         rt.banner = `Niv. ${rt.level} · Mélodie : ${nextSong.title}${discovery}`;
       }
       const nextNote = PONEY_SONGS[s.songIdx % PONEY_SONGS.length].notes[s.noteIdx];
       s.noteIdx += 1;
-      const paceScale = Math.max(0.78, 1 - (rt.level - 1) * 0.04);
+      const paceScale = Math.max(0.78, 1 - (diff - 1) * 0.04);
       s.spawnTimer = nextNote.gap * paceScale;
       const roll = Math.random();
       const kind: PoneyCueKind =
@@ -378,21 +392,26 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
       // Sur téléphone, on joue à deux doigts : jamais plus de 2 notes ensemble (ronces comprises, elles se voient
       // comme des notes), 3 seulement aux niveaux avancés.
       const spawnY = LANE_TOP_Y - 12;
-      const maxTogether = rt.level >= PONEY_THREE_NOTES_LEVEL ? 3 : 2;
+      const maxTogether = diff >= PONEY_THREE_NOTES_LEVEL ? 3 : 2;
       const together = () =>
         s.cues.filter((c) => !c.hit && !c.missed && c.y - c.holdLength <= spawnY + 0.3 * speed).length;
 
+      // un accord prévu par la mélodie, ou de temps en temps au niveau difficile
+      const harmonyLane =
+        nextNote.harmonyLane ??
+        (diff >= PONEY_THREE_NOTES_LEVEL && nextNote.holdSec === 0 && Math.random() < 0.2
+          ? (((nextNote.lane + 1) % 3) as 0 | 1 | 2)
+          : undefined);
       // Level 4+ spawns duo harmony chord notes on selected steps
       if (
-        rt.level >= 4 &&
-        nextNote.harmonyLane !== undefined &&
-        nextNote.harmonyLane !== nextNote.lane &&
+        diff >= 4 &&
+        harmonyLane !== undefined &&
         together() < maxTogether
       ) {
         s.cues.push({
-          lane: nextNote.harmonyLane,
+          lane: harmonyLane,
           y: LANE_TOP_Y - 12,
-          freq: LANE_NOTES[nextNote.harmonyLane],
+          freq: LANE_NOTES[harmonyLane],
           holdSec: 0,
           holdLength: 0,
           holding: false,
@@ -404,9 +423,9 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
       }
 
       // Level 3+ teasing magpie drops occasional crimson thorn obstacle note in an open lane
-      const thornLane = ((nextNote.lane + 2) % 4) as 0 | 1 | 2 | 3;
+      const thornLane = ((nextNote.lane + 2) % 3) as 0 | 1 | 2;
       if (
-        rt.level >= 3 &&
+        diff >= 3 &&
         Math.random() < 0.15 &&
         nextNote.holdSec === 0 &&
         together() < maxTogether &&
@@ -429,33 +448,18 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
 
     const isLaneHeld = (lane: number): boolean => {
       if (lane === 0 && input.left) return true;
-      if (lane === 1 && input.up) return true;
-      if (lane === 2 && input.down) return true;
-      if (lane === 3 && input.right) return true;
-      if (input.pointerDown && input.pointerX !== null) {
-        return Math.abs(input.pointerX - LANE_X[lane]) < 60;
-      }
-      return false;
+      if (lane === 1 && (input.up || input.down)) return true;
+      if (lane === 2 && input.right) return true;
+      return (input.heldXs ?? []).some((x) => Math.abs(x - LANE_X[lane]) < 78);
     };
 
     const pressedLane: number[] = [];
     if (input.justLeft) pressedLane.push(0);
-    if (input.justUp) pressedLane.push(1);
-    if (input.justDown) pressedLane.push(2);
-    if (input.justRight) pressedLane.push(3);
-    if (input.justTap && input.tapX !== null) {
-      let bestLane = -1;
-      let bestDist = 66;
-      for (let i = 0; i < 4; i++) {
-        const d = Math.abs(input.tapX - LANE_X[i]);
-        if (d < bestDist) {
-          bestDist = d;
-          bestLane = i;
-        }
-      }
-      if (bestLane >= 0 && !pressedLane.includes(bestLane)) {
-        pressedLane.push(bestLane);
-      }
+    if (input.justUp || input.justDown) pressedLane.push(1);
+    if (input.justRight) pressedLane.push(2);
+    for (const x of input.tapXs ?? []) {
+      const lane = LANE_X.findIndex((lx) => Math.abs(x - lx) < 78);
+      if (lane >= 0 && !pressedLane.includes(lane)) pressedLane.push(lane);
     }
 
     const awardSpecialCue = (c: PoneyCue, pts: number) => {
@@ -602,7 +606,7 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
           rt.score += 65;
           fx.good();
           s.popups.push({ x: LANE_X[c.lane], y: STRIKE_Y - 24, text: 'Esquivé +65!', color: '#a3e635', life: 0.85 });
-        } else if (rt.level >= 2 && s.foalCooldown <= 0) {
+        } else if (diff >= 2 && s.foalCooldown <= 0) {
           s.foalCooldown = 5.5;
           c.hit = true;
           rt.score += 95;
@@ -641,7 +645,7 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
       }
     }
 
-    for (let lane = 0; lane < 4; lane++) {
+    for (let lane = 0; lane < 3; lane++) {
       if (s.laneBufferTimers[lane] > 0) {
         triggerLaneHit(lane, true);
       }
@@ -660,18 +664,19 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
   },
   draw: (ctx, rt) => {
     const s = rt.state;
+    const diff = poneyDifficulty(rt.level, s.band);
     const bg = ctx.createLinearGradient(0, 0, 0, ARCADE_H);
     bg.addColorStop(0, s.feverTimer > 0 ? '#6b21a8' : '#502145');
     bg.addColorStop(1, '#26142b');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, ARCADE_W, ARCADE_H);
 
-    // 4 vertical columns aligned left-to-right with bottom buttons
-    for (let i = 0; i < 4; i++) {
+    // 3 vertical columns aligned left-to-right with bottom buttons
+    for (let i = 0; i < 3; i++) {
       const cx = LANE_X[i];
       ctx.fillStyle = s.activeFlash[i] > 0 ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.06)';
       ctx.beginPath();
-      ctx.roundRect(cx - 54, LANE_TOP_Y, 108, 396, 16);
+      ctx.roundRect(cx - 73, LANE_TOP_Y, 146, 396, 16);
       ctx.fill();
 
       // Subtle column guide tint
@@ -682,7 +687,7 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
       // Strike target circle
       ctx.fillStyle = s.activeFlash[i] > 0 ? 'rgba(255,255,255,0.22)' : 'rgba(15, 23, 42, 0.45)';
       ctx.beginPath();
-      ctx.arc(cx, STRIKE_Y, 25, 0, Math.PI * 2);
+      ctx.arc(cx, STRIKE_Y, 32, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = LANE_COLORS[i];
       ctx.lineWidth = 3.5;
@@ -692,15 +697,15 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
       ctx.fillStyle = LANE_COLORS[i];
       ctx.font = '800 13px Andika, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(['◄ Rose', '▲ Or', '▼ Bleu', '► Vert'][i], cx, 504);
+      ctx.fillText(LANE_LABELS[i], cx, 504);
     }
 
     // Strike horizontal bar
     ctx.strokeStyle = s.feverTimer > 0 ? 'rgba(250, 204, 21, 0.78)' : 'rgba(255,255,255,0.42)';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.moveTo(LANE_X[0] - 60, STRIKE_Y);
-    ctx.lineTo(LANE_X[3] + 60, STRIKE_Y);
+    ctx.moveTo(LANE_X[0] - 78, STRIKE_Y);
+    ctx.lineTo(LANE_X[2] + 78, STRIKE_Y);
     ctx.stroke();
 
     // Hit ripple rings
@@ -769,7 +774,7 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
 
       ctx.fillStyle = baseColor;
       ctx.beginPath();
-      ctx.arc(cx, headY, c.kind === 'normal' ? 19 : 21, 0, Math.PI * 2);
+      ctx.arc(cx, headY, c.kind === 'normal' ? 25 : 27, 0, Math.PI * 2);
       ctx.fill();
       if (c.kind !== 'normal' || c.holdLength > 0) {
         ctx.strokeStyle = c.kind === 'thorn' ? '#fecaca' : '#ffffff';
@@ -777,7 +782,7 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
         ctx.stroke();
       }
       ctx.fillStyle = c.kind === 'thorn' ? '#ffffff' : '#111827';
-      ctx.font = '700 14px sans-serif';
+      ctx.font = '700 18px sans-serif';
       ctx.textAlign = 'center';
       const label =
         c.kind === 'thorn'
@@ -788,8 +793,8 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
               ? '🛡'
               : c.kind === 'golden'
                 ? '★'
-                : ['◄', '▲', '▼', '►'][c.lane];
-      ctx.fillText(label, cx, headY + 5);
+                : LANE_LABELS[c.lane][0];
+      ctx.fillText(label, cx, headY + 6);
     }
 
     ctx.restore();
@@ -799,7 +804,7 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
 
     // Pony trotting joyfully on top stage + Level 2+ Foal Companion + Level 3+ Crow Hazard
     drawPonySprite(ctx, 360, 86, s.ponyBob);
-    if (rt.level >= 2) {
+    if (diff >= 2) {
       const fxPos = s.foalX ?? 272;
       if (s.foalAssist) {
         drawCompanionAssistBeam(ctx, fxPos, 86, s.foalAssist.x, s.foalAssist.y, '#fde047', s.foalAssist.timer / 0.52);
@@ -807,7 +812,7 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
       drawFoalCompanionSprite(ctx, fxPos, 92, s.ponyBob, (s.foalCooldown ?? 0) <= 0, s.foalFacing ?? 1);
       drawCompanionTag(ctx, fxPos, 114, (s.foalCooldown ?? 0) <= 0 ? 'Poulain Prêt' : 'Poulain', '#fde047');
     }
-    if (rt.level >= 3) {
+    if (diff >= 3) {
       drawCrowMonsterSprite(ctx, s.crowX ?? 110, 62, s.crowVx ?? 95, s.ponyBob * 0.2);
     }
     drawParticles(ctx, s.particles ?? []);
