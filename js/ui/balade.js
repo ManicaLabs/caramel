@@ -23,7 +23,7 @@ import { fillTemplate } from '../core/profiles.js';
 import { ensureToday } from '../core/session.js';
 import { gamesFor, GAME_BY_ID, MINI_GAMES, MINI_GAMES_URL } from '../games/index.js';
 import { mountReady, avatarOf, setAvatar } from './companion.js';
-import { timeUp, restLine, restNotice, restKind, REST_TEXT, homeworkOpen, hasHomework } from './play-limit.js';
+import { playNow, timeUp, restLine, restNotice, restKind, REST_TEXT, homeworkOpen, hasHomework } from './play-limit.js';
 import { inWater, MOUNTS } from '../content/companion-data.js';
 import { ownedTypes } from './village-plan.js';
 import * as voice from './voice.js';
@@ -159,7 +159,13 @@ export function openFreeGames({ title = 'Choisis ton jeu', from = '#/home', only
   const q = store.getProfile();
   const owned = ownedTypes(q);
   const more = MINI_GAMES.filter(m => owned.includes(m.pet)).map(m => ({ id: 'mini-' + m.game, icon: MOUNTS[m.pet].em, title: m.title,
-    onPick: () => { location.href = MINI_GAMES_URL + '?game=' + m.game + '&p=' + encodeURIComponent((q && q.id) || ''); } }));
+    onPick: () => {
+      /* v2.9.4 : le temps restant suit dans l'adresse (rien = sans limite) ; relu ici : la feuille a pu rester ouverte */
+      const { left, over } = playNow(store.getProfile());
+      if (over) { restNotice(); return; }
+      location.href = MINI_GAMES_URL + '?game=' + m.game + '&p=' + encodeURIComponent((q && q.id) || '') +
+        (Number.isFinite(left) ? '&left=' + left.toFixed(1) : '');
+    } }));
   if (more.length < MINI_GAMES.length) {
     more.push({ id: 'mini-more', icon: '🎪', title: 'D’autres jeux d’animaux',
       wait: frTypo('Adopte un nouvel animal à la boutique : il apporte son jeu !') });
@@ -477,6 +483,10 @@ export default {
     function revealBuddy() {
       try {
         if (getComputedStyle(cta).position !== 'sticky') return;
+        if (cta.getBoundingClientRect().left >= scene.getBoundingClientRect().right) {   /* téléphone couché : la carte est à côté */
+          buddy.scrollIntoView({ block: 'center', behavior: motion.reduced() ? 'auto' : 'smooth' });
+          return;
+        }
         const over = buddy.getBoundingClientRect().bottom + 10 - cta.getBoundingClientRect().top;
         if (over > 0) window.scrollBy({ top: over, behavior: motion.reduced() ? 'auto' : 'smooth' });
       } catch (_) {}

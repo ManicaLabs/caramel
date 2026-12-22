@@ -4,6 +4,7 @@ import { ANIMAL_GAMES, isValidAnimalId } from './registry';
 import { ARCADE_ENGINES, type NonKoalaAnimalId } from './engineMap';
 import { PERROQUET_SONGS, PONEY_SONGS } from './engines/cozyRhythmGames';
 import type { ArcadeInput, AudioFxBridge } from './types';
+import { computeView } from './view';
 
 function emptyInput(): ArcadeInput {
   return {
@@ -1743,5 +1744,42 @@ test('poney : jamais plus de 2 notes ensemble avant les niveaux avancés (deux d
     }
     assert.ok(most <= 2, `niveau ${level} : ${most} notes ensemble`);
     assert.ok(level < 4 || most === 2, `niveau ${level} : les accords à deux notes restent`);
+  }
+});
+
+test('plein écran : sur téléphone le terrain est agrandi et l’animal reste entre le bandeau et les touches', () => {
+  const screens = [
+    { name: 'portrait', w: 390, h: 760, pad: { top: 92, right: 0, bottom: 125, left: 0 } },
+    { name: 'paysage', w: 800, h: 360, pad: { top: 52, right: 140, bottom: 0, left: 210 } },
+  ];
+  for (const [id, engine] of Object.entries(ARCADE_ENGINES)) {
+    for (const { name, w, h, pad } of screens) {
+      const before = Math.min((w - 16) / 720, (h - pad.top - pad.bottom - 12) / 640);
+      const state = engine.createInitial().state;
+      const free = typeof state.x === 'number' && id !== 'dauphin' && id !== 'pingouin';
+      for (const x of free ? [128, 360, 592] : [state.x]) {
+        for (const y of typeof state.y === 'number' && id !== 'pingouin' ? [80, 320, 550] : [state.y]) {
+          const v = computeView(id as NonKoalaAnimalId, { ...state, x, y }, w, h, pad);
+          assert.ok(v.s >= before * 1.2, `${id} ${name} : échelle ${v.s.toFixed(2)} contre ${before.toFixed(2)}`);
+          if (x !== undefined) {
+            const sx = v.ox + x * v.s;
+            assert.ok(sx >= pad.left && sx <= w - pad.right, `${id} ${name} : animal caché en x (${sx})`);
+          }
+          if (y !== undefined) {
+            const sy = v.oy + y * v.s;
+            assert.ok(sy >= pad.top && sy <= h - pad.bottom, `${id} ${name} : animal caché en y (${sy})`);
+          }
+        }
+      }
+    }
+  }
+});
+
+test('plein écran : en paysage, un boss placé en haut reste visible sous le bandeau', () => {
+  const pad = { top: 52, right: 140, bottom: 0, left: 210 };
+  for (const [id, y] of [['dragon', 420], ['pingouin', 470]] as const) {
+    const v = computeView(id, { x: 360, y, boss: { x: 360, y: 112, hp: 3 } }, 800, 360, pad);
+    assert.ok(v.oy + 112 * v.s >= pad.top + 40, `${id} : boss caché`);
+    assert.ok(v.oy + y * v.s <= 360 - 20, `${id} : animal caché`);
   }
 });

@@ -1,0 +1,138 @@
+// Plein écran sur téléphone : une caméra rapprochée suit l'animal, au lieu de rapetisser tout le terrain.
+import type { NonKoalaAnimalId } from './engineMap';
+import { ARCADE_H, ARCADE_W } from './types';
+
+/** Bords de l'écran pris par le bandeau et les touches, en pixels CSS. */
+export interface Insets { top: number; right: number; bottom: number; left: number }
+/** Repère du terrain à l'écran : écran = origine + terrain × échelle. */
+export interface View { s: number; ox: number; oy: number }
+
+interface Framing {
+  /** Partie du terrain qui sert au jeu : [gauche, haut, droite, bas]. */
+  area?: [number, number, number, number];
+  /** Largeur et hauteur de terrain à garder visibles ; sans elles, toute la zone reste visible. */
+  see?: [number, number];
+  /** Point suivi ; l'animal par défaut. */
+  focus?: (x: number, y: number) => [number, number];
+}
+
+const WHOLE: [number, number, number, number] = [0, 0, ARCADE_W, ARCADE_H];
+// jeux qui défilent : l'animal reste à gauche, on garde la vue devant lui
+const RUNNER: Framing = { area: [50, 0, ARCADE_W, ARCADE_H], see: [480, 420], focus: (_x, y) => [0, y] };
+
+const FRAMING: Record<NonKoalaAnimalId, Framing> = {
+  chat: { see: [460, 400] },
+  chien: { see: [460, 400] },
+  // les lionceaux à protéger sont au centre
+  lion: { see: [500, 420], focus: (x, y) => [x * 0.65 + 126, y * 0.65 + 112] },
+  cheval: { ...RUNNER, focus: (_x, y) => [0, Math.min(360, y + 100)] },
+  // il plonge et bondit : on garde la surface et les anneaux en vue
+  dauphin: { ...RUNNER, see: [480, 520], focus: (_x, y) => [0, y * 0.5 + 165] },
+  licorne: RUNNER,
+  // les obstacles arrivent d'en haut
+  pingouin: { see: [480, 460], focus: (x) => [x, 330] },
+  dragon: { see: [480, 460], focus: (x, y) => [x, y - 60] },
+  capybara: { see: [460, 440], focus: (x) => [x, 360] },
+  chouette: { see: [460, 400] },
+  baleine: { see: [460, 400] },
+  poney: { area: [112, 30, 608, 524] },
+  perroquet: { area: [84, 40, 636, 430] },
+  ours: { area: [66, 60, 654, 590] },
+  poussin: { area: [60, 70, 660, 592] },
+};
+
+const MAX_CLOSE_UP = 0.95;
+const BOSS_SEE = 600;
+
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+
+/** Place [lo, hi] sur un axe : centré s'il tient dans la place libre, sinon calé sur le point suivi sans vide aux bords. */
+function place(lo: number, hi: number, focus: number, s: number, from: number, to: number): number {
+  if ((hi - lo) * s <= to - from) return (from + to) / 2 - ((lo + hi) / 2) * s;
+  return clamp((from + to) / 2 - focus * s, to - hi * s, from - lo * s);
+}
+
+export function computeView(id: NonKoalaAnimalId, state: unknown, w: number, h: number, pad: Insets): View {
+  const f = FRAMING[id];
+  const st = state as { x?: number; y?: number; boss?: { x?: number; y?: number; hp: number } | null };
+  const [x0, y0, x1, y1] = f.area ?? WHOLE;
+  const freeW = Math.max(80, w - pad.left - pad.right);
+  const freeH = Math.max(80, h - pad.top - pad.bottom);
+  const px = st.x ?? ARCADE_W / 2;
+  const py = st.y ?? ARCADE_H / 2;
+  let [fx, fy] = f.focus ? f.focus(px, py) : [px, py];
+  let [seeW, seeH] = f.see ?? [x1 - x0, y1 - y0];
+  // boss en vie : on recule un peu, et on regarde entre lui et l'animal
+  if (f.see && st.boss && st.boss.hp > 0) {
+    seeW = BOSS_SEE;
+    seeH = BOSS_SEE;
+    if (st.boss.y !== undefined) fy = (fy + clamp(st.boss.y, 0, ARCADE_H)) / 2;
+    if (fx > 0 && st.boss.x !== undefined) fx = (fx + clamp(st.boss.x, 0, ARCADE_W)) / 2;
+  }
+  const whole = Math.min(freeW / (x1 - x0), freeH / (y1 - y0));
+  const s = Math.max(whole, Math.min(freeW / seeW, freeH / seeH, MAX_CLOSE_UP));
+  return {
+    s,
+    ox: place(x0, x1, fx, s, pad.left, w - pad.right),
+    oy: place(y0, y1, fy, s, pad.top, h - pad.bottom),
+  };
+}
+
+/** Glisse vers la vue visée ; l'échelle, plus lente, ne donne pas d'à-coup à l'arrivée d'un boss. */
+export function easeView(from: View | null, to: View, dt: number): View {
+  if (!from) return to;
+  const k = 1 - Math.exp(-dt * 7);
+  return { s: from.s + (to.s - from.s) * k, ox: from.ox + (to.ox - from.ox) * k, oy: from.oy + (to.oy - from.oy) * k };
+}
+
+type Side = 'top' | 'bottom' | 'left' | 'right';
+
+/** Prolonge le décor hors du terrain, avec les couleurs de son bord, floutées et lissées dans le temps. */
+export function createSurround() {
+  const strips = new Map<Side, HTMLCanvasElement>();
+  let tick = 0;
+  const paint = (ctx: CanvasRenderingContext2D, side: Side, src: number[], dst: number[]) => {
+    if (dst[2] < 1 || dst[3] < 1 || src[2] < 1 || src[3] < 1) return;
+    const flat = side === 'top' || side === 'bottom';
+    let c = strips.get(side);
+    const fresh = !c;
+    if (!c) {
+      c = document.createElement('canvas');
+      c.width = flat ? 12 : 1;
+      c.height = flat ? 1 : 32;
+      strips.set(side, c);
+    }
+    const g = c.getContext('2d');
+    if (!g) return;
+    // relire le canevas coûte cher aux petits téléphones : une image sur dix suffit
+    if (fresh || tick % 10 === 0) {
+      g.imageSmoothingQuality = 'medium';
+      g.globalAlpha = fresh ? 1 : 0.3;
+      g.drawImage(ctx.canvas, src[0], src[1], src[2], src[3], 0, 0, c.width, c.height);
+    }
+    ctx.drawImage(c, dst[0], dst[1], dst[2], dst[3]);
+    // s'assombrit en s'éloignant : on voit où s'arrête le terrain
+    const [x, y, w, h] = dst;
+    const shade = flat
+      ? ctx.createLinearGradient(0, side === 'top' ? y + h : y, 0, side === 'top' ? y : y + h)
+      : ctx.createLinearGradient(side === 'left' ? x + w : x, 0, side === 'left' ? x : x + w, 0);
+    shade.addColorStop(0, 'rgba(8, 12, 16, 0.1)');
+    shade.addColorStop(1, 'rgba(8, 12, 16, 0.45)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(x, y, w, h);
+  };
+  /** Tout est en pixels du canevas ; `ratio` = pixels du canevas par pixel CSS. */
+  return (ctx: CanvasRenderingContext2D, v: View, ratio: number) => {
+    tick += 1;
+    const { width: W, height: H } = ctx.canvas;
+    const l = clamp(Math.round(v.ox * ratio), 0, W);
+    const r = clamp(Math.round((v.ox + ARCADE_W * v.s) * ratio), 0, W);
+    const t = clamp(Math.round(v.oy * ratio), 0, H);
+    const b = clamp(Math.round((v.oy + ARCADE_H * v.s) * ratio), 0, H);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    paint(ctx, 'top', [l, t + 1, r - l, 6], [l, 0, r - l, t + 1]);
+    paint(ctx, 'bottom', [l, b - 7, r - l, 6], [l, b - 1, r - l, H - b + 1]);
+    paint(ctx, 'left', [l + 1, 0, 6, H], [0, 0, l + 1, H]);
+    paint(ctx, 'right', [r - 7, 0, 6, H], [r - 1, 0, W - r + 1, H]);
+  };
+}

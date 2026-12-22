@@ -193,6 +193,12 @@ async function boot() {
   if (store) {
     try { store.init(); } catch (e) { console.error('store.init', e); }
   }
+  /* 1 quater. (v2.9.4) temps passé dans les mini-jeux (autre page) : rangé au démarrage, et au retour arrière quand le
+     navigateur avait gardé cette page en mémoire */
+  const mini = await load('./core/mini-time.js');
+  const collect = () => { try { if (mini && store) mini.collectMiniTime(store); } catch (e) { console.error('Mini-jeux', e); } };
+  collect();
+  window.addEventListener('pageshow', e => { if (e.persisted) collect(); });
   /* 1 ter. (v2.4) déménagement vers caramel.manica.fr (js/core/move.js) : des progrès arrivent de l'ancienne adresse
      (« #demenagement=… », effacé de l'adresse aussitôt) — avant le choix du premier écran */
   const mv = await load('./core/move.js');

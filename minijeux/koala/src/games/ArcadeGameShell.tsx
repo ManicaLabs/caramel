@@ -1,4 +1,4 @@
-import { EXIT_LABEL, EXIT_SHORT, FROM_CARAMEL } from './caramel';
+import { EXIT_LABEL, EXIT_SHORT, FROM_CARAMEL, mayStart, setPlaying } from './caramel';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDown,
@@ -16,6 +16,9 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { bossBarSpot } from './bonusVisuals';
+import type { NonKoalaAnimalId } from './engineMap';
+import { computeView, createSurround, easeView, type Insets, type View } from './view';
 import { AnimalBadgeIcon } from '../components/AnimalIcons';
 import { koalaAudio, type MusicTheme } from '../game/audio';
 import { getAnimalMeta, loadAllGameScores, saveAnimalHighScore } from './registry';
@@ -136,15 +139,20 @@ export function ArcadeGameShell<TState>({
     }, 3400);
   }, []);
 
-  const [fitSize, setFitSize] = useState({ w: ARCADE_W, h: ARCADE_H });
+  const headerRef = useRef<HTMLElement | null>(null);
+  const footerRef = useRef<HTMLElement | null>(null);
+  const viewRef = useRef<View | null>(null);
+  const [topInset, setTopInset] = useState(0);
 
   const activePointersRef = useRef<Map<number, PadKey>>(new Map());
   const canvasGestureRef = useRef<{
     pointerId: number | null;
     startX: number;
     startY: number;
+    clientX: number;
+    clientY: number;
     swiped: boolean;
-  }>({ pointerId: null, startX: 0, startY: 0, swiped: false });
+  }>({ pointerId: null, startX: 0, startY: 0, clientX: 0, clientY: 0, swiped: false });
 
   const touchStateRef = useRef({
     left: false,
@@ -222,6 +230,7 @@ export function ArcadeGameShell<TState>({
   }, []);
 
   const resetAndPlay = useCallback(() => {
+    if (!mayStart()) return;
     koalaAudio.unlock();
     koalaAudio.playUiClick();
     if (document.activeElement instanceof HTMLElement) {
@@ -242,6 +251,7 @@ export function ArcadeGameShell<TState>({
 
   useEffect(() => {
     document.body.dataset.state = mode === 'ended' ? 'gameover' : mode;
+    setPlaying(mode === 'playing');
     if (mode !== 'playing') {
       clearAllTouchInputs();
     }
@@ -342,19 +352,45 @@ export function ArcadeGameShell<TState>({
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', clearKeys);
 
-    const resize = () => {
-      const rect = container.getBoundingClientRect();
-      const s = Math.max(
-        0.2,
-        Math.min((rect.width - 16) / ARCADE_W, (rect.height - 12) / ARCADE_H),
-      );
-      setFitSize({
-        w: Math.floor(ARCADE_W * s),
-        h: Math.floor(ARCADE_H * s),
-      });
+    let cssW = 1;
+    let cssH = 1;
+    let ratio = 1;
+    let insets: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
+    const surround = createSurround();
+
+    const measure = () => {
+      cssW = Math.max(1, container.clientWidth);
+      cssH = Math.max(1, container.clientHeight);
+      // shortcut: 1,5 pixel par pixel CSS au plus, à relever si les téléphones visés suivent
+      ratio = Math.min(1.5, window.devicePixelRatio || 1);
+      const w = Math.round(cssW * ratio);
+      const h = Math.round(cssH * ratio);
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      const top = Math.ceil(headerRef.current?.getBoundingClientRect().bottom ?? 0);
+      const next: Insets = { top, right: 0, bottom: 0, left: 0 };
+      if (cssH <= 500) {
+        // téléphone en paysage : les touches sont sur les côtés
+        footerRef.current?.querySelectorAll('[data-pad]').forEach((el) => {
+          const b = el.getBoundingClientRect();
+          if (b.left + b.width / 2 < cssW / 2) next.left = Math.max(next.left, b.right + 6);
+          else next.right = Math.max(next.right, cssW - b.left + 6);
+        });
+      } else if (footerRef.current) {
+        next.bottom = cssH - footerRef.current.getBoundingClientRect().top;
+      }
+      insets = next;
+      viewRef.current = null;
+      setTopInset(top);
     };
-    resize();
-    const ro = new ResizeObserver(resize);
+    measure();
+    const onResize = () => {
+      measure();
+      kick();
+    };
+    const ro = new ResizeObserver(onResize);
     ro.observe(container);
 
     let lastTime = performance.now();
@@ -373,6 +409,13 @@ export function ArcadeGameShell<TState>({
 
       if (isPlaying) {
         const t = touchStateRef.current;
+        // la caméra bouge sous un doigt immobile : la position visée se recalcule à chaque image
+        const g = canvasGestureRef.current;
+        if (t.pointerDown) {
+          const { lx, ly } = toLogicalCoords(g.clientX, g.clientY);
+          t.pointerX = lx;
+          t.pointerY = ly;
+        }
         const input: ArcadeInput = {
           left: keysHeld.has('ArrowLeft') || keysHeld.has('KeyA') || t.left,
           right: keysHeld.has('ArrowRight') || keysHeld.has('KeyD') || t.right,
@@ -475,7 +518,21 @@ export function ArcadeGameShell<TState>({
       if (isPlaying || needsSingleDraw) {
         needsSingleDraw = false;
         ctx.setTransform(1, 0, 0, 1, 0, 0);
-        ctx.clearRect(0, 0, ARCADE_W, ARCADE_H);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const view = easeView(
+          viewRef.current,
+          computeView(engine.id as NonKoalaAnimalId, runtimeRef.current.state, cssW, cssH, insets),
+          dt,
+        );
+        viewRef.current = view;
+        bossBarSpot.x = ((insets.left + cssW - insets.right) / 2 - view.ox) / view.s;
+        bossBarSpot.y = Math.max(20, (insets.top + (cssH <= 500 ? 14 : 62) - view.oy) / view.s);
+        const k = ratio * view.s;
+        ctx.save();
+        ctx.setTransform(k, 0, 0, k, view.ox * ratio, view.oy * ratio);
+        ctx.beginPath();
+        ctx.rect(0, 0, ARCADE_W, ARCADE_H);
+        ctx.clip();
         engine.draw(ctx, runtimeRef.current);
 
         // Subtle live finger target indicator when steering directly on canvas
@@ -489,6 +546,8 @@ export function ArcadeGameShell<TState>({
           ctx.stroke();
           ctx.restore();
         }
+        ctx.restore();
+        surround(ctx, view, ratio);
       }
 
       if (modeRef.current === 'playing') {
@@ -516,7 +575,7 @@ export function ArcadeGameShell<TState>({
       }
     };
 
-    window.addEventListener('arcade-canvas-sync', kick);
+    window.addEventListener('arcade-canvas-sync', onResize);
     kick();
 
     return () => {
@@ -524,7 +583,7 @@ export function ArcadeGameShell<TState>({
       cancelAnimationFrame(rafId);
       window.clearTimeout(yieldId);
       ro.disconnect();
-      window.removeEventListener('arcade-canvas-sync', kick);
+      window.removeEventListener('arcade-canvas-sync', onResize);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', clearKeys);
@@ -533,7 +592,7 @@ export function ArcadeGameShell<TState>({
 
   useEffect(() => {
     window.dispatchEvent(new Event('arcade-canvas-sync'));
-  }, [mode]);
+  }, [mode, showTouchPad]);
 
   const recomputePadBooleans = () => {
     const next: Record<PadKey, boolean> = {
@@ -606,13 +665,12 @@ export function ArcadeGameShell<TState>({
 
   const toLogicalCoords = (clientX: number, clientY: number) => {
     const canvas = canvasRef.current;
-    if (!canvas) return { lx: ARCADE_W / 2, ly: ARCADE_H / 2 };
+    const view = viewRef.current;
+    if (!canvas || !view) return { lx: ARCADE_W / 2, ly: ARCADE_H / 2 };
     const rect = canvas.getBoundingClientRect();
-    const lx = ((clientX - rect.left) / Math.max(1, rect.width)) * ARCADE_W;
-    const ly = ((clientY - rect.top) / Math.max(1, rect.height)) * ARCADE_H;
     return {
-      lx: Math.max(0, Math.min(ARCADE_W, lx)),
-      ly: Math.max(0, Math.min(ARCADE_H, ly)),
+      lx: Math.max(0, Math.min(ARCADE_W, (clientX - rect.left - view.ox) / view.s)),
+      ly: Math.max(0, Math.min(ARCADE_H, (clientY - rect.top - view.oy) / view.s)),
     };
   };
 
@@ -635,8 +693,10 @@ export function ArcadeGameShell<TState>({
 
     canvasGestureRef.current = {
       pointerId: e.pointerId,
-      startX: lx,
-      startY: ly,
+      startX: e.clientX,
+      startY: e.clientY,
+      clientX: e.clientX,
+      clientY: e.clientY,
       swiped: false,
     };
   };
@@ -644,14 +704,13 @@ export function ArcadeGameShell<TState>({
   const handleCanvasPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const g = canvasGestureRef.current;
     if (!touchStateRef.current.pointerDown || g.pointerId !== e.pointerId) return;
-    const { lx, ly } = toLogicalCoords(e.clientX, e.clientY);
-    touchStateRef.current.pointerX = lx;
-    touchStateRef.current.pointerY = ly;
+    g.clientX = e.clientX;
+    g.clientY = e.clientY;
 
     if (!g.swiped) {
-      const dx = lx - g.startX;
-      const dy = ly - g.startY;
-      if (Math.hypot(dx, dy) >= 28) {
+      const dx = e.clientX - g.startX;
+      const dy = e.clientY - g.startY;
+      if (Math.hypot(dx, dy) >= 18) {
         g.swiped = true;
         if (Math.abs(dx) > Math.abs(dy)) {
           touchStateRef.current.swipeDir = dx > 0 ? 'right' : 'left';
@@ -697,7 +756,7 @@ export function ArcadeGameShell<TState>({
       data-testid={`arcade-game-${engine.id}`}
     >
       {/* Top HUD */}
-      <header className="relative z-20 shrink-0 px-2.5 pt-2.5 pb-1 md:px-5 md:pt-3 flex flex-wrap items-center justify-between gap-2">
+      <header ref={headerRef} className="relative z-20 shrink-0 px-2 pt-2 pb-1 md:px-5 md:pt-3 flex flex-wrap items-center justify-between gap-1.5 pointer-events-none *:pointer-events-auto">
         <div
           className="rounded-xl px-3 py-1.5 border border-white/15 flex items-center gap-2.5 shadow-lg"
           style={{ backgroundColor: 'rgba(15, 22, 20, 0.86)' }}
@@ -755,7 +814,7 @@ export function ArcadeGameShell<TState>({
 
         {/* Dynamic game metrics & lives */}
         <div
-          className="max-w-full rounded-xl px-2.5 sm:px-3 py-1.5 border border-white/15 flex flex-wrap items-center justify-center gap-x-2.5 sm:gap-x-3 gap-y-1 text-[11px] sm:text-xs shadow-lg"
+          className="max-w-full order-last sm:order-none [@media(max-height:500px)]:order-none max-sm:w-full rounded-xl px-2.5 sm:px-3 py-1 sm:py-1.5 border border-white/15 flex flex-wrap items-center justify-center gap-x-2.5 sm:gap-x-3 gap-y-1 text-[11px] sm:text-xs shadow-lg"
           style={{ backgroundColor: 'rgba(15, 22, 20, 0.86)' }}
         >
           {hudSnapshot.maxLives > 0 && (
@@ -805,7 +864,7 @@ export function ArcadeGameShell<TState>({
               style={{ backgroundColor: 'rgba(15, 22, 20, 0.86)' }}
             >
               <Home className="w-3.5 h-3.5" />
-              <span>{EXIT_SHORT}</span>
+              <span className="max-sm:sr-only [@media(max-height:500px)]:sr-only">{EXIT_SHORT}</span>
             </button>
           )}
 
@@ -823,7 +882,7 @@ export function ArcadeGameShell<TState>({
               koalaAudio.playUiClick();
               setShowTouchPad((v) => !v);
             }}
-            className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-colors shadow-lg cursor-pointer ${
+            className={`max-sm:hidden [@media(max-height:500px)]:hidden w-9 h-9 rounded-xl border flex items-center justify-center transition-colors shadow-lg cursor-pointer ${
               showTouchPad
                 ? 'border-[#a3e635]/70 text-[#a3e635]'
                 : 'border-white/15 text-[#fefce8] hover:bg-white/10'
@@ -840,7 +899,7 @@ export function ArcadeGameShell<TState>({
             aria-label={musicOn ? 'Couper la musique' : 'Activer la musique'}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => setMusicOn(koalaAudio.toggleMusic())}
-            className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-colors shadow-lg cursor-pointer ${
+            className={`max-sm:hidden [@media(max-height:500px)]:hidden w-9 h-9 rounded-xl border flex items-center justify-center transition-colors shadow-lg cursor-pointer ${
               musicOn
                 ? 'border-[#a3e635]/60 text-[#a3e635]'
                 : 'border-white/15 text-[#9cb0a3]'
@@ -884,25 +943,23 @@ export function ArcadeGameShell<TState>({
       {/* Playfield Arena */}
       <div
         ref={containerRef}
-        className="relative flex-1 min-h-0 flex items-center justify-center px-2 py-1 md:px-5 md:py-2"
+        className="absolute inset-0"
       >
         <canvas
           ref={canvasRef}
-          width={ARCADE_W}
-          height={ARCADE_H}
-          style={{ width: `${fitSize.w}px`, height: `${fitSize.h}px` }}
           onPointerDown={handleCanvasPointerDown}
           onPointerMove={handleCanvasPointerMove}
           onPointerUp={handleCanvasPointerUp}
           onPointerCancel={handleCanvasPointerUp}
-          className="block rounded-2xl border border-white/18 shadow-2xl touch-none"
+          className="block w-full h-full touch-none"
         />
 
         {/* Live Banner */}
         {mode === 'playing' && hudSnapshot.banner && (
-          <div className="absolute inset-x-0 top-2 z-30 flex flex-col items-center pointer-events-none px-4">
+          <div className="absolute inset-x-0 z-30 flex flex-col items-center pointer-events-none px-4" style={{ top: topInset + 4 }}>
             <div
-              className="rounded-xl px-4 py-1.5 text-xs font-semibold text-[#fefce8] border border-white/20 shadow-lg text-center"
+              key={hudSnapshot.banner}
+              className="banner-brief rounded-xl px-4 py-1.5 text-xs font-semibold text-[#fefce8] border border-white/20 shadow-lg text-center"
               style={{ backgroundColor: 'rgba(15, 22, 20, 0.9)' }}
             >
               {hudSnapshot.banner}
@@ -912,7 +969,7 @@ export function ArcadeGameShell<TState>({
 
         {/* Trophy / Level-Up Toast (bottom-center so top boss bars stay clear) */}
         {mode === 'playing' && trophyToast && (
-          <div className="absolute inset-x-0 bottom-3 z-30 flex justify-center pointer-events-none px-4">
+          <div className="absolute inset-x-0 bottom-36 [@media(max-height:500px)]:bottom-3 z-30 flex justify-center pointer-events-none px-4">
             <div
               data-testid="arcade-trophy-toast"
               className="rounded-xl px-4 py-1.5 text-xs font-bold text-[#111827] bg-[#fde047] shadow-xl text-center"
@@ -925,7 +982,7 @@ export function ArcadeGameShell<TState>({
 
       {/* Multi-Touch Controls Footer */}
       {mode === 'playing' && (
-        <footer className="relative z-20 shrink-0 px-3 pb-3 pt-1 flex flex-col gap-2 [@media(max-height:500px)]:absolute [@media(max-height:500px)]:inset-x-0 [@media(max-height:500px)]:bottom-0 [@media(max-height:500px)]:pointer-events-none">
+        <footer ref={footerRef} className="relative z-20 shrink-0 px-3 pb-3 pt-1 flex flex-col gap-2 [@media(max-height:500px)]:absolute [@media(max-height:500px)]:inset-x-0 [@media(max-height:500px)]:bottom-0 [@media(max-height:500px)]:pointer-events-none">
           {showTouchPad &&
             (engine.controlScheme === 'rhythm-4' ? (
               <div
@@ -1137,6 +1194,27 @@ export function ArcadeGameShell<TState>({
                 <RotateCcw className="w-4 h-4" />
                 <span>Recommencer</span>
               </button>
+              {/* petit écran : ces deux réglages quittent le bandeau */}
+              <div className="hidden max-sm:flex [@media(max-height:500px)]:flex gap-2">
+                <button
+                  type="button"
+                  aria-pressed={musicOn}
+                  onClick={() => setMusicOn(koalaAudio.toggleMusic())}
+                  className="flex-1 flex items-center justify-center gap-2 px-3 py-3 rounded-xl bg-white/10 text-sm font-semibold cursor-pointer"
+                >
+                  <Music className="w-4 h-4" />
+                  <span>{musicOn ? 'Musique : oui' : 'Musique : non'}</span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={showTouchPad}
+                  onClick={() => setShowTouchPad((v) => !v)}
+                  className="flex-1 flex items-center justify-center gap-2 px-3 py-3 rounded-xl bg-white/10 text-sm font-semibold cursor-pointer"
+                >
+                  <Gamepad2 className="w-4 h-4" />
+                  <span>{showTouchPad ? 'Touches : oui' : 'Touches : non'}</span>
+                </button>
+              </div>
               {!embedMode && (
                 <button
                   type="button"

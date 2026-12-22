@@ -250,3 +250,23 @@ test('pages publiques (v2.2.4) : précachées, servies hors ligne à la navigati
   assert.equal(await s.get(SCOPE + 'tests/harness/speech.html', 'navigate'), null, 'bancs d’essai : réseau normal');
   assert.equal(await s.get(SCOPE + 'store/README.md', 'navigate'), null);
 });
+
+test('mini-jeux hors ligne (v2.9.4) : gardés à l’ouverture de l’appli, la même page pour tous les jeux', async () => {
+  let online = true;
+  const files = { 'index.html': '<script src="./assets/index-AAAAAAAA.js"></script><link href="./assets/index-BBBBBBBB.css">',
+    'assets/index-AAAAAAAA.js': 'x="title_bg-CCCCCCCC.webp"', 'assets/index-BBBBBBBB.css': 'url(./andika-400-DDDDDDDD.woff2)',
+    'assets/title_bg-CCCCCCCC.webp': 'img', 'assets/andika-400-DDDDDDDD.woff2': 'police' };
+  const s = loadSw({ net: url => {
+    if (!online) throw new TypeError('hors ligne');
+    const k = url.split('/jeux/koala/')[1];
+    const res = k === undefined ? new Response('ok') : new Response(files[k] ?? '', { status: k in files ? 200 : 404 });
+    Object.defineProperty(res, 'type', { value: 'basic' });
+    return res;
+  } });
+  await s.dispatch('install');
+  await s.get(SCOPE, 'navigate');
+  online = false;
+  const page = await s.get(SCOPE + 'jeux/koala/index.html?game=chat&p=p1&left=12.0', 'navigate');
+  assert.match(await page.text(), /index-AAAAAAAA/);
+  for (const f of Object.keys(files)) if (f !== 'index.html') assert.equal(await (await s.get(SCOPE + 'jeux/koala/' + f)).text(), files[f], f);
+});

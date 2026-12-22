@@ -50,3 +50,12 @@
 .hud-text-shadow {
   text-shadow: 0 1px 2px rgba(14, 24, 18, 0.85);
 }
+
+/* téléphone en paysage : le message couvre le haut du terrain, il s'efface après l'avoir lu */
+@media (max-height: 500px) {
+  .banner-brief { animation: banner-brief 4.5s linear forwards; }
+}
+@keyframes banner-brief {
+  0%, 90% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
+}

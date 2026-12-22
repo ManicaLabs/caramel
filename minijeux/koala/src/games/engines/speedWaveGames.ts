@@ -609,7 +609,7 @@ export const chevalEngine: ArcadeGameEngine<ChevalState> = {
         ctx.stroke();
       }
       drawKingBisonBoss(ctx, s.boss.x, 470, s.boss.invuln, s.time);
-      drawBossHealthBar(ctx, 'Roi Bison des Plaines', s.boss.hp, s.boss.maxHp, '#f59e0b', 54);
+      drawBossHealthBar(ctx, 'Roi Bison des Plaines', s.boss.hp, s.boss.maxHp, '#f59e0b');
     }
 
     // Level 2+: Foal companion galloping beside Horse & leaping obstacles
@@ -1176,7 +1176,7 @@ export const dauphinEngine: ArcadeGameEngine<DauphinState> = {
     }
     if (s.boss && s.boss.hp > 0) {
       drawMegaOctopusBoss(ctx, s.boss.x, s.boss.y, s.boss.invuln, s.wavePhase * 0.5);
-      drawBossHealthBar(ctx, 'Méga-Pieuvre', s.boss.hp, s.boss.maxHp, '#a855f7', 54);
+      drawBossHealthBar(ctx, 'Méga-Pieuvre', s.boss.hp, s.boss.maxHp, '#a855f7');
     }
 
     // Dolphin
@@ -1726,7 +1726,7 @@ export const pingouinEngine: ArcadeGameEngine<PingouinState> = {
     }
     if (s.boss && s.boss.hp > 0) {
       drawWalrusBoss(ctx, s.boss.x, s.boss.y, s.boss.invuln, s.time);
-      drawBossHealthBar(ctx, 'Roi Morse Polaire', s.boss.hp, s.boss.maxHp, '#38bdf8', 54);
+      drawBossHealthBar(ctx, 'Roi Morse Polaire', s.boss.hp, s.boss.maxHp, '#38bdf8');
     }
 
     // Penguin sliding belly-first

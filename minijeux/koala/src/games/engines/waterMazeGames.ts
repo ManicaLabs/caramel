@@ -659,7 +659,7 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
     // King Crab Boss
     if (s.boss && s.boss.hp > 0) {
       drawKingCrabBoss(ctx, ROCK_X[s.boss.rockIdx], 392, s.boss.state, s.boss.invuln, s.time);
-      drawBossHealthBar(ctx, 'Roi Crabe du Torrent', s.boss.hp, s.boss.maxHp, '#f97316', 54);
+      drawBossHealthBar(ctx, 'Roi Crabe du Torrent', s.boss.hp, s.boss.maxHp, '#f97316');
     }
 
     // Level 2+: Drifting logs & Level 3+ Leaping Pikes
@@ -1327,7 +1327,7 @@ export const baleineEngine: ArcadeGameEngine<BaleineState> = {
     // Giant Squid Boss (always visible as glowing silhouette once spawned or revealed)
     if (s.boss && s.boss.hp > 0) {
       drawGiantSquidBoss(ctx, s.boss.x, s.boss.y, s.boss.invuln, s.time);
-      drawBossHealthBar(ctx, 'Calmar Géant', s.boss.hp, s.boss.maxHp, '#c084fc', 54);
+      drawBossHealthBar(ctx, 'Calmar Géant', s.boss.hp, s.boss.maxHp, '#c084fc');
     }
 
     // Level 2+: Luminous Sea Turtle companion
@@ -2143,7 +2143,7 @@ export const poussinEngine: ArcadeGameEngine<PoussinState> = {
       const bfX = ox + s.bossFox.x * tile + tile / 2;
       const bfY = oy + s.bossFox.y * tile + tile / 2;
       drawArmoredFoxBoss(ctx, bfX, bfY, s.bossFox.dx, s.bossFox.stunTimer, s.time);
-      drawBossHealthBar(ctx, 'Chef Renard Blindé', s.bossFox.hp, s.bossFox.maxHp, '#f97316', 54);
+      drawBossHealthBar(ctx, 'Chef Renard Blindé', s.bossFox.hp, s.bossFox.maxHp, '#f97316');
     }
 
     drawParticles(ctx, s.particles ?? []);

@@ -114,6 +114,14 @@
   .bl-pick { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
+/* ---------- téléphone couché (v2.9.4) : « Jouer ▶ » à côté du sentier, qui défile (balade.js le cale sur le compagnon) ---------- */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+  .bl-layout { flex-direction: row; align-items: flex-start; justify-content: center; gap: 18px; }
+  .bl-scene { flex: 1 1 58%; width: auto; height: auto; max-width: 460px; }
+  .bl-cta { position: sticky; top: 90px; bottom: auto; flex: 1 1 38%; min-width: 0; }
+  .bl-cta.is-done { top: 8px; padding: 10px 12px; }
+}
+
 /* ---------- très petite largeur (zoom 200 %) : « Jouer ▶ » sous le pré au lieu d'être collé dessus (D2-25) ---------- */
 @media (max-width: 300px) {
   .bl-cta { position: static; }

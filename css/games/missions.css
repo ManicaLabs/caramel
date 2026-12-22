@@ -199,6 +199,29 @@
   .mi.is-learning .mi-card { max-height: 36%; }
 }
 
+/* ---------- téléphone couché (v2.9.4) : l'énoncé à gauche sur toute la hauteur, la réponse à droite ---------- */
+@media (orientation: landscape) and (max-height: 519px) and (min-width: 560px) {
+  .mi, .mi.is-read { --mi-fs: clamp(1rem, min(2.3vw, 4.7dvh), 1.25rem); }
+  .mi { --mi-key: clamp(38px, calc((100dvh - 156px) / 5), 48px); }      /* 5 rangées de touches sous « Dessin » */
+  .mi-pad .kit-keypad, .mi-pad .keypad { gap: 4px; }
+  .mi .mi-voice { height: 42px; }
+  .mi .mi-voice .va-mic { width: 42px; height: 42px; min-height: 42px; }
+  .mi .mi-draw { min-height: 40px; }
+  .mi {
+    display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(250px, 1fr); grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas: 'card voice' 'card help' 'card pad'; column-gap: 14px; row-gap: 6px;
+  }
+  .mi-card { grid-area: card; min-height: 0; }
+  .mi .mi-voice { grid-area: voice; }
+  .mi-help { grid-area: help; height: auto; }
+  .mi-help-in { position: static; min-height: 0; }
+  .mi.is-read .mi-head { display: none; }          /* toute la hauteur pour l'énoncé */
+  .mi.is-read .mi-say { padding: 6px 10px; font-size: .92rem; line-height: 1.3; }
+  .mi.is-answer .mi-stage { display: none; }
+  .mi-pad { grid-area: pad; align-self: end; }
+  .mi.is-learning .mi-card { max-height: none; }
+}
+
 /* ---------- grand écran : la carte à gauche, la réponse à droite ---------- */
 @media (min-width: 760px) and (min-height: 520px) {
   .mi {

@@ -1,4 +1,4 @@
-import { perProfile } from './caramel';
+import { mayStart, perProfile, setPlaying } from './caramel';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ClanChaptersModal } from '../components/ClanChaptersModal';
 import { KoalaHud } from '../components/KoalaHud';
@@ -171,6 +171,7 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
 
   useEffect(() => {
     document.body.dataset.state = mode;
+    setPlaying(mode === 'playing');
     if (mode === 'playing') {
       koalaAudio.startMusic('cozy');
     } else if (mode === 'paused' || mode === 'gameover' || mode === 'title') {
@@ -212,6 +213,7 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
   }, []);
 
   const handleStart = useCallback(() => {
+    if (!mayStart()) return;
     koalaAudio.unlock();
     if (document.activeElement instanceof HTMLElement) {
       document.activeElement.blur();
@@ -224,6 +226,7 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
   }, [mode, resetGameState]);
 
   const handleRestart = useCallback(() => {
+    if (!mayStart()) return;
     koalaAudio.unlock();
     if (document.activeElement instanceof HTMLElement) {
       document.activeElement.blur();
@@ -568,6 +571,7 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
           onContinueFreePlay={
             outcomeSnapshot.status === 'victory'
               ? () => {
+                  if (!mayStart()) return;
                   setFreePlayAfterVictory(true);
                   persistSavedState(
                     familyRef.current,

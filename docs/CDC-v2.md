@@ -438,6 +438,9 @@ docs/CDC-v2.md
 
 ## 18. Journal de livraison
 
+### v2.9.4 (22/12/2026) — les mini-jeux en grand, et le téléphone couché
+**Demandes du parent** : la vue des mini-jeux est un tout petit encart sur mobile ; puis, dans la passe d'améliorations, les trois premiers points. (1) **Plein écran** : le terrain garde ses 720 × 640 unités, une caméra (`minijeux/koala/src/games/view.ts`) le cadre sur tout l'écran et suit l'animal ; elle recule pour montrer le boss. Le poney joue sur des pistes plus écartées. (2) **Temps de jeu** : les mini-jeux comptent dans la limite du jour. La page des jeux note son temps dans `caramel-mini-temps:<profil>`, `js/core/mini-time.js` le range dans `profile.miniPlay` au retour ; le temps restant est passé dans l'adresse (`&left=`, minutes). Limite atteinte : plus de nouvelle partie ; la partie en cours se finit, 5 minutes au plus. Ce temps n'entre pas dans les minutes d'apprentissage. (3) **Hors ligne** : `sw.js` garde les mini-jeux (environ 1 Mo) en arrière-plan à l'ouverture de l'appli, hors `ASSETS`. (4) **Téléphone couché** (hauteur ≤ 500 px) : accueil, balade et missions en deux colonnes, « Jouer » toujours visible.
+
 ### v2.9.3 (16/12/2026) — le paddock à deux doigts
 **Demande du parent** : le jeu de musique du cheval (poney, « Paddock en Rythme ») est trop difficile ; sur téléphone on joue à deux doigts au plus, 3 notes ensemble seulement aux niveaux avancés. Avant le niveau 6 (`PONEY_THREE_NOTES_LEVEL`), jamais plus de 2 notes ensemble, ronces comprises (elles se voient comme des notes) ; les accords à 2 notes restent dès le niveau 4 ; une ronce ne tombe plus sur une note à taper. Test : minijeux/koala/src/games/games.test.ts.
 

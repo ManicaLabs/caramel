@@ -19,7 +19,7 @@
    - Rappels quotidiens (periodicsync 'caramel-daily', enregistré par js/core/notifs.js) et notificationclick. */
 
 /* ASSETS:START */
-const VERSION = '2.9.3';
+const VERSION = '2.9.4';
 const ASSETS = [
   'index.html',
   'manifest.webmanifest',
@@ -106,6 +106,7 @@ const ASSETS = [
   'js/core/manche.js',
   'js/core/mic-worklet.js',
   'js/core/migrate.js',
+  'js/core/mini-time.js',
   'js/core/motion.js',
   'js/core/move.js',
   'js/core/notifs.js',
@@ -261,6 +262,38 @@ async function shell(req) {
   { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 }
 
+/* v2.9.4 : mini-jeux des animaux (jeux/koala/, environ 1 Mo, hors ASSETS pour ne pas retarder l'installation) : gardés à
+   l'ouverture suivante de l'appli, en arrière-plan, pour jouer sans internet. La page est la même pour tous les jeux
+   (?game=…) : gardée sans ses paramètres, et en dernier (page présente = tout est là). */
+const MINI_URL = new URL('jeux/koala/index.html', self.location).href;
+const isMiniPage = url => url.origin + url.pathname === MINI_URL;
+let keepingMini = null;
+function keepMiniGames() {
+  if (!keepingMini) keepingMini = (async () => {
+    const cache = await caches.open(CACHE);
+    if (await cache.match(MINI_URL)) return;
+    const get = async u => { const r = await fetch(u, { cache: 'reload' }); if (!r.ok) throw new Error(u); return r; };
+    const page = await get(MINI_URL);
+    const seen = new Set(), todo = [await page.clone().text()];
+    while (todo.length) {
+      for (const [name] of todo.pop().matchAll(/[\w-]+-[\w-]{8}\.(?:js|css|woff2|webp)\b/g)) {
+        if (seen.has(name)) continue;
+        seen.add(name);
+        const u = new URL('assets/' + name, MINI_URL).href;
+        const res = await get(u);
+        if (/\.(js|css)$/.test(name)) todo.push(await res.clone().text());
+        await cache.put(u, res);
+      }
+    }
+    await cache.put(MINI_URL, page);
+  })().catch(() => { keepingMini = null; });               /* hors ligne ou fichier absent : on réessaie à la prochaine ouverture */
+  return keepingMini;
+}
+async function miniPage() {
+  try { const hit = await (await caches.open(CACHE)).match(MINI_URL); if (hit) return hit; } catch (_) {}
+  return fetch(MINI_URL);
+}
+
 async function fromCache(e) {
   const req = e.request;
   let cache = null;
@@ -320,7 +353,8 @@ self.addEventListener('fetch', e => {
   if (url.pathname.includes('/models/')) return; /* le gros modele a deja son propre cache */
   if (url.pathname.includes('/audio/voix/')) { e.respondWith(voiceClip(e)); return; }
   if (req.mode === 'navigate') {
-    if (isShell(url)) e.respondWith(shell(req));
+    if (isShell(url)) { e.respondWith(shell(req)); e.waitUntil(keepMiniGames()); }
+    else if (isMiniPage(url)) e.respondWith(miniPage());
     else if (isInfoPage(url)) e.respondWith(fromCache(e));
     return;
   }

@@ -148,6 +148,7 @@ export function normalizeProfile(p, today) {
   if (has(src, 'trophies')) out.trophies = normTrophies(src.trophies);   /* facultatif (v2.1, « En famille ») */
   if (has(src, 'seen')) out.seen = normSeen(src.seen);                   /* facultatif (v2.2.1, « déjà vu ») */
   if (has(src, 'playBonus')) out.playBonus = normPlayBonus(src.playBonus); /* facultatif (v2.4) : minutes accordées en plus aujourd'hui */
+  if (has(src, 'miniPlay')) out.miniPlay = normMiniPlay(src.miniPlay);   /* facultatif (v2.9.4) : temps passé dans les mini-jeux aujourd'hui */
   if (has(src, 'cal')) out.cal = normCal(src.cal);                       /* facultatif (v2.5) : reports « Pas encore appris », réglages du parent */
   if (has(src, 'village')) out.village = normVillage(src.village);       /* facultatif (v2.8) : terrains, bâtiments et niveaux du village (js/content/village-data.js) */
   if (has(src, 'poems')) out.poems = normPoems(src.poems);               /* facultatif (v2.6) : « Mes poésies », tapées par un adulte (js/content/poems.js) */
@@ -167,6 +168,10 @@ export function normalizeProfile(p, today) {
 function normPlayBonus(v) {
   const b = isObj(v) ? v : {};
   return { d: isDay(b.d) ? b.d : '', min: clamp(int(b.min, 0), 0, 600) };
+}
+function normMiniPlay(v) {
+  const m = isObj(v) ? v : {};
+  return { d: isDay(m.d) ? m.d : '', ms: clamp(num(m.ms, 0), 0, 86400000) };
 }
 function normCare(v) {
   const c = isObj(v) ? v : {};

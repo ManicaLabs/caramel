@@ -692,7 +692,7 @@ export const chatEngine: ArcadeGameEngine<ChatState> = {
         s.boss.sweepAngle,
         s.time,
       );
-      drawBossHealthBar(ctx, 'Gros Matou Vigile', s.boss.hp, s.boss.maxHp, '#f97316', 54);
+      drawBossHealthBar(ctx, 'Gros Matou Vigile', s.boss.hp, s.boss.maxHp, '#f97316');
     }
 
     // Player Cat
@@ -1342,7 +1342,7 @@ export const chienEngine: ArcadeGameEngine<ChienState> = {
         s.boss.invuln,
         s.time,
       );
-      drawBossHealthBar(ctx, 'Méga-Taupe du Parc', s.boss.hp, s.boss.maxHp, '#f59e0b', 54);
+      drawBossHealthBar(ctx, 'Méga-Taupe du Parc', s.boss.hp, s.boss.maxHp, '#f59e0b');
     }
 
     // Top-down Dog
@@ -2014,7 +2014,7 @@ export const lionEngine: ArcadeGameEngine<LionState> = {
     if (s.boss && s.boss.hp > 0) {
       const bAngle = Math.atan2(320 - s.boss.y, 360 - s.boss.x);
       drawAlphaHyenaBoss(ctx, s.boss.x, s.boss.y, bAngle, s.boss.invuln, s.boss.stunned, s.time);
-      drawBossHealthBar(ctx, 'Hyène Alpha', s.boss.hp, s.boss.maxHp, '#fb923c', 54);
+      drawBossHealthBar(ctx, 'Hyène Alpha', s.boss.hp, s.boss.maxHp, '#fb923c');
     }
 
     // Lion

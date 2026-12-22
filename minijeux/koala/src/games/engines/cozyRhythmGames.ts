@@ -221,7 +221,7 @@ export interface PoneyState {
   crowVx: number;
 }
 
-const LANE_X = [114, 278, 442, 606] as const;
+const LANE_X = [180, 300, 420, 540] as const;
 const LANE_COLORS = ['#f472b6', '#fde047', '#38bdf8', '#a3e635'] as const;
 const LANE_NOTES = [523.25, 587.33, 659.25, 783.99] as const;
 const LANE_TOP_Y = 124;
@@ -433,7 +433,7 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
       if (lane === 2 && input.down) return true;
       if (lane === 3 && input.right) return true;
       if (input.pointerDown && input.pointerX !== null) {
-        return Math.abs(input.pointerX - LANE_X[lane]) < 66;
+        return Math.abs(input.pointerX - LANE_X[lane]) < 60;
       }
       return false;
     };
@@ -699,8 +699,8 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
     ctx.strokeStyle = s.feverTimer > 0 ? 'rgba(250, 204, 21, 0.78)' : 'rgba(255,255,255,0.42)';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.moveTo(46, STRIKE_Y);
-    ctx.lineTo(ARCADE_W - 46, STRIKE_Y);
+    ctx.moveTo(LANE_X[0] - 60, STRIKE_Y);
+    ctx.lineTo(LANE_X[3] + 60, STRIKE_Y);
     ctx.stroke();
 
     // Hit ripple rings

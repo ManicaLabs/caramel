@@ -268,3 +268,22 @@ test('devoirs (v2.6, décision du parent du 08/10/2026) : la dictée et les poé
   assert.match(code('js/games/course.js'), /if \(ctx\.timeUp\) \{ safe\(\(\) => ctx\.kit\.toast\(frTypo\(restStories\(\)\)\)\); return; \}/, 'course : les histoires attendent demain');
   assert.match(code('js/ui/home.js'), /const hw = rest && hasHomework\(q\);/, 'accueil : « 📝 Devoirs »');
 });
+
+test('mini-jeux (v2.9.4) : leur temps, noté par l’autre page, compte dans la limite du jour, une seule fois et par enfant', async () => {
+  const { collectMiniTime, MINI_TIME_KEY } = await import('../js/core/mini-time.js');
+  const { minutesToday, playState } = await import('../js/core/playtime.js');
+  const { normalizeProfile } = await import('../js/core/profiles.js');
+  const kids = { p1: { id: 'p1', history: [{ d: TODAY, ms: 20 * 60000, g: 'tables' }], settings: { dailyMin: 60 } }, p2: { id: 'p2' }, p3: { id: 'p3' } };
+  const st = { listProfiles: () => Object.values(kids), mutateProfile: (fn, id) => fn(kids[id]) };
+  const m = new Map([[MINI_TIME_KEY + 'p1', JSON.stringify({ d: TODAY, ms: 30 * 60000 })], [MINI_TIME_KEY + 'p2', '{abîmé'],
+    [MINI_TIME_KEY + 'p3', JSON.stringify({ d: '2020-01-01', ms: 9e6 })]]);
+  const ls = { getItem: k => (m.has(k) ? m.get(k) : null), removeItem: k => { m.delete(k); } };
+  assert.equal(collectMiniTime(st, ls, TODAY), 30);
+  assert.equal(m.size, 0, 'notes effacées, même illisibles ou périmées');
+  assert.equal(collectMiniTime(st, ls, TODAY), 0, 'jamais compté deux fois');
+  assert.equal(minutesToday(kids.p1, TODAY), 50); assert.equal(minutesToday(kids.p2, TODAY), 0); assert.equal(minutesToday(kids.p3, TODAY), 0);
+  m.set(MINI_TIME_KEY + 'p1', JSON.stringify({ d: TODAY, ms: 10 * 60000 }));
+  collectMiniTime(st, ls, TODAY);
+  assert.equal(playState(kids.p1, TODAY).over, true, '20 + 30 + 10 = 60 minutes');
+  assert.deepEqual(normalizeProfile({ ...kids.p1, name: 'Léa' }, TODAY).miniPlay, { d: TODAY, ms: 40 * 60000 }, 'gardé dans la sauvegarde');
+});

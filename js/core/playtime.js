@@ -44,7 +44,9 @@ export const hasHomework = profile => homeworkOpen(profile, 'dictee') || homewor
 /* minutes de jeu du jour (parties finies ou abandonnées, d'après l'historique ; devoirs exclus) */
 export function minutesToday(profile, today) {
   const h = profile && Array.isArray(profile.history) ? profile.history : [];
-  let ms = 0;
+  /* v2.9.4 : les mini-jeux des animaux comptent aussi (js/core/mini-time.js) */
+  const mini = profile && profile.miniPlay;
+  let ms = mini && mini.d === today && mini.ms > 0 ? mini.ms : 0;
   for (const e of h) if (e && e.d === today && Number.isFinite(e.ms) && e.ms > 0 && !isHomeworkEntry(e)) ms += e.ms;
   return ms / 60000;
 }

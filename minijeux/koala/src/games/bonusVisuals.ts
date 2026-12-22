@@ -1,3 +1,5 @@
+import { ARCADE_W } from './types';
+
 export interface FloatingPopup {
   x: number;
   y: number;
@@ -130,16 +132,19 @@ export function drawSpeedStreaks(
   ctx.restore();
 }
 
+/** Où tracer la barre du boss, en unités du terrain : la caméra la garde sous le bandeau. */
+export const bossBarSpot = { x: ARCADE_W / 2, y: 56 };
+
 export function drawBossHealthBar(
   ctx: CanvasRenderingContext2D,
   name: string,
   hp: number,
   maxHp: number,
   barColor = '#f43f5e',
-  y = 56,
 ): void {
   const w = 240;
-  const x = 360 - w / 2;
+  const { x: cx, y } = bossBarSpot;
+  const x = cx - w / 2;
   const ratio = Math.max(0, Math.min(1, hp / Math.max(1, maxHp)));
   ctx.save();
   ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
@@ -154,7 +159,7 @@ export function drawBossHealthBar(
   ctx.font = '800 11px Andika, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(`BOSS · ${name} (${Math.ceil(hp)}/${maxHp})`, 360, y - 5);
+  ctx.fillText(`BOSS · ${name} (${Math.ceil(hp)}/${maxHp})`, cx, y - 5);
 
   ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
   ctx.beginPath();

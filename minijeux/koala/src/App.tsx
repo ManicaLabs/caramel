@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { HubMenu } from './components/HubMenu';
 import { ArcadeGameShell } from './games/ArcadeGameShell';
 import { KoalaGameView } from './games/KoalaGameView';
 import { ARCADE_ENGINES, type NonKoalaAnimalId } from './games/engineMap';
 import { isValidAnimalId, type AnimalGameId } from './games/registry';
-import { FROM_CARAMEL, exitToCaramel } from './games/caramel';
+import { EXIT_LABEL, FROM_CARAMEL, exitToCaramel } from './games/caramel';
+import { koalaAudio } from './game/audio';
 
 interface InitialRouteState {
   selectedGame: AnimalGameId | null;
@@ -36,6 +37,34 @@ export default function App() {
   const [activeGame, setActiveGame] = useState<AnimalGameId | null>(
     route.selectedGame,
   );
+
+  const [timeUp, setTimeUp] = useState(false);
+  useEffect(() => {
+    const onTimeUp = () => {
+      koalaAudio.stopMusic();
+      setTimeUp(true);
+    };
+    window.addEventListener('caramel-time-up', onTimeUp);
+    return () => window.removeEventListener('caramel-time-up', onTimeUp);
+  }, []);
+
+  if (timeUp) {
+    return (
+      <main className="w-full h-full flex flex-col items-center justify-center gap-5 p-6 text-center">
+        <div className="text-6xl" aria-hidden="true">💤</div>
+        <p className="font-display text-2xl font-bold max-w-md" role="status">
+          Tu as bien joué aujourd’hui ! Ton compagnon se repose. On rejoue demain.
+        </p>
+        <button
+          type="button"
+          onClick={exitToCaramel}
+          className="px-8 py-4 rounded-2xl bg-[#fbbf24] text-[#451a03] font-bold text-lg cursor-pointer"
+        >
+          {EXIT_LABEL}
+        </button>
+      </main>
+    );
+  }
 
   if (activeGame === null) {
     return (

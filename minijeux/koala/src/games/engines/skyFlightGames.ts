@@ -1299,7 +1299,7 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
     // Magma King Boss
     if (s.boss && s.boss.hp > 0) {
       drawMagmaKingBoss(ctx, s.boss.x, s.boss.y, s.boss.invuln, s.time);
-      drawBossHealthBar(ctx, 'Roi Magma', s.boss.hp, s.boss.maxHp, '#f97316', 54);
+      drawBossHealthBar(ctx, 'Roi Magma', s.boss.hp, s.boss.maxHp, '#f97316');
     }
 
     // Level 2+: Baby Dragon Companion
@@ -1923,7 +1923,7 @@ export const licorneEngine: ArcadeGameEngine<LicorneState> = {
     }
     if (s.boss && s.boss.hp > 0) {
       drawStormKingBoss(ctx, s.boss.x, s.boss.y, s.boss.invuln, s.time);
-      drawBossHealthBar(ctx, 'Roi Tempête', s.boss.hp, s.boss.maxHp, '#f472b6', 54);
+      drawBossHealthBar(ctx, 'Roi Tempête', s.boss.hp, s.boss.maxHp, '#f472b6');
     }
 
     // Level 2+: Fairy Butterfly companion
@@ -2430,7 +2430,7 @@ export const chouetteEngine: ArcadeGameEngine<ChouetteState> = {
     // Royal Eagle Boss
     if (s.boss && s.boss.hp > 0) {
       drawRoyalEagleBoss(ctx, s.boss.x, s.boss.y, s.boss.vx, s.boss.invuln, s.time);
-      drawBossHealthBar(ctx, 'Aigle Royal', s.boss.hp, s.boss.maxHp, '#f59e0b', 54);
+      drawBossHealthBar(ctx, 'Aigle Royal', s.boss.hp, s.boss.maxHp, '#f59e0b');
     }
 
     // Level 2+: Thorny brambles & Guide Firefly
