@@ -5,7 +5,7 @@
 /* ---------- bannière de l'accueil : pointillés, texte doux ; la scène du compagnon lui laisse sa place ---------- */
 /* une invitation à la fois : bandeau de mise à jour (main.js) ; panneau du compagnon ouvert (son bouton est l'action) */
 .hm-inst-slot:empty, html.has-update .hm-inst-slot, .hm:has(.cc.has-panel) .hm-inst-slot { display: none; }
-html:not(.has-update) .hm.has-inst { --hm-rest: 470px; }
+html:not(.has-update) .hm.has-inst { --hm-rest: 412px; }
 .hm-inst {
   display: flex; align-items: center; gap: 2px; align-self: center; width: min(100%, 520px);
   border: 2px dashed var(--pink-200); border-radius: var(--r-pill);
@@ -31,8 +31,8 @@ html:not(.has-update) .hm.has-inst { --hm-rest: 470px; }
 @media (hover: hover) and (pointer: fine) {
   .hm-inst-go:hover, .hm-inst-x:hover { background: color-mix(in srgb, var(--pink-100) 60%, transparent); }
 }
-@media (max-height: 700px) { html:not(.has-update) .hm.has-inst { --hm-rest: 436px; } }
-@media (min-width: 600px) { html:not(.has-update) .hm.has-inst { --hm-rest: 490px; } }
+@media (max-height: 700px) { html:not(.has-update) .hm.has-inst { --hm-rest: 406px; } }
+@media (min-width: 600px) { html:not(.has-update) .hm.has-inst { --hm-rest: 432px; } }
 @media (min-width: 900px) and (orientation: landscape) {
   html:not(.has-update) .hm.has-inst { --hm-rest: 150px; }   /* la bannière vit dans la colonne de droite (.hm-side, css/ui/home.css) */
 }

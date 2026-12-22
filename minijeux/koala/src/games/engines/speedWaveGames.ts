@@ -1,3 +1,4 @@
+import { bossTime, levelNow } from '../levels';
 import { ARCADE_H, ARCADE_W, type ArcadeGameEngine } from '../types';
 import {
   drawBossHealthBar,
@@ -98,13 +99,13 @@ export const chevalEngine: ArcadeGameEngine<ChevalState> = {
   rightLabel: 'Allure +',
   backdropColors: ['#c26d38', '#451a03'],
   instructions:
-    'Réglez l’allure et sautez ! Dès le Niv.2 : Poulain compagnon & flaques de boue ; Niv.3 : Ronces & Corbeaux rase-motte ; Boss Roi Bison en fin d’étape !',
-  createInitial: () => ({
+    'Saute par-dessus les obstacles. Gauche et droite changent la vitesse.',
+  createInitial: (choice) => ({
     state: {
       gait: 2,
       stamina: 100,
       distance: 0,
-      targetDist: 1000,
+      targetDist: 800 + 200 * (choice?.level ?? 1),
       y: 470,
       vy: 0,
       onGround: true,
@@ -132,7 +133,7 @@ export const chevalEngine: ArcadeGameEngine<ChevalState> = {
     score: 0,
     lives: 5,
     maxLives: 5,
-    level: 1,
+    level: choice?.level ?? 1,
     status: 'playing',
     statusText: '',
     banner: 'Sautez les haies en rythme et attrapez les orbes de Pégase !',
@@ -680,7 +681,7 @@ export const dauphinEngine: ArcadeGameEngine<DauphinState> = {
   actionLabel: 'Plonger / Booster',
   backdropColors: ['#0284c7', '#082f49'],
   instructions:
-    'Plongez pour bondir dans les anneaux ! Dès le Niv.2 : Tortue marine alliée, tourbillons & BOSS Méga-Pieuvre ; Niv.3 : Poisson-globe épineux !',
+    'Plonge, puis remonte vite pour bondir dans les anneaux.',
   createInitial: () => ({
     state: {
       x: 190,
@@ -892,6 +893,7 @@ export const dauphinEngine: ArcadeGameEngine<DauphinState> = {
       h.x -= scroll;
       if (!h.passed && Math.hypot(h.x - s.x, h.y - s.y) < hoopRadius) {
         h.passed = true;
+        rt.count = (rt.count ?? 0) + 1;
         const pts = 150 * s.combo;
         rt.score += pts;
         const streak = s.combo;
@@ -1058,7 +1060,7 @@ export const dauphinEngine: ArcadeGameEngine<DauphinState> = {
       }
     }
 
-    rt.level = Math.max(1, Math.floor(rt.score / 700) + 1);
+    rt.level = levelNow(rt, Math.floor(rt.score / 700) + 1);
     s.discoveredLevel = s.discoveredLevel ?? 1;
     if (rt.level > s.discoveredLevel) {
       s.discoveredLevel = rt.level;
@@ -1073,7 +1075,7 @@ export const dauphinEngine: ArcadeGameEngine<DauphinState> = {
         s.jellies.push({ x: ARCADE_W + 220, y: WATER_Y + 150 });
       }
     }
-    if (rt.level >= 2 && rt.level % 2 === 0 && s.lastBossLevel < rt.level && !s.boss) {
+    if (rt.level >= 2 && rt.level % 2 === 0 && s.lastBossLevel < rt.level && !s.boss && bossTime(rt, rt.count ?? 0)) {
       s.lastBossLevel = rt.level;
       s.boss = { x: 615, y: 310, hp: 3, maxHp: 3, invuln: 0, inkTimer: 1.3 };
       fx.warn();
@@ -1239,7 +1241,7 @@ export const pingouinEngine: ArcadeGameEngine<PingouinState> = {
   actionLabel: 'Sauter',
   backdropColors: ['#0891b2', '#0f172a'],
   instructions:
-    'Glissez avec inertie polaire ! Niv.2 : Bébé Phoque allié, rochers de glace & BOSS Roi Morse ; Niv.3 : Mouettes voleuses en vol !',
+    'Va à gauche et à droite pour attraper les sardines. Saute les trous.',
   createInitial: () => ({
     state: {
       x: ARCADE_W / 2,
@@ -1606,7 +1608,7 @@ export const pingouinEngine: ArcadeGameEngine<PingouinState> = {
       }
     }
 
-    rt.level = Math.max(1, Math.floor(rt.score / 500) + 1);
+    rt.level = levelNow(rt, Math.floor(rt.score / 500) + 1);
     s.discoveredLevel = s.discoveredLevel ?? 1;
     if (rt.level > s.discoveredLevel) {
       s.discoveredLevel = rt.level;
@@ -1621,7 +1623,7 @@ export const pingouinEngine: ArcadeGameEngine<PingouinState> = {
         s.boulders = [...(s.boulders ?? []), { x: 495, y: -120, r: 24 }];
       }
     }
-    if (rt.level >= 2 && rt.level % 2 === 0 && s.lastBossLevel < rt.level && !s.boss) {
+    if (rt.level >= 2 && rt.level % 2 === 0 && s.lastBossLevel < rt.level && !s.boss && bossTime(rt, s.sardinesCaught)) {
       s.lastBossLevel = rt.level;
       s.boss = { x: 360, y: 112, vx: 120 + rt.level * 10, hp: 3, maxHp: 3, invuln: 0, dropTimer: 1.6 };
       fx.warn();

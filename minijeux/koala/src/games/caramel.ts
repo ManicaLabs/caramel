@@ -79,3 +79,20 @@ if (typeof window !== 'undefined' && PROFILE_ID) {
     if (ms >= LEFT_MS + GRACE_MS) announceTimeUp();
   }, 1000);
 }
+
+// ---------- joie du compagnon ----------
+// Notée comme le temps de jeu ; Caramel la verse dans la jauge du compagnon au retour (js/core/mini-time.js).
+const JOY_KEY = 'caramel-mini-joie:' + PROFILE_ID;
+export const JOY_WIN = 20;
+export const JOY_TRY = 8;
+
+/** Partie finie : le compagnon est content, un peu plus après une victoire. */
+export function noteJoy(won: boolean): void {
+  if (!PROFILE_ID) return;
+  try {
+    const had = Number(localStorage.getItem(JOY_KEY)) || 0;
+    localStorage.setItem(JOY_KEY, String(Math.min(100, had + (won ? JOY_WIN : JOY_TRY))));
+  } catch {
+    // stockage plein ou refusé : la partie reste gagnée
+  }
+}

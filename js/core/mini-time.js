@@ -2,15 +2,25 @@
    Les mini-jeux sont une autre page (jeux/koala/) : elle n'écrit jamais dans les données de Caramel, qu'une page gardée en
    mémoire par le navigateur pourrait écraser. Elle note son temps de jeu dans MINI_TIME_KEY + <id du profil>
    ({ d: jour, ms }, minijeux/koala/src/games/caramel.ts) ; au retour dans Caramel, collectMiniTime le range dans
-   profile.miniPlay = { d, ms } (compté par js/core/playtime.js) et efface la note. */
+   profile.miniPlay = { d, ms } (compté par js/core/playtime.js) et efface la note.
+   v2.10 : même chemin pour la joie gagnée en jouant (MINI_JOY_KEY + id : un nombre de points), versée au compagnon. */
 import { dayStr } from './util.js';
+import { cheer } from './care.js';
 
 export const MINI_TIME_KEY = 'caramel-mini-temps:';
+export const MINI_JOY_KEY = 'caramel-mini-joie:';
 
 /* → minutes rangées (tous les enfants) ; une note illisible ou d'un autre jour est jetée */
 export function collectMiniTime(store, storage = globalThis.localStorage, today = dayStr()) {
   let total = 0;
   for (const { id } of store.listProfiles()) {
+    try {
+      const joy = Number(storage.getItem(MINI_JOY_KEY + id));
+      if (joy > 0) {
+        storage.removeItem(MINI_JOY_KEY + id);
+        store.mutateProfile(p => { cheer(p, Math.min(100, joy)); }, id);
+      }
+    } catch (_) { /* stockage refusé : la joie attendra */ }
     let note = null;
     try {
       const raw = storage.getItem(MINI_TIME_KEY + id);

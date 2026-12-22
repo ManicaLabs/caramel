@@ -1,4 +1,4 @@
-import { mayStart, perProfile, setPlaying } from './caramel';
+import { mayStart, noteJoy, perProfile, setPlaying } from './caramel';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ClanChaptersModal } from '../components/ClanChaptersModal';
 import { KoalaHud } from '../components/KoalaHud';
@@ -18,6 +18,7 @@ import {
 import { koalaAudio } from '../game/audio';
 import {
   checkSimulationOutcome,
+  LEVEL_DAYS,
   computeFamilyBonuses,
   createInitialClimateState,
   createInitialFamilyState,
@@ -39,7 +40,7 @@ const SAVE_STORAGE_KEY = perProfile('koala_canopy_save_v1');
 interface SavedCanopyState {
   family: FamilyState;
   climate: ClimateState;
-  freePlayAfterVictory: boolean;
+  level: number;
 }
 
 function loadSavedState(): SavedCanopyState | null {
@@ -50,7 +51,7 @@ function loadSavedState(): SavedCanopyState | null {
 
     const raw = window.localStorage.getItem(SAVE_STORAGE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<SavedCanopyState>;
+    const parsed = JSON.parse(raw) as Partial<SavedCanopyState> & { freePlayAfterVictory?: boolean };
     if (!parsed.family || !parsed.climate || !Array.isArray(parsed.family.children)) {
       return null;
     }
@@ -84,7 +85,13 @@ function loadSavedState(): SavedCanopyState | null {
     return {
       family: loadedFamily,
       climate: loadedClimate,
-      freePlayAfterVictory: Boolean(parsed.freePlayAfterVictory),
+      // partie d'avant les niveaux : le jour atteint donne le niveau ; famille déjà victorieuse : elle continue sans fin
+      level:
+        typeof parsed.level === 'number'
+          ? parsed.level
+          : parsed.freePlayAfterVictory
+            ? LEVEL_DAYS.length + 1
+            : Math.max(1, LEVEL_DAYS.filter((d) => loadedClimate.day >= d).length + 1),
     };
   } catch {
     return null;
@@ -94,14 +101,14 @@ function loadSavedState(): SavedCanopyState | null {
 function persistSavedState(
   family: FamilyState,
   climate: ClimateState,
-  freePlayAfterVictory: boolean,
+  level: number,
 ): void {
   if (typeof window === 'undefined') return;
   try {
     const payload: SavedCanopyState = {
       family,
       climate,
-      freePlayAfterVictory,
+      level,
     };
     window.localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(payload));
     saveAnimalHighScore('koala', family.score);
@@ -146,8 +153,8 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
   const [muted, setMuted] = useState(() => koalaAudio.isMuted());
   const [musicOn, setMusicOn] = useState(() => koalaAudio.isMusicEnabled());
   const [resetSignal, setResetSignal] = useState(0);
-  const [freePlayAfterVictory, setFreePlayAfterVictory] = useState(
-    () => initialSaveRef.current?.freePlayAfterVictory ?? false,
+  const [level, setLevel] = useState(
+    () => initialSaveRef.current?.level ?? 1,
   );
   const [outcomeSnapshot, setOutcomeSnapshot] =
     useState<OutcomeSnapshot | null>(null);
@@ -200,7 +207,7 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
     familyRef.current = createInitialFamilyState();
     climateRef.current = createInitialClimateState();
     touchInputRef.current = createEmptyTouchInput();
-    setFreePlayAfterVictory(false);
+    setLevel(1);
     setOutcomeSnapshot(null);
     setSchoolOpen(false);
     setChaptersOpen(false);
@@ -223,7 +230,9 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
     }
     document.body.dataset.state = 'playing';
     setMode('playing');
-  }, [mode, resetGameState]);
+    const n = mode === 'gameover' ? 1 : level;
+    if (LEVEL_DAYS[n - 1]) showAnnouncement(`Niveau ${n} : tiens jusqu’au jour ${LEVEL_DAYS[n - 1]} !`);
+  }, [level, mode, resetGameState, showAnnouncement]);
 
   const handleRestart = useCallback(() => {
     if (!mayStart()) return;
@@ -265,7 +274,7 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
       persistSavedState(
         familyRef.current,
         climateRef.current,
-        freePlayAfterVictory,
+        level,
       );
       showAnnouncement(
         role === 'maman'
@@ -274,7 +283,7 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
       );
       window.dispatchEvent(new Event('koala-canvas-sync'));
     },
-    [freePlayAfterVictory, showAnnouncement],
+    [level, showAnnouncement],
   );
 
   const handleDepositAtNest = useCallback(() => {
@@ -287,7 +296,7 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
     persistSavedState(
       familyRef.current,
       climateRef.current,
-      freePlayAfterVictory,
+      level,
     );
     if (res.newBabyName) {
       showAnnouncement(
@@ -298,7 +307,7 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
       babyGraduatedName: res.babyGraduatedName,
       newBabyName: res.newBabyName,
     };
-  }, [freePlayAfterVictory, showAnnouncement]);
+  }, [level, showAnnouncement]);
 
   const handleSelectSkill = useCallback(
     (childId: string, skillId: SurvivalSkillId) => {
@@ -314,10 +323,10 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
       persistSavedState(
         familyRef.current,
         climateRef.current,
-        freePlayAfterVictory,
+        level,
       );
     },
-    [freePlayAfterVictory],
+    [level],
   );
 
   const handleTrainChild = useCallback(
@@ -333,7 +342,7 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
         persistSavedState(
           familyRef.current,
           climateRef.current,
-          freePlayAfterVictory,
+          level,
         );
       }
       return {
@@ -343,7 +352,7 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
         reason: res.reason,
       };
     },
-    [freePlayAfterVictory],
+    [level],
   );
 
   const handleGraduateToSanctuary = useCallback(
@@ -359,7 +368,7 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
         persistSavedState(
           familyRef.current,
           climateRef.current,
-          freePlayAfterVictory,
+          level,
         );
         showAnnouncement(
           res.newBabyName
@@ -373,7 +382,7 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
         reason: res.reason,
       };
     },
-    [freePlayAfterVictory, showAnnouncement],
+    [level, showAnnouncement],
   );
 
   const handleSyncHud = useCallback(
@@ -383,13 +392,13 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
       const now = performance.now();
       if (now - lastPersistMsRef.current >= 1400) {
         lastPersistMsRef.current = now;
-        persistSavedState(payload.family, payload.climate, freePlayAfterVictory);
+        persistSavedState(payload.family, payload.climate, level);
       }
 
       const outcome = checkSimulationOutcome(
         payload.family,
         payload.climate,
-        freePlayAfterVictory,
+        LEVEL_DAYS[level - 1] ?? Infinity,
       );
       if (outcome.status !== 'ongoing') {
         const bonuses = computeFamilyBonuses(
@@ -403,6 +412,13 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
           outcome.status === 'victory',
           true,
         );
+        noteJoy(outcome.status === 'victory');
+        // la suite est gardée tout de suite : quitter ici ne refait pas gagner le même niveau
+        if (outcome.status === 'victory' && level < LEVEL_DAYS.length) {
+          persistSavedState(payload.family, payload.climate, level + 1);
+        } else {
+          clearSavedState();
+        }
         if (outcome.status === 'victory' || progress.newlyUnlocked.length > 0) {
           koalaAudio.playVictory();
         } else {
@@ -410,6 +426,7 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
         }
         setOutcomeSnapshot({
           status: outcome.status,
+          level,
           reason: outcome.reason,
           day: payload.climate.day,
           score: payload.family.score,
@@ -423,7 +440,7 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
         setMode('gameover');
       }
     },
-    [freePlayAfterVictory],
+    [level],
   );
 
   useEffect(() => {
@@ -568,16 +585,12 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
         <OutcomeModal
           snapshot={outcomeSnapshot}
           onRestart={handleRestart}
-          onContinueFreePlay={
-            outcomeSnapshot.status === 'victory'
+          onNextLevel={
+            outcomeSnapshot.status === 'victory' && level < LEVEL_DAYS.length
               ? () => {
                   if (!mayStart()) return;
-                  setFreePlayAfterVictory(true);
-                  persistSavedState(
-                    familyRef.current,
-                    climateRef.current,
-                    true,
-                  );
+                  setLevel(level + 1);
+                  showAnnouncement(`Niveau ${level + 1} : tiens jusqu’au jour ${LEVEL_DAYS[level]} !`);
                   setOutcomeSnapshot(null);
                   setMode('playing');
                 }

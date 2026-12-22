@@ -59,3 +59,25 @@
   0%, 90% { opacity: 1; }
   100% { opacity: 0; visibility: hidden; }
 }
+
+/* page Victoire : confettis, étoiles une par une, l'animal saute de joie */
+.victory-confetti span {
+  position: absolute; top: -20px; width: 10px; height: 16px; border-radius: 3px; opacity: 0;
+  animation: victory-fall 3s ease-in 2 both;
+}
+.victory-star { animation: victory-star .5s cubic-bezier(.34, 1.7, .64, 1) both; }
+.victory-hop { animation: victory-hop .8s ease-in-out .2s 4; transform-origin: 50% 100%; }
+@keyframes victory-fall {
+  0% { opacity: 1; transform: translateY(0) rotate(0); }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(105vh) rotate(620deg); }
+}
+@keyframes victory-star { from { opacity: 0; transform: scale(0) rotate(-70deg); } }
+@keyframes victory-hop {
+  0%, 100% { transform: translateY(0) scale(1.06, .94); }
+  45% { transform: translateY(-22px) scale(.97, 1.04) rotate(5deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .victory-confetti { display: none; }
+  .victory-star, .victory-hop { animation: none; }
+}

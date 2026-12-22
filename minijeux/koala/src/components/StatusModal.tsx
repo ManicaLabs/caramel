@@ -1,6 +1,7 @@
-import { EXIT_LABEL } from '../games/caramel';
+import { EXIT_LABEL, JOY_TRY, JOY_WIN, PROFILE_ID } from '../games/caramel';
+import { Confetti, VictoryStars } from './Victory';
 import React from 'react';
-import { Play, RotateCcw, Home, Trophy, HeartCrack, Star } from 'lucide-react';
+import { Play, RotateCcw, Home, Trophy, HeartCrack } from 'lucide-react';
 import type { TrophyDef } from '../games/progression';
 
 interface PauseModalProps {
@@ -83,6 +84,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
 
 export interface OutcomeSnapshot {
   status: 'victory' | 'defeat';
+  level: number;
   reason: string;
   day: number;
   score: number;
@@ -95,14 +97,14 @@ export interface OutcomeSnapshot {
 interface OutcomeModalProps {
   snapshot: OutcomeSnapshot;
   onRestart: () => void;
-  onContinueFreePlay?: () => void;
+  onNextLevel?: () => void;
   onToTitle: () => void;
 }
 
 export const OutcomeModal: React.FC<OutcomeModalProps> = ({
   snapshot,
   onRestart,
-  onContinueFreePlay,
+  onNextLevel,
   onToTitle,
 }) => {
   const isVictory = snapshot.status === 'victory';
@@ -115,7 +117,8 @@ export const OutcomeModal: React.FC<OutcomeModalProps> = ({
       aria-labelledby="outcome-modal-title"
       data-testid="outcome-modal"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-[#6e8a73] bg-[#1e2d23] text-[#f6f3ea] p-6 shadow-2xl space-y-5">
+      {isVictory && <Confetti />}
+      <div className="relative max-h-full overflow-y-auto touch-pan-y w-full max-w-lg rounded-2xl border border-[#6e8a73] bg-[#1e2d23] text-[#f6f3ea] p-6 shadow-2xl space-y-5">
         <div className="text-center space-y-2">
           <div className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center bg-[#283c2f] border border-[#56735c]">
             {isVictory ? (
@@ -129,8 +132,8 @@ export const OutcomeModal: React.FC<OutcomeModalProps> = ({
             className="font-display text-2xl font-bold text-[#fefce8]"
           >
             {isVictory
-              ? 'La famille koala s’épanouit !'
-              : 'La canopée s’endort...'}
+              ? 'Victoire !'
+              : 'Presque !'}
           </h2>
           <p className="text-sm text-[#c4d5c6]">{snapshot.reason}</p>
         </div>
@@ -164,18 +167,13 @@ export const OutcomeModal: React.FC<OutcomeModalProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center justify-center gap-2">
-          {[1, 2, 3].map((st) => (
-            <Star
-              key={st}
-              className={`w-6 h-6 ${
-                st <= (snapshot.stars ?? 0)
-                  ? 'text-[#fde047] fill-[#fde047]'
-                  : 'text-white/20'
-              }`}
-            />
-          ))}
-        </div>
+        <VictoryStars stars={snapshot.stars ?? 0} />
+
+        {PROFILE_ID && (
+          <p className="text-center text-sm font-semibold text-[#fda4af]">
+            💛 +{isVictory ? JOY_WIN : JOY_TRY} de joie pour ton compagnon
+          </p>
+        )}
 
         <div className="text-center text-xs text-[#b5cab7]">
           Score familial final :{' '}
@@ -199,14 +197,14 @@ export const OutcomeModal: React.FC<OutcomeModalProps> = ({
         )}
 
         <div className="flex flex-col sm:flex-row gap-2.5">
-          {isVictory && onContinueFreePlay && (
+          {isVictory && onNextLevel && (
             <button
               type="button"
-              onClick={onContinueFreePlay}
+              onClick={onNextLevel}
               className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[#6aa84f] hover:bg-[#77ba5a] text-[#0f1a12] font-bold text-sm transition-colors cursor-pointer"
             >
               <Play className="w-4 h-4 fill-current" />
-              <span>Continuer (Sanctuaire)</span>
+              <span>Niveau {snapshot.level + 1}</span>
             </button>
           )}
 

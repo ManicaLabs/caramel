@@ -27,10 +27,12 @@ import { absLevel, relLevel } from './levels.js';
 import { skillOf, scoreR, applyResult, applyFluence, targetB } from './adaptive.js';
 import { review, dueKeys } from './leitner.js';
 import { completeBlock, finishDay } from './session.js';
+import { cheer } from './care.js';
 import { addApples, bumpStreak, bumpWeek } from './economy.js';
 import { snapshotIfNeeded } from './radar-model.js';
 import { fillTemplate } from './profiles.js';
 import { getProfile, mutateProfile } from './store.js';
+import { PET } from '../content/companion-data.js';
 import { generatorSync } from '../content/index.js';
 import { useGenerator, calState, isBlocked, notionsOfItem, notionOfKey, levelDay, canPostpone, postpone as postponeNotion,
   notion as calNotion } from '../content/calendar.js';
@@ -415,6 +417,7 @@ export function createManche({
       if (finished) p.stats.sessions = (Math.trunc(Number(p.stats.sessions)) || 0) + 1;
       if (p.companion && typeof p.companion === 'object') p.companion.minutes = round2((Number(p.companion.minutes) || 0) + min);
       if (finished) {
+        cheer(p, PET.LEARN.joie);
         /* série : bonus seulement à la première manche terminée du jour (bumpStreak crédite les 🍎) */
         const st = bumpStreak(p, today) || {};
         s.streakBonus = Math.max(0, Math.trunc(Number(st.bonus)) || 0);

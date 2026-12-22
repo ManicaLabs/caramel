@@ -625,7 +625,11 @@ const VILLAGE = {
         n.textContent = String(v); sr.textContent = v + ' pomme' + (v > 1 ? 's' : '');
         try { careBox.style.setProperty('--hud-w', hud.offsetWidth + 'px'); } catch (_) {}
       };
-      my.card = renderCompanionCard(careBox, { hero: true, hud });
+      my.card = renderCompanionCard(careBox, { hero: true, hud,
+        onPlay: el => {
+          if (my.rest) { restNotice(profile(), { el, kind: 'why' }); return; }
+          audio.tap(); openFreeGames({ from: '#/village' });
+        } });
       setApples();
       my.careUnsub = store.subscribe(() => { if (my.care) setApples(); });
       if (panel) my.card.openPanel(panel);

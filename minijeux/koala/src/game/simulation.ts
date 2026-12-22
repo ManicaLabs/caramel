@@ -122,6 +122,8 @@ export const TRAIN_COST_LEAVES = 3;
 export const TRAIN_XP_GAIN = 40;
 export const MAX_SKILL_LEVEL = 3;
 export const VICTORY_DAY_TARGET = 9;
+/** Niveaux 1 à 4 : tenir jusqu'à ce jour. La famille continue d'un niveau à l'autre. */
+export const LEVEL_DAYS = [3, 5, 7, VICTORY_DAY_TARGET];
 export const VICTORY_GRADUATES_TARGET = 3;
 
 export const SEASON_ORDER: SeasonId[] = ['spring', 'summer', 'autumn', 'winter'];
@@ -952,7 +954,7 @@ export function getClanChapterProgress(
 export function checkSimulationOutcome(
   family: FamilyState,
   climate: ClimateState,
-  freePlayAfterVictory = false,
+  dayTarget: number = VICTORY_DAY_TARGET,
 ): SimulationOutcome {
   if (family.papaSatiety <= 0) {
     return {
@@ -973,18 +975,22 @@ export function checkSimulationOutcome(
     };
   }
 
-  if (!freePlayAfterVictory) {
+  if (dayTarget < Infinity) {
     const bonuses = computeFamilyBonuses(family.children, family.sanctuaryCount);
     if (
-      bonuses.graduatedCount + family.sanctuaryCount >= VICTORY_GRADUATES_TARGET ||
-      climate.day >= VICTORY_DAY_TARGET
+      (dayTarget >= VICTORY_DAY_TARGET &&
+        bonuses.graduatedCount + family.sanctuaryCount >= VICTORY_GRADUATES_TARGET) ||
+      climate.day >= dayTarget
     ) {
       return {
         status: 'victory',
         reason:
+          dayTarget >= VICTORY_DAY_TARGET &&
           bonuses.graduatedCount + family.sanctuaryCount >= VICTORY_GRADUATES_TARGET
             ? 'Votre famille koala a formé une génération entière à l’école !'
-            : 'Votre famille koala a traversé toutes les saisons avec bravoure !',
+            : dayTarget < VICTORY_DAY_TARGET
+              ? `La famille koala a tenu jusqu’au jour ${dayTarget}.`
+              : 'La famille koala a traversé toutes les saisons. Bravo, champion ! 👑',
       };
     }
   }

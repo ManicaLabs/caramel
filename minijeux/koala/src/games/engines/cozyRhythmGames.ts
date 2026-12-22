@@ -1,3 +1,4 @@
+import { levelNow } from '../levels';
 import { ARCADE_H, ARCADE_W, type ArcadeGameEngine } from '../types';
 import {
   drawFloatingPopups,
@@ -210,8 +211,8 @@ export interface PoneyState {
   popups: FloatingPopup[];
   activeFlash: [number, number, number];
   laneBufferTimers: [number, number, number];
-  /** Niveaux de difficulté de la partie : [premier, dernier]. */
-  band: [number, number];
+  /** Couplets joués (la musique choisie se répète jusqu'au but du niveau). */
+  verses: number;
   ponyBob: number;
   lastJudgement: string;
   foalCooldown: number;
@@ -228,9 +229,6 @@ const LANE_COLORS = ['#f472b6', '#fde047', '#38bdf8'] as const;
 const LANE_NOTES = [523.25, 659.25, 783.99] as const;
 const LANE_LABELS = ['◄ Rose', '▲ Or', '► Bleu'] as const;
 
-/** Difficulté : de quel niveau à quel niveau elle monte, au fil des mélodies. */
-const PONEY_BANDS: Array<[number, number]> = [[1, 2], [3, 5], [PONEY_THREE_NOTES_LEVEL, 99]];
-const poneyDifficulty = (level: number, [from, to]: [number, number]) => Math.min(to, from + level - 1);
 const LANE_TOP_Y = 124;
 const STRIKE_Y = 458;
 
@@ -239,11 +237,6 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
   controlScheme: 'rhythm-4',
   rhythmPads: LANE_LABELS.map((label, i) => ({ label, color: LANE_COLORS[i], keyHint: label[0] })),
   songs: PONEY_SONGS.map((song) => song.title),
-  songLevels: [
-    { label: 'Facile', hint: 'Une note à la fois, sans piège' },
-    { label: 'Moyen', hint: 'Des ronces à éviter, parfois deux notes' },
-    { label: 'Difficile', hint: 'Plus vite, jusqu’à trois notes' },
-  ],
   backdropColors: ['#3b1b35', '#1b1122'],
   instructions:
     'Tape quand la note arrive sur le rond. Garde le doigt posé sur les longs rubans !',
@@ -264,7 +257,7 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
         },
       ],
       songIdx: choice?.song ?? 0,
-      band: choice ? PONEY_BANDS[choice.level] : [1, 99],
+      verses: 0,
       noteIdx: 1,
       spawnTimer: 0.72,
       streak: 0,
@@ -287,7 +280,7 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
     score: 0,
     lives: 5,
     maxLives: 5,
-    level: 1,
+    level: choice?.level ?? 1,
     status: 'playing',
     statusText: '',
     banner: `Mélodie : ${PONEY_SONGS[choice?.song ?? 0].title}`,
@@ -298,7 +291,7 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
   }),
   step: (rt, input, dt, fx) => {
     const s = rt.state;
-    let diff = poneyDifficulty(rt.level, s.band);
+    let diff = rt.level;
     s.ponyBob += dt * (s.feverTimer > 0 ? 10 : 7);
     s.feverTimer = Math.max(0, s.feverTimer - dt);
     s.foalCooldown = Math.max(0, (s.foalCooldown ?? 0) - dt);
@@ -347,11 +340,14 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
     if (s.spawnTimer <= 0) {
       const song = PONEY_SONGS[s.songIdx % PONEY_SONGS.length];
       if (s.noteIdx >= song.notes.length) {
-        s.songIdx = (s.songIdx + 1) % PONEY_SONGS.length;
+        s.verses += 1;
         s.noteIdx = 0;
-        rt.level += 1;
+        if (!rt.goal) {
+          s.songIdx = (s.songIdx + 1) % PONEY_SONGS.length;
+          rt.level += 1;
+        }
         const before = diff;
-        diff = poneyDifficulty(rt.level, s.band);
+        diff = rt.level;
         rt.score += 250;
         if (s.shield < 2) s.shield += 1;
         fx.win();
@@ -367,7 +363,14 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
               : diff === 4
                 ? ' · Accords en Duo débloqués !'
                 : '';
-        rt.banner = `Niv. ${rt.level} · Mélodie : ${nextSong.title}${discovery}`;
+        rt.banner = rt.goal
+          ? s.verses < rt.goal ? `Couplet ${s.verses + 1} sur ${rt.goal}` : 'Dernières notes !'
+          : `Niv. ${rt.level} · Mélodie : ${nextSong.title}${discovery}`;
+      }
+      // dernier couplet fini : plus de note, le niveau se termine quand les dernières sont passées
+      if (rt.goal && s.verses >= rt.goal) {
+        s.spawnTimer = Infinity;
+        return;
       }
       const nextNote = PONEY_SONGS[s.songIdx % PONEY_SONGS.length].notes[s.noteIdx];
       s.noteIdx += 1;
@@ -664,7 +667,7 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
   },
   draw: (ctx, rt) => {
     const s = rt.state;
-    const diff = poneyDifficulty(rt.level, s.band);
+    const diff = rt.level;
     const bg = ctx.createLinearGradient(0, 0, 0, ARCADE_H);
     bg.addColorStop(0, s.feverTimer > 0 ? '#6b21a8' : '#502145');
     bg.addColorStop(1, '#26142b');
@@ -867,7 +870,7 @@ export const capybaraEngine: ArcadeGameEngine<CapybaraState> = {
   actionLabel: 'Plouf Zen',
   backdropColors: ['#78350f', '#291c11'],
   instructions:
-    'Empilez les agrumes sur le capybara ! Dès le Niv.2 : le Caneton compagnon vous aide et les glaçons tombent ; Niv.3 : Singe taquin ; Niv.4 : vaguelettes chaudes !',
+    'Bouge pour attraper les fruits sur ta tête. « Plouf » remet la tour droite.',
   createInitial: () => ({
     state: {
       x: ARCADE_W / 2,
@@ -1190,7 +1193,7 @@ export const capybaraEngine: ArcadeGameEngine<CapybaraState> = {
       }
     }
 
-    rt.level = Math.max(1, Math.floor(s.stack.length / 4) + 1);
+    rt.level = levelNow(rt, Math.floor(s.stack.length / 4) + 1);
     if (rt.level > s.discoveredLevel) {
       s.discoveredLevel = rt.level;
       if (rt.level === 2) {
@@ -1463,14 +1466,16 @@ export const perroquetEngine: ArcadeGameEngine<PerroquetState> = {
   ],
   backdropColors: ['#064e3b', '#022c22'],
   instructions:
-    'Répétez les 8 mélodies des aras (maintenez les notes dorées) ! Dès le Niv.2 : le Toucan souffleur vous aide ; Niv.3 : Singe lanceur de noix de coco à cliquer ; Niv.4 : harmonies à 2 oiseaux !',
-  createInitial: () => {
-    const initialSteps = PERROQUET_SONGS[0].steps.slice(0, 2);
+    'Écoute les oiseaux, puis touche-les dans le même ordre. Garde le doigt posé sur les notes dorées.',
+  createInitial: (choice) => {
+    const level = choice?.level ?? 1;
+    const songIdx = (level - 1) % PERROQUET_SONGS.length;
+    const initialSteps = PERROQUET_SONGS[songIdx].steps.slice(0, 1 + Math.ceil(level / 2));
     return {
       state: {
         sequence: initialSteps.map((st) => st.bird),
         melodySteps: initialSteps,
-        songIdx: 0,
+        songIdx,
         playerIndex: 0,
         phase: 'pause',
         showStep: 0,
@@ -1500,10 +1505,10 @@ export const perroquetEngine: ArcadeGameEngine<PerroquetState> = {
       score: 0,
       lives: 5,
       maxLives: 5,
-      level: 1,
+      level,
       status: 'playing',
       statusText: '',
-      banner: 'Écoutez la mélodie : Frère Jacques (1 Plume Bouclier active) !',
+      banner: `Écoute la mélodie : ${PERROQUET_SONGS[songIdx].title} !`,
       metrics: [
         { label: 'Notes', value: '2' },
         { label: 'Phase', value: 'Écoute' },
@@ -1648,7 +1653,7 @@ export const perroquetEngine: ArcadeGameEngine<PerroquetState> = {
     const advanceRound = () => {
       s.roundsWon += 1;
       s.streak = Math.min(4, s.streak + 1);
-      rt.level = s.roundsWon + 1;
+      rt.level = levelNow(rt, s.roundsWon + 1);
       const clearPts = 130 * s.streak;
       rt.score += clearPts;
 
@@ -1686,7 +1691,9 @@ export const perroquetEngine: ArcadeGameEngine<PerroquetState> = {
         s.shield += 1;
       }
       const songTitle = PERROQUET_SONGS[s.songIdx % PERROQUET_SONGS.length].title;
-      if (rt.level === 2) {
+      if (rt.goal) {
+        rt.banner = `Bravo ! ${songTitle}`;
+      } else if (rt.level === 2) {
         rt.banner = `Niv.2 : Toucan Souffleur vous accompagne ! (${songTitle})`;
       } else if (rt.level === 3) {
         rt.banner = `Niv.3 : Un Singe lance des cocos bonus ! (${songTitle})`;

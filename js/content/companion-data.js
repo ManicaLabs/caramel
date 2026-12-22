@@ -173,6 +173,7 @@ export const PET = {
   DECAY: { faim: 48 * 3600e3, forme: 72 * 3600e3, joie: 96 * 3600e3 },
   FULL: 90,
   BRUSH: { joie: 15, price: 5 },
+  LEARN: { joie: 8 },                       /* v2.10 : une partie d’apprentissage finie */
   WALK: { forme: 25, joie: 8, price: 10 },
   /* v2.8, bâtiments du village (js/content/village-data.js) : la cabane-dodo (+30 forme) et l'aire de jeux (+25 joie) */
   SLEEP: { forme: 30, price: 10 },

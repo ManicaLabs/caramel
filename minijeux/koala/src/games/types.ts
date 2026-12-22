@@ -42,6 +42,10 @@ export interface ArcadeRuntime<TState> {
   lives: number;
   maxLives: number;
   level: number;
+  /** But du niveau choisi (levels.ts) ; absent : partie sans fin, où le niveau monte tout seul. */
+  goal?: number;
+  /** Étoiles, anneaux, saumons… attrapés depuis le début du niveau. */
+  count?: number;
   status: 'playing' | 'victory' | 'gameover';
   statusText: string;
   banner: string | null;
@@ -76,6 +80,7 @@ export interface RhythmPadConfig {
 
 export interface SongChoice {
   song: number;
+  /** À partir de 1. */
   level: number;
 }
 
@@ -87,9 +92,8 @@ export interface ArcadeGameEngine<TState> {
   rightLabel?: string;
   /** 4 pistes (◄ ▲ ▼ ►) ou 3 (◄ ▲ ►). */
   rhythmPads?: RhythmPadConfig[];
-  /** Choix proposé avant la partie : une musique et un niveau. */
+  /** Musiques proposées avant la partie. */
   songs?: string[];
-  songLevels?: Array<{ label: string; hint: string }>;
   /** Le doigt déplace l'animal d'autant qu'il glisse, dans ces limites [gauche, haut, droite, bas] ; la vue peut bouger sans rien changer. */
   fingerDrag?: [number, number, number, number];
   backdropColors: [string, string];

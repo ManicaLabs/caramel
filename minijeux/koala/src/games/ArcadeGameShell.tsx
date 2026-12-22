@@ -1,4 +1,4 @@
-import { EXIT_LABEL, EXIT_SHORT, FROM_CARAMEL, mayStart, setPlaying } from './caramel';
+import { EXIT_LABEL, EXIT_SHORT, FROM_CARAMEL, JOY_TRY, JOY_WIN, mayStart, noteJoy, PROFILE_ID, setPlaying } from './caramel';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDown,
@@ -12,19 +12,19 @@ import {
   Play,
   RotateCcw,
   Star,
-  Trophy,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import { bossBarSpot } from './bonusVisuals';
 import type { NonKoalaAnimalId } from './engineMap';
 import { computeView, createSurround, easeView, type Insets, type View } from './view';
+import { GAME_LEVELS, LEVEL_COUNT, levelDone, startLevel, victoryStars } from './levels';
 import { AnimalBadgeIcon } from '../components/AnimalIcons';
+import { Confetti, VictoryStars } from '../components/Victory';
 import { koalaAudio, type MusicTheme } from '../game/audio';
 import { getAnimalMeta, loadAllGameScores, saveAnimalHighScore } from './registry';
 import {
-  computeStarsForScore,
-  getNextStarTarget,
+  loadProgression,
   recordGameProgress,
   type TrophyDef,
 } from './progression';
@@ -36,7 +36,6 @@ import {
   type ArcadeRuntime,
   type AudioFxBridge,
   type HudMetric,
-  type SongChoice,
   type SwipeDirection,
 } from './types';
 
@@ -68,6 +67,9 @@ function detectTouchLikely(): boolean {
   );
 }
 
+/** Compteurs déjà montrés par le but du niveau. */
+const IN_GOAL = ['Pile', 'Prises', 'Sardines', 'Os'];
+
 export function ArcadeGameShell<TState>({
   engine,
   embedMode,
@@ -90,23 +92,26 @@ export function ArcadeGameShell<TState>({
     down: false,
     action: false,
   });
-  const [choice, setChoice] = useState<SongChoice>({ song: 0, level: 0 });
+  const { goal, hints } = GAME_LEVELS[engine.id as NonKoalaAnimalId];
+  const [levelStars, setLevelStars] = useState(() => loadProgression().animals[engine.id]?.levelStars ?? []);
+  const [song, setSong] = useState(0);
+  // le premier niveau pas encore gagné ; au poney tout est ouvert, on choisit sa musique et son niveau
+  const reached = Math.min(LEVEL_COUNT, levelStars.length + 1);
+  const [level, setLevel] = useState(reached);
+  const isOpen = (n: number) => Boolean(engine.songs) || n <= reached;
   const [bestScore, setBestScore] = useState(
     () => loadAllGameScores()[engine.id] ?? 0,
   );
   const [earnedStars, setEarnedStars] = useState<0 | 1 | 2 | 3>(0);
   const [unlockedThisRun, setUnlockedThisRun] = useState<TrophyDef[]>([]);
-  const [trophyToast, setTrophyToast] = useState<string | null>(null);
-  const toastTimeoutRef = useRef<number | null>(null);
-  const prevLevelRef = useRef<number>(1);
-  const prevStarsRef = useRef<number>(0);
 
   const runtimeRef = useRef<ArcadeRuntime<TState>>(engine.createInitial());
+  const playedLevelRef = useRef(level);
   const [hudSnapshot, setHudSnapshot] = useState(() => ({
     score: runtimeRef.current.score,
     lives: runtimeRef.current.lives,
     maxLives: runtimeRef.current.maxLives,
-    level: runtimeRef.current.level,
+    done: 0,
     banner: runtimeRef.current.banner,
     metrics: runtimeRef.current.metrics as HudMetric[],
     status: runtimeRef.current.status,
@@ -130,16 +135,6 @@ export function ArcadeGameShell<TState>({
     }
     return 'action';
   }, [engine.id]);
-
-  const showToast = useCallback((msg: string) => {
-    setTrophyToast(msg);
-    if (toastTimeoutRef.current) {
-      window.clearTimeout(toastTimeoutRef.current);
-    }
-    toastTimeoutRef.current = window.setTimeout(() => {
-      setTrophyToast(null);
-    }, 3400);
-  }, []);
 
   const headerRef = useRef<HTMLElement | null>(null);
   const footerRef = useRef<HTMLElement | null>(null);
@@ -211,13 +206,13 @@ export function ArcadeGameShell<TState>({
       score: rt.score,
       lives: rt.lives,
       maxLives: rt.maxLives,
-      level: rt.level,
+      done: goal && rt.goal ? Math.min(rt.goal, goal.value(rt)) : 0,
       banner: rt.banner,
       metrics: rt.metrics,
       status: rt.status,
       statusText: rt.statusText,
     });
-  }, []);
+  }, [goal]);
 
   const clearAllTouchInputs = useCallback(() => {
     activePointersRef.current.clear();
@@ -239,7 +234,7 @@ export function ArcadeGameShell<TState>({
     });
   }, []);
 
-  const resetAndPlay = useCallback(() => {
+  const playLevel = useCallback((n: number) => {
     if (!mayStart()) return;
     koalaAudio.unlock();
     koalaAudio.playUiClick();
@@ -247,17 +242,17 @@ export function ArcadeGameShell<TState>({
       document.activeElement.blur();
     }
     clearAllTouchInputs();
-    runtimeRef.current = engine.createInitial(engine.songs ? choice : undefined);
-    prevLevelRef.current = runtimeRef.current.level;
-    prevStarsRef.current = 0;
+    setLevel(n);
+    playedLevelRef.current = n;
+    runtimeRef.current = startLevel(engine, n, song);
     setEarnedStars(0);
     setUnlockedThisRun([]);
-    setTrophyToast(null);
     syncHudFromRuntime();
     setMode('playing');
     koalaAudio.startMusic(musicTheme);
     window.dispatchEvent(new Event('arcade-canvas-sync'));
-  }, [choice, clearAllTouchInputs, engine, musicTheme, syncHudFromRuntime]);
+  }, [clearAllTouchInputs, engine, musicTheme, song, syncHudFromRuntime]);
+  const resetAndPlay = useCallback(() => playLevel(level), [level, playLevel]);
 
   useEffect(() => {
     document.body.dataset.state = mode === 'ended' ? 'gameover' : mode;
@@ -275,16 +270,11 @@ export function ArcadeGameShell<TState>({
   useEffect(() => {
     return () => {
       koalaAudio.stopMusic();
-      if (toastTimeoutRef.current) {
-        window.clearTimeout(toastTimeoutRef.current);
-      }
     };
   }, []);
 
   useEffect(() => {
     runtimeRef.current = engine.createInitial();
-    prevLevelRef.current = runtimeRef.current.level;
-    prevStarsRef.current = 0;
     setBestScore(loadAllGameScores()[engine.id] ?? 0);
     syncHudFromRuntime();
   }, [engine, syncHudFromRuntime]);
@@ -484,28 +474,9 @@ export function ArcadeGameShell<TState>({
         engine.step(runtimeRef.current, input, dt, fxBridge);
 
         const rt = runtimeRef.current;
-        const liveStars = computeStarsForScore(engine.id, rt.score);
-        if (rt.level > prevLevelRef.current) {
-          prevLevelRef.current = rt.level;
-          const mid = recordGameProgress(engine.id, rt.score, rt.level, false, false);
-          if (mid.newlyUnlocked.length > 0) {
-            setUnlockedThisRun((prev) => [...prev, ...mid.newlyUnlocked]);
-            koalaAudio.playTrophy();
-            showToast(`🏆 Trophée débloqué : ${mid.newlyUnlocked[0].title} !`);
-          } else {
-            showToast(`📈 Niveau ${rt.level} atteint !`);
-          }
-        } else if (liveStars > prevStarsRef.current) {
-          prevStarsRef.current = liveStars;
-          const mid = recordGameProgress(engine.id, rt.score, rt.level, false, false);
-          if (mid.newlyUnlocked.length > 0) {
-            setUnlockedThisRun((prev) => [...prev, ...mid.newlyUnlocked]);
-            koalaAudio.playTrophy();
-            showToast(`🏆 Trophée débloqué : ${mid.newlyUnlocked[0].title} !`);
-          } else {
-            koalaAudio.playTrophy();
-            showToast(`⭐ ${liveStars} étoile${liveStars > 1 ? 's' : ''} gagnée${liveStars > 1 ? 's' : ''} !`);
-          }
+        const lvl = playedLevelRef.current;
+        if (rt.status === 'playing' && levelDone(engine as ArcadeGameEngine<unknown>, rt, lvl)) {
+          rt.status = 'victory';
         }
 
         if (rt.status !== 'playing') {
@@ -513,15 +484,20 @@ export function ArcadeGameShell<TState>({
           const result = recordGameProgress(
             engine.id,
             rt.score,
-            rt.level,
+            lvl,
             rt.status === 'victory',
             true,
+            rt.status === 'victory' ? victoryStars(rt) : undefined,
           );
+          noteJoy(rt.status === 'victory');
+          setLevelStars(result.progression.animals[engine.id]?.levelStars ?? []);
           setBestScore(savedBest);
           setEarnedStars(result.runStars);
           if (result.newlyUnlocked.length > 0) {
             setUnlockedThisRun((prev) => [...prev, ...result.newlyUnlocked]);
             koalaAudio.playTrophy();
+          } else if (rt.status === 'victory') {
+            koalaAudio.playVictory();
           }
           syncHudFromRuntime();
           setMode('ended');
@@ -854,25 +830,8 @@ export function ArcadeGameShell<TState>({
                   className="font-mono-num text-[#e2f2e5]"
                   data-testid="arcade-level"
                 >
-                  {hudSnapshot.level}
+                  {level}
                 </strong>
-              </span>
-              <span className="inline-flex items-center gap-0.5 ml-0.5" title={(() => {
-                const next = getNextStarTarget(engine.id, hudSnapshot.score);
-                return next.nextStars
-                  ? `Prochaine étoile (${next.nextStars}★) à ${next.targetScore} pts`
-                  : '3 étoiles atteintes !';
-              })()}>
-                {[1, 2, 3].map((st) => (
-                  <Star
-                    key={st}
-                    className={`w-3 h-3 ${
-                      st <= computeStarsForScore(engine.id, hudSnapshot.score)
-                        ? 'text-[#fde047] fill-[#fde047]'
-                        : 'text-white/25'
-                    }`}
-                  />
-                ))}
               </span>
               {bestScore > 0 && (
                 <span className="hidden sm:inline text-[#9eb2a4]">
@@ -901,7 +860,30 @@ export function ArcadeGameShell<TState>({
             </div>
           )}
 
-          {hudSnapshot.metrics.map((m) => (
+          {goal && runtimeRef.current.goal && (
+            <div
+              className="flex items-center gap-1.5 whitespace-nowrap"
+              role="progressbar"
+              aria-label="But du niveau"
+              aria-valuemin={0}
+              aria-valuemax={runtimeRef.current.goal}
+              aria-valuenow={hudSnapshot.done}
+              data-testid="arcade-goal"
+            >
+              <span aria-hidden="true">{goal.icon}</span>
+              <span className="w-16 h-2 rounded-full bg-white/20 overflow-hidden">
+                <span
+                  className="block h-full rounded-full bg-[#fde047]"
+                  style={{ width: `${(100 * hudSnapshot.done) / runtimeRef.current.goal}%` }}
+                />
+              </span>
+              <strong className="font-mono-num text-[#fde047]">
+                {mode === 'ended' || hudSnapshot.done < runtimeRef.current.goal ? `${hudSnapshot.done}/${runtimeRef.current.goal}` : 'Bats le boss !'}
+              </strong>
+            </div>
+          )}
+
+          {hudSnapshot.metrics.filter((m) => !(goal && IN_GOAL.includes(m.label))).map((m) => (
             <div key={m.label} className="whitespace-nowrap">
               <span className="text-[#9cb0a3]">{m.label} </span>
               <strong
@@ -1038,17 +1020,6 @@ export function ArcadeGameShell<TState>({
           </div>
         )}
 
-        {/* Trophy / Level-Up Toast (bottom-center so top boss bars stay clear) */}
-        {mode === 'playing' && trophyToast && (
-          <div className="absolute inset-x-0 bottom-36 [@media(max-height:500px)]:bottom-3 z-30 flex justify-center pointer-events-none px-4">
-            <div
-              data-testid="arcade-trophy-toast"
-              className="rounded-xl px-4 py-1.5 text-xs font-bold text-[#111827] bg-[#fde047] shadow-xl text-center"
-            >
-              {trophyToast}
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Multi-Touch Controls Footer */}
@@ -1179,9 +1150,9 @@ export function ArcadeGameShell<TState>({
       {/* Title Overlay */}
       {mode === 'title' && (
         <div className="fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/55">
-          <div className={`w-full max-w-md max-h-full overflow-y-auto touch-pan-y rounded-2xl border border-white/20 bg-[#17211c] text-[#f6f3ea] shadow-2xl text-center ${engine.songs ? 'p-4 space-y-3 [@media(max-height:500px)]:max-w-2xl [@media(max-height:500px)]:p-3 [@media(max-height:500px)]:space-y-1.5' : 'p-6 space-y-5'}`}>
-            {!engine.songs && <AnimalBadgeIcon animal={engine.id} className="w-16 h-16 mx-auto" />}
-            <div className={engine.songs ? '[@media(max-height:500px)]:hidden space-y-1' : 'space-y-1.5'}>
+          <div className={`w-full max-w-md max-h-full overflow-y-auto touch-pan-y rounded-2xl border border-white/20 bg-[#17211c] text-[#f6f3ea] shadow-2xl text-center ${engine.songs ? 'p-4 space-y-3 [@media(max-height:500px)]:max-w-2xl [@media(max-height:500px)]:p-3 [@media(max-height:500px)]:space-y-1.5' : 'p-6 space-y-5 [@media(max-height:500px)]:p-3 [@media(max-height:500px)]:space-y-2 [@media(max-height:500px)]:max-w-xl'}`}>
+            {!engine.songs && <AnimalBadgeIcon animal={engine.id} className="w-16 h-16 mx-auto [@media(max-height:500px)]:hidden" />}
+            <div className={engine.songs ? '[@media(max-height:500px)]:hidden space-y-1' : 'space-y-1.5 [@media(max-height:500px)]:space-y-0'}>
               <div className="text-xs font-semibold uppercase tracking-wider text-[#a3e635]">
                 {meta.animalName} · {meta.genre}
               </div>
@@ -1193,56 +1164,66 @@ export function ArcadeGameShell<TState>({
               </p>
             </div>
 
-            {engine.songs && engine.songLevels && (
-              <>
-                <div role="group" aria-label="Musique" className="grid grid-cols-2 [@media(max-height:500px)]:grid-cols-4 gap-2">
-                  {engine.songs.map((title, song) => (
-                    <button
-                      key={title}
-                      type="button"
-                      aria-pressed={choice.song === song}
-                      onClick={() => {
-                        koalaAudio.playUiClick();
-                        setChoice((c) => ({ ...c, song }));
-                      }}
-                      className={`min-h-12 px-2 py-1.5 rounded-xl border-2 text-sm font-semibold leading-tight cursor-pointer ${
-                        choice.song === song ? 'border-[#fde047] bg-white/20 text-[#fefce8]' : 'border-white/15 text-[#d6e2d9]'
-                      }`}
-                    >
-                      {choice.song === song ? '♪ ' : ''}{title}
-                    </button>
-                  ))}
-                </div>
-                <div role="group" aria-label="Niveau" className="flex gap-2">
-                  {engine.songLevels.map((lv, level) => (
-                    <button
-                      key={lv.label}
-                      type="button"
-                      aria-pressed={choice.level === level}
-                      onClick={() => {
-                        koalaAudio.playUiClick();
-                        setChoice((c) => ({ ...c, level }));
-                      }}
-                      className={`flex-1 min-h-12 px-2 rounded-xl border-2 text-sm font-bold cursor-pointer ${
-                        choice.level === level ? 'border-[#fde047] bg-white/20 text-[#fefce8]' : 'border-white/15 text-[#d6e2d9]'
-                      }`}
-                    >
-                      {'⭐'.repeat(level + 1)}<br />{lv.label}
-                    </button>
-                  ))}
-                </div>
-                <p className="text-xs text-[#c4d3c8]" aria-live="polite">{engine.songLevels[choice.level].hint}</p>
-              </>
-            )}
-
-            {bestScore > 0 && (
-              <div className="text-xs text-[#fde047] font-semibold">
-                Meilleur score :{' '}
-                <span className="font-mono-num">{bestScore}</span>
+            {engine.songs && (
+              <div role="group" aria-label="Musique" className="grid grid-cols-2 [@media(max-height:500px)]:grid-cols-4 gap-2">
+                {engine.songs.map((title, n) => (
+                  <button
+                    key={title}
+                    type="button"
+                    aria-pressed={song === n}
+                    onClick={() => {
+                      koalaAudio.playUiClick();
+                      setSong(n);
+                    }}
+                    className={`min-h-12 px-2 py-1.5 rounded-xl border-2 text-sm font-semibold leading-tight cursor-pointer ${
+                      song === n ? 'border-[#fde047] bg-white/20 text-[#fefce8]' : 'border-white/15 text-[#d6e2d9]'
+                    }`}
+                  >
+                    {song === n ? '♪ ' : ''}{title}
+                  </button>
+                ))}
               </div>
             )}
+            <div role="group" aria-label="Niveau" className="grid grid-cols-6 gap-1.5">
+              {hints.map((hint, i) => {
+                const n = i + 1;
+                const open = isOpen(n);
+                const won = levelStars[i] ?? 0;
+                return (
+                  <button
+                    key={hint}
+                    type="button"
+                    data-level={n}
+                    disabled={!open}
+                    aria-pressed={level === n}
+                    aria-label={`Niveau ${n}${open ? (won ? `, gagné, ${won} étoile${won > 1 ? 's' : ''}` : '') : ', fermé'}`}
+                    onClick={() => {
+                      koalaAudio.playUiClick();
+                      setLevel(n);
+                    }}
+                    className={`h-14 rounded-xl border-2 flex flex-col items-center justify-center leading-none ${
+                      level === n
+                        ? 'border-[#fde047] bg-white/20 text-[#fefce8]'
+                        : open ? 'border-white/25 text-[#fefce8] cursor-pointer' : 'border-white/10 bg-black/20'
+                    }`}
+                  >
+                    <span className="font-display text-xl font-bold">{open ? n : '🔒'}</span>
+                    {open && (
+                      <span className="flex mt-1" aria-hidden="true">
+                        {[1, 2, 3].map((st) => (
+                          <Star key={st} className={`w-2.5 h-2.5 ${st <= won ? 'text-[#fde047] fill-[#fde047]' : 'text-white/30'}`} />
+                        ))}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-sm font-semibold text-[#fefce8]" aria-live="polite">
+              Niveau {level} : {hints[level - 1]}
+            </p>
 
-            <div className="flex flex-col gap-2.5">
+            <div className="flex flex-col gap-2.5 [@media(max-height:500px)]:flex-row-reverse">
               <button
                 type="button"
                 data-start="true"
@@ -1304,19 +1285,17 @@ export function ArcadeGameShell<TState>({
                 <RotateCcw className="w-4 h-4" />
                 <span>Recommencer</span>
               </button>
-              {engine.songs && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    koalaAudio.playUiClick();
-                    setMode('title');
-                  }}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-sm font-semibold cursor-pointer"
-                >
-                  <Music className="w-4 h-4" />
-                  <span>Changer de musique</span>
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => {
+                  koalaAudio.playUiClick();
+                  setMode('title');
+                }}
+                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-sm font-semibold cursor-pointer"
+              >
+                <Star className="w-4 h-4" />
+                <span>{engine.songs ? 'Changer de musique ou de niveau' : 'Choisir un niveau'}</span>
+              </button>
               {/* petit écran : ces deux réglages quittent le bandeau */}
               <div className="hidden max-sm:flex [@media(max-height:500px)]:flex gap-2">
                 <button
@@ -1356,124 +1335,101 @@ export function ArcadeGameShell<TState>({
         </div>
       )}
 
-      {/* End / Game Over / Victory Overlay */}
-      {mode === 'ended' && (
-        <div
-          className="fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/70"
-          role="dialog"
-          aria-modal="true"
-          data-testid="arcade-ended-modal"
-        >
-          <div className="w-full max-w-md rounded-2xl border border-white/20 bg-[#17211c] text-[#f6f3ea] p-6 shadow-2xl space-y-5 text-center">
-            <div className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center bg-white/10">
-              <Trophy
-                className="w-6 h-6"
-                style={{ color: meta.accentColor }}
-              />
-            </div>
-            <div className="space-y-2">
-              <div className="flex items-center justify-center gap-2" aria-label={`${earnedStars} étoiles`}>
-                {[1, 2, 3].map((st) => (
-                  <Star
-                    key={st}
-                    className={`w-7 h-7 ${
-                      st <= earnedStars
-                        ? 'text-[#fde047] fill-[#fde047]'
-                        : 'text-white/20'
-                    }`}
-                  />
-                ))}
+      {/* Fin du niveau : la page Victoire, ou un encouragement */}
+      {mode === 'ended' && (() => {
+        const won = hudSnapshot.status === 'victory';
+        const next = won && level < LEVEL_COUNT;
+        const big = 'w-full flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl font-bold text-base text-[#111827] cursor-pointer active:scale-95 transition-transform';
+        const small = 'flex-1 flex items-center justify-center gap-2 px-3 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-sm font-semibold cursor-pointer';
+        return (
+          <div
+            className="fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/70"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="arcade-ended-title"
+            data-testid="arcade-ended-modal"
+          >
+            {won && <Confetti />}
+            <div className="relative w-full max-w-md max-h-full overflow-y-auto touch-pan-y rounded-2xl border border-white/20 bg-[#17211c]/95 text-[#f6f3ea] p-6 shadow-2xl space-y-4 text-center [@media(max-height:500px)]:max-w-2xl [@media(max-height:500px)]:p-3 [@media(max-height:500px)]:space-y-2">
+              <div className="space-y-3 [@media(max-height:500px)]:flex [@media(max-height:500px)]:items-center [@media(max-height:500px)]:justify-center [@media(max-height:500px)]:gap-6 [@media(max-height:500px)]:space-y-0">
+                <AnimalBadgeIcon
+                  animal={engine.id}
+                  className={`w-24 h-24 mx-auto [@media(max-height:500px)]:w-16 [@media(max-height:500px)]:h-16 [@media(max-height:500px)]:mx-0 ${won ? 'victory-hop' : ''}`}
+                />
+                {won && <VictoryStars stars={earnedStars} />}
               </div>
-              <h2 className="font-display text-2xl font-bold text-[#fefce8]">
-                {hudSnapshot.status === 'victory'
-                  ? 'Bravo champion !'
-                  : 'Fin de partie'}
-              </h2>
-              <p className="text-sm text-[#c4d3c8]">{hudSnapshot.statusText}</p>
-            </div>
+              <div className="space-y-1">
+                <h2 id="arcade-ended-title" className="font-display text-3xl font-bold text-[#fde047]">
+                  {won ? 'Victoire !' : 'Presque !'}
+                </h2>
+                <p className="text-base text-[#e4ede6]">
+                  {!won
+                    ? hudSnapshot.statusText || 'Essaie encore, tu vas y arriver.'
+                    : next ? `Niveau ${level} réussi.` : 'Tu as réussi le dernier niveau. Bravo, champion ! 👑'}
+                </p>
+                {PROFILE_ID && (
+                  <p className="text-sm font-semibold text-[#fda4af]" data-testid="arcade-joy">
+                    💛 +{won ? JOY_WIN : JOY_TRY} de joie pour ton compagnon
+                  </p>
+                )}
+              </div>
 
-            <div className="grid grid-cols-3 gap-2.5">
-              <div className="rounded-xl bg-black/25 border border-white/10 p-3">
-                <div className="text-[11px] uppercase text-[#9db2a3]">
-                  Score
-                </div>
-                <div className="font-mono-num text-lg font-bold text-[#fefce8]">
-                  {Math.round(hudSnapshot.score)}
-                </div>
-              </div>
-              <div className="rounded-xl bg-black/25 border border-white/10 p-3">
-                <div className="text-[11px] uppercase text-[#9db2a3]">
-                  Niveau
-                </div>
-                <div className="font-mono-num text-lg font-bold text-[#a3e635]">
-                  {hudSnapshot.level}
-                </div>
-              </div>
-              <div className="rounded-xl bg-black/25 border border-white/10 p-3">
-                <div className="text-[11px] uppercase text-[#9db2a3]">
-                  Record
-                </div>
-                <div className="font-mono-num text-lg font-bold text-[#fde047]">
-                  {bestScore}
-                </div>
-              </div>
-            </div>
+              {unlockedThisRun.length > 0 && (
+                <p className="rounded-xl border border-[#fde047]/40 bg-[#252418] px-3 py-1.5 text-sm text-[#fef9c3]">
+                  {unlockedThisRun.length === 1
+                    ? `Nouveau trophée : ${unlockedThisRun[0].badge} ${unlockedThisRun[0].title}`
+                    : `${unlockedThisRun.length} nouveaux trophées : ${unlockedThisRun.map((tr) => tr.badge).join(' ')}`}
+                </p>
+              )}
 
-            {unlockedThisRun.length > 0 && (
-              <div className="rounded-xl border border-[#fde047]/40 bg-[#252418] p-3 text-left space-y-1.5">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[#fde047]">
-                  Nouveaux trophées débloqués
-                </div>
-                {unlockedThisRun.map((tr) => (
-                  <div key={tr.id} className="flex items-center gap-2 text-xs text-[#fef9c3]">
-                    <span>{tr.badge}</span>
-                    <span className="font-semibold">{tr.title}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {engine.songs && (
-              <button
-                type="button"
-                onClick={() => {
-                  koalaAudio.playUiClick();
-                  setMode('title');
-                }}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white/10 text-sm font-semibold cursor-pointer"
-              >
-                <Music className="w-4 h-4" />
-                <span>Changer de musique</span>
-              </button>
-            )}
-            <div className="flex flex-col sm:flex-row gap-2.5">
+              <div className="space-y-4 [@media(max-height:500px)]:space-y-0 [@media(max-height:500px)]:flex [@media(max-height:500px)]:flex-row-reverse [@media(max-height:500px)]:gap-2">
               <button
                 type="button"
                 data-start="true"
-                onClick={resetAndPlay}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl font-bold text-sm text-[#111827] cursor-pointer"
+                onClick={() => playLevel(next ? level + 1 : level)}
+                className={big}
                 style={{ backgroundColor: meta.accentColor }}
               >
-                <RotateCcw className="w-4 h-4" />
-                <span>Rejouer</span>
+                {next ? <Play className="w-5 h-5 fill-current" /> : <RotateCcw className="w-5 h-5" />}
+                <span>{next ? `Niveau ${level + 1}` : won ? 'Rejouer' : 'Réessayer'}</span>
               </button>
-              {!embedMode && (
+              <div className="flex gap-2 [@media(max-height:500px)]:w-full">
+                {next && (
+                  <button type="button" onClick={resetAndPlay} className={small}>
+                    <RotateCcw className="w-4 h-4" />
+                    <span>Rejouer</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => {
                     koalaAudio.playUiClick();
-                    onExitToHub();
+                    setMode('title');
                   }}
-                  className="flex-1 flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl border border-white/15 hover:bg-white/10 text-sm font-semibold cursor-pointer"
+                  className={small}
                 >
-                  <Home className="w-4 h-4" />
-                  <span>{EXIT_SHORT}</span>
+                  <Star className="w-4 h-4" />
+                  <span>Niveaux</span>
                 </button>
-              )}
+                {!embedMode && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      koalaAudio.playUiClick();
+                      onExitToHub();
+                    }}
+                    className={small}
+                  >
+                    <Home className="w-4 h-4" />
+                    <span>{EXIT_SHORT}</span>
+                  </button>
+                )}
+              </div>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

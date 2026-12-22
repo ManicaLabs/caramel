@@ -1,3 +1,4 @@
+import { bossTime, levelNow } from '../levels';
 import { ARCADE_H, ARCADE_W, type ArcadeGameEngine } from '../types';
 import {
   drawBossHealthBar,
@@ -167,7 +168,7 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
   fingerDrag: [DRAGON_MIN_X, 60, DRAGON_MAX_X, ARCADE_H - 90],
   backdropColors: ['#450a0a', '#180707'],
   instructions:
-    'Volez dans la caverne, brisez stalactites et chauves-souris et cumulez des orbes : nouvelles armes (Météore, Éclair, Vortex), niveaux d’arme et passifs (Vitesse+, Cadence+, Orbe, Bouclier) !',
+    'Glisse le doigt pour voler. Casse les rochers et les chauves-souris avec ton feu.',
   createInitial: () => ({
     state: {
       x: ARCADE_W / 2,
@@ -1021,7 +1022,7 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
       if (em.y > ARCADE_H || em.x < DRAGON_MIN_X - 20 || em.x > DRAGON_MAX_X + 20) s.enemyEmbers.splice(i, 1);
     }
 
-    rt.level = Math.max(1, Math.floor(rt.score / 600) + 1);
+    rt.level = levelNow(rt, Math.floor(rt.score / 600) + 1);
     if (rt.level > s.discoveredLevel) {
       s.discoveredLevel = rt.level;
       if (rt.level === 2) {
@@ -1034,7 +1035,7 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
         rt.banner = 'Niveau 4 : un 2e Diablotin arrive !';
       }
     }
-    if (rt.level >= 2 && rt.level % 2 === 0 && s.lastBossLevel < rt.level && !s.boss) {
+    if (rt.level >= 2 && rt.level % 2 === 0 && s.lastBossLevel < rt.level && !s.boss && bossTime(rt, s.time)) {
       s.lastBossLevel = rt.level;
       const bossHp = 12 + rt.level * 2;
       s.boss = { x: 360, y: BOSS_Y, vx: 110, hp: bossHp, maxHp: bossHp, fireTimer: 1.5, invuln: 0 };
@@ -1418,7 +1419,7 @@ export const licorneEngine: ArcadeGameEngine<LicorneState> = {
   actionLabel: 'Tisser Pont',
   backdropColors: ['#581c87', '#1e1b4b'],
   instructions:
-    'Maintenez Tisser Pont (Espace) pour créer des ponts arc-en-ciel, attrapez les étoiles (elles tirent un rayon prisme sur le Roi Tempête boss !) et cumulez les orbes célestes !',
+    'Garde le doigt posé pour tisser un pont arc-en-ciel. Attrape les étoiles.',
   createInitial: () => ({
     state: {
       y: 340,
@@ -1711,6 +1712,7 @@ export const licorneEngine: ArcadeGameEngine<LicorneState> = {
           Math.hypot(st.x - s.fairyX, st.y - s.fairyY) < 46;
         if (Math.hypot(st.x - 155, st.y - s.y) < starRadius || fairyGrab) {
           st.taken = true;
+          rt.count = (rt.count ?? 0) + 1;
           const pts = 100 * s.combo * (s.cometTimer > 0 ? 2 : 1);
           rt.score += pts;
           s.combo = Math.min(5, s.combo + 1);
@@ -1849,7 +1851,7 @@ export const licorneEngine: ArcadeGameEngine<LicorneState> = {
     }
 
     rt.score += Math.round(speed * dt * 0.08);
-    rt.level = Math.max(1, Math.floor(rt.score / 600) + 1);
+    rt.level = levelNow(rt, Math.floor(rt.score / 600) + 1);
     if (rt.level > s.discoveredLevel) {
       s.discoveredLevel = rt.level;
       if (rt.level === 2) {
@@ -1862,7 +1864,7 @@ export const licorneEngine: ArcadeGameEngine<LicorneState> = {
         rt.banner = 'Niveau 4 : Double Tourbillons & Corbeaux !';
       }
     }
-    if (rt.level >= 2 && rt.level % 2 === 0 && s.lastBossLevel < rt.level && !s.boss) {
+    if (rt.level >= 2 && rt.level % 2 === 0 && s.lastBossLevel < rt.level && !s.boss && bossTime(rt, rt.count ?? 0)) {
       s.lastBossLevel = rt.level;
       s.boss = { x: 605, y: 260, hp: 3, maxHp: 3, invuln: 0, beamCooldown: 0.9 };
       fx.warn();
@@ -2034,7 +2036,7 @@ export const chouetteEngine: ArcadeGameEngine<ChouetteState> = {
   actionLabel: 'Battre des ailes',
   backdropColors: ['#0f172a', '#1e293b'],
   instructions:
-    'Planez dans la nuit, piquez (Bas) sur les cercles au sol, les rapaces ou l’Aigle Royal boss depuis le haut, et cumulez les orbes (Plume+, Clair de Lune, Manteau, +7s) !',
+    'Vole dans la nuit et pique vers le bas sur les cercles.',
   createInitial: () => ({
     state: {
       x: 360,
@@ -2101,8 +2103,8 @@ export const chouetteEngine: ArcadeGameEngine<ChouetteState> = {
     stepParticles(s.particles, dt);
 
     if (s.timer <= 0) {
-      rt.status = rt.score >= 500 ? 'victory' : 'gameover';
-      rt.statusText = `Aube levée ! ${s.catches} chasses nocturnes réussies.`;
+      rt.status = 'gameover';
+      rt.statusText = `Le jour se lève ! Tu as attrapé ${s.catches} proies.`;
       return;
     }
 
@@ -2303,7 +2305,7 @@ export const chouetteEngine: ArcadeGameEngine<ChouetteState> = {
     }
 
     // Royal Eagle Boss (spawns every 4 catches)
-    if (s.catches >= 4 && !s.boss && s.bossesDefeated < Math.floor(s.catches / 4)) {
+    if (s.catches >= 4 && !s.boss && s.bossesDefeated < (rt.goal ? 1 : Math.floor(s.catches / 4)) && bossTime(rt, s.catches)) {
       s.boss = { x: 120, y: 235, vx: 135, hp: 3, maxHp: 3, invuln: 0 };
       fx.warn();
       rt.banner = 'BOSS : Aigle Royal ! Piquez (Bas) sur sa tête 3 fois !';
@@ -2392,7 +2394,7 @@ export const chouetteEngine: ArcadeGameEngine<ChouetteState> = {
       }
     }
 
-    rt.level = Math.max(1, Math.floor(s.catches / 4) + 1);
+    rt.level = levelNow(rt, Math.floor(s.catches / 4) + 1);
     if (rt.level > s.discoveredLevel) {
       s.discoveredLevel = rt.level;
       if (rt.level === 2) {

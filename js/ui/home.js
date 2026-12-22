@@ -146,23 +146,21 @@ const HOME = {
     const pebs = h('span', { class: 'hm-pebs', 'aria-hidden': 'true' });
     const path = h('button', { type: 'button', class: 'hm-path' }, pebs);
     path.addEventListener('click', () => { audio.tap(); router.go('balade'); });
+    const progressBtn = h('button', { type: 'button', class: 'hm-icon-btn hm-progress', 'aria-label': 'Mes progrès' },
+      h('span', { 'aria-hidden': 'true' }, '📈'));
+    progressBtn.addEventListener('click', () => { audio.tap(); router.go('progres'); });
+    const row = h('div', { class: 'hm-row' }, path, progressBtn);
     /* v2.4 : « Encore 5 minutes de jeu aujourd'hui » juste avant la limite du jour (petit, doux, au-dessus du bouton) */
     const near = h('p', { class: 'hm-near', hidden: true },
       h('span', { class: 'hm-near-ico', 'aria-hidden': 'true' }, '⏳'), h('span', { class: 'hm-near-t' }));
-    const play = h('section', { class: 'hm-play', 'aria-label': 'Ma balade du jour' }, near, go, path);
+    const play = h('section', { class: 'hm-play', 'aria-label': 'Ma balade du jour' }, near, go, row);
 
-    /* ----- secondaire : jeux libres, progrès ----- */
-    const gamesIco = h('span', { class: 'hm-alt-ico', 'aria-hidden': 'true' }, '🎲'), gamesTxt = h('span', null, 'Jeux');
-    const gamesBtn = h('button', { type: 'button', class: 'hm-alt-btn hm-games-btn' }, gamesIco, gamesTxt);
-    gamesBtn.addEventListener('click', () => { audio.tap(); openGames(frTypo('Choisis ton jeu')); });
-    /* v2.7 : 🏡 « Mon village » (js/ui/village.js) : l'espace où vivent tous les animaux ; secondaire, jamais devant « Jouer ▶ » */
-    const villageBtn = h('button', { type: 'button', class: 'hm-alt-btn hm-village-btn' },
-      h('span', { class: 'hm-alt-ico', 'aria-hidden': 'true' }, '🏡'), h('span', null, 'Mon village'));
-    villageBtn.addEventListener('click', () => { audio.tap(); router.go('village'); });
-    const progressBtn = h('button', { type: 'button', class: 'hm-alt-btn hm-progress' },
-      h('span', { class: 'hm-alt-ico', 'aria-hidden': 'true' }, '📈'), h('span', null, 'Mes progrès'));
-    progressBtn.addEventListener('click', () => { audio.tap(); router.go('progres'); });
-    const alt = h('nav', { class: 'hm-alt', 'aria-label': 'Autres activités' }, gamesBtn, villageBtn, progressBtn);
+    /* v2.10 (retour du parent : trop de lignes de boutons) : 🎲 Jeux = le 💛 du compagnon, 🏡 Village et 🛍️ Boutique = coins
+       de la scène, 📈 à côté des pierres ; il ne reste ici que « 📝 Devoirs », quand le temps de jeu du jour est fini */
+    const hwBtn = h('button', { type: 'button', class: 'hm-alt-btn hm-hw-btn', hidden: true },
+      h('span', { class: 'hm-alt-ico', 'aria-hidden': 'true' }, '📝'), h('span', null, 'Devoirs'));
+    hwBtn.addEventListener('click', () => { audio.tap(); openGames(frTypo('Choisis ton jeu')); });
+    play.insertBefore(hwBtn, row);
 
     /* ----- invitation à installer (v2.2.2) : tout en bas, discrète ----- */
     const instBan = my.inst = inst.homeBanner({ onHide: () => screen.classList.remove('has-inst') });
@@ -170,9 +168,9 @@ const HOME = {
     /* ----- voix et micro en cours de téléchargement (v2.2.3) : sous l'en-tête, discrète ----- */
     const bar = my.bar = preloadBar();
 
-    /* colonne de droite sur grand écran couché (le bouton, les pierres, Jeux / Mes progrès, l'invitation à installer) :
+    /* colonne de droite sur grand écran couché (le bouton, les pierres, l'invitation à installer) :
        un seul bloc centré face à la scène ; sur téléphone et tablette debout, display: contents — rien ne change (v2.5.3) */
-    const side = h('div', { class: 'hm-side' }, play, alt, instBan.el);
+    const side = h('div', { class: 'hm-side' }, play, instBan.el);
     const screen = h('div', { class: 'screen hm' }, head, bar.el, nextBox, petBox, side);
     clear(root);
     root.appendChild(screen);
@@ -255,7 +253,7 @@ const HOME = {
       path.setAttribute('aria-label', done ? 'Ma balade du jour est finie : voir le chemin'
         : 'Ma balade du jour, étape ' + (cur + 1) + ' sur ' + N + (doneN ? ' (' + doneN + ' faite' + (doneN > 1 ? 's' : '') + ')' : '') + ' : voir le chemin');
       /* v2.4 — temps de jeu du jour (js/core/playtime.js) : atteint → le bouton se repose (« À demain ! 💤 », grisé, il
-         dit pourquoi au toucher) et 🎲 Jeux s'efface ; presque atteint → « Encore 5 minutes de jeu aujourd'hui » */
+         dit pourquoi au toucher) et le 💛 dit pourquoi aussi ; presque atteint → « Encore 5 minutes de jeu aujourd'hui » */
       const ps = playNow(q, today);
       const rest = ps.over;
       const nearTxt = rest ? '' : nearLine(ps);
@@ -274,9 +272,7 @@ const HOME = {
       /* v2.6 : temps de jeu atteint, mais des devoirs à faire (dictée, poésie) : « 📝 Devoirs » ouvre la feuille des jeux,
          où seuls les devoirs restent ouverts */
       const hw = rest && hasHomework(q);
-      gamesBtn.hidden = hw ? false : (rest || done || !N);   /* le gros bouton fait déjà « encore un jeu ? » */
-      gamesIco.textContent = hw ? '📝' : '🎲';
-      gamesTxt.textContent = hw ? 'Devoirs' : 'Jeux';
+      hwBtn.hidden = !hw;
       progressBtn.hidden = !hasRadar(q);                /* enfant tout neuf : rien à voir encore, « Jouer ▶ » suffit */
       if (rest) {
         goTxt.textContent = frTypo(REST_TEXT.button);
@@ -441,13 +437,13 @@ const HOME = {
       if (q.classe === 'CM1' || q.classe === 'CM2') {
         return [
           { target: go, text: f(again ? 'Ta balade du jour est finie : ce bouton te propose un autre jeu.' : 'Le bouton Jouer lance l’étape du jour de ta balade.') },
-          { target: care, text: f('Ici, tu prends soin de {N} : repas, brossage, promenade, et la boutique pour dépenser tes pommes.') }
+          { target: care, text: f('Ici, tu prends soin de {N} : repas, brossage, promenade, et des jeux pour sa joie.') }
         ];
       }
       return [
         { target: stage, text: f('Coucou {P} ! Moi, c’est {N}.'), greet: true },
         { target: go, text: f(again ? 'Pour jouer encore, touche ce gros bouton !' : 'Pour jouer, touche le gros bouton Jouer !') },
-        { target: care, text: f('Ici, tu t’occupes de moi : à manger, un coup de brosse, une promenade… et la boutique !') }
+        { target: care, text: f('Ici, tu t’occupes de moi : à manger, un coup de brosse, une promenade… et des jeux pour ma joie !') }
       ];
     }
     function startTour() {
@@ -509,7 +505,14 @@ const HOME = {
     }
 
     renderHead(); renderNext(); renderPlay(); renderInstall();
-    my.card = renderCompanionCard(petBox, { hero: true, hud });
+    my.card = renderCompanionCard(petBox, { hero: true, hud,
+      onVillage: () => { audio.tap(); router.go('village'); },
+      /* 💛 : jouer le rend joyeux ; temps de jeu du jour fini : il dit pourquoi, comme « Jouer ▶ » */
+      onPlay: el => {
+        const q = store.getProfile(); if (!q || sheetOpen()) return;
+        if (timeUp(q, today)) { renderPlay(); restNotice(q, { el, kind: 'why' }); return; }
+        audio.tap(); openGames(frTypo('Choisis ton jeu'));
+      } });
     fitPlate();                                   /* trésor posé sur la scène : sa largeur est connue */
     try { document.fonts.ready.then(() => { if (my === st) fitPlate(); }); } catch (_) {}
     try { sessionStorage.removeItem('caramel-vt-game'); } catch (_) {}
@@ -548,7 +551,7 @@ const HOME = {
       try { kit.toast(frTypo('À toi de jouer, ' + p.name + ' ! ' + (MOUNTS[p.companion.type] || MOUNTS.pony).em)); } catch (_) {}
       scheduleTour(1400);
     } else {
-      const blocks = [head, bar.shown ? bar.el : null, nextBox.firstChild, petBox, play, alt, instBan.shown ? instBan.el : null].filter(Boolean);
+      const blocks = [head, bar.shown ? bar.el : null, nextBox.firstChild, petBox, play, instBan.shown ? instBan.el : null].filter(Boolean);
       motion.stagger(blocks, el => motion.enter(el, { from: 'bottom', dist: 14, dur: 420 }), 60);
       scheduleTour(900);
     }

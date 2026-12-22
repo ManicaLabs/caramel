@@ -115,6 +115,8 @@ test('outcome detects defeat when a parent or baby reaches zero satiety and vict
 
   const victoriousClimate = { ...climate, day: 9 };
   assert.equal(checkSimulationOutcome(family, victoriousClimate).status, 'victory');
+  assert.equal(checkSimulationOutcome(family, { ...climate, day: 3 }, 3).status, 'victory', 'niveau 1 : jour 3');
+  assert.equal(checkSimulationOutcome(family, { ...climate, day: 4 }, 5).status, 'ongoing', 'niveau 2 : jour 5');
 });
 
 test('sanctuary graduation grants permanent clan bonuses, welcomes next generation, and advances chapters', () => {

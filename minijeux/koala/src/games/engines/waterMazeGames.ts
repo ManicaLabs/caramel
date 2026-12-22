@@ -1,3 +1,4 @@
+import { bossTime, levelNow } from '../levels';
 import { ARCADE_H, ARCADE_W, type ArcadeGameEngine } from '../types';
 import {
   drawBossHealthBar,
@@ -113,7 +114,7 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
   rightLabel: 'Rocher',
   backdropColors: ['#1e3a8a', '#0f172a'],
   instructions:
-    'Sautez de rocher en rocher (Gauche/Droite), attrapez les saumons, terrassez le Roi Crabe avec Coup de patte et frappez les orbes (Patte Éclair, Réflexe+, Écorce, Miel) !',
+    'Saute de rocher en rocher et donne un coup de patte aux saumons.',
   createInitial: () => ({
     state: {
       rockIdx: 2,
@@ -182,12 +183,12 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
 
     s.winterProgress = Math.min(100, s.winterProgress + 1.3 * dt);
     if (!s.boss) {
-      if (s.winterProgress >= 40 && s.bossesSpawned === 0) {
+      if ((rt.goal ? bossTime(rt, rt.count ?? 0) : s.winterProgress >= 40) && s.bossesSpawned === 0) {
         s.bossesSpawned = 1;
         s.boss = { rockIdx: 2, hp: 3, maxHp: 3, timer: 2.2, state: 'wait', invuln: 0, snapHitDone: false };
         fx.warn();
         rt.banner = 'BOSS : Roi Crabe surgit sur le torrent ! Frappez-le avec Coup de patte !';
-      } else if (s.winterProgress >= 80 && s.bossesSpawned === 1) {
+      } else if (!rt.goal && s.winterProgress >= 80 && s.bossesSpawned === 1) {
         s.bossesSpawned = 2;
         s.boss = { rockIdx: 3, hp: 3, maxHp: 3, timer: 2.0, state: 'wait', invuln: 0, snapHitDone: false };
         fx.warn();
@@ -195,8 +196,8 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
       }
     }
     if (s.winterProgress >= 100) {
-      rt.status = rt.score >= 500 ? 'victory' : 'gameover';
-      rt.statusText = `L’hiver arrive ! Réserves constituées : ${rt.score} pts.`;
+      rt.status = 'gameover';
+      rt.statusText = 'L’hiver est arrivé trop tôt !';
       return;
     }
 
@@ -302,6 +303,7 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
               }
             }
           } else {
+            rt.count = (rt.count ?? 0) + 1;
             const pts = (sm.kind === 'golden' ? 220 : 110) * s.combo;
             rt.score += pts;
             const streak = s.combo;
@@ -467,6 +469,7 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
         );
         if (helperTarget) {
           helperTarget.caught = true;
+          rt.count = (rt.count ?? 0) + 1;
           s.cubCatchCooldown = 3.0;
           const tx = ROCK_X[helperTarget.rockIdx];
           s.cubBeam = { x: tx, y: helperTarget.y, life: 0.36 };
@@ -575,7 +578,7 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
       if (pk.caught || pk.y > 570) s.pikes.splice(i, 1);
     }
 
-    rt.level = Math.max(1, Math.floor(rt.score / 500) + 1);
+    rt.level = levelNow(rt, Math.floor(rt.score / 500) + 1);
     if (rt.level > s.discoveredLevel) {
       s.discoveredLevel = rt.level;
       if (rt.level === 2) {
@@ -759,7 +762,7 @@ export const baleineEngine: ArcadeGameEngine<BaleineState> = {
   actionLabel: 'Sonar',
   backdropColors: ['#020617', '#0f172a'],
   instructions:
-    'Appuyez sur Sonar pour révéler baleineaux, mines et Calmar Géant boss (3 ondes Sonar le repoussent !), puis ramenez les petits à la surface !',
+    'Appuie sur Sonar pour voir dans le noir. Remonte les bébés à la surface.',
   createInitial: () => ({
     state: {
       x: 360,
@@ -1571,7 +1574,7 @@ export const poussinEngine: ArcadeGameEngine<PoussinState> = {
   controlScheme: 'dpad-only',
   backdropColors: ['#713f12', '#3f2305'],
   instructions:
-    'Puzzle de la ferme : bloquez le renard avec les bottes de paille, picorez les graines (Récolte Parfaite = bonus) et attrapez Piment (fige le renard), Plume Bouclier et Épi Doré !',
+    'Avance case par case. Pousse les bottes de paille pour bloquer le renard.',
   createInitial: () => ({
     state: {
       ...buildChickMaze(1),

@@ -191,7 +191,7 @@ test('textes : « Il me suit » / « Elle me suit » selon l’espèce, enseigne
 test('câblage : route #/village, bouton 🏡 de l’accueil, feuille des jeux partagée, retour des jeux au village', () => {
   assert.match(SRC('js/main.js'), /'village': \(\) => import\('\.\/ui\/village\.js'\)/);
   const home = SRC('js/ui/home.js');
-  assert.match(home, /hm-village-btn/); assert.match(home, /router\.go\('village'\)/);
+  assert.match(home, /onVillage:/); assert.match(home, /router\.go\('village'\)/);
   assert.match(home, /openFreeGames\(\{ title, from: '#\/home' \}\)/);
   assert.match(SRC('js/ui/balade.js'), /export function openFreeGames/);
   const v = SRC('js/ui/village.js');

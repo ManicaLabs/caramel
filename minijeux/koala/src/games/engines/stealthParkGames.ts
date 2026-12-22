@@ -1,3 +1,4 @@
+import { bossTime, levelNow } from '../levels';
 import { ARCADE_H, ARCADE_W, type ArcadeGameEngine } from '../types';
 import {
   drawBossHealthBar,
@@ -157,7 +158,7 @@ export const chatEngine: ArcadeGameEngine<ChatState> = {
   actionLabel: 'Sauter',
   backdropColors: ['#0f172a', '#1e1b4b'],
   instructions:
-    'Infiltrez les toits la nuit ! Niv.2 : Chaton allié & Corbeau patrouilleur ; Niv.3 : fils électriques sur les toits ; Niv.4 : 3e projecteur !',
+    'Cours et saute sur les toits. Cache-toi des lumières et attrape les souris.',
   createInitial: () => {
     const lvl = buildChatLevel(1);
     return {
@@ -756,16 +757,18 @@ export interface ChienState {
     stunned: number;
     moundIdx: number;
   } | null;
+  /** Un seul combat par niveau. */
+  moleSeen?: boolean;
   timer: number;
   dugCount: number;
   time: number;
   moving: boolean;
 }
 
-function spawnGardenBones(count: number): ChienState['bones'] {
+function spawnGardenBones(count: number, shift = 0): ChienState['bones'] {
   return Array.from({ length: count }, (_, i) => {
-    let x = 90 + ((i * 173 + 67) % (ARCADE_W - 180));
-    let y = 110 + ((i * 139 + 55) % (ARCADE_H - 200));
+    let x = 90 + (((i + shift) * 173 + 67) % (ARCADE_W - 180));
+    let y = 110 + (((i + shift) * 139 + 55) % (ARCADE_H - 200));
     if (Math.hypot(x - ARCADE_W / 2, y - ARCADE_H / 2) < 95) {
       x = x < ARCADE_W / 2 ? 120 : ARCADE_W - 120;
     }
@@ -794,7 +797,7 @@ export const chienEngine: ArcadeGameEngine<ChienState> = {
   actionLabel: 'Flairer / Creuser',
   backdropColors: ['#2d5a27', '#1e3f1b'],
   instructions:
-    'Flairer révèle les os et éloigne les gêneurs ! Dès le Niv.2 : Chiot éclaireur & flaques de boue ; Niv.3 : Hérisson grognon ; Niv.4 : ronces du jardin !',
+    'Appuie sur Flairer pour trouver les os, puis creuse.',
   createInitial: () => ({
     state: {
       x: ARCADE_W / 2,
@@ -857,7 +860,7 @@ export const chienEngine: ArcadeGameEngine<ChienState> = {
     stepFloatingPopups(s.popups, dt);
 
     if (s.timer <= 0) {
-      rt.status = rt.score >= 550 ? 'victory' : 'gameover';
+      rt.status = 'gameover';
       rt.statusText = `Fin du temps ! Tu as déterré ${s.dugCount} os dans le jardin.`;
       return;
     }
@@ -1190,10 +1193,10 @@ export const chienEngine: ArcadeGameEngine<ChienState> = {
       rt.banner = `Boss : approchez la Méga-Taupe et appuyez sur Flairer (${s.boss.hp} PV) !`;
     }
     if (leftBones === 0 && (!s.boss || s.boss.hp <= 0)) {
-      rt.level += 1;
+      if (!rt.goal) rt.level += 1;
       rt.score += 220;
       s.timer = Math.min(72, s.timer + 8);
-      s.bones = spawnGardenBones(5 + Math.min(3, rt.level));
+      s.bones = spawnGardenBones(5 + Math.min(3, rt.level), s.dugCount);
       if (s.bonuses.length < 2) {
         s.bonuses.push(...spawnGardenBonuses(1));
       }
@@ -1215,7 +1218,8 @@ export const chienEngine: ArcadeGameEngine<ChienState> = {
           { x: 550, y: 310, r: 22 },
         ];
       }
-      if (rt.level % 2 === 0) {
+      if (rt.level % 2 === 0 && bossTime(rt, s.dugCount) && !(rt.goal && s.moleSeen)) {
+        s.moleSeen = true;
         s.boss = {
           x: MOLE_MOUNDS[0][0],
           y: MOLE_MOUNDS[0][1],
@@ -1229,7 +1233,9 @@ export const chienEngine: ArcadeGameEngine<ChienState> = {
         };
       }
       fx.win();
-      if (rt.level === 2) {
+      if (rt.goal) {
+        rt.banner = s.boss ? 'La Méga-Taupe sort de terre !' : 'Encore des os un peu plus loin !';
+      } else if (rt.level === 2) {
         rt.banner = 'Secteur 2 (+8s) · Chiot allié, Flaques de boue & BOSS Méga-Taupe !';
       } else if (rt.level === 3) {
         rt.banner = 'Secteur 3 (+8s) · Hérisson grognon dans la pelouse !';
@@ -1407,7 +1413,7 @@ export const lionEngine: ArcadeGameEngine<LionState> = {
   actionLabel: 'Rugir',
   backdropColors: ['#78350f', '#451a03'],
   instructions:
-    'Protégez les lionceaux ! Niv.2 : Lionne gardienne, buissons de ronces & BOSS Hyène Alpha ; Niv.3 : Vautour piqueur à effrayer en rugissant !',
+    'Reste près des lionceaux et rugis quand les hyènes approchent.',
   createInitial: () => ({
     state: {
       x: 360,
@@ -1849,7 +1855,7 @@ export const lionEngine: ArcadeGameEngine<LionState> = {
       }
     }
 
-    rt.level = Math.max(1, Math.floor(rt.score / 500) + 1);
+    rt.level = levelNow(rt, Math.floor(rt.score / 500) + 1);
     s.discoveredLevel = s.discoveredLevel ?? 1;
     if (rt.level > s.discoveredLevel) {
       s.discoveredLevel = rt.level;
@@ -1871,7 +1877,7 @@ export const lionEngine: ArcadeGameEngine<LionState> = {
         rt.banner = 'Niv.4 : Ronces épaisses et meute de 4 hyènes !';
       }
     }
-    if (rt.level >= 2 && rt.level % 2 === 0 && s.lastBossLevel < rt.level && !s.boss) {
+    if (rt.level >= 2 && rt.level % 2 === 0 && s.lastBossLevel < rt.level && !s.boss && bossTime(rt, s.time)) {
       s.lastBossLevel = rt.level;
       s.boss = { x: ARCADE_W - 45, y: 110, hp: 4, maxHp: 4, invuln: 0, stunned: 0 };
       fx.warn();

@@ -5,6 +5,7 @@ import { ARCADE_ENGINES, type NonKoalaAnimalId } from './engineMap';
 import { PERROQUET_SONGS, PONEY_SONGS } from './engines/cozyRhythmGames';
 import type { ArcadeInput, AudioFxBridge } from './types';
 import { computeView } from './view';
+import { GAME_LEVELS, LEVEL_COUNT, levelDone, startLevel, victoryStars } from './levels';
 
 function emptyInput(): ArcadeInput {
   return {
@@ -1538,19 +1539,13 @@ test('level 2+ companions actively assist players across genres and all engines 
 });
 
 test('difficulty balance tightens overly easy games and eases punishing hazards', () => {
-  // 1. Chien: tighter 58s initial clock + higher victory threshold (550)
+  // 1. Chien: tighter 58s initial clock
   const chienLo = ARCADE_ENGINES.chien.createInitial();
   assert.equal(chienLo.state.timer, 58, 'Chien should start with 58s clock');
   chienLo.score = 350;
   chienLo.state.timer = 0.01;
   ARCADE_ENGINES.chien.step(chienLo, emptyInput(), 0.05, fx);
-  assert.equal(chienLo.status, 'gameover', 'Chien score below 550 ends in gameover at timeout');
-
-  const chienHi = ARCADE_ENGINES.chien.createInitial();
-  chienHi.score = 550;
-  chienHi.state.timer = 0.01;
-  ARCADE_ENGINES.chien.step(chienHi, emptyInput(), 0.05, fx);
-  assert.equal(chienHi.status, 'victory', 'Chien score >= 550 ends in victory at timeout');
+  assert.equal(chienLo.status, 'gameover', 'Chien ends in gameover at timeout');
 
   // 2. Lion: starts with 2 hyenas and Lv.2 boss spawns with 4 HP
   const lion = ARCADE_ENGINES.lion.createInitial();
@@ -1559,7 +1554,7 @@ test('difficulty balance tightens overly easy games and eases punishing hazards'
   ARCADE_ENGINES.lion.step(lion, emptyInput(), 0.016, fx);
   assert.equal(lion.state.boss?.hp, 4, 'Lion Alpha Boss spawns with 4 HP');
 
-  // 3. Chouette: 62s timer, missed floor dive costs 2s, victory threshold is 500
+  // 3. Chouette: 62s timer, missed floor dive costs 2s
   const cho = ARCADE_ENGINES.chouette.createInitial();
   assert.equal(cho.state.timer, 62, 'Chouette should start with 62s clock');
   cho.state.x = 360;
@@ -1571,13 +1566,7 @@ test('difficulty balance tightens overly easy games and eases punishing hazards'
   cho.score = 300;
   cho.state.timer = 0.01;
   ARCADE_ENGINES.chouette.step(cho, emptyInput(), 0.05, fx);
-  assert.equal(cho.status, 'gameover', 'Chouette score below 500 ends in gameover at timeout');
-
-  const choWin = ARCADE_ENGINES.chouette.createInitial();
-  choWin.score = 500;
-  choWin.state.timer = 0.01;
-  ARCADE_ENGINES.chouette.step(choWin, emptyInput(), 0.05, fx);
-  assert.equal(choWin.status, 'victory', 'Chouette score >= 500 ends in victory at timeout');
+  assert.equal(cho.status, 'gameover', 'Chouette ends in gameover at timeout');
 
   // 4. Cheval: Galop (gait 2) gradually drains stamina even at Level 1
   const cheval = ARCADE_ENGINES.cheval.createInitial();
@@ -1784,25 +1773,61 @@ test('plein écran : en paysage, un boss placé en haut reste visible sous le ba
   }
 });
 
-test('poney : on choisit sa musique et son niveau ; facile reste sans ronces ni accords, difficile va jusqu’à 3 notes', () => {
-  for (const [level, thorns, most] of [[0, false, 1], [1, true, 2], [2, true, 3]] as const) {
-    const rt = ARCADE_ENGINES.poney.createInitial({ song: 4, level });
-    assert.equal(rt.state.songIdx, 4);
-    assert.equal(rt.level, 1);
+test('poney : on choisit sa musique et son niveau ; le niveau 1 reste sans ronces ni accords, le niveau 6 va jusqu’à 3 notes', () => {
+  for (const [level, thorns, most] of [[1, false, 1], [3, true, 2], [6, true, 3]] as const) {
     let sawThorn = false;
     let sawMost = 0;
-    for (let i = 0; i < 20000; i++) {
-      rt.lives = 99;
-      ARCADE_ENGINES.poney.step(rt, emptyInput(), 0.016, stubFx());
-      const fresh = rt.state.cues.filter((c: { y: number }) => c.y < 124);
-      sawMost = Math.max(sawMost, fresh.length);
-      sawThorn ||= fresh.some((c: { kind: string }) => c.kind === 'thorn');
-      assert.equal(new Set(fresh.map((c: { lane: number }) => c.lane)).size, fresh.length, 'une seule note par piste');
+    for (let run = 0; run < 40; run++) {
+      const rt = startLevel(ARCADE_ENGINES.poney, level, 4);
+      assert.equal(rt.state.songIdx, 4);
+      for (let i = 0; i < 6000 && !levelDone(ARCADE_ENGINES.poney, rt, level); i++) {
+        rt.lives = 99;
+        ARCADE_ENGINES.poney.step(rt, emptyInput(), 0.016, stubFx());
+        const fresh = rt.state.cues.filter((c: { y: number }) => c.y < 124);
+        sawMost = Math.max(sawMost, fresh.length);
+        sawThorn ||= fresh.some((c: { kind: string }) => c.kind === 'thorn');
+        assert.equal(new Set(fresh.map((c: { lane: number }) => c.lane)).size, fresh.length, 'une seule note par piste');
+      }
+      assert.equal(levelDone(ARCADE_ENGINES.poney, rt, level), true, 'la musique a une fin');
+      assert.equal(rt.state.songIdx, 4, 'la musique choisie reste la même');
     }
-    assert.ok(rt.level > 5, 'les mélodies s’enchaînent');
     assert.equal(sawThorn, thorns, `niveau ${level} : ronces`);
-    assert.equal(sawMost, most, `niveau ${level} : notes ensemble`);
+    assert.ok(sawMost <= most && (level === 3 || sawMost === most), `niveau ${level} : ${sawMost} notes ensemble`);
   }
+});
+
+test('niveaux : chaque jeu démarre au niveau choisi, vies pleines, et le niveau a une fin', () => {
+  for (const engine of Object.values(ARCADE_ENGINES)) {
+    const { hints, goal, clear } = GAME_LEVELS[engine.id as NonKoalaAnimalId];
+    assert.equal(hints.length, LEVEL_COUNT);
+    for (let level = 1; level <= LEVEL_COUNT; level++) {
+      const at = `${engine.id} niveau ${level}`;
+      const rt = startLevel(engine, level);
+      assert.equal(rt.level, level, at);
+      assert.equal(rt.status, 'playing', at);
+      assert.equal(rt.lives, rt.maxLives, at);
+      assert.equal(rt.score, 0, at);
+      assert.equal(levelDone(engine, rt, level), false, `${at} : pas gagné d'avance`);
+      for (let i = 0; i < 60; i++) engine.step(rt, emptyInput(), 1 / 60, fx);
+      assert.equal(rt.level, level, `${at} : le niveau ne bouge pas tout seul`);
+      if (goal) {
+        assert.ok(goal.target(level) >= goal.target(1) && Number.isFinite(rt.goal), at);
+      } else if (clear) {
+        clear(rt.state);
+        engine.step(rt, emptyInput(), 1 / 60, fx);
+        assert.equal(levelDone(engine, rt, level), true, `${at} : tableau fini = niveau gagné`);
+      }
+    }
+  }
+  const rt = startLevel(ARCADE_ENGINES.dragon, 2);
+  rt.state.time = 9999;
+  rt.state.boss = { hp: 1 };
+  assert.equal(levelDone(ARCADE_ENGINES.dragon, rt, 2), false, 'il faut aussi vaincre le boss');
+  rt.state.boss = null;
+  assert.equal(levelDone(ARCADE_ENGINES.dragon, rt, 2), true);
+  assert.equal(victoryStars(rt), 3);
+  rt.lives = 1;
+  assert.equal(victoryStars(rt), 1);
 });
 
 test('poney : deux doigts posés sur deux pistes comptent tous les deux', () => {

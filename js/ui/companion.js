@@ -340,11 +340,15 @@ export function renderCompanionCard(container, opts = {}) {
     food: act('food', '🥕', 'Nourrir', 'food'),
     brush: act('brush', '🧽', 'Brosser', null, true),
     walk: act('walk', '🚶', 'Promener', null, true),
+    joy: act('joy', '💛', 'Jouer pour sa joie', null, true),
     shop: act('shop', '🛍️', 'Boutique', 'shop'),
     settings: act('settings', '⚙️', 'Réglages', 'settings')
   };
   /* scène héros : chaque soin porte la jauge qu'il remplit (anneau) */
-  const GAUGE_BTN = { faim: 'food', joie: 'brush', forme: 'walk' };
+  const GAUGE_BTN = { faim: 'food', joie: 'joy', forme: 'walk' };
+  /* v2.10 : 🏡 et 🛍️ ne sont pas des soins : deux boutons posés dans les coins bas de la scène */
+  const villageBtn = hero && opts.onVillage ? act('village', '🏡', 'Village') : null;
+  if (hero) for (const b of [villageBtn, btns.shop]) if (b) b.className = 'cc-spot';
   const GAUGE_WORD = { faim: 'ventre', joie: 'joie', forme: 'forme' };
 
   /* panneaux (titres en h2 sous le h1 de l'accueil) ; scène héros : pas de porte-monnaie dans le panneau, le trésor
@@ -419,9 +423,9 @@ export function renderCompanionCard(container, opts = {}) {
   const hud = hero && opts.hud && opts.hud.nodeType === 1 ? opts.hud : null;
   const el = hero
     ? h('section', { class: 'card cc is-hero', 'aria-label': 'Ton compagnon' },
-      h('div', { class: 'cc-stage-wrap' }, stage, nameTag, hud, thought, mood),
+      h('div', { class: 'cc-stage-wrap' }, stage, nameTag, hud, thought, mood, villageBtn, btns.shop),
       h('div', { class: 'cc-actions', role: 'group', 'aria-label': 'Prendre soin de ton compagnon' },
-        btns.food, btns.brush, btns.walk, btns.shop),
+        btns.food, btns.brush, btns.walk, btns.joy),
       panels.food, panels.shop, panels.settings)
     : h('section', { class: 'card cc', 'aria-label': 'Ton compagnon' },
       h('div', { class: 'cc-stage-wrap' }, stage, nameTag),
@@ -645,6 +649,9 @@ export function renderCompanionCard(container, opts = {}) {
       }
     }
     if (!hero) return;
+    setState(btns.joy, ' (' + GAUGE_WORD.joie + ' : ' + Math.round(g.joie) + ' sur 100)', false);
+    const joyTag = btns.joy.querySelector('.cc-act-price');
+    joyTag.hidden = false; joyTag.textContent = 'jeux';
     const apples = (p.wallet && p.wallet.apples) | 0;
     const c = p.companion || {};
     const owned = (c.equip && c.equip.owned) || [];
@@ -1304,6 +1311,8 @@ export function renderCompanionCard(container, opts = {}) {
   btns.brush.addEventListener('click', brushPet);
   btns.walk.addEventListener('click', walkPet);
   btns.shop.addEventListener('click', () => togglePanel('shop'));
+  btns.joy.addEventListener('click', () => { if (opts.onPlay) opts.onPlay(btns.joy); });
+  if (villageBtn) villageBtn.addEventListener('click', () => opts.onVillage());
   btns.settings.addEventListener('click', () => togglePanel('settings'));
   if (thought) thought.addEventListener('click', () => { audio.tap(); togglePanel('food'); });
   if (hero) nameTag.addEventListener('click', () => { audio.tap(); togglePanel('settings'); });

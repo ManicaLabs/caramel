@@ -37,6 +37,8 @@ export interface AnimalProgressRecord {
   stars: 0 | 1 | 2 | 3;
   gamesPlayed: number;
   victories: number;
+  /** Étoiles de chaque niveau gagné (index 0 = niveau 1). */
+  levelStars?: number[];
 }
 
 export interface TrophyDef {
@@ -199,17 +201,6 @@ export function computeStarsForScore(id: AnimalGameId, score: number): 0 | 1 | 2
   return 0;
 }
 
-export function getNextStarTarget(
-  id: AnimalGameId,
-  score: number,
-): { nextStars: 1 | 2 | 3 | null; targetScore: number } {
-  const th = STAR_THRESHOLDS[id];
-  if (score < th.oneStar) return { nextStars: 1, targetScore: th.oneStar };
-  if (score < th.twoStars) return { nextStars: 2, targetScore: th.twoStars };
-  if (score < th.threeStars) return { nextStars: 3, targetScore: th.threeStars };
-  return { nextStars: null, targetScore: th.threeStars };
-}
-
 export function createEmptyProgression(): ProgressionState {
   return {
     animals: {},
@@ -292,6 +283,7 @@ export function loadProgression(): ProgressionState {
         stars: Math.max(prev?.stars ?? 0, computeStarsForScore(game.id, bestScore)) as 0 | 1 | 2 | 3,
         gamesPlayed: Math.max(prev?.gamesPlayed ?? 0, bestScore > 0 ? 1 : 0),
         victories: prev?.victories ?? 0,
+        levelStars: Array.isArray(prev?.levelStars) ? prev.levelStars : [],
       };
     }
   }
@@ -316,6 +308,7 @@ export function applyRunToProgression(
   level: number,
   victory: boolean,
   countAsPlayed = true,
+  stars?: 1 | 2 | 3,
 ): {
   next: ProgressionState;
   runStars: 0 | 1 | 2 | 3;
@@ -323,7 +316,8 @@ export function applyRunToProgression(
 } {
   const roundedScore = Math.max(0, Math.round(score));
   const safeLevel = Math.max(1, Math.round(level));
-  const runStars = computeStarsForScore(id, roundedScore);
+  // jeux à niveaux : les étoiles viennent de la victoire ; koala : du score
+  const runStars = stars ?? computeStarsForScore(id, roundedScore);
 
   const prev = state.animals[id] ?? {
     bestScore: 0,
@@ -333,6 +327,12 @@ export function applyRunToProgression(
     victories: 0,
   };
 
+  const levelStars = [...(prev.levelStars ?? [])];
+  if (victory && stars) {
+    for (let i = 0; i < safeLevel; i++) levelStars[i] = levelStars[i] ?? 0;
+    levelStars[safeLevel - 1] = Math.max(levelStars[safeLevel - 1], stars);
+  }
+
   const nextAnimals: ProgressionState['animals'] = {
     ...state.animals,
     [id]: {
@@ -341,6 +341,7 @@ export function applyRunToProgression(
       stars: Math.max(prev.stars, runStars) as 0 | 1 | 2 | 3,
       gamesPlayed: prev.gamesPlayed + (countAsPlayed ? 1 : 0),
       victories: prev.victories + (victory ? 1 : 0),
+      levelStars,
     },
   };
 
@@ -365,6 +366,7 @@ export function recordGameProgress(
   level: number,
   victory: boolean,
   countAsPlayed = true,
+  stars?: 1 | 2 | 3,
 ): {
   progression: ProgressionState;
   runStars: 0 | 1 | 2 | 3;
@@ -379,6 +381,7 @@ export function recordGameProgress(
     level,
     victory,
     countAsPlayed,
+    stars,
   );
   saveProgression(res.next);
   return {

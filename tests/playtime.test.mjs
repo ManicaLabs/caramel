@@ -206,7 +206,7 @@ test('garde-fous : chaque endroit qui lance un jeu vérifie le temps du jour (un
   /* accueil : le gros bouton ne lance rien et dit pourquoi */
   const hm = code('js/ui/home.js');
   assert.match(hm, /if \(timeUp\(q, today\)\) \{ renderPlay\(\); restNotice\(q, \{ el: go, kind: 'why' \}\); return; \}\s*audio\.tap\(\);\s*const cur = currentStep/);
-  assert.match(hm, /gamesBtn\.hidden = hw \? false : \(rest \|\| done \|\| !N\);/);   /* v2.6 : « 📝 Devoirs » s'il y en a */
+  assert.match(hm, /if \(timeUp\(q, today\)\) \{ renderPlay\(\); restNotice\(q, \{ el, kind: 'why' \}\); return; \}\s*audio\.tap\(\); openGames/);   /* v2.6 : « 📝 Devoirs » s'il y en a */
   /* coquille : lien direct ou rechargement → l'accueil, avant toute manche ; relances internes */
   const gs = code('js/ui/game-shell.js');
   const guard = gs.indexOf('if (timeUp(p, today) && !homeworkOpen(p, id)) { restNotice(p); router.go(\'home\', { replace: true }); return; }');   /* v2.6 : sauf les devoirs */
@@ -286,4 +286,18 @@ test('mini-jeux (v2.9.4) : leur temps, noté par l’autre page, compte dans la 
   collectMiniTime(st, ls, TODAY);
   assert.equal(playState(kids.p1, TODAY).over, true, '20 + 30 + 10 = 60 minutes');
   assert.deepEqual(normalizeProfile({ ...kids.p1, name: 'Léa' }, TODAY).miniPlay, { d: TODAY, ms: 40 * 60000 }, 'gardé dans la sauvegarde');
+});
+
+test('mini-jeux (v2.10) : la joie gagnée est versée au compagnon, une seule fois, sans dépasser 100', async () => {
+  const { collectMiniTime, MINI_JOY_KEY } = await import('../js/core/mini-time.js');
+  const { cheer } = await import('../js/core/care.js');
+  const pet = joie => ({ companion: { pet: { faim: 50, forme: 50, joie, last: Date.now() } } });
+  const kids = { p1: { id: 'p1', ...pet(40) }, p2: { id: 'p2', ...pet(95) }, p3: { id: 'p3', ...pet(40) } };
+  const st = { listProfiles: () => Object.values(kids), mutateProfile: (fn, id) => fn(kids[id]) };
+  const m = new Map([[MINI_JOY_KEY + 'p1', '28'], [MINI_JOY_KEY + 'p2', '20'], [MINI_JOY_KEY + 'p3', 'abîmé']]);
+  const ls = { getItem: k => (m.has(k) ? m.get(k) : null), removeItem: k => { m.delete(k); } };
+  collectMiniTime(st, ls, TODAY); collectMiniTime(st, ls, TODAY);
+  const joie = id => Math.round(kids[id].companion.pet.joie);
+  assert.deepEqual([joie('p1'), joie('p2'), joie('p3')], [68, 100, 40]);
+  assert.doesNotThrow(() => cheer({}, 10), 'profil sans compagnon');
 });

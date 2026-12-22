@@ -254,12 +254,12 @@ const SRC = [
     { id: 'coucou', text: 'Coucou {P} ! Moi, c’est {N}.', say: 'Coucou ! C’est moi, ton compagnon !' },
     { id: 'jouer', text: 'Pour jouer, touche le gros bouton Jouer !' },
     { id: 'encore', text: 'Pour jouer encore, touche ce gros bouton !' },
-    { id: 'soins', text: 'Ici, tu t’occupes de moi : à manger, un coup de brosse, une promenade… et la boutique !' },
+    { id: 'soins', text: 'Ici, tu t’occupes de moi : à manger, un coup de brosse, une promenade… et des jeux pour ma joie !' },
     /* CM1-CM2 (v2.2.2 : la lecture à voix haute est activée pour tous les enfants) : deux étapes, sans « coucou » */
     { id: 'cm-jouer', text: 'Le bouton Jouer lance l’étape du jour de ta balade.' },
     { id: 'cm-encore', text: 'Ta balade du jour est finie : ce bouton te propose un autre jeu.' },
-    { id: 'cm-soins', text: 'Ici, tu prends soin de {N} : repas, brossage, promenade, et la boutique pour dépenser tes pommes.',
-      say: 'Ici, tu prends soin de moi : repas, brossage, promenade, et la boutique pour dépenser tes pommes.' }
+    { id: 'cm-soins', text: 'Ici, tu prends soin de {N} : repas, brossage, promenade, et des jeux pour sa joie.',
+      say: 'Ici, tu prends soin de moi : repas, brossage, promenade, et des jeux pour ma joie.' }
   ]),
   /* bilan d'une partie (js/ui/game-shell.js, praise) */
   ...grp('bilan', [

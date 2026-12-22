@@ -51,6 +51,14 @@ export function settle(pet, now = Date.now()) {
   pet.last = now;
   return pet;
 }
+/* 💛 un moment de jeu fait monter la joie (v2.10 : partie d'apprentissage finie, mini-jeu des animaux) */
+export function cheer(profile, points, now = Date.now()) {
+  const pet = profile && isObj(profile.companion) ? profile.companion.pet : null;
+  const n = num(points, 0);
+  if (!isObj(pet) || !(n > 0)) return;
+  settle(pet, now);
+  pet.joie = clamp(pet.joie + n, PET.FLOOR, PET.MAX);
+}
 /* niveau d'une jauge tel que l'enfant le voit (arrondi : l'anneau et le nom accessible disent « 90 sur 100 ») ; sans
    l'arrondi, une faim remontée à 90 tout juste repasserait sous 90 la milliseconde suivante */
 export const level = v => Math.round(num(v, PET.START));
