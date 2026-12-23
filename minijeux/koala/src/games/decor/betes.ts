@@ -140,6 +140,8 @@ export interface Pose {
   dir: number; time: number; k?: number; go?: boolean; mood?: Mood;
   /** Vitesse des pattes ; pattes tendues en l'air (1 = montée, -1 = descente) ; tête penchée ; étirement ; grosse tête de bébé. */
   pace?: number; air?: number; nod?: number; stretch?: number; big?: number; shadow?: boolean; phase?: number;
+  /** Ventre à terre, en unités du dessin (0 à 9). */
+  low?: number;
 }
 
 /** Un animal debout, pattes en (x, y). */
@@ -148,13 +150,14 @@ export function drawBete(ctx: Ctx, x: number, y: number, l: Look, o: Pose) {
   const mood = o.mood ?? 'open';
   const t = o.time + (o.phase ?? 0);
   const run = t * (o.pace ?? 13);
+  const low = o.low ?? 0;
   if (o.shadow !== false) oval(ctx, x, y, 27 * k, 6 * k, 'rgba(40,25,30,0.24)');
   ctx.save();
   ctx.translate(x, y - (o.go ? Math.abs(Math.sin(run)) * 4 * k : 0));
   const st = o.stretch ?? 1;
   ctx.scale(o.dir * k * st, (k * (o.go ? 1 : 1 + Math.sin(t * 2.6) * 0.012)) / st);
   if (o.air) ctx.rotate(-o.air * 0.2);
-  ctx.translate(-46, -74);
+  ctx.translate(-46, -74 + low);
   ctx.save();
   ctx.translate(...l.pivot);
   ctx.rotate(Math.sin(t * (o.go || mood === 'happy' ? 15 : 4)) * (l.wag ?? 0.16) + (o.air ?? 0) * -0.3);
@@ -168,8 +171,8 @@ export function drawBete(ctx: Ctx, x: number, y: number, l: Look, o: Pose) {
     if (o.air) { fx = (lx > 45 ? 1 : -1) * (o.air > 0 ? 7 : 4); up = o.air > 0 ? 3 : 5; }
     else if (o.go) { fx = Math.sin(run + ph) * 6.4; up = Math.max(0, Math.cos(run + ph)) * 4.6; }
     const knee = lx > 45 ? 1.6 + up * 0.5 : -1.8 - up * 0.3;
-    limb(ctx, [lx, 57, lx + knee + fx * 0.35, 64 - up * 0.4, lx + fx, 71 - up], l.leg, back ? far : l.coat);
-    oval(ctx, lx + fx + 1.2, 72 - up, l.leg * 0.72, 2.6, back ? shade(l.paw, 0.85) : l.paw, 1.8);
+    limb(ctx, [lx, 57, lx + knee * (1 + low * 0.3) + fx * 0.35, 64 - up * 0.4 - low * 0.4, lx + fx, 71 - up - low], l.leg, back ? far : l.coat);
+    oval(ctx, lx + fx + 1.2, 72 - up - low, l.leg * 0.72, 2.6, back ? shade(l.paw, 0.85) : l.paw, 1.8);
   }
   shape(ctx, l.body, l.coat);
   l.marks(ctx, l);
@@ -190,6 +193,22 @@ export function shade(c: string, k: number) {
   let v = shades.get(key);
   if (!v) shades.set(key, (v = `rgb(${[1, 3, 5].map((i) => Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * k))).join(',')})`));
   return v;
+}
+
+let veil: HTMLCanvasElement | null = null;
+/** Un personnage translucide : dessiné d'un bloc à part, sinon ses contours se voient au travers les uns des autres. */
+export function ghost(ctx: Ctx, x: number, y: number, alpha: number, draw: (g: Ctx) => void) {
+  if (alpha >= 1) { draw(ctx); return; }
+  if (!veil) { veil = document.createElement('canvas'); veil.width = veil.height = 320; }
+  const g = veil.getContext('2d')!;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, 320, 320);
+  g.setTransform(2, 0, 0, 2, 160 - x * 2, 220 - y * 2);
+  draw(g);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(veil, x - 80, y - 110, 160, 160);
+  ctx.restore();
 }
 
 /** Sens de marche, déduit du dernier déplacement (gardé d'une image à l'autre, hors du moteur). */

@@ -7,7 +7,6 @@ import {
   drawParticles,
   drawPowerOrb,
   drawShieldAura,
-  drawSpeedStreaks,
   spawnParticles,
   stepFloatingPopups,
   stepParticles,
@@ -15,19 +14,10 @@ import {
   type FloatingPopup,
 } from '../bonusVisuals';
 import {
-  drawGuardTomCatBoss,
-} from '../bossSprites';
-import {
-  drawCatSprite,
-  drawMouseSprite,
-} from '../sprites';
-import {
   drawCompanionAssistBeam,
   drawCompanionTag,
-  drawCrowMonsterSprite,
-  drawElectricSparkPadSprite,
-  drawKittenCompanionSprite,
 } from '../levelElements';
+import { drawCrow, drawGuard, drawHero, drawKitten, drawMouse, drawRooftops, drawSpark } from '../decor/chat';
 import { drawAlpha, drawCubs, drawGazelle, drawHyena, drawKing, drawLioness, drawRoar, drawSavanna, drawSpirit, drawVulture } from '../decor/lion';
 import { drawBone, drawBramble, drawDog, drawFrisbee, drawGarden, drawHedgehog, drawMole, drawMud, drawPup, drawSniff, drawSquirrel } from '../decor/chien';
 
@@ -142,7 +132,7 @@ export const chatEngine: ArcadeGameEngine<ChatState> = {
   id: 'chat',
   controlScheme: 'dpad-action',
   actionLabel: 'Sauter',
-  backdropColors: ['#0f172a', '#1e1b4b'],
+  backdropColors: ['#2a3270', '#4a4688'],
   instructions:
     'Cours et saute sur les toits. Cache-toi des lumières et attrape les souris.',
   createInitial: () => {
@@ -580,63 +570,10 @@ export const chatEngine: ArcadeGameEngine<ChatState> = {
   },
   draw: (ctx, rt) => {
     const s = rt.state;
-    const sky = ctx.createLinearGradient(0, 0, 0, ARCADE_H);
-    sky.addColorStop(0, '#0b1026');
-    sky.addColorStop(1, '#26244f');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, ARCADE_W, ARCADE_H);
-
-    // Moon & stars
-    ctx.fillStyle = '#fef9c3';
-    ctx.beginPath();
-    ctx.arc(620, 78, 34, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.45)';
-    for (let i = 0; i < 24; i++) {
-      ctx.fillRect((i * 97) % ARCADE_W, (i * 53) % 240, 2, 2);
-    }
-
-    // Spotlights
-    for (const sp of s.spotlights) {
-      const angle = Math.PI * 0.5 + Math.sin(s.time * sp.speed + sp.baseAngle) * 0.72;
-      ctx.save();
-      ctx.translate(sp.x, 40);
-      ctx.fillStyle = s.suspicion > 40 ? 'rgba(248,113,113,0.22)' : 'rgba(254,240,138,0.16)';
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.arc(0, 0, sp.range, angle - sp.width, angle + sp.width);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#fde047';
-      ctx.beginPath();
-      ctx.arc(0, 0, 8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // Rooftops
-    for (const p of s.platforms) {
-      ctx.fillStyle = '#334155';
-      ctx.fillRect(p.x, p.y, p.w, p.h);
-      ctx.fillStyle = '#64748b';
-      ctx.fillRect(p.x, p.y, p.w, 6);
-    }
-
-    // Level 3+: Electric rooftop cables
+    drawRooftops(ctx, s, rt.level);
     for (const pad of s.sparkPads ?? []) {
       const cyc = (s.time + pad.phase) % 4.2;
-      drawElectricSparkPadSprite(ctx, pad.x, pad.y, cyc >= 2.8, cyc >= 1.9 && cyc < 2.8, s.time);
-    }
-
-    // Chimneys (hiding cover)
-    for (const c of s.chimneys) {
-      ctx.fillStyle = '#7c2d12';
-      ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = 2;
-      ctx.fillRect(c.x, c.y, c.w, c.h);
-      ctx.strokeRect(c.x, c.y, c.w, c.h);
-      ctx.fillStyle = '#9a3412';
-      ctx.fillRect(c.x - 4, c.y, c.w + 8, 10);
+      drawSpark(ctx, pad.x, pad.y, cyc >= 2.8, cyc >= 1.9 && cyc < 2.8, s.time);
     }
 
     // Rooftop bonuses
@@ -646,53 +583,31 @@ export const chatEngine: ArcadeGameEngine<ChatState> = {
     }
 
     // Mice
-    for (const m of s.mice) {
-      if (!m.alive) continue;
-      drawMouseSprite(ctx, m.x, m.y - 5, m.vx >= 0 ? 1 : -1, m.golden, s.time);
-    }
+    for (const m of s.mice) if (m.alive) drawMouse(ctx, m, s.time);
 
     // Level 2+: Crow monster
     if (s.crow && s.crow.stunned <= 0) {
-      drawCrowMonsterSprite(ctx, s.crow.x, s.crow.y, s.crow.vx, s.time);
+      drawCrow(ctx, s.crow.x, s.crow.y, s.crow.vx, s.time);
     }
 
     // Active auras on Cat
     if (s.capeTimer > 0) drawShieldAura(ctx, s.x, s.y - 16, 30, 1, '192, 132, 252');
     if (s.magnetTimer > 0) drawShieldAura(ctx, s.x, s.y - 16, 36, 1, '250, 204, 21');
-    drawSpeedStreaks(ctx, s.x, s.y - 14, s.bootsStacks, true);
 
     // Level 2+: Kitten companion
     if (rt.level >= 2 && s.kitten) {
       drawMotionTrail(ctx, s.kitten.trail ?? [], '#fbbf24', 5);
-      drawKittenCompanionSprite(ctx, s.kitten.x, s.kitten.y, s.kitten.facing, s.time, Boolean(s.kitten.dashing));
+      drawKitten(ctx, s);
       drawCompanionTag(ctx, s.kitten.x, s.kitten.y - 34, 'Chaton', '#fbbf24');
     }
 
     // Rooftop Boss
     if (s.boss && s.boss.hp > 0) {
-      drawGuardTomCatBoss(
-        ctx,
-        s.boss.x,
-        s.boss.y,
-        s.boss.vx >= 0 ? 1 : -1,
-        s.boss.invuln,
-        s.boss.sweepAngle,
-        s.time,
-      );
+      drawGuard(ctx, s.boss, s.time);
       drawBossHealthBar(ctx, 'Gros Matou Vigile', s.boss.hp, s.boss.maxHp, '#f97316');
     }
 
-    // Player Cat
-    drawCatSprite(
-      ctx,
-      s.x,
-      s.y,
-      s.facing,
-      s.crouching,
-      s.hiddenInShadow,
-      s.invuln,
-      s.time,
-    );
+    drawHero(ctx, s);
     drawParticles(ctx, s.particles ?? []);
     drawFloatingPopups(ctx, s.popups);
   },
