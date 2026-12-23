@@ -16,7 +16,7 @@
    Révision v2.1 (critique A2) : dauphin (rostre court, front bombé, sourire, aileron courbé, nageoire sur le flanc,
    caudale à deux lobes, vague AU PREMIER PLAN .c-wave hors de .c-all), dragon (turquoise, museau à narines, cornes
    courbées vers l'arrière dessinées par-dessus chapeau et couronne, collerettes, ailes de chauve-souris à doigts),
-   capybara (tonneau, tête carrée dans le prolongement du dos, nez sombre, petites oreilles rondes) ; dauphin et
+   capybara (tonneau, tête en pavé arrondi, nez sombre, petites oreilles rondes) ; dauphin et
    capybara sont « d'un seul tenant » (merged) : la tête se fond dans le corps, les stades gardent la même échelle.
    Rig (classes, cf. docs/ARCHITECTURE.md) :
      racine  svg.m-root.c-rig.sp-<type>[data-species][data-expr]
@@ -203,8 +203,8 @@ function ponyLike(c, uni) {
     + HL(73, 32.4, 3, 1.2, -6);
   s.head = { earL, earR, maneB, base, maneF, extra: '' };
   if (uni) {
-    s.head.extra = P('M62.6,17.2L67.4,1.2L68.6,17.6Z', GOLD, st(1.6))
-      + LINE('M63.6,14L68.1,12.4M64.6,10.4L68,9.2M65.6,6.8L67.8,6', 1, GOLD_D)
+    s.head.extra = P('M61,17.4C62.6,11.6 65,5.8 67.8,1.2C69.4,6 70,11.8 69.8,17.8Z', GOLD, st(1.6))
+      + LINE('M63,14.6Q66.4,15 69,12.8M64.4,10.8Q66.8,11 68.6,9.2M65.9,7.2Q67.2,7.2 68,6', 1.1, GOLD_D) + LINE('M64.2,13L66,8.6', 0.9, GOLD_L)
       + G('c-spark', P('M75.4,8.4l.7,1.8 1.8.7-1.8.7-.7,1.8-.7-1.8-1.8-.7 1.8-.7z', '#fff', st(0.8, '#e7a6c9')));
   }
   s.face = {
@@ -369,42 +369,43 @@ const affine = (ox, oy, k, deg) => {
   return (x, y) => [ox + k * (x * co - y * si), oy + k * (x * si + y * co)];
 };
 
-/* ----- capybara (corps en tonneau, grosse tête carrée au museau très haut, petites oreilles rondes, nez noir) ----- */
+/* ----- capybara (v2.12 : corps en tonneau, grosse tête en pavé tout rond posée devant, museau clair et haut, yeux mi-clos
+   de grand calme, petites oreilles rondes, nez noir) ----- */
 function capy(c) {
-  const s = {};
+  const s = {}, fur = dark(c.body, 0.3);
   s.hip = 60; s.bx = 44; s.merged = true;
-  s.shadow = E(46, 74.2, 26.5, 2.8, INK, op('.16'));
-  s.tail = { tip: '', base: '', pivot: [22, 50], frame: [2, 36, 34, 40], tipO: '50% 0%' };
-  const L = (x, far) => leg(x + 1.2, 59, 6, c, far, 'paw');
-  s.legsB = [L(25.6, 1), L(31, 0)];
-  s.legsF = [L(49.6, 1), L(55, 0)];
-  s.body = P('M21.4,47.6C21,38.4 26.6,32.6 34.6,32.6C42.6,32.6 50.4,34.4 56,36.8C62,39.2 66.6,45 66.4,52C66.2,57.4 63.6,61.2 59.6,63.6C52.6,67.4 36,67.8 27.6,65.2C21.6,63 21,55.4 21.4,47.6Z', c.body, OUT)
-    + E(45, 63.6, 12.6, 3, c.belly)
-    + LINE('M29.6,46.6l1.4,1.8M35.6,43.4l1.2,2M41.8,42.4l1,2.1M47.8,42.8l.8,2.1', 1, dark(c.body, 0.3), op('.6'))
-    + tuft(24.6, 37.6, -130, c.body) + tuft(32, 33.2, -100, c.body) + tuft(21.4, 49, -175, c.body, 0.8) + tuft(44, 34, -84, c.body, 0.8)
-    + HL(34.6, 37, 6.4, 1.6, -4);
-  const earL = E(60.8, 34, 2.3, 2.7, c.body, OUT) + E(60.9, 34.3, 1.1, 1.4, c.inner);
-  const earR = E(66.6, 33.2, 2.2, 2.6, c.body, OUT) + E(66.7, 33.5, 1, 1.3, c.inner);
-  const HEAD = 'M51.4,35.1Q53.8,35.8 56,36.8C58,34.2 61.4,32.8 66.4,32.8L83.6,32.8C88.6,32.8 91.2,35.4 91.2,39.8L91.4,46.2C91.4,50.6 89,53.2 84.4,53.4C78.4,53.8 71.4,53.6 66.4,52';
-  const base = P(HEAD + 'L58.6,47.6Z', c.body)
-    + P('M81.4,32.8L83.6,32.8C88.6,32.8 91.2,35.4 91.2,39.8L91.4,46.2C91.4,50.6 89,53.2 84.4,53.4L82.4,53.5C80,46.8 79.6,39.4 81.4,32.8Z', c.muzzle)
-    + LINE(HEAD, SW) + tuft(68.4, 52.6, 100, c.body, 0.9)
-    + HL(70, 35.2, 4.4, 1.1, -2);
-  s.head = { earL, earR, maneB: '', base, maneF: '', extra: '' };
+  s.shadow = E(47, 74.2, 28, 2.8, INK, op('.16'));
+  s.tail = { tip: '', base: '', pivot: [20, 50], frame: [2, 36, 34, 40], tipO: '50% 0%' };
+  const L = (x, far) => leg(x + 1.2, 59, 6.6, c, far, 'paw');
+  s.legsB = [L(24, 1), L(30, 0)];
+  s.legsF = [L(48.6, 1), L(54.6, 0)];
+  const BODY = 'M18,51.4C17.2,40.4 25,32.6 37.6,32.4C50.6,32.2 63.4,37 65.4,49.4C67,60.6 58.4,67 42.4,67.2C26.6,67.4 18.6,62.4 18,51.4Z';
+  s.body = P(BODY, c.body)
+    + P('M18.8,56.4C24.6,61.4 32.6,62.6 41.6,62.6C50.6,62.6 58.6,61.2 64.4,56.8C61.4,64 53.6,67.1 42.4,67.2C28.6,67.3 21,63.6 18.8,56.4Z', c.belly)
+    + LINE(BODY, SW)
+    + LINE('M25.4,45.4l1.2,2.2M31.4,41.4l1.2,2.2M37.6,46l1.2,2.2M30,52.6l1.2,2.2M43.6,40.8l1,2.2M44.6,52.6l1,2.2', 1.1, fur, op('.55'))
+    + tuft(20.6, 41.8, -140, c.body, 0.9) + tuft(28.2, 34.4, -112, c.body, 0.9)
+    + HL(33.6, 36.6, 5.4, 1.6, -10);
+  const ear = (x, y) => C(x, y, 3.6, c.body, OUT) + C(x, y + 0.4, 1.7, c.inner);
+  const HEAD = 'M48.6,41C48.2,31.4 54.6,25.6 64,25.4C70.4,25.2 74.4,26.8 79.4,27.6C87.6,28.8 92.2,33.6 92.2,41.4C92.2,50.8 86,56.6 73.6,57C59,57.4 49,52.4 48.6,41Z';
+  const base = P(HEAD, c.body)
+    + P('M80.4,27.8C87.8,29.2 92.2,33.8 92.2,41.4C92.2,50.8 86,56.6 73.6,57C70.6,57.1 68,56.9 65.4,56.4C68.6,52.6 73.6,51 75.8,45.8C77.8,41 76.8,33.4 80.4,27.8Z', c.muzzle)
+    + LINE(HEAD, SW) + HL(62, 28.6, 3.8, 1.2, -8);
+  s.head = { earL: ear(54, 28), earR: ear(70.4, 25.4), maneB: '', base, maneF: '', extra: '' };
   s.face = {
-    eyes: [[70.8, 38.4, 0.76], [79.4, 38, 0.7]], lid: c.body, sleepy: 0.34,
-    cheeks: [[68.2, 43.8, 0.95], [78.8, 43.4, 0.78]],
-    nose: P('M83.2,35.8C83.4,34.3 84.6,33.6 86.4,33.6L88.8,33.6C90.4,33.6 91.2,34.6 91.2,36.2L91,38C90.8,39.4 89.6,40.2 87.8,40.2L86.2,40.2C84.4,40.2 83.2,39.2 83.2,37.6Z', c.nose, st(1))
-      + P('M84.6,38.4C85,37.2 85.9,36.6 86.8,36.8C86.6,37.7 85.8,38.4 84.6,38.4ZM89.8,38.3C89.4,37.1 88.5,36.5 87.6,36.7C87.8,37.6 88.6,38.3 89.8,38.3Z', '#140b07') + E(86.2, 34.9, 1.4, 0.55, '#fff', op('.3'))
-      + LINE('M87.1,40.2L87.1,43.6', 1.1),
-    mouth: [87.1, 45.4, 4.6, 'c']
+    eyes: [[60.6, 37.6, 1.04], [74.2, 36.8, 0.94]], lid: c.body, sleepy: 0.24,
+    cheeks: [[56.6, 45.4, 1.15], [73.2, 44.8, 0.9]],
+    nose: P('M80.6,33.4C80.8,31.2 82.6,30.4 85.4,30.6C88.6,30.8 90.4,32 90.2,34C90,36.4 88,37.8 85.2,37.6C82.4,37.4 80.4,35.8 80.6,33.4Z', c.nose, st(1))
+      + E(83.4, 34.6, 0.8, 1, '#140b07') + E(87.4, 34.8, 0.8, 1, '#140b07') + E(84, 32.2, 1.5, 0.6, '#fff', op('.4'))
+      + LINE('M85,37.6L84.8,41.4', 1.2),
+    mouth: [84.6, 42.8, 5.4, 'c']
   };
-  s.headPivot = [60.4, 47]; s.headFrame = [40, -10, 62, 66];
+  s.snout = 8; s.headPivot = [58, 50]; s.headFrame = [36, -10, 62, 72];
   s.anchors = {
-    top: [78, 32.6, 0, 0.8], neck: [65.4, 52.4, 56, 1.25], back: [40.6, 35, -2, 1.05], tail: [21.8, 47.2, -55, 0.95],
-    wings: [44, 37, 0, 1], chest: [62.4, 57]
+    top: [63.4, 25.4, -2, 0.95], neck: [60.6, 56, 14, 1.2], back: [36, 32.6, -2, 1.05], tail: [18.2, 47.2, -62, 0.95],
+    wings: [40, 35, 0, 1], chest: [53, 60]
   };
-  s.mandarin = C(75.4, 29, 3.6, '#ffa33a', st(1.4)) + P('M75.6,25.6C77,24 79.4,24 80.4,25C79.2,26.4 77.2,26.6 75.6,25.6Z', '#5fbf6a', st(1)) + HL(74, 27.8, 1.2, 0.7, -30);
+  s.mandarin = C(62.6, 21.6, 4.2, '#ffa33a', st(1.4)) + P('M62.8,17.6C64.4,15.8 67,15.8 68.2,16.8C66.8,18.6 64.6,18.8 62.8,17.6Z', '#5fbf6a', st(1)) + HL(61, 20.2, 1.4, 0.8, -30);
   return s;
 }
 

@@ -92,7 +92,7 @@ export function easeView(from: View | null, to: View, dt: number): View {
 
 type Side = 'top' | 'bottom' | 'left' | 'right';
 
-/** Prolonge le décor hors du terrain, avec les couleurs de son bord, floutées et lissées dans le temps. */
+/** Prolonge le décor hors du terrain par son reflet flou, lissé dans le temps : au bord, les couleurs se rejoignent. */
 export function createSurround() {
   const strips = new Map<Side, HTMLCanvasElement>();
   let tick = 0;
@@ -103,8 +103,8 @@ export function createSurround() {
     const fresh = !c;
     if (!c) {
       c = document.createElement('canvas');
-      c.width = flat ? 12 : 1;
-      c.height = flat ? 1 : 32;
+      c.width = flat ? 28 : 14;
+      c.height = flat ? 14 : 28;
       strips.set(side, c);
     }
     const g = c.getContext('2d');
@@ -113,15 +113,17 @@ export function createSurround() {
     if (fresh || tick % 10 === 0) {
       g.imageSmoothingQuality = 'medium';
       g.globalAlpha = fresh ? 1 : 0.3;
+      g.setTransform(flat ? 1 : -1, 0, 0, flat ? -1 : 1, flat ? 0 : c.width, flat ? c.height : 0);
       g.drawImage(ctx.canvas, src[0], src[1], src[2], src[3], 0, 0, c.width, c.height);
     }
+    ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(c, dst[0], dst[1], dst[2], dst[3]);
     // s'assombrit en s'éloignant : on voit où s'arrête le terrain
     const [x, y, w, h] = dst;
     const shade = flat
       ? ctx.createLinearGradient(0, side === 'top' ? y + h : y, 0, side === 'top' ? y : y + h)
       : ctx.createLinearGradient(side === 'left' ? x + w : x, 0, side === 'left' ? x : x + w, 0);
-    shade.addColorStop(0, 'rgba(8, 12, 16, 0.1)');
+    shade.addColorStop(0, 'rgba(8, 12, 16, 0)');
     shade.addColorStop(1, 'rgba(8, 12, 16, 0.45)');
     ctx.fillStyle = shade;
     ctx.fillRect(x, y, w, h);
@@ -135,9 +137,11 @@ export function createSurround() {
     const t = clamp(Math.round(v.oy * ratio), 0, H);
     const b = clamp(Math.round((v.oy + ARCADE_H * v.s) * ratio), 0, H);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    paint(ctx, 'top', [l, t + 1, r - l, 6], [l, 0, r - l, t + 1]);
-    paint(ctx, 'bottom', [l, b - 7, r - l, 6], [l, b - 1, r - l, H - b + 1]);
-    paint(ctx, 'left', [l + 1, 0, 6, H], [0, 0, l + 1, H]);
-    paint(ctx, 'right', [r - 7, 0, 6, H], [r - 1, 0, W - r + 1, H]);
+    // peu profond : le reflet ne montre ni fruit ni animal en double
+    const deep = (n: number, size: number) => Math.min(n, size * 0.07);
+    paint(ctx, 'top', [l, t + 1, r - l, deep(t, b - t)], [l, 0, r - l, t + 1]);
+    paint(ctx, 'bottom', [l, b - 1 - deep(H - b, b - t), r - l, deep(H - b, b - t)], [l, b - 1, r - l, H - b + 1]);
+    paint(ctx, 'left', [l + 1, 0, deep(l, r - l), H], [0, 0, l + 1, H]);
+    paint(ctx, 'right', [r - 1 - deep(W - r, r - l), 0, deep(W - r, r - l), H], [r - 1, 0, W - r + 1, H]);
   };
 }
