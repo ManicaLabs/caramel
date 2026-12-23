@@ -42,6 +42,7 @@ function stubFx(): AudioFxBridge {
     sonar: () => {},
     roar: () => {},
     splash: () => {},
+    play: () => {},
     fire: () => {},
     magic: () => {},
     step: () => {},

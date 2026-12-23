@@ -619,7 +619,8 @@ const SRC = [
   ]),
   ...grp('boutique', [
     ...['poney', 'cheval', 'chat', 'capybara', 'dauphin', 'lion', 'licorne', 'dragon',
-      'ours', 'koala', 'chien', 'baleine', 'chouette', 'perroquet', 'pingouin', 'poussin'].map(n => 'Et en ' + n + ' ?'),   /* v2.5 : 8 de plus */
+      'ours', 'koala', 'chien', 'baleine', 'chouette', 'perroquet', 'pingouin', 'poussin',
+      'panda', 'panda roux', 'crocodile', 'hippopotame', 'serpent', 'cochon d’Inde', 'loup', 'tigre', 'flamant rose', 'girafe', 'lapin', 'kangourou'].map(n => 'Et en ' + n + ' ?'),   /* v2.5 : 8 de plus */
     ...[['foulard', 'le foulard'], ['noeud', 'le nœud'], ['chapeau', 'le chapeau'], ['lunettes', 'les lunettes'], ['echarpe', 'l’écharpe'],
       ['selle', 'la selle dorée'], ['couronne', 'la couronne'], ['ailes', 'les ailes de fée']]
       .map(([id, w]) => ({ id: 'essaie-' + id, text: '{N} essaie ' + w + ' ✨', say: 'J’essaie ' + w + ' !' })),

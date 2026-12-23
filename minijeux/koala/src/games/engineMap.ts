@@ -1,4 +1,5 @@
 import type { AnimalGameId } from './registry';
+import { byId } from './more';
 import type { ArcadeGameEngine } from './types';
 import { chatEngine, chienEngine, lionEngine } from './engines/stealthParkGames';
 import { chevalEngine, dauphinEngine, pingouinEngine } from './engines/speedWaveGames';
@@ -25,4 +26,5 @@ export const ARCADE_ENGINES: Record<NonKoalaAnimalId, ArcadeGameEngine<any>> = {
   ours: oursEngine,
   baleine: baleineEngine,
   poussin: poussinEngine,
+  ...byId((g) => g.engine),
 };

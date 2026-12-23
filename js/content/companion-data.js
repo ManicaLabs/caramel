@@ -55,7 +55,32 @@ export const MOUNTS = {
   penguin: { em:'🐧', label:'Pingouin',  noun:'pingouin',  g:'m', kind:'bird',   price:110, body:'#3d4a63', mane:'#2a3346', belly:'#fbfbff',
              look:{ beak:'#ffb02e', beak2:'#f08c1c', feet:'#ffb02e' }, coat:'plumes' },
   chick:   { em:'🐥', label:'Poussin',   noun:'poussin',   g:'m', kind:'bird',   price:70,  body:'#ffd84a', mane:'#f6b92b', belly:'#fff3b0',
-             look:{ beak:'#ff9a3c', beak2:'#f07a22', feet:'#ff9a3c', wing:'#ffcd38' }, coat:'plumes' }
+             look:{ beak:'#ff9a3c', beak2:'#f07a22', feet:'#ff9a3c', wing:'#ffcd38' }, coat:'plumes' },
+  /* -- v2.12 (demande du parent du 22/12/2026) : douze de plus, un dessin par fichier (js/ui/species/<type>.js) -- */
+  panda:   { em:'🐼', label:'Panda',         noun:'panda',         g:'m', kind:'panda',   price:120, body:'#fbf8f2', mane:'#3a3338', belly:'#fffdf8',
+             look:{ inner:'#5a5058', nose:'#2e2529', paw:'#3a3338' } },
+  redpanda:{ em:'🦝', label:'Panda roux',    noun:'panda roux',    g:'m', kind:'redpanda',price:110, body:'#d9682f', mane:'#6b3320', belly:'#5a2c1e',
+             look:{ inner:'#fff3e2', nose:'#2e1d14', muzzle:'#fff3e2', paw:'#4a251a' } },
+  croc:    { em:'🐊', label:'Crocodile',     noun:'crocodile',     g:'m', kind:'croc',    price:140, body:'#6fae4e', mane:'#47803a', belly:'#f1ecb8',
+             look:{ spike:'#4f8a3e', nose:'#33591f' }, coat:'ecailles' },
+  hippo:   { em:'🦛', label:'Hippopotame',   noun:'hippopotame',   g:'m', kind:'hippo',   price:130, body:'#a792b8', mane:'#7f6a92', belly:'#e9cfd8',
+             look:{ inner:'#f0b6c4', muzzle:'#c3aecb', nose:'#5e4a6e' }, coat:'peau' },
+  snake:   { em:'🐍', label:'Serpent',       noun:'serpent',       g:'m', kind:'snake',   price:90,  body:'#7cc552', mane:'#4c9640', belly:'#fbf0a8',
+             look:{ spike:'#f6b83c', nose:'#3c7030' }, coat:'ecailles' },
+  guinea:  { em:'🐹', label:'Cochon d’Inde', noun:'cochon d’Inde', g:'m', kind:'guinea',  price:60,  body:'#c9793c', mane:'#5d3a26', belly:'#fff6e8',
+             look:{ inner:'#f0a9a0', nose:'#e58b8b', paw:'#f3b9a8', blaze:'#fff6e8' } },
+  wolf:    { em:'🐺', label:'Loup',          noun:'loup',          g:'m', kind:'wolf',    price:130, body:'#8b95a6', mane:'#566074', belly:'#f1f3f7',
+             look:{ inner:'#d9a9a9', nose:'#2b2f3a' } },
+  tiger:   { em:'🐯', label:'Tigre',         noun:'tigre',         g:'m', kind:'tiger',   price:140, body:'#f39a34', mane:'#3b2a22', belly:'#fff6e4',
+             look:{ inner:'#fff0dc', nose:'#e07a7a', paw:'#fff6e4' } },
+  flamingo:{ em:'🦩', label:'Flamant rose',  noun:'flamant rose',  g:'m', kind:'flamingo',price:120, body:'#ff9dbb', mane:'#f26d97', belly:'#ffd3e0',
+             look:{ beak:'#ffe9dc', beak2:'#3a2c33', feet:'#f07c9c', wing:'#f97fa6' }, coat:'plumes' },
+  giraffe: { em:'🦒', label:'Girafe',        noun:'girafe',        g:'f', kind:'giraffe', price:150, body:'#f6c65b', mane:'#a9622c', belly:'#fff1cf',
+             look:{ inner:'#f0b3a0', hoof:'#6b3f22', horn:'#a9622c', nose:'#8a5a34', muzzle:'#fbe3a6' } },
+  rabbit:  { em:'🐰', label:'Lapin',         noun:'lapin',         g:'m', kind:'rabbit',  price:70,  body:'#cdb49b', mane:'#a5876c', belly:'#fffaf2',
+             look:{ inner:'#f7b7bf', nose:'#e5828f', paw:'#fffaf2' } },
+  kangaroo:{ em:'🦘', label:'Kangourou',     noun:'kangourou',     g:'m', kind:'kangaroo',price:130, body:'#c98250', mane:'#8f5430', belly:'#f3d5b0',
+             look:{ inner:'#efb09a', nose:'#3a251a', paw:'#8f5430' } }
 };
 /* ce que le brossage complimente, et l'eau */
 export const coatOf = type => (MOUNTS[type] && MOUNTS[type].coat) || 'poil';
@@ -119,6 +144,13 @@ export const FOODS = [
   , { id:'mangue',     e:'🥭', name:'Mangue',     price:25, faim:70, joie:12, say:'une mangue' }
   , { id:'ble',        e:'🌾', name:'Blé',        price:5,  faim:15, joie:0,  say:'du blé' }
   , { id:'mais',       e:'🌽', name:'Maïs',       price:10, faim:30, joie:5,  say:'du maïs' }
+  /* v2.12 : le reste de leurs menus vient des aliments d'au-dessus */
+  , { id:'bambou',     e:'🎋', name:'Bambou',     price:25, faim:70, joie:12, say:'du bambou' }
+  , { id:'raisin',     e:'🍇', name:'Raisin',     price:25, faim:70, joie:12, say:'du raisin' }
+  , { id:'beignet',    e:'🍤', name:'Beignet',    price:25, faim:70, joie:12, say:'un beignet de crevette' }
+  , { id:'oeuf',       e:'🥚', name:'Œuf',        price:5,  faim:15, joie:0,  say:'un œuf' }
+  , { id:'concombre',  e:'🥒', name:'Concombre',  price:25, faim:70, joie:12, say:'un concombre' }
+  , { id:'acacia',     e:'🌳', name:'Acacia',     price:25, faim:70, joie:12, say:'une branche d’acacia' }
 ];
 export const FOOD_BY_ID = Object.freeze(Object.fromEntries(FOODS.map(f => [f.id, f])));
 /* les trois aliments de chaque espèce, du petit au régal */
@@ -139,7 +171,19 @@ export const DIET = Object.freeze({
   owl:     ['chenille', 'grillon', 'brochette'],
   parrot:  ['graines', 'banane', 'mangue'],
   penguin: ['crevette', 'poisson', 'sushi'],
-  chick:   ['ble', 'mais', 'pasteque']
+  chick:   ['ble', 'mais', 'pasteque'],
+  panda:   ['pousse', 'pomme', 'bambou'],
+  redpanda:['cerises', 'feuilles', 'raisin'],
+  croc:    ['poulet', 'poisson', 'burger'],
+  hippo:   ['carotte', 'salade', 'pasteque'],
+  snake:   ['oeuf', 'grillon', 'brochette'],
+  guinea:  ['fraise', 'salade', 'concombre'],
+  wolf:    ['poulet', 'steak', 'os'],
+  tiger:   ['poulet', 'poisson', 'sushi'],
+  flamingo:['crevette', 'petitspoissons', 'beignet'],
+  giraffe: ['pousse', 'feuilles', 'acacia'],
+  rabbit:  ['carotte', 'salade', 'gateau'],
+  kangaroo:['ble', 'pomme', 'mangue']
 });
 /* aliments du garde-manger d'une espèce (espèce inconnue → ceux du poney) */
 export const foodsOf = type => (DIET[type] || DIET.pony).map(id => FOOD_BY_ID[id]);

@@ -1,4 +1,5 @@
 import { perProfile } from './caramel';
+import { byId } from './more';
 import {
   ANIMAL_GAMES,
   loadAllGameScores,
@@ -29,6 +30,7 @@ export const STAR_THRESHOLDS: Record<AnimalGameId, StarThreshold> = {
   perroquet: { oneStar: 350, twoStars: 900, threeStars: 1700 },
   pingouin: { oneStar: 400, twoStars: 1000, threeStars: 1900 },
   poussin: { oneStar: 350, twoStars: 900, threeStars: 1600 },
+  ...byId((g) => g.stars),
 };
 
 export interface AnimalProgressRecord {
@@ -116,7 +118,7 @@ export const TROPHIES: TrophyDef[] = [
   {
     id: 'explorer_16',
     title: 'Grand Collectionneur',
-    description: 'Jouer avec tous les 16 animaux de l’Arche !',
+    description: 'Jouer avec 16 animaux différents.',
     badge: '👑',
     xpBonus: 400,
   },

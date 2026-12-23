@@ -509,3 +509,40 @@ html.motion-soft .c-rig .c-head, html.motion-soft .c-rig .m-tail { transform: tr
 /* tristesse : ailes tombantes */
 .sp-owl.sad .c-wing, .sp-parrot.sad .c-wing, .sp-penguin.sad .c-wing, .sp-chick.sad .c-wing { animation: none; rotate: 6deg; }
 /* ===== fin OISEAUX ===== */
+
+/* ===== v2.12 — panda ===== */
+.sp-panda { --c-sp: -0.3s; }
+/* ===== fin panda ===== */
+/* ===== v2.12 — redpanda ===== */
+.sp-redpanda { --c-sp: -1.0s; }
+/* ===== fin redpanda ===== */
+/* ===== v2.12 — croc ===== */
+.sp-croc { --c-sp: -1.7s; }
+/* ===== fin croc ===== */
+/* ===== v2.12 — hippo ===== */
+.sp-hippo { --c-sp: -2.4s; }
+/* ===== fin hippo ===== */
+/* ===== v2.12 — snake ===== */
+.sp-snake { --c-sp: -3.1s; }
+/* ===== fin snake ===== */
+/* ===== v2.12 — guinea ===== */
+.sp-guinea { --c-sp: -0.8s; }
+/* ===== fin guinea ===== */
+/* ===== v2.12 — wolf ===== */
+.sp-wolf { --c-sp: -1.5s; }
+/* ===== fin wolf ===== */
+/* ===== v2.12 — tiger ===== */
+.sp-tiger { --c-sp: -2.2s; }
+/* ===== fin tiger ===== */
+/* ===== v2.12 — flamingo ===== */
+.sp-flamingo { --c-sp: -2.9s; }
+/* ===== fin flamingo ===== */
+/* ===== v2.12 — giraffe ===== */
+.sp-giraffe { --c-sp: -0.6s; }
+/* ===== fin giraffe ===== */
+/* ===== v2.12 — rabbit ===== */
+.sp-rabbit { --c-sp: -1.3s; }
+/* ===== fin rabbit ===== */
+/* ===== v2.12 — kangaroo ===== */
+.sp-kangaroo { --c-sp: -2.0s; }
+/* ===== fin kangaroo ===== */

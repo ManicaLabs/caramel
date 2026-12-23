@@ -28,6 +28,7 @@ import * as router from '../router.js';
 import * as motion from '../core/motion.js';
 import * as audio from '../core/audio.js';
 import { MOUNTS } from '../content/companion-data.js';
+import { tplMap } from '../core/profiles.js';
 import { themeOf } from '../core/themes.js';
 import { addTrophy } from '../core/economy.js';
 import { mountReady, avatarOf, setAvatar } from './companion.js';
@@ -95,7 +96,7 @@ export const themeIdOf = p => themeOf(p && p.settings && p.settings.theme).id;
 export function petLabel(p) {
   const c = (p && p.companion) || {};
   const m = MOUNTS[c.type] || MOUNTS.pony;
-  return (c.name || 'Caramel') + ', ' + (m.g === 'f' ? 'la ' : 'le ') + m.noun + ' ' + deNom(p.name);
+  return (c.name || 'Caramel') + ', ' + tplMap({ companion: { type: c.type } }).leM + ' ' + deNom(p.name);
 }
 export const plural = (n, one, many) => fmtNum(n) + '\u00a0' + (Math.abs(n) >= 2 ? many : one);
 const MEDAL_NAME = { or: 'médaille d’or', argent: 'médaille d’argent', bronze: 'médaille de bronze' };

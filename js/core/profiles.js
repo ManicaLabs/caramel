@@ -584,9 +584,9 @@ export function tplMap(profile) {
   const m = has(MOUNTS, c.type) ? MOUNTS[c.type] : MOUNTS.pony;
   const mf = m.g === 'f';                                  /* genre de la monture (licorne = féminin) */
   const hf = (p.g === undefined ? 'f' : p.g) === 'f';      /* genre du héros */
-  /* v2.5 : élision devant une voyelle (« l’ours », « de l’ours », « son ours ») ; aucun nom de monture ne commence
-     par un h (h aspiré ou muet : à traiter au cas par cas s'il en vient un) */
-  const el = /^[aeiouyàâäéèêëîïôöûùü]/i.test(m.noun), sp = el ? '' : ' ';
+  /* v2.5 : élision devant une voyelle (« l’ours », « de l’ours », « son ours ») ; h : au cas par cas,
+     muet pour « hippopotame » */
+  const el = /^([aeiouyàâäéèêëîïôöûùü]|hippo)/i.test(m.noun), sp = el ? '' : ' ';
   const le = el ? 'l’' : mf ? 'la' : 'le', son = mf && !el ? 'sa' : 'son', du = el ? 'de l’' : mf ? 'de la' : 'du';
   const df = hf && mf;                                     /* duo entièrement féminin */
   return {

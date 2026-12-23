@@ -2,7 +2,18 @@ export type MusicTheme = 'hub' | 'action' | 'cozy' | 'night';
 
 const MUSIC_STORAGE_KEY = 'caramel_music_enabled_v1';
 
-interface MusicSequence {
+/** Une note : de f à to (Hz), dur et at en secondes ; ou un souffle filtré (noise) autour de f. */
+export interface SoundNote {
+  f: number;
+  to?: number;
+  dur: number;
+  at?: number;
+  gain?: number;
+  type?: OscillatorType;
+  noise?: boolean;
+}
+
+export interface MusicSequence {
   tempoMs: number;
   melody: number[];
   harmony: number[];
@@ -77,6 +88,8 @@ const MUSIC_THEMES: Record<MusicTheme, MusicSequence> = {
   },
 };
 
+const sequenceOf = (t: MusicTheme | MusicSequence): MusicSequence => (typeof t === 'string' ? MUSIC_THEMES[t] : t);
+
 function readInitialMusicEnabled(): boolean {
   if (typeof window === 'undefined') return true;
   try {
@@ -93,7 +106,7 @@ class KoalaAudioEngine {
   private noiseBuffer: AudioBuffer | null = null;
   private muted = false;
   private musicEnabled = readInitialMusicEnabled();
-  private activeTheme: MusicTheme | null = null;
+  private activeTheme: MusicTheme | MusicSequence | null = null;
   private musicTimerId: number | null = null;
   private musicStep = 0;
   private duckUntilMs = 0;
@@ -197,7 +210,7 @@ class KoalaAudioEngine {
     return this.musicEnabled;
   }
 
-  public startMusic(theme: MusicTheme): void {
+  public startMusic(theme: MusicTheme | MusicSequence): void {
     const themeChanged = this.activeTheme !== theme;
     this.activeTheme = theme;
     if (themeChanged) {
@@ -234,7 +247,7 @@ class KoalaAudioEngine {
   private startMusicLoop(): void {
     if (typeof window === 'undefined' || !this.activeTheme) return;
     this.clearMusicLoop();
-    const seq = MUSIC_THEMES[this.activeTheme];
+    const seq = sequenceOf(this.activeTheme);
     this.musicTimerId = window.setInterval(() => {
       if (
         !this.musicEnabled ||
@@ -249,7 +262,7 @@ class KoalaAudioEngine {
       if (typeof performance !== 'undefined' && performance.now() < this.duckUntilMs) {
         return;
       }
-      const themeSeq = MUSIC_THEMES[this.activeTheme];
+      const themeSeq = sequenceOf(this.activeTheme);
       const idx = this.musicStep % themeSeq.melody.length;
       const mel = themeSeq.melody[idx];
       const harm = themeSeq.harmony[idx];
@@ -368,6 +381,14 @@ class KoalaAudioEngine {
     gain.connect(out);
     src.start(now);
     src.stop(now + duration + 0.02);
+  }
+
+  public play(notes: SoundNote[]): void {
+    for (const n of notes) {
+      const gain = n.gain ?? 0.08;
+      if (n.noise) this.playNoise(n.dur, gain, 'bandpass', n.f, n.to ?? n.f, n.at ?? 0);
+      else this.playTone(n.f, n.dur, n.type ?? 'sine', gain, n.at ?? 0, n.to);
+    }
   }
 
   public playUiClick(): void {

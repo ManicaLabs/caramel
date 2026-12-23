@@ -62,7 +62,19 @@ export const MINI_GAMES = [
   { pet: 'owl',     game: 'chouette',  title: 'Chasse au Clair de Lune' },
   { pet: 'parrot',  game: 'perroquet', title: 'Écho de la Jungle' },
   { pet: 'penguin', game: 'pingouin',  title: 'Glissade sur Banquise' },
-  { pet: 'chick',   game: 'poussin',   title: 'Labyrinthe Basse-Cour' }
+  { pet: 'chick',   game: 'poussin',   title: 'Labyrinthe Basse-Cour' },
+  { pet: 'panda',    game: 'panda',       title: 'La Forêt de Bambous' },
+  { pet: 'redpanda', game: 'panda-roux',  title: 'Les Lanternes du Temple' },
+  { pet: 'croc',     game: 'crocodile',   title: 'Croco-Taxi' },
+  { pet: 'hippo',    game: 'hippopotame', title: 'Ballon-Mare' },
+  { pet: 'snake',    game: 'serpent',     title: 'Le Long Serpent' },
+  { pet: 'guinea',   game: 'cochon-inde', title: 'La Boule qui Roule' },
+  { pet: 'wolf',     game: 'loup',        title: 'La Meute sous la Lune' },
+  { pet: 'tiger',    game: 'tigre',       title: 'De Liane en Liane' },
+  { pet: 'flamingo', game: 'flamant',     title: 'Le Ballet du Lagon' },
+  { pet: 'giraffe',  game: 'girafe',      title: 'Le Long Cou' },
+  { pet: 'rabbit',   game: 'lapin',       title: 'Le Grand Potager' },
+  { pet: 'kangaroo', game: 'kangourou',   title: 'Le Grand Bond' }
 ];
 
 export const GAME_BY_ID = Object.fromEntries(GAMES.map(g => [g.id, g]));

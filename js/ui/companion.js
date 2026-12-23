@@ -54,6 +54,7 @@
 import { h, clear, dayStr, frTypo, loadCSS, accorde } from '../core/util.js';
 import * as store from '../core/store.js';
 import * as audio from '../core/audio.js';
+import { CRIES } from '../content/cries.js';
 import * as motion from '../core/motion.js';
 import { MOUNTS, SHOP, PET, FOOD_BY_ID, foodsOf, foodLine, coatOf, inWater } from '../content/companion-data.js';
 import { fillTemplate, sanitizeName, DEFAULT_HERO, switchActive } from '../core/profiles.js';
@@ -1026,7 +1027,7 @@ export function renderCompanionCard(container, opts = {}) {
       pp.companion.pet.joie = Math.min(PET.MAX, pp.companion.pet.joie + PET.TAP.joie);
     });
     fxAt(pt, '❤️');
-    audio.neigh();
+    audio.cry(CRIES[profile().companion.type]);
     refresh();
   }
   /* câlin (appui long) : même gain qu'une caresse, des cœurs et trois notes douces */

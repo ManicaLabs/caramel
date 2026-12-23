@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { MOUNTS, inWater } from '../js/content/companion-data.js';
 import { makeRng } from '../js/ui/companion-life.js';
 import {
-  BUILDING_IDS, BW, BH, PLANS, TILE_COLORS, visibleBuildings, kindFor, layoutFor, rectOf, ownedTypes, placeAnimals, pickSpot,
+  BUILDING_IDS, BW, BH, PLANS, TILE_COLORS, visibleBuildings, kindFor, layoutFor, rectOf, ownedTypes, villageTypes, placeAnimals, pickSpot,
   walkMs, idleMs, followLabel, buildingInfo, bubbleFor, REST_SIGN, planFor, stationOrder, clash, gatherSpots, plotInfo, LOCKED_TEXT,
   missingText, ANIMAL_W
 } from '../js/ui/village-plan.js';
@@ -110,13 +110,14 @@ test('animaux du village : tous ceux de companion.owned, l’actif d’abord, sa
   assert.deepEqual(ownedTypes({ companion: { type: 'pony', owned: ['pony', 'pony', 'xx', 'lion'] } }), ['pony', 'lion']);
   assert.deepEqual(ownedTypes({ companion: { type: 'lion', owned: ['pony'] } }), ['lion', 'pony'], 'l’actif est toujours là');
   assert.deepEqual(ownedTypes(null), ['pony']);
-  assert.equal(ownedTypes({ companion: { type: 'pony', owned: ALL } }).length, ALL.length, '16 espèces');
+  assert.equal(ownedTypes({ companion: { type: 'pony', owned: ALL } }).length, ALL.length, 'toutes les espèces');
 });
 
-test('placement : chacun à sa place, nageurs dans l’eau, les autres jamais dans l’eau, même avec les 16 espèces', () => {
+test('placement : chacun à sa place, nageurs dans l’eau, les autres jamais dans l’eau, même avec 16 espèces', () => {
   for (const [kind, ids] of COMBOS) {
     const L = layoutFor(kind, ids);
-    const types = ['cat', ...ALL.filter(t => t !== 'cat')];
+    const types = villageTypes({ companion: { type: 'cat', owned: ALL } });
+    assert.ok(types.length === 16 && types[0] === 'cat' && new Set(types).size === 16);
     const pos = placeAnimals(types, L.spots, makeRng(7));
     assert.equal(pos.length, 16);
     assert.equal(pos[0].active, true); assert.equal(pos.filter(p => p.active).length, 1);
@@ -477,7 +478,7 @@ test('tenue : un profil ancien (sans looks) garde sa tenue sur l’actif, les au
 test('tenue : titre de la feuille « La tenue de … » (prénom de l’actif, espèce des autres, élisions)', () => {
   assert.equal(dressOf('pony', 'Caramel'), 'de Caramel'); assert.equal(dressOf('pony', 'Opale'), 'd’Opale');
   assert.equal(dressOf('lion'), 'du lion'); assert.equal(dressOf('owl'), 'de la chouette'); assert.equal(dressOf('bear'), 'de l’ours');
-  for (const t of ALL) assert.match(dressOf(t), /^(du |de la |de l’)\S+$/, t);
+  for (const t of ALL) assert.match(dressOf(t), /^(du |de la |de l’)\S+( roux| rose| d’Inde)?$/, t);
 });
 
 test('tenue : câblage (mountTap et « Il me suit » passent par switchActive ; feuille accessible ; mouvement réduit ; toutes espèces dessinées)', () => {

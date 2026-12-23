@@ -1,4 +1,5 @@
 import { perProfile } from './caramel';
+import { MORE_GAMES, type MoreId } from './more';
 export type AnimalGameId =
   | 'koala'
   | 'chat'
@@ -15,7 +16,8 @@ export type AnimalGameId =
   | 'chouette'
   | 'perroquet'
   | 'pingouin'
-  | 'poussin';
+  | 'poussin'
+  | MoreId;
 
 export type GameCategory = 'action' | 'reflexion' | 'rythme';
 
@@ -225,6 +227,7 @@ export const ANIMAL_GAMES: AnimalGameMeta[] = [
     cardBg: '#2e2915',
     badgeText: 'Puzzle',
   },
+  ...MORE_GAMES.map((g) => g.meta),
 ];
 
 const SCORES_STORAGE_KEY = perProfile('caramel_animal_scores_v1');

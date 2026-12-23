@@ -1,5 +1,6 @@
 // Plein écran sur téléphone : une caméra rapprochée suit l'animal, au lieu de rapetisser tout le terrain.
 import type { NonKoalaAnimalId } from './engineMap';
+import { byId } from './more';
 import { ARCADE_H, ARCADE_W } from './types';
 
 /** Bords de l'écran pris par le bandeau et les touches, en pixels CSS. */
@@ -7,7 +8,7 @@ export interface Insets { top: number; right: number; bottom: number; left: numb
 /** Repère du terrain à l'écran : écran = origine + terrain × échelle. */
 export interface View { s: number; ox: number; oy: number }
 
-interface Framing {
+export interface Framing {
   /** Partie du terrain qui sert au jeu : [gauche, haut, droite, bas]. */
   area?: [number, number, number, number];
   /** Largeur et hauteur de terrain à garder visibles ; sans elles, toute la zone reste visible. */
@@ -39,6 +40,7 @@ const FRAMING: Record<NonKoalaAnimalId, Framing> = {
   perroquet: { area: [84, 40, 636, 430] },
   ours: { area: [108, 60, 612, 590] },
   poussin: { area: [60, 70, 660, 592] },
+  ...byId((g) => g.framing),
 };
 
 /** Téléphone debout : le sol passe sous les commandes transparentes ; au-delà, l'animal serait caché. */

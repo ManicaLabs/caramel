@@ -212,6 +212,14 @@ export function ownedTypes(profile) {
   if (!out.length) add('pony');
   return out;
 }
+/* le plateau montre 16 animaux au plus : au-delà, l'actif et 15 autres, qui changent chaque jour (les autres se promènent) */
+export const VILLAGE_MAX = 16;
+export function villageTypes(profile, day = '') {
+  const [active, ...rest] = ownedTypes(profile);
+  if (rest.length < VILLAGE_MAX) return [active, ...rest];
+  const from = [...String(day)].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7) % rest.length;
+  return [active, ...rest.slice(from), ...rest.slice(0, from)].slice(0, VILLAGE_MAX);
+}
 export const ANIMAL_W = Object.freeze({ active: 112, other: 80 });          /* largeur en unités du plan */
 const LABEL_H = 26;                                                         /* l'étiquette sous les pieds */
 const HEIGHT_K = 0.84;                                                      /* hauteur du dessin = 0,84 × largeur */

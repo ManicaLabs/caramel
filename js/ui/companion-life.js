@@ -168,7 +168,14 @@ export const SPECIES_ACTS = Object.freeze({
   /* v2.5 — oiseaux (les ailes .c-wing battent avec flap ; whinny = il chante, notes de musique ; sniff = le poussin picore ;
      maneShake = il s'ébroue ; le pingouin ne s'envole pas : pas de flap) */
   owl: ['tilt', 'tilt', 'lookAround', 'flap', 'yawn'], parrot: ['whinny', 'whinny', 'maneShake', 'flap', 'tilt'],
-  penguin: ['wiggle', 'maneShake', 'lookAround', 'whinny'], chick: ['sniff', 'sniff', 'whinny', 'flap']
+  penguin: ['wiggle', 'maneShake', 'lookAround', 'whinny'], chick: ['sniff', 'sniff', 'whinny', 'flap'],
+  /* v2.12 */
+  panda: ['yawn', 'bliss', 'wiggle', 'sniff'], redpanda: ['stretch', 'butterfly', 'wiggle', 'tilt'],
+  croc: ['yawn', 'yawn', 'bliss', 'lookAround'], hippo: ['yawn', 'bubbles', 'bliss', 'roar'],
+  snake: ['tilt', 'tilt', 'lookAround', 'wiggle'], guinea: ['sniff', 'sniff', 'hop', 'whinny'],
+  wolf: ['roar', 'roar', 'sniff', 'stretch'], tiger: ['roar', 'lick', 'stretch', 'butterfly'],
+  flamingo: ['flap', 'whinny', 'lookAround', 'bliss'], giraffe: ['lookAround', 'sniff', 'bliss', 'tilt'],
+  rabbit: ['hop', 'hop', 'sniff', 'lick'], kangaroo: ['hop', 'hop', 'jump', 'lookAround']
 });
 export const GENERIC_ACTS = Object.freeze(['tilt', 'lookAround', 'hop', 'wiggle', 'sigh', 'hungry', 'yawn', 'proudPose']);
 export const SLEEP_ACTS = Object.freeze(['sleepTwitch', 'sleepSigh']);
@@ -412,6 +419,9 @@ export const CRUMBS = Object.freeze({
   , '🐛': ['#9ad64f', '#e2f5a8', '#6aa83a'], '🦗': ['#8fbf4a', '#d4e89a', '#5e8a2c'], '🍢': ['#d9a066', '#f6d9a8', '#a86a3a']
   , '🌻': ['#5a4030', '#f6f0dc', '#f6c344'], '🍌': ['#ffe066', '#fff6c2', '#e8c33a'], '🥭': ['#ffb02e', '#ffd36b', '#f2763a']
   , '🌾': ['#e8c06a', '#f6dfa0', '#c99a3e'], '🌽': ['#ffd84a', '#fff0a0', '#7cc25a']
+  /* v2.12 */
+  , '🎋': ['#8fce5a', '#d2f0a4', '#4f9640'], '🍇': ['#8a5cc8', '#c9a8f0', '#6aa84f'], '🍤': ['#f2b45a', '#ffe2b0', '#ff8f6a']
+  , '🥚': ['#fff6e6', '#f6c344', '#ead9bd'], '🥒': ['#7cc25a', '#e2f6c8', '#4a8f3a'], '🌳': ['#6cb54a', '#bfe89a', '#a9783f']
 });
 const DEFAULT_CRUMBS = ['#e8c18a', '#c9965a', '#fff0c8'];
 /* repli si les ancres du rig sont indisponibles */

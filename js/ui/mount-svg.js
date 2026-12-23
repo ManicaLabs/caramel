@@ -37,6 +37,18 @@
 
 import { MOUNTS, SHOP } from '../content/companion-data.js';
 import { loadCSS } from '../core/util.js';
+import panda from './species/panda.js';
+import redpanda from './species/redpanda.js';
+import croc from './species/croc.js';
+import hippo from './species/hippo.js';
+import snake from './species/snake.js';
+import guinea from './species/guinea.js';
+import wolf from './species/wolf.js';
+import tiger from './species/tiger.js';
+import flamingo from './species/flamingo.js';
+import giraffe from './species/giraffe.js';
+import rabbit from './species/rabbit.js';
+import kangaroo from './species/kangaroo.js';
 
 export const EXPRESSIONS = Object.freeze(['neutral', 'happy', 'delighted', 'proud', 'surprised', 'sleepy', 'hungry', 'focused']);
 export const MOODS = Object.freeze(['walk', 'joy', 'sad', 'dance', 'sleep', 'eat', 'hop', 'wiggle']);
@@ -1181,6 +1193,11 @@ const STAGES = {
 const mat = (a, d, e, f) => `matrix(${r1n(a)} 0 0 ${r1n(d)} ${r1(e)} ${r1(f)})`;
 const r1n = v => String(Math.round(v * 1000) / 1000).replace(/^(-?)0\./, '$1.');
 const wrap = (tf, inner) => (tf ? `<g transform="${tf}">${inner}</g>` : inner);
+
+/* v2.12 : un fichier par espèce (js/ui/species/) ; chacun reçoit les couleurs et cette trousse, et rend le même objet que
+   les fonctions ci-dessus (voir capy) */
+const KIT = { P, E, C, G, LINE, HL, FRAME, OUT, INK, EYE, SW, GROUND, st, op, pv, mix, dark, leg, tuft, wrap, mapPath, affine, pts, r1, birdLeg, birdWings, beakTop, base: { ...SPECIES } };
+for (const [id, draw] of Object.entries({ panda, redpanda, croc, hippo, snake, guinea, wolf, tiger, flamingo, giraffe, rabbit, kangaroo })) SPECIES[id] = c => draw(c, KIT);
 
 /* géométrie des stades : transformations statiques (groupes sans classe) et projection d'un point du dessin junior */
 function stageGeo(S, stage) {

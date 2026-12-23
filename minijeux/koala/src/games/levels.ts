@@ -1,4 +1,6 @@
 import type { NonKoalaAnimalId } from './engineMap';
+import { byId } from './more';
+import { counted, seconds } from './more/kit';
 import type { ArcadeGameEngine, ArcadeInput, ArcadeRuntime, AudioFxBridge } from './types';
 
 // Chaque jeu a 6 niveaux, le dragon 20 ; un niveau a un but, donc une fin.
@@ -25,7 +27,7 @@ export const DRAGON_BOSSES: Record<number, DragonBossKind[]> = {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Rt = ArcadeRuntime<any>;
 
-interface GameLevels {
+export interface GameLevels {
   /** Ce qui change à chaque niveau, en une phrase. */
   hints: string[];
   /** But chiffré. Sans lui, le niveau est fini quand le moteur passe au suivant (toits nettoyés, étape finie…). */
@@ -33,18 +35,6 @@ interface GameLevels {
   /** Remplit la condition de fin du tableau en cours : sert à construire directement le tableau du niveau N. */
   clear?: (state: Rt['state']) => void;
 }
-
-const counted = (icon: string, first: number, more: number): GameLevels['goal'] => ({
-  icon,
-  value: (rt) => rt.count ?? 0,
-  target: (level) => first + more * (level - 1),
-});
-/** Tenir jusqu'au bout, en secondes. */
-const seconds = (first: number, more: number): GameLevels['goal'] => ({
-  icon: '⏳',
-  value: (rt) => Math.floor(rt.state.time),
-  target: (level) => first + more * (level - 1),
-});
 
 export const GAME_LEVELS: Record<NonKoalaAnimalId, GameLevels> = {
   chat: {
@@ -251,6 +241,7 @@ export const GAME_LEVELS: Record<NonKoalaAnimalId, GameLevels> = {
       s.py = s.henY;
     },
   },
+  ...byId((g) => g.levels),
 };
 
 /** Niveau choisi : il ne bouge plus. Partie sans but (tests des moteurs) : il monte avec les progrès. */
@@ -268,7 +259,7 @@ const NO_INPUT: ArcadeInput = {
 const nothing = () => {};
 const SILENT: AudioFxBridge = {
   jump: nothing, good: nothing, bonus: nothing, hit: nothing, warn: nothing, win: nothing, note: nothing, sonar: nothing,
-  roar: nothing, splash: nothing, fire: nothing, magic: nothing, step: nothing,
+  roar: nothing, splash: nothing, fire: nothing, magic: nothing, step: nothing, play: nothing,
 };
 
 /** Une partie prête à jouer au niveau demandé, avec ce que les niveaux d'avant ont apporté (compagnons, obstacles). */

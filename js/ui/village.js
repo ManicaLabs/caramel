@@ -39,6 +39,7 @@ import * as store from '../core/store.js';
 import * as router from '../router.js';
 import * as motion from '../core/motion.js';
 import * as audio from '../core/audio.js';
+import { CRIES } from '../content/cries.js';
 import { MOUNTS, inWater, foodLine, FOOD_BY_ID } from '../content/companion-data.js';
 import { mountReady, renderCompanionCard, avatarSVG, stageOf, setAvatar } from './companion.js';
 import * as life from './companion-life.js';
@@ -302,7 +303,7 @@ const VILLAGE = {
     /* (re)pose les animaux : avec place = true, chacun à un nouvel endroit (plan changé) ; sinon seuls les nouveaux arrivent */
     function syncPets(place) {
       const q = profile(); if (!q || !my.L) return;
-      const types = vp.ownedTypes(q);
+      const types = vp.villageTypes(q, dayStr());
       for (const [t, a] of [...my.pets]) {
         if (!types.includes(t)) { clearTimeout(a.t); try { if (a.life) a.life.destroy(); } catch (_) {} a.el.remove(); my.pets.delete(t); }
       }
@@ -377,7 +378,7 @@ const VILLAGE = {
       const kbd = !!ev && ev.detail === 0;
       closeBubble();
       freeze(a);
-      audio.neigh();
+      audio.cry(CRIES[a.type]);
       try { motion.pop(a.inner, { scale: 1.14, dur: 380 }); } catch (_) {}
       try { if (a.life) a.life.react('tap'); } catch (_) {}
       const b = vp.bubbleFor({ type: a.type, active: a.active, count: my.pets.size, asleep: my.rest || my.night });

@@ -1,10 +1,19 @@
 import React from 'react';
 import type { AnimalGameId } from '../games/registry';
+import { moreGame } from '../games/more';
 
 export const AnimalBadgeIcon: React.FC<{
   animal: AnimalGameId;
   className?: string;
 }> = ({ animal, className = 'w-11 h-11' }) => {
+  const more = moreGame(animal);
+  if (more) {
+    return (
+      <svg viewBox="0 0 48 48" className={className} fill="none" aria-hidden="true">
+        {more.icon}
+      </svg>
+    );
+  }
   switch (animal) {
     case 'koala':
       return (

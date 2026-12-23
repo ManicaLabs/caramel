@@ -1,3 +1,4 @@
+import type { SoundNote } from '../game/audio';
 import type { AnimalGameId } from './registry';
 
 export const ARCADE_W = 720;
@@ -70,6 +71,8 @@ export interface AudioFxBridge {
   shield?: () => void;
   bossHit?: () => void;
   combo?: (streak: number) => void;
+  /** Un son écrit par le jeu (cri, bruit de son univers). */
+  play: (notes: SoundNote[]) => void;
 }
 
 export interface RhythmPadConfig {

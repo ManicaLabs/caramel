@@ -44,11 +44,11 @@ function hero(g, type, extra = {}) {
 /* ---------- templating ---------- */
 /* v2 : accords du duo héros + monture et de la monture, ajoutés APRÈS les 17 jetons v11 */
 const V2_EXTRA = ['ils', 'Ils', 'eux', 'tousD', 'assisD', 'premiersD', 'herosD', 'pleinM', 'toutM', 'douxM'];
-test('templating : 2 genres de héros × 16 montures (v2.5), aucune accolade restante', () => {
+test('templating : 2 genres de héros × 28 montures, aucune accolade restante', () => {
   const used = new Set();
   for (const [, title, text] of V11_STORIES) for (const m of (title + text).matchAll(/\{(\w+)\}/g)) used.add(m[1]);
   assert.deepEqual([...used].sort(), [...TOKENS].sort(), 'la fixture couvre les 17 jetons');
-  assert.equal(Object.keys(MOUNTS).length, 16, 'v2.5 : 8 compagnons v11 + ours, koala, chien, baleine, chouette, perroquet, pingouin, poussin');
+  assert.equal(Object.keys(MOUNTS).length, 28, '16 compagnons de la v2.5 + 12 de la v2.12');
   for (const g of ['f', 'm']) {
     for (const type of Object.keys(MOUNTS)) {
       const p = hero(g, type);
@@ -93,8 +93,8 @@ test('templating : accords féminins de la licorne', () => {
 
 test('templating : accords masculins et genre du héros', () => {
   /* v2.5 : la baleine et la chouette sont féminines comme la licorne ; l'ours s'élide (test suivant) */
-  assert.deepEqual(Object.keys(MOUNTS).filter(t => MOUNTS[t].g === 'f').sort(), ['owl', 'unicorn', 'whale']);
-  for (const type of Object.keys(MOUNTS).filter(t => MOUNTS[t].g === 'm' && t !== 'bear')) {
+  assert.deepEqual(Object.keys(MOUNTS).filter(t => MOUNTS[t].g === 'f').sort(), ['giraffe', 'owl', 'unicorn', 'whale']);
+  for (const type of Object.keys(MOUNTS).filter(t => MOUNTS[t].g === 'm' && t !== 'bear' && t !== 'hippo')) {
     const m = tplMap(hero('m', type));
     const noun = MOUNTS[type].noun;
     assert.deepEqual([m.leM, m.LeM, m.sonM, m.SonM, m.duM], ['le ' + noun, 'Le ' + noun, 'son ' + noun, 'Son ' + noun, 'du ' + noun]);

@@ -13,13 +13,14 @@ import {
 } from 'lucide-react';
 import { bossBarSpot } from './bonusVisuals';
 import type { NonKoalaAnimalId } from './engineMap';
+import { moreGame } from './more';
 import { stickKeys, type StickKey } from './stick';
 import { computeView, createSurround, easeView, UNDER_CONTROLS, type Insets, type View } from './view';
 import { VirtualJoystick, type JoystickVector } from '../components/VirtualJoystick';
 import { GAME_LEVELS, levelDone, startLevel, victoryStars } from './levels';
 import { AnimalBadgeIcon } from '../components/AnimalIcons';
 import { Confetti, VictoryStars } from '../components/Victory';
-import { koalaAudio, type MusicTheme } from '../game/audio';
+import { koalaAudio, type MusicSequence, type MusicTheme } from '../game/audio';
 import { getAnimalMeta, loadAllGameScores, saveAnimalHighScore } from './registry';
 import {
   loadProgression,
@@ -119,7 +120,9 @@ export function ArcadeGameShell<TState>({
   const modeRef = useRef(mode);
   modeRef.current = mode;
 
-  const musicTheme: MusicTheme = useMemo(() => {
+  const more = moreGame(engine.id);
+  const musicTheme: MusicTheme | MusicSequence = useMemo(() => {
+    if (more) return more.music;
     if (engine.id === 'chat' || engine.id === 'baleine' || engine.id === 'chouette') {
       return 'night';
     }
@@ -132,7 +135,7 @@ export function ArcadeGameShell<TState>({
       return 'cozy';
     }
     return 'action';
-  }, [engine.id]);
+  }, [engine.id, more]);
 
   const headerRef = useRef<HTMLElement | null>(null);
   const footerRef = useRef<HTMLElement | null>(null);
@@ -195,6 +198,7 @@ export function ArcadeGameShell<TState>({
       shield: () => koalaAudio.playShieldBlock(),
       bossHit: () => koalaAudio.playBossHit(),
       combo: (streak: number) => koalaAudio.playCombo(streak),
+      play: (notes) => koalaAudio.play(notes),
     }),
     [],
   );
@@ -250,8 +254,9 @@ export function ArcadeGameShell<TState>({
     syncHudFromRuntime();
     setMode('playing');
     koalaAudio.startMusic(musicTheme);
+    if (more) koalaAudio.play(more.cry);
     window.dispatchEvent(new Event('arcade-canvas-sync'));
-  }, [clearAllTouchInputs, engine, musicTheme, song, syncHudFromRuntime]);
+  }, [clearAllTouchInputs, engine, more, musicTheme, song, syncHudFromRuntime]);
   const resetAndPlay = useCallback(() => playLevel(level), [level, playLevel]);
 
   useEffect(() => {

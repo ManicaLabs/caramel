@@ -268,6 +268,22 @@ export function neigh() {
   play((c, t) => { beepAt(c, t, 620, 0.1, 0.1); beepAt(c, t + 0.13, 780, 0.16, 0.1); });
 }
 
+/* cri d'un animal : suite de notes de js/content/cries.js ; sans cri à lui, le hennissement */
+export function cry(notes) {
+  if (!notes) { neigh(); return; }
+  play((c, t) => {
+    for (const n of notes) {
+      const at = t + (n.at || 0);
+      if (!n.noise) { tone(c, at, { f: n.f, to: n.to, type: n.type, dur: n.dur, gain: n.gain, attack: 0.012 }); continue; }
+      const src = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
+      src.buffer = noise(c); bp.type = 'bandpass'; bp.frequency.value = n.f; bp.Q.value = 1.2;
+      g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(n.gain, at + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, at + n.dur);
+      src.connect(bp); bp.connect(g); g.connect(bus); src.start(at); src.stop(at + n.dur + 0.02);
+      keep(src, [bp, g]);
+    }
+  });
+}
+
 /* sabots v11 à l'identique : 15 « clip-clop » (175 / 140 Hz) toutes les 260 ms, le 1er à 260 ms.
    → { stop() } pour l'interrompre (l'écran du compagnon se démonte pendant la promenade, etc.) */
 export function clipClop() {

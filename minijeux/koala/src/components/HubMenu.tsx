@@ -21,7 +21,7 @@ interface HubMenuProps {
 type FilterTab = 'all' | GameCategory;
 
 const FILTER_TABS: Array<{ id: FilterTab; label: string }> = [
-  { id: 'all', label: 'Tous (16)' },
+  { id: 'all', label: `Tous (${ANIMAL_GAMES.length})` },
   { id: 'action', label: 'Action & Vol' },
   { id: 'reflexion', label: 'Réflexion & Puzzle' },
   { id: 'rythme', label: 'Rythme & Magie' },
@@ -71,7 +71,7 @@ export const HubMenu: React.FC<HubMenuProps> = ({ onSelectGame }) => {
               L’Arche des Animaux
             </h1>
             <p className="text-sm text-[#b8cbbd] max-w-md">
-              16 jeux 2D aux mécaniques uniques — gagnez des étoiles, montez de niveau et débloquez les trophées de l’Arche.
+              {ANIMAL_GAMES.length} jeux 2D aux mécaniques uniques — gagnez des étoiles, montez de niveau et débloquez les trophées de l’Arche.
             </p>
           </div>
 
