@@ -22,7 +22,7 @@ function mounts(ctx: Ctx, base: number, amp: number, seed: number, c: string) {
 
 function paintSea(ctx: Ctx, p: Look) {
   ctx.fillStyle = vertical(ctx, 0, 640, p.sea);
-  ctx.fillRect(0, 0, 720, 640);
+  ctx.fillRect(0, 0, 726, 646);
   glow(ctx, 380, -30, 420, '235,255,255', 0.6);
   mounts(ctx, 500, 170, 0.6, p.far);
   // arche de pierre au lointain

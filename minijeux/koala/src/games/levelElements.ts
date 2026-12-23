@@ -793,76 +793,6 @@ export function drawSeaTurtleCompanionSprite(
   ctx.restore();
 }
 
-export function drawBabySealCompanionSprite(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  time: number,
-  boostActive = false,
-): void {
-  ctx.save();
-  const wiggle = Math.sin(time * 7) * 0.08;
-  companionShadow(ctx, x, y + 12, 13, 4.5, 0.2);
-  ctx.translate(x, y + Math.sin(time * 6) * 2.4);
-  ctx.rotate(wiggle);
-
-  if (boostActive) {
-    ctx.fillStyle = 'rgba(125, 211, 252, 0.32)';
-    ctx.beginPath();
-    ctx.arc(0, 0, 22, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 1.5;
-  ctx.lineJoin = 'round';
-
-  // Side & tail flippers
-  const flap = Math.sin(time * 9) * 0.25;
-  ctx.fillStyle = '#e2e8f0';
-  ctx.beginPath();
-  ctx.ellipse(-10, 3, 5.5, 3, 0.5 + flap, 0, Math.PI * 2);
-  ctx.ellipse(10, 3, 5.5, 3, -0.5 - flap, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  // Twin tail flippers
-  ctx.beginPath();
-  ctx.ellipse(-3.5, 14, 3.6, 5.2, -0.35, 0, Math.PI * 2);
-  ctx.ellipse(3.5, 14, 3.6, 5.2, 0.35, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Pearlescent harp-seal pup body
-  const pupGrad = ctx.createRadialGradient(-2, -6, 2, 0, 0, 16);
-  pupGrad.addColorStop(0, '#ffffff');
-  pupGrad.addColorStop(0.7, '#f1f5f9');
-  pupGrad.addColorStop(1, '#cbd5e1');
-  ctx.fillStyle = pupGrad;
-  ctx.beginPath();
-  ctx.moveTo(0, -14);
-  ctx.bezierCurveTo(10, -14, 12, 3, 7, 12);
-  ctx.quadraticCurveTo(0, 15, -7, 12);
-  ctx.bezierCurveTo(-12, 3, -10, -14, 0, -14);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Rosy cheeks, snout & glossy dark eyes
-  ctx.fillStyle = 'rgba(251, 113, 133, 0.45)';
-  ctx.beginPath();
-  ctx.arc(-5.5, -4, 2.2, 0, Math.PI * 2);
-  ctx.arc(5.5, -4, 2.2, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#1e293b';
-  ctx.beginPath();
-  ctx.ellipse(0, -4.5, 2.2, 1.6, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  companionEye(ctx, -4, -8, 1.9, '#0f172a');
-  companionEye(ctx, 4, -8, 1.9, '#0f172a');
-  ctx.restore();
-}
-
 export function drawBabyDragonCompanionSprite(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -1385,42 +1315,6 @@ export function drawPufferfishMonsterSprite(
   ctx.restore();
 }
 
-export function drawSeagullMonsterSprite(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  vx: number,
-  time: number,
-): void {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(vx >= 0 ? 1 : -1, 1);
-  const wing = Math.sin(time * 12) * 8;
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 1.6;
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 14, 7, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = '#cbd5e1';
-  ctx.beginPath();
-  ctx.moveTo(-4, -2);
-  ctx.lineTo(-14, -14 + wing);
-  ctx.lineTo(5, -4);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = '#f59e0b';
-  ctx.beginPath();
-  ctx.moveTo(12, -2);
-  ctx.lineTo(22, 1);
-  ctx.lineTo(12, 4);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-}
-
 export function drawFireImpMonsterSprite(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -1659,36 +1553,6 @@ export function drawWhirlpoolSprite(
     ctx.arc(0, 0, r * (0.4 + i * 0.28), i * 1.4, i * 1.4 + Math.PI * 1.35);
     ctx.stroke();
   }
-  ctx.restore();
-}
-
-export function drawIceBoulderSprite(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  r = 22,
-): void {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.fillStyle = '#93c5fd';
-  ctx.strokeStyle = '#1e3a8a';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(-r, 6);
-  ctx.lineTo(-r * 0.65, -r * 0.85);
-  ctx.lineTo(r * 0.15, -r);
-  ctx.lineTo(r, -r * 0.35);
-  ctx.lineTo(r * 0.85, 8);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,0.55)';
-  ctx.beginPath();
-  ctx.moveTo(-r * 0.4, -r * 0.65);
-  ctx.lineTo(0, -r * 0.8);
-  ctx.lineTo(-r * 0.1, -r * 0.25);
-  ctx.closePath();
-  ctx.fill();
   ctx.restore();
 }
 

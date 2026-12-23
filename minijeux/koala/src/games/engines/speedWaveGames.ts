@@ -1,3 +1,6 @@
+import {
+  drawBoulder, drawCrack, drawGull, drawIce, drawPenguin, drawSardine, drawSeal, drawSnow, drawSnowball, drawTracks, drawWalrus,
+} from '../decor/pingouin';
 import { bossTime, levelNow } from '../levels';
 import { ARCADE_H, ARCADE_W, type ArcadeGameEngine } from '../types';
 import {
@@ -17,26 +20,20 @@ import {
 import {
   drawKingBisonBoss,
   drawMegaOctopusBoss,
-  drawWalrusBoss,
 } from '../bossSprites';
 import {
   drawDolphinSprite,
   drawHorseSprite,
   drawJellyfishSprite,
-  drawPenguinSprite,
-  drawSardineSprite,
 } from '../sprites';
 import {
-  drawBabySealCompanionSprite,
   drawCompanionAssistBeam,
   drawCompanionTag,
   drawCrowMonsterSprite,
   drawFoalCompanionSprite,
-  drawIceBoulderSprite,
   drawMudPuddleSprite,
   drawPufferfishMonsterSprite,
   drawSeaTurtleCompanionSprite,
-  drawSeagullMonsterSprite,
   drawThornyBrambleSprite,
   drawWhirlpoolSprite,
 } from '../levelElements';
@@ -1238,7 +1235,7 @@ export const pingouinEngine: ArcadeGameEngine<PingouinState> = {
   id: 'pingouin',
   controlScheme: 'dpad-action',
   actionLabel: 'Sauter',
-  backdropColors: ['#0891b2', '#0f172a'],
+  backdropColors: ['#cfeefa', '#8fc4dc'],
   instructions:
     'Va à gauche et à droite pour attraper les sardines. Saute les trous.',
   createInitial: () => ({
@@ -1643,50 +1640,11 @@ export const pingouinEngine: ArcadeGameEngine<PingouinState> = {
   },
   draw: (ctx, rt) => {
     const s = rt.state;
-    ctx.fillStyle = '#e0f2fe';
-    ctx.fillRect(0, 0, ARCADE_W, ARCADE_H);
-
-    // Snow sidebanks
-    ctx.fillStyle = '#bae6fd';
-    ctx.fillRect(0, 0, 32, ARCADE_H);
-    ctx.fillRect(ARCADE_W - 32, 0, 32, ARCADE_H);
-
-    // Ice shine stripes
-    ctx.strokeStyle = 'rgba(255,255,255,0.65)';
-    ctx.lineWidth = 4;
-    for (let i = 0; i < 6; i++) {
-      const sy = ((s.scrollY + i * 120) % (ARCADE_H + 80)) - 40;
-      ctx.beginPath();
-      ctx.moveTo(80 + i * 95, sy);
-      ctx.lineTo(100 + i * 95, sy + 42);
-      ctx.stroke();
-    }
-
-    // Ice fissures & Level 2+ Ice Boulders
-    for (const fi of s.fissures) {
-      ctx.fillStyle = '#0369a1';
-      ctx.strokeStyle = '#7dd3fc';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.roundRect(fi.x, fi.y - 11, fi.w, 22, 8);
-      ctx.fill();
-      ctx.stroke();
-    }
-    for (const bd of s.boulders ?? []) {
-      drawIceBoulderSprite(ctx, bd.x, bd.y, bd.r);
-    }
-
-    // Sardines
+    drawIce(ctx, rt.level, s.scrollY, s.time);
+    for (const fi of s.fissures) drawCrack(ctx, fi.x, fi.y, fi.w, rt.level, s.time);
+    for (const bd of s.boulders ?? []) drawBoulder(ctx, bd.x, bd.y, bd.r);
     for (const fd of s.sardines) {
-      if (fd.taken) continue;
-      drawSardineSprite(ctx, fd.x, fd.y, s.time);
-      if (fd.golden) {
-        ctx.strokeStyle = 'rgba(250, 204, 21, 0.75)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(fd.x, fd.y, 16, 0, Math.PI * 2);
-        ctx.stroke();
-      }
+      if (!fd.taken) drawSardine(ctx, fd.x, fd.y, s.time, Boolean(fd.golden));
     }
 
     // Power-up Orbs
@@ -1706,33 +1664,30 @@ export const pingouinEngine: ArcadeGameEngine<PingouinState> = {
       if (s.sealAssist) {
         drawCompanionAssistBeam(ctx, sealX, s.y + 10, s.sealAssist.x, s.sealAssist.y, '#bae6fd', s.sealAssist.timer / 0.5);
       }
-      drawBabySealCompanionSprite(ctx, sealX, s.y + 10, s.time, (s.sealSmashCooldown ?? 0) <= 0);
+      drawSeal(ctx, sealX, s.y + 10, s.time, (s.sealSmashCooldown ?? 0) <= 0);
       drawCompanionTag(ctx, sealX, s.y - 16, 'Phoque', '#bae6fd');
     }
 
     // Level 3+: Sweeping Seagulls
     for (const sg of s.seagulls ?? []) {
-      drawSeagullMonsterSprite(ctx, sg.x, sg.y, sg.vx, s.time);
+      drawGull(ctx, sg.x, sg.y, sg.vx, s.time);
     }
 
     // Snowballs & Polar Walrus Boss
     for (const sb of s.snowballs) {
-      ctx.fillStyle = '#ffffff';
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(sb.x, sb.y, 9, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      drawSnowball(ctx, sb.x, sb.y, s.time);
     }
     if (s.boss && s.boss.hp > 0) {
-      drawWalrusBoss(ctx, s.boss.x, s.boss.y, s.boss.invuln, s.time);
+      drawWalrus(ctx, s.boss.x, s.boss.y, s.boss.invuln, s.time, s.boss.dropTimer);
       drawBossHealthBar(ctx, 'Roi Morse Polaire', s.boss.hp, s.boss.maxHp, '#38bdf8');
     }
 
-    // Penguin sliding belly-first
-    drawMotionTrail(ctx, s.trail ?? [], 'rgba(56, 189, 248, 0.45)', 7);
-    drawPenguinSprite(ctx, s.x, s.y, s.vx * 0.0012, s.zJump, s.invuln, s.time);
+    drawTracks(ctx, s.trail ?? [], s.y, s.vy, s.zJump);
+    drawPenguin(ctx, s.x, s.y, {
+      vx: s.vx, jump: s.zJump, vz: s.zVel, time: s.time, invuln: s.invuln, rocket: s.rocketTimer > 0,
+      glad: s.popups.some((p) => p.life > 0.45),
+    });
+    drawSnow(ctx, s.scrollY, s.time);
     drawParticles(ctx, s.particles ?? []);
     drawFloatingPopups(ctx, s.popups);
   },
