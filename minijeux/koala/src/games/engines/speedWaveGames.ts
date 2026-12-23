@@ -1,3 +1,5 @@
+import { drawBison, drawCrow, drawDust, drawHorse, drawObstacle, drawPrairie } from '../decor/cheval';
+import { halo } from '../decor/pinceaux';
 import {
   drawDolphin, drawHoop, drawInk, drawJelly, drawOcean, drawOctopus, drawPearl, drawPuffer, drawSky,
 } from '../decor/dauphin';
@@ -22,18 +24,12 @@ import {
   type FloatingPopup,
 } from '../bonusVisuals';
 import {
-  drawKingBisonBoss,
 } from '../bossSprites';
 import {
-  drawHorseSprite,
 } from '../sprites';
 import {
   drawCompanionAssistBeam,
   drawCompanionTag,
-  drawCrowMonsterSprite,
-  drawFoalCompanionSprite,
-  drawMudPuddleSprite,
-  drawThornyBrambleSprite,
 } from '../levelElements';
 
 /* ============================================================================
@@ -91,7 +87,7 @@ export const chevalEngine: ArcadeGameEngine<ChevalState> = {
   controlScheme: 'lr-action',
   actionLabel: 'Sauter',
   stickLabel: '− Allure +',
-  backdropColors: ['#c26d38', '#451a03'],
+  backdropColors: ['#7fcbf3', '#74b44c'],
   instructions:
     'Saute par-dessus les obstacles. Gauche et droite changent la vitesse.',
   createInitial: (choice) => ({
@@ -475,111 +471,16 @@ export const chevalEngine: ArcadeGameEngine<ChevalState> = {
   },
   draw: (ctx, rt) => {
     const s = rt.state;
-    const sky = ctx.createLinearGradient(0, 0, 0, ARCADE_H);
-    sky.addColorStop(0, '#f59e0b');
-    sky.addColorStop(0.65, '#fed7aa');
-    sky.addColorStop(1, '#78350f');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, ARCADE_W, ARCADE_H);
+    drawPrairie(ctx, rt.level, s.time, s.distance / 0.14);
 
-    // Rolling prairie sunset hills & clouds
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
-    for (const [cx, cy, cr] of [
-      [140, 120, 32],
-      [480, 95, 40],
-      [620, 165, 28],
-    ]) {
-      ctx.beginPath();
-      ctx.arc(cx, cy, cr, 0, Math.PI * 2);
-      ctx.arc(cx + cr * 0.8, cy + 6, cr * 0.72, 0, Math.PI * 2);
-      ctx.arc(cx - cr * 0.75, cy + 8, cr * 0.65, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.fillStyle = '#b45309';
-    ctx.beginPath();
-    ctx.moveTo(0, 415);
-    ctx.quadraticCurveTo(180, 355, 390, 405);
-    ctx.quadraticCurveTo(560, 360, ARCADE_W, 400);
-    ctx.lineTo(ARCADE_W, 480);
-    ctx.lineTo(0, 480);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = '#65a30d';
-    ctx.fillRect(0, 468, ARCADE_W, 172);
-    ctx.fillStyle = '#84cc16';
-    ctx.fillRect(0, 468, ARCADE_W, 10);
-
-    // Obstacles & pickups
     for (const ob of s.obstacles) {
       if (ob.hit && (ob.kind === 'apple' || ob.kind === 'trough')) continue;
-      if (ob.kind === 'fence') {
-        ctx.fillStyle = '#78350f';
-        ctx.strokeStyle = '#1c1917';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.roundRect(ob.x - 8, 422, 16, 48, 3);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#fef3c7';
-        ctx.beginPath();
-        ctx.roundRect(ob.x - 16, 428, 32, 9, 4);
-        ctx.roundRect(ob.x - 16, 444, 32, 9, 4);
-        ctx.fill();
-        ctx.stroke();
-      } else if (ob.kind === 'wall') {
-        ctx.fillStyle = '#78716c';
-        ctx.strokeStyle = '#1c1917';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.roundRect(ob.x - 18, 418, 36, 52, 6);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#a8a29e';
-        ctx.beginPath();
-        ctx.roundRect(ob.x - 14, 424, 13, 12, 3);
-        ctx.roundRect(ob.x + 2, 424, 12, 12, 3);
-        ctx.roundRect(ob.x - 12, 442, 24, 13, 3);
-        ctx.fill();
-      } else if (ob.kind === 'trough') {
-        ctx.fillStyle = '#92400e';
-        ctx.strokeStyle = '#1c1917';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.roundRect(ob.x - 22, 450, 44, 20, 5);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#38bdf8';
-        ctx.beginPath();
-        ctx.roundRect(ob.x - 18, 452, 36, 7, 3);
-        ctx.fill();
-      } else if (ob.kind === 'mud') {
-        drawMudPuddleSprite(ctx, ob.x, 468, 34, 14);
-      } else if (ob.kind === 'bramble') {
-        drawThornyBrambleSprite(ctx, ob.x, 452, 22);
-      } else {
-        ctx.fillStyle = '#ef4444';
-        ctx.strokeStyle = '#7f1d1d';
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.arc(ob.x, 385, 11.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#22c55e';
-        ctx.beginPath();
-        ctx.ellipse(ob.x + 4, 372, 6, 3, -0.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,0.5)';
-        ctx.beginPath();
-        ctx.arc(ob.x - 4, 381, 3, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      drawObstacle(ctx, ob.kind, ob.x, s.time);
     }
 
     // Level 3+: Low-flying crows
     for (const cr of s.crows ?? []) {
-      drawCrowMonsterSprite(ctx, cr.x, cr.y, -120, s.time);
+      drawCrow(ctx, cr.x, cr.y, s.time);
     }
 
     // Bonus orbs
@@ -595,30 +496,29 @@ export const chevalEngine: ArcadeGameEngine<ChevalState> = {
     // King Bison Boss & Dust Shockwave
     if (s.boss && s.boss.hp > 0) {
       if (s.boss.waveX !== null) {
-        ctx.fillStyle = '#f59e0b';
-        ctx.strokeStyle = '#78350f';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.ellipse(s.boss.waveX, 456, 22, 18, 0, Math.PI, 0);
-        ctx.fill();
-        ctx.stroke();
+        drawDust(ctx, s.boss.waveX, s.time);
       }
-      drawKingBisonBoss(ctx, s.boss.x, 470, s.boss.invuln, s.time);
+      drawBison(ctx, s.boss.x, 470, s.boss, s.time);
       drawBossHealthBar(ctx, 'Roi Bison des Plaines', s.boss.hp, s.boss.maxHp, '#f59e0b');
     }
 
+    const horse = {
+      phase: s.legPhase, ground: s.onGround, vy: s.vy, gait: s.gait, invuln: s.invuln, time: s.time, lives: rt.lives,
+      glad: s.popups.some((p) => p.life > 0.5), wings: s.wingsTimer > 0, tired: s.stamina < 25,
+    };
     // Level 2+: Foal companion galloping beside Horse & leaping obstacles
     if (rt.level >= 2) {
       const fy = s.foalY ?? 470;
       if (s.foalAssist) {
         drawCompanionAssistBeam(ctx, 102, fy - 12, s.foalAssist.x, s.foalAssist.y, '#fde047', s.foalAssist.timer / 0.45);
       }
-      drawFoalCompanionSprite(ctx, 102, fy, s.legPhase, (s.foalMudCooldown ?? 0) <= 0, 1);
+      if ((s.foalMudCooldown ?? 0) <= 0) halo(ctx, 102, fy - 18, 36, '255,232,140', 0.7);
+      drawHorse(ctx, 102, fy, 0.6, { ...horse, phase: s.legPhase * 1.2, ground: fy > 462, vy: fy < 440 ? 0 : -200, invuln: 0, wings: false, tired: false, foal: true });
       drawCompanionTag(ctx, 102, fy - 34, 'Poulain', '#fde047');
     }
 
     // Horse
-    drawHorseSprite(ctx, 160, s.y, s.legPhase, s.onGround, s.invuln, s.time);
+    drawHorse(ctx, 160, s.y, 1.08, horse);
     drawParticles(ctx, s.particles ?? []);
     drawFloatingPopups(ctx, s.popups);
   },
