@@ -1,5 +1,5 @@
 // Le dessin de la forêt des koalas : décor peint une fois par saison, puis ce qui bouge à chaque image.
-import { hash, INK, limb, oval, shape, vertical } from '../games/more/panda';
+import { forget, hash, INK, layer, limb, oval, shape, stamp, vertical } from '../games/decor/pinceaux';
 import type { ClimateState, FamilyState, SeasonId } from './simulation';
 import { FLOOR_Y, WORLD_HEIGHT, WORLD_WIDTH, type Branch, type CanopyWorld, type LeafNode, type Trunk } from './world';
 
@@ -47,35 +47,37 @@ export const nightOf = (dayTime: number) => Math.max(0, Math.sin((dayTime - 0.68
 const near = (t: number, at: number, spread: number) => Math.max(0, 1 - Math.abs(t - at) / spread);
 
 function drawCloud(ctx: Ctx, x: number, y: number, k: number, alpha: number) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(k, k);
-  ctx.globalAlpha = alpha;
-  shape(ctx, 'M-70,20C-92,20 -92,-8 -66,-8C-62,-32 -28,-36 -16,-20C-2,-44 40,-38 42,-12C70,-16 82,20 54,20Z', '#ffffff');
-  shape(ctx, 'M-74,18C-60,8 -30,14 -10,8C10,16 40,6 62,16C60,19 58,20 54,20L-70,20Z', 'rgba(140,175,205,0.28)');
-  ctx.restore();
+  ctx.globalAlpha = Math.max(0, alpha);
+  stamp(ctx, 'k-nuage', 90, x, y, 0, k, k, (c) => {
+    shape(c, 'M-70,20C-92,20 -92,-8 -66,-8C-62,-32 -28,-36 -16,-20C-2,-44 40,-38 42,-12C70,-16 82,20 54,20Z', '#ffffff');
+    shape(c, 'M-74,18C-60,8 -30,14 -10,8C10,16 40,6 62,16C60,19 58,20 54,20L-70,20Z', 'rgba(140,175,205,0.28)');
+  });
+  ctx.globalAlpha = 1;
 }
 
+let air: HTMLCanvasElement | null = null;
 export function drawSky(ctx: Ctx, climate: ClimateState, seen: Seen, time: number) {
   const look = LOOKS[climate.season];
   const t = climate.dayTime;
   const night = nightOf(t);
   const { x, y, w, h } = seen;
-  ctx.fillStyle = vertical(ctx, Math.min(y, 0), FLOOR_Y - 90, look.sky);
-  ctx.fillRect(x, y, w, h);
+  // tous ces voiles sont des dégradés verticaux : on les mêle dans une bande étroite, étirée une seule fois, sans lissage
+  const tall = ctx.canvas.height;
+  if (!air) { air = document.createElement('canvas'); air.width = 2; }
+  if (air.height !== tall) air.height = tall;
+  const g = air.getContext('2d', { alpha: false })!;
+  g.setTransform(1, 0, 0, tall / h, 0, (-y * tall) / h);
+  const wash = (fill: string | CanvasGradient, a = 1) => { g.globalAlpha = a; g.fillStyle = fill; g.fillRect(0, y, 2, h); };
+  wash(vertical(g, Math.min(y, 0), FLOOR_Y - 90, look.sky));
   const veil = climate.weather === 'storm' ? 'rgba(92,108,138,0.42)' : climate.weather === 'rain' ? 'rgba(120,146,170,0.32)' : climate.weather === 'heatwave' ? 'rgba(255,150,70,0.24)' : null;
-  if (veil) { ctx.fillStyle = veil; ctx.fillRect(x, y, w, h); }
+  if (veil) wash(veil);
   const dusk = Math.max(near(t, 0.67, 0.12), near(t, 0.15, 0.1));
-  if (dusk > 0) {
-    ctx.globalAlpha = dusk;
-    ctx.fillStyle = vertical(ctx, 60, FLOOR_Y - 60, ['rgba(255,170,120,0)', 'rgba(255,146,104,0.75)']);
-    ctx.fillRect(x, y, w, h);
-    ctx.globalAlpha = 1;
-  }
+  if (dusk > 0) wash(vertical(g, 60, FLOOR_Y - 60, ['rgba(255,170,120,0)', 'rgba(255,146,104,0.75)']), dusk);
+  if (night > 0.02) wash(vertical(g, y, FLOOR_Y, ['#182455', '#3d3f86', '#7a6aa8']), Math.min(1, night * 1.25));
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(air, x, y, w, h);
+  ctx.imageSmoothingEnabled = true;
   if (night > 0.02) {
-    ctx.globalAlpha = Math.min(1, night * 1.25);
-    ctx.fillStyle = vertical(ctx, y, FLOOR_Y, ['#182455', '#3d3f86', '#7a6aa8']);
-    ctx.fillRect(x, y, w, h);
     for (let i = 0; i < 46; i++) {
       const sx = hash(i) * WORLD_WIDTH;
       if (sx < x || sx > x + w) continue;
@@ -104,7 +106,8 @@ export function drawSky(ctx: Ctx, climate: ClimateState, seen: Seen, time: numbe
   const grey = climate.weather === 'storm' || climate.weather === 'rain';
   for (let i = 0; i < 6; i++) {
     const drift = time * (4 + hash(i) * 5) * (climate.weather === 'storm' ? 4 : 1);
-    drawCloud(ctx, ((hash(i + 3) * 1700 + drift) % 1700) - 130, 20 + hash(i + 11) * 330, 0.7 + hash(i + 5) * 0.8, (grey ? 0.62 : 0.85) - night * 0.5);
+    const cx = ((hash(i + 3) * 1700 + drift) % 1700) - 130;
+    if (cx > x - 140 && cx < x + w + 140) drawCloud(ctx, cx, 20 + hash(i + 11) * 330, 0.7 + hash(i + 5) * 0.8, (grey ? 0.62 : 0.85) - night * 0.5);
   }
 }
 
@@ -329,18 +332,15 @@ function paintGround(ctx: Ctx, look: Look, snow: boolean) {
   }
 }
 
-const SHARP = 1.25;
-let forest: { season: SeasonId; canvas: HTMLCanvasElement } | null = null;
+let shown: SeasonId | null = null;
 /** Collines, arbres, branches et sol de la saison ; tout le reste est transparent. Se pose en (0, ART_TOP). */
-export function forestOf(season: SeasonId, world: CanopyWorld): HTMLCanvasElement {
-  if (forest?.season === season) return forest.canvas;
-  const canvas = forest?.canvas ?? document.createElement('canvas');
-  forest = { season, canvas };
-  canvas.width = WORLD_WIDTH * SHARP;
-  canvas.height = (ART_BOTTOM - ART_TOP) * SHARP;
-  const ctx = canvas.getContext('2d')!;
-  ctx.scale(SHARP, SHARP);
-  ctx.translate(0, -ART_TOP);
+/** Le décor de la saison, peint une fois à l'échelle de l'écran ; une seule saison en mémoire. */
+export function drawForest(ctx: Ctx, season: SeasonId, world: CanopyWorld) {
+  if (shown !== season) forget('foret');
+  shown = season;
+  layer(ctx, 'foret', WORLD_WIDTH, ART_BOTTOM - ART_TOP, 0, ART_TOP, (c) => { c.translate(0, -ART_TOP); paintForest(c, season, world); });
+}
+function paintForest(ctx: Ctx, season: SeasonId, world: CanopyWorld) {
   const look = LOOKS[season];
   const snow = season === 'winter';
   const [far, mid, close] = look.hills;
@@ -371,7 +371,6 @@ export function forestOf(season: SeasonId, world: CanopyWorld): HTMLCanvasElemen
     for (let x = b.x1 + 34, j = 0; x < b.x2 - 20; x += 88, j++) spray(ctx, x + hash(i + j * 3) * 26, b.y + b.thickness * 0.8, 26 + hash(i * 3 + j) * 22, i * 9 + j, look.leaf);
     paintBranch(ctx, b, i * 17, look, snow);
   }
-  return canvas;
 }
 
 /** Rayons du jour ; la nuit bleuit le décor (pas les personnages) et les lucioles sortent. */
@@ -629,14 +628,21 @@ export function drawKoala(ctx: Ctx, x: number, y: number, o: KoalaPose) {
 }
 
 // ---------- nid, école ----------
-export function drawZones(ctx: Ctx, family: FamilyState, world: CanopyWorld, night: number, time: number, fedAt: number) {
+export function drawZones(ctx: Ctx, family: FamilyState, world: CanopyWorld, seen: Seen, night: number, time: number, fedAt: number) {
   const { nest, school } = world.zones;
+  const visible = (z: { x: number; y: number }) => z.x > seen.x - 120 && z.x < seen.x + seen.w + 120 && z.y > seen.y - 120 && z.y < seen.y + seen.h + 140;
+  if (visible(nest)) drawNest(ctx, nest, family, time, fedAt);
+  if (visible(school)) drawSchool(ctx, school, family, night, time);
+}
+function drawNest(ctx: Ctx, nest: { x: number; y: number }, family: FamilyState, time: number, fedAt: number) {
   const happy = time - fedAt < 1.6;
   ctx.save();
   ctx.translate(nest.x, nest.y);
-  oval(ctx, 0, 2, 76, 7, 'rgba(60,36,28,0.25)');
-  shape(ctx, 'M-70,-14C-64,-26 -30,-29 0,-29C30,-29 64,-26 70,-14C62,-2 -62,-2 -70,-14Z', '#7b5131', 2.8);
-  for (let i = 0; i < 12; i++) sickle(ctx, -52 + i * 9, -12 - hash(i) * 4, 22, -0.5 - hash(i + 3) * 2.1, i % 2 ? '#8fcf6d' : '#6db765', 1.3);
+  stamp(ctx, 'k-nid', 84, 0, 0, 0, 1, 1, (c) => {
+    oval(c, 0, 2, 76, 7, 'rgba(60,36,28,0.25)');
+    shape(c, 'M-70,-14C-64,-26 -30,-29 0,-29C30,-29 64,-26 70,-14C62,-2 -62,-2 -70,-14Z', '#7b5131', 2.8);
+    for (let i = 0; i < 12; i++) sickle(c, -52 + i * 9, -12 - hash(i) * 4, 22, -0.5 - hash(i + 3) * 2.1, i % 2 ? '#8fcf6d' : '#6db765', 1.3);
+  });
   const waiting = family.activeParent === 'maman' ? 'papa' : 'maman';
   const jump = happy ? Math.abs(Math.sin((time - fedAt) * 7)) * 9 : 0;
   drawKoala(ctx, -26, -4 - jump, { who: waiting, size: 0.86, time: time + 2, mood: happy ? 'joy' : 'open' });
@@ -644,19 +650,20 @@ export function drawZones(ctx: Ctx, family: FamilyState, world: CanopyWorld, nig
     drawKoala(ctx, 32, -4 - jump * 0.8, { who: 'baby', size: 0.56, facing: -1, time, mood: happy ? 'joy' : 'open' });
   }
   // rebord tressé, devant eux
-  shape(ctx, 'M-72,-15C-70,8 -42,15 0,15C42,15 70,8 72,-15C52,-3 26,0 0,0C-26,0 -52,-3 -72,-15Z', '#c08a52', 2.8);
-  ctx.strokeStyle = '#8a5c34';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  for (let i = -5; i <= 5; i++) { ctx.moveTo(i * 12 - 7, 0 - Math.abs(i) * 1.3); ctx.quadraticCurveTo(i * 12 + 2, 4, i * 11 + 5, 12 - Math.abs(i) * 1.6); }
-  ctx.stroke();
-  shape(ctx, 'M-60,-3C-30,8 30,8 60,-3M-50,6C-24,12 24,12 50,6', null, 1.8, '#e2b27c');
-  for (const [dx, r] of [[-68, -0.7], [66, 0.5], [-62, 0.3], [58, -0.6]]) shape(ctx, `M${dx},-8l${Math.cos(r) * 16 * Math.sign(dx)},${Math.sin(r) * 12}`, null, 2.6, '#8a5c34');
+  stamp(ctx, 'k-rebord', 92, 0, 0, 0, 1, 1, (c) => {
+    shape(c, 'M-72,-15C-70,8 -42,15 0,15C42,15 70,8 72,-15C52,-3 26,0 0,0C-26,0 -52,-3 -72,-15Z', '#c08a52', 2.8);
+    c.strokeStyle = '#8a5c34';
+    c.lineWidth = 2;
+    c.beginPath();
+    for (let i = -5; i <= 5; i++) { c.moveTo(i * 12 - 7, 0 - Math.abs(i) * 1.3); c.quadraticCurveTo(i * 12 + 2, 4, i * 11 + 5, 12 - Math.abs(i) * 1.6); }
+    c.stroke();
+    shape(c, 'M-60,-3C-30,8 30,8 60,-3M-50,6C-24,12 24,12 50,6', null, 1.8, '#e2b27c');
+    for (const [dx, r] of [[-68, -0.7], [66, 0.5], [-62, 0.3], [58, -0.6]]) shape(c, `M${dx},-8l${Math.cos(r) * 16 * Math.sign(dx)},${Math.sin(r) * 12}`, null, 2.6, '#8a5c34');
+  });
   sign(ctx, 0, 34, 'Nid');
   ctx.restore();
-
-  ctx.save();
-  ctx.translate(school.x, school.y);
+}
+function paintSchool(ctx: Ctx, lit: boolean) {
   // cabane
   oval(ctx, 0, 1, 66, 5, 'rgba(60,36,28,0.25)');
   shape(ctx, 'M-52,0V-56H52V0Z', '#eac38a', 2.8);
@@ -665,21 +672,26 @@ export function drawZones(ctx: Ctx, family: FamilyState, world: CanopyWorld, nig
   ctx.beginPath();
   for (const dx of [-36, -20, -4, 12, 28, 42]) { ctx.moveTo(dx, -55); ctx.lineTo(dx, -1); }
   ctx.stroke();
-  oval(ctx, -34, -34, 11, 11, night > 0.1 ? '#ffe58a' : '#bfe6f5', 2.6);
+  oval(ctx, -34, -34, 11, 11, lit ? '#ffe58a' : '#bfe6f5', 2.6);
   shape(ctx, 'M-45,-34H-23M-34,-45V-23', null, 2);
   ctx.beginPath(); ctx.roundRect(-14, -49, 58, 33, 5);
   ctx.fillStyle = '#2f6652'; ctx.fill();
   ctx.strokeStyle = '#8a5c34'; ctx.lineWidth = 4.4; ctx.stroke();
   ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
   ctx.beginPath(); ctx.roundRect(-16.6, -51.6, 63.2, 38.2, 6.5); ctx.stroke();
-  ctx.fillStyle = '#f6fff2';
-  ctx.font = '700 17px Fredoka, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('A B C', 15, -27);
   // toit de tuiles
   const roof = 'M-68,-50C-52,-62 -30,-82 -8,-94Q0,-98 8,-94C30,-82 52,-62 68,-50C70,-46 66,-43 61,-44C30,-50 -30,-50 -61,-44C-66,-43 -70,-46 -68,-50Z';
   shape(ctx, roof, vertical(ctx, -96, -44, ['#ff9a72', '#e2624a']), 2.8);
   shape(ctx, 'M-54,-52q7,-6 13,-2q7,-7 14,-2q7,-6 13,-1q7,-6 14,0q7,-6 14,1q7,-5 14,2q7,-4 13,2M-32,-66q7,-6 13,-2q7,-6 13,-1q7,-6 13,1q7,-5 13,2M-13,-80q6,-5 13,-1q7,-4 13,1', null, 1.8, 'rgba(120,44,32,0.6)');
+}
+function drawSchool(ctx: Ctx, school: { x: number; y: number }, family: FamilyState, night: number, time: number) {
+  ctx.save();
+  ctx.translate(school.x, school.y);
+  stamp(ctx, `k-ecole${night > 0.1}`, 112, 0, 0, 0, 1, 1, (c) => paintSchool(c, night > 0.1));
+  ctx.fillStyle = '#f6fff2';
+  ctx.font = '700 17px Fredoka, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('A B C', 15, -27);
   // cloche
   shape(ctx, 'M-8,-94V-104H8V-94', '#eac38a', 2.2);
   ctx.save();
@@ -696,46 +708,45 @@ export function drawZones(ctx: Ctx, family: FamilyState, world: CanopyWorld, nig
 }
 
 // ---------- feuilles ----------
-export function drawLeaf(ctx: Ctx, leaf: LeafNode, time: number) {
-  if (!leaf.available) return;
-  ctx.save();
-  ctx.translate(leaf.x, leaf.y + Math.sin(leaf.bobPhase) * 4);
-  const rare = leaf.kind !== 'normal';
-  const k = 1 + Math.sin(leaf.bobPhase * 1.4) * 0.04;
-  ctx.scale(k, k);
-  const r = rare ? 25 + Math.sin(time * 3 + leaf.id) * 2 : 21;
-  oval(ctx, 0, 0, r, r, leaf.kind === 'blossom' ? 'rgba(255,240,150,0.6)' : leaf.kind === 'tender' ? 'rgba(236,255,170,0.62)' : 'rgba(255,255,245,0.4)');
-  if (leaf.kind === 'blossom') {
+const LEAF_COLORS = { tender: ['#c4f35c', '#9adf3c', '#f3ffc4'], normal: ['#7fd68c', '#58bb72', '#d3f7d2'] };
+function paintLeaf(ctx: Ctx, kind: LeafNode['kind']) {
+  const r = kind === 'normal' ? 21 : 26;
+  oval(ctx, 0, 0, r, r, kind === 'blossom' ? 'rgba(255,240,150,0.6)' : kind === 'tender' ? 'rgba(236,255,170,0.62)' : 'rgba(255,255,245,0.4)');
+  if (kind === 'blossom') {
     // fleur d'eucalyptus : un pompon doré
     ctx.lineCap = 'round';
     for (const [n, len, w, c] of [[18, 15, 4.6, INK], [18, 14.4, 2.4, '#ffd23f'], [12, 9.5, 2.4, '#fff0a0']] as const) {
       ctx.strokeStyle = c;
       ctx.lineWidth = w;
       ctx.beginPath();
-      for (let i = 0; i < n; i++) { const a = (i / n) * TAU + leaf.bobPhase * 0.1; ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * len, Math.sin(a) * len); }
+      for (let i = 0; i < n; i++) { const a = (i / n) * TAU; ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * len, Math.sin(a) * len); }
       ctx.stroke();
     }
     oval(ctx, 0, 0, 5, 5, '#f59e2a', 1.8);
-  } else {
-    const [a, b, vein] = leaf.kind === 'tender' ? ['#c4f35c', '#9adf3c', '#f3ffc4'] : ['#7fd68c', '#58bb72', '#d3f7d2'];
-    ctx.rotate(-0.12 + Math.sin(leaf.bobPhase * 0.8) * 0.1);
-    shape(ctx, 'M0,6Q0,12 -3,17', null, 3.2);
-    for (const [rot, len, c] of [[-2.5, 0.92, b], [-0.64, 0.98, b], [-1.57, 1.06, a]] as const) {
-      ctx.save();
-      ctx.translate(0, 8);
-      ctx.rotate(rot);
-      ctx.scale(len, len);
-      shape(ctx, 'M0,0C5,-11 17,-12 25,0C17,11 5,10 0,0Z', c, 2.3);
-      shape(ctx, 'M4,0H17', null, 1.6, vein);
-      ctx.restore();
-    }
+    return;
   }
-  if (rare) {
-    const s = 0.5 + 0.5 * Math.sin(time * 4 + leaf.id * 2);
-    ctx.globalAlpha = s;
-    for (const [dx, dy, z] of [[15, -13, 1], [-15, -9, 0.7]]) shape(ctx, `M${dx},${dy - 6 * z}Q${dx + 1.2},${dy - 1.2} ${dx + 6 * z},${dy}Q${dx + 1.2},${dy + 1.2} ${dx},${dy + 6 * z}Q${dx - 1.2},${dy + 1.2} ${dx - 6 * z},${dy}Q${dx - 1.2},${dy - 1.2} ${dx},${dy - 6 * z}Z`, '#ffffff');
+  const [a, b, vein] = LEAF_COLORS[kind];
+  shape(ctx, 'M0,6Q0,12 -3,17', null, 3.2);
+  for (const [rot, len, c] of [[-2.5, 0.92, b], [-0.64, 0.98, b], [-1.57, 1.06, a]] as const) {
+    ctx.save();
+    ctx.translate(0, 8);
+    ctx.rotate(rot);
+    ctx.scale(len, len);
+    shape(ctx, 'M0,0C5,-11 17,-12 25,0C17,11 5,10 0,0Z', c, 2.3);
+    shape(ctx, 'M4,0H17', null, 1.6, vein);
+    ctx.restore();
   }
-  ctx.restore();
+}
+export function drawLeaf(ctx: Ctx, leaf: LeafNode, seen: Seen, time: number) {
+  if (!leaf.available || leaf.x < seen.x - 40 || leaf.x > seen.x + seen.w + 40 || leaf.y < seen.y - 40 || leaf.y > seen.y + seen.h + 40) return;
+  const { kind, bobPhase, x } = leaf;
+  const y = leaf.y + Math.sin(bobPhase) * 4;
+  const k = 1 + Math.sin(bobPhase * 1.4) * 0.04;
+  stamp(ctx, `k-${kind}`, 32, x, y, kind === 'blossom' ? bobPhase * 0.1 : -0.12 + Math.sin(bobPhase * 0.8) * 0.1, k, k, (c) => paintLeaf(c, kind));
+  if (kind === 'normal') return;
+  ctx.globalAlpha = 0.5 + 0.5 * Math.sin(time * 4 + leaf.id * 2);
+  for (const [dx, dy, z] of [[15, -13, 1], [-15, -9, 0.7]]) stamp(ctx, 'k-eclat', 8, x + dx, y + dy, 0, z, z, (c) => shape(c, 'M0,-6Q1.2,-1.2 6,0Q1.2,1.2 0,6Q-1.2,1.2 -6,0Q-1.2,-1.2 0,-6Z', '#ffffff'));
+  ctx.globalAlpha = 1;
 }
 
 // ---------- la pie, le vent ----------

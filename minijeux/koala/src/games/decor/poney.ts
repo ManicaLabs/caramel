@@ -1,6 +1,7 @@
 // Paddock en Rythme : fête du soir au manège, pistes sombres et calmes pour que les notes se voient d'un coup d'œil.
 import { drawEquine, FOAL, PONY } from './ecurie';
-import { at, glow, hash, INK, mod, oval, scene, shape, shine, TAU, wash, type Ctx, type Mood } from './encre';
+import { at, glow, hash, INK, mod, oval, shape, shine, TAU, wash, type Ctx, type Mood } from './encre';
+import { backdrop } from './pinceaux';
 
 interface Eve { sky: string[]; hill: [string, string]; grass: [string, string, string]; track: [string, string]; stars: boolean }
 const EVES: Eve[] = [
@@ -90,7 +91,7 @@ function paint(ctx: Ctx, e: Eve, lanes: readonly number[], colors: readonly stri
 /** Manège, puis piste éclairée là où l'enfant appuie ; fever : arc-en-ciel et lampions qui dansent. */
 export function drawPaddock(ctx: Ctx, level: number, time: number, fever: boolean, lanes: readonly number[], colors: readonly string[], flash: readonly number[], strikeY: number, labels: readonly string[]) {
   const i = Math.floor((level - 1) / 2) % 3;
-  scene(ctx, `poney${i}`, (c) => paint(c, EVES[i], lanes, colors));
+  backdrop(ctx, `poney${i}`, (c) => paint(c, EVES[i], lanes, colors));
   if (fever) ['#ff7a7a', '#ffb35c', '#ffe45c', '#7fdc8a', '#6fc4ff', '#b894ff'].forEach((c, k) => { ctx.beginPath(); ctx.arc(360, 128, 200 - k * 8, Math.PI * 1.04, Math.PI * 1.96); ctx.strokeStyle = c; ctx.globalAlpha = 0.75; ctx.lineWidth = 8; ctx.stroke(); ctx.globalAlpha = 1; });
   for (let k = 0; k < 20; k++) if (mod(Math.floor(time * (fever ? 1.2 : 0.35)) + k, 4) === 0) { const [x, y] = bulb(k); oval(ctx, x, y + 9, 14, 14, 'rgba(255,240,170,0.4)'); oval(ctx, x, y + 9, 3, 3.6, '#fff'); }
 

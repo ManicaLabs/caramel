@@ -20,8 +20,6 @@ import {
   type CanopyWorld,
 } from './world';
 import {
-  ART_TOP,
-  ART_BOTTOM,
   drawFloating,
   drawGust,
   drawKoala,
@@ -30,7 +28,7 @@ import {
   drawMagpie,
   drawSky,
   drawZones,
-  forestOf,
+  drawForest,
   nightOf,
   type Seen,
 } from './canopyArt';
@@ -160,7 +158,7 @@ export const CanopyCanvas: React.FC<CanopyCanvasProps> = ({
 
     const resize = () => {
       const rect = container.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.max(1, Math.floor(rect.width * dpr));
       canvas.height = Math.max(1, Math.floor(rect.height * dpr));
     };
@@ -362,8 +360,9 @@ export const CanopyCanvas: React.FC<CanopyCanvasProps> = ({
           y: (cam?.y ?? 0) + (aim.y - (cam?.y ?? 0)) * ease,
         };
         const shake = world.cameraTrauma * world.cameraTrauma * 14;
-        seen.x = cam.x + (Math.random() - 0.5) * shake;
-        seen.y = cam.y + (Math.random() - 0.5) * shake;
+        // calée sur les pixels : décor et personnages glissent d'un bloc
+        seen.x = Math.round((cam.x + (Math.random() - 0.5) * shake) * scale) / scale;
+        seen.y = Math.round((cam.y + (Math.random() - 0.5) * shake) * scale) / scale;
 
         const family = familyRef.current;
         const climate = climateRef.current;
@@ -375,10 +374,10 @@ export const CanopyCanvas: React.FC<CanopyCanvasProps> = ({
         ctx.scale(scale, scale);
         ctx.translate(-seen.x, -seen.y);
         drawSky(ctx, climate, seen, time);
-        ctx.drawImage(forestOf(climate.season, world), 0, ART_TOP, WORLD_WIDTH, ART_BOTTOM - ART_TOP);
+        drawForest(ctx, climate.season, world);
         drawLight(ctx, climate, seen, time);
-        drawZones(ctx, family, world, nightOf(climate.dayTime), time, fedAt);
-        for (const leaf of world.leaves) drawLeaf(ctx, leaf, time);
+        drawZones(ctx, family, world, seen, nightOf(climate.dayTime), time, fedAt);
+        for (const leaf of world.leaves) drawLeaf(ctx, leaf, seen, time);
         const speed = Math.min(1, Math.abs(p.vx) / 170);
         // touché : il clignote un court instant
         ctx.globalAlpha = p.invulnTimer > 0 && Math.floor(time * 12) % 2 ? 0.55 : 1;
@@ -405,12 +404,13 @@ export const CanopyCanvas: React.FC<CanopyCanvasProps> = ({
 
       if (isActivePlay) {
         const frameElapsed = performance.now() - frameStart;
-        if (frameElapsed > 8) {
+        // image trop longue pour tenir 60 par seconde : on laisse souffler la page un instant
+        if (frameElapsed > 14) {
           yieldTimeoutId = window.setTimeout(() => {
             if (loopRunning) {
               rafId = requestAnimationFrame(renderScene);
             }
-          }, 16);
+          }, 4);
         } else {
           rafId = requestAnimationFrame(renderScene);
         }

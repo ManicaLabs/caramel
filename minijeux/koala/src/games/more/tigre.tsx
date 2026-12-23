@@ -3,6 +3,7 @@ import {
   drawBossHealthBar, drawFloatingPopups, drawParticles, spawnParticles, stepFloatingPopups, stepParticles,
   type AnimParticle, type FloatingPopup,
 } from '../bonusVisuals';
+import { backdrop, strip } from '../decor/pinceaux';
 import { drawCompanionTag } from '../levelElements';
 import type { ArcadeGameEngine } from '../types';
 import { counted, type AnimalGame, type ArcadeInput, type ArcadeRuntime, type AudioFxBridge } from './kit';
@@ -440,21 +441,6 @@ function frond(ctx: Ctx, x: number, y: number, len: number, rot: number, fill: s
   shape(ctx, 'M0,0C8,-9 26,-10 40,0C26,8 8,8 0,0Z', fill, w, stroke);
   ctx.restore();
 }
-const canvases = new Map<string, HTMLCanvasElement>();
-/** Plan de décor peint une seule fois, à l'échelle k. */
-function once(key: string, w: number, h: number, k: number, paint: (ctx: Ctx) => void): HTMLCanvasElement {
-  let c = canvases.get(key);
-  if (!c) {
-    canvases.set(key, (c = document.createElement('canvas')));
-    c.width = w * k;
-    c.height = h * k;
-    const g = c.getContext('2d')!;
-    g.scale(k, k);
-    paint(g);
-  }
-  return c;
-}
-
 // ---------- décor ----------
 interface Mood { sky: string[]; sun: string; sunY: number; far: string; mid: string; near: string; water: [string, string] }
 const DAYS: Mood[] = [
@@ -524,14 +510,6 @@ function paintCanopy(ctx: Ctx) {
     for (let k = 0; k < 5; k++) oval(ctx, x + Math.cos(k * 1.256) * 7, 34 + Math.sin(k * 1.256) * 7, 5.5, 5.5, i % 2 ? '#ff7fa8' : '#ffd34e', 1.6);
     oval(ctx, x, 34, 4, 4, '#fff6d8', 1.2);
   }
-}
-
-/** Répète un plan en largeur ; seule la bande utile [y, y + h] est recopiée (petits téléphones). */
-function tiled(ctx: Ctx, img: HTMLCanvasElement, scroll: number, y: number, h: number) {
-  const x = -Math.floor(((scroll % 720) + 720) % 720);
-  const k = img.width / 720;
-  // un petit pixel de recouvrement cache le raccord
-  for (const at of [x, x + 720]) if (at < 720) ctx.drawImage(img, 0, y * k, 720 * k, h * k, at, y, 720.5, h);
 }
 
 function drawRiver(ctx: Ctx, s: TigreState, d: Mood) {
@@ -801,12 +779,12 @@ function draw(ctx: Ctx, rt: Rt) {
   const s = rt.state;
   const lv = clamp(rt.level, 1, 6);
   const d = DAYS[Math.round(lv) - 1];
-  ctx.drawImage(once(`ciel${lv}`, 720, 640, 1, (g) => paintSky(g, d, lv === 6)), 0, 0, 720, 640);
-  tiled(ctx, once(`loin${lv}`, 720, 640, 1, (g) => paintTrees(g, d.far, 470, 3, 0.8)), s.cam * 0.12, 230, 330);
+  backdrop(ctx, `tigre-ciel${lv}`, (g) => paintSky(g, d, lv === 6));
+  strip(ctx, `tigre-loin${lv}`, 720, 230, 330, s.cam * 0.12, (g) => paintTrees(g, d.far, 470, 3, 0.8));
   // brume dorée entre les plans
   ctx.fillStyle = 'rgba(255,220,160,0.14)';
   ctx.fillRect(0, 380, 720, 190);
-  tiled(ctx, once(`moyen${lv}`, 720, 640, 1, (g) => paintTrees(g, d.mid, 520, 60, 1.05)), s.cam * 0.3, 220, 350);
+  strip(ctx, `tigre-moyen${lv}`, 720, 220, 350, s.cam * 0.3, (g) => paintTrees(g, d.mid, 520, 60, 1.05));
   ctx.save();
   ctx.globalAlpha = 0.12 + Math.sin(s.time * 0.5) * 0.03;
   ctx.fillStyle = '#fff3c4';
@@ -816,13 +794,13 @@ function draw(ctx: Ctx, rt: Rt) {
     ctx.fill();
   }
   ctx.restore();
-  tiled(ctx, once(`pres${lv}`, 720, 640, 1, (g) => paintTrees(g, d.near, 556, 120, 0.5)), s.cam * 0.6, 420, 150);
+  strip(ctx, `tigre-pres${lv}`, 720, 420, 150, s.cam * 0.6, (g) => paintTrees(g, d.near, 556, 120, 0.5));
   drawRiver(ctx, s, d);
 
   for (const l of s.leaves) drawLeafPad(ctx, s, l);
   const next = lv <= 2 && s.mode === 'vine' ? s.on + 1 : -1;
   for (const v of s.vines) drawVine(ctx, s, v, v.id === next);
-  tiled(ctx, once('voute', 720, 130, 1.5, paintCanopy), s.cam, 0, 130);
+  strip(ctx, 'tigre-voute', 720, 0, 130, s.cam, paintCanopy);
 
   // trajectoire du saut : entière aux niveaux 1 et 2, courte au niveau 3 ; verte quand le saut est bon
   if (lv <= 3 && s.mode === 'vine') {

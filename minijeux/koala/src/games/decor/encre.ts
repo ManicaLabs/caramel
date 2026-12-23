@@ -1,4 +1,6 @@
 // Pinceaux des décors : tracés gardés en mémoire, yeux du compagnon, lueurs, et toiles peintes une seule fois.
+import { layer } from './pinceaux';
+
 export type Ctx = CanvasRenderingContext2D;
 export const TAU = Math.PI * 2;
 /** Contour brun chaud du compagnon de l'appli. */
@@ -73,21 +75,9 @@ export const blush = (ctx: Ctx, x: number, y: number, k: number) => oval(ctx, x,
 /** Vrai une image sur trois quand il vient d'être touché : on ne le dessine pas, il clignote. */
 export const hidden = (invuln: number, time: number) => invuln > 0 && Math.floor(time * 15) % 3 === 0;
 
-const baked = new Map<string, HTMLCanvasElement>();
-/** Toile peinte une seule fois, un peu plus fine que le terrain pour rester nette sur téléphone. */
-export function scene(ctx: Ctx, key: string, paint: (ctx: Ctx) => void, x = 0, y = 0, w = 720, h = 640, k = 1.5) {
-  let c = baked.get(key);
-  if (!c) {
-    if (baked.size > 8) baked.clear();
-    baked.set(key, (c = document.createElement('canvas')));
-    c.width = w * k;
-    c.height = h * k;
-    const g = c.getContext('2d')!;
-    g.scale(k, k);
-    paint(g);
-  }
-  ctx.drawImage(c, x, y, w, h);
-}
+/** Décor peint une seule fois, à l'échelle de l'écran (voir `layer`) ; `alpha` : il laisse voir ce qu'il y a derrière. */
+export const scene = (ctx: Ctx, key: string, paint: (ctx: Ctx) => void, x = 0, y = 0, w = 721, h = 641, alpha = true) =>
+  layer(ctx, key, w, h, x, y, paint, alpha);
 
 const ICONS: Record<string, string> = {
   '🛡': 'M0,-7.5Q4,-5 7,-5Q7,4 0,8Q-7,4 -7,-5Q-4,-5 0,-7.5Z',

@@ -4,6 +4,7 @@ import {
   drawBossHealthBar, drawFloatingPopups, drawParticles, spawnParticles, stepFloatingPopups, stepParticles,
   type AnimParticle, type FloatingPopup,
 } from '../bonusVisuals';
+import { backdrop, layer } from '../decor/pinceaux';
 import { counted, type AnimalGame, type ArcadeRuntime, type AudioFxBridge } from './kit';
 
 type Ctx = CanvasRenderingContext2D;
@@ -31,21 +32,11 @@ function path2d(d: string): Path2D {
   if (!p) paths.set(d, (p = new Path2D(d)));
   return p;
 }
-const stills = new Map<string, HTMLCanvasElement>();
-/** Décor fixe peint une fois : le redessiner à chaque image coûterait trop aux petits téléphones. */
-export function still(ctx: Ctx, key: string, draw: (g: Ctx) => void): void {
-  let c = stills.get(key);
-  if (!c) {
-    c = document.createElement('canvas');
-    c.width = ARCADE_W * 1.3;
-    c.height = ARCADE_H * 1.3;
-    const g = c.getContext('2d')!;
-    g.scale(1.3, 1.3);
-    g.lineCap = g.lineJoin = 'round';
-    draw(g);
-    stills.set(key, c);
-  }
-  ctx.drawImage(c, 0, 0, ARCADE_W, ARCADE_H);
+/** Décor fixe peint une fois ; `solid` : il couvre tout le terrain. */
+export function still(ctx: Ctx, key: string, draw: (g: Ctx) => void, solid = false): void {
+  const paint = (g: Ctx) => { g.lineCap = g.lineJoin = 'round'; draw(g); };
+  if (solid) backdrop(ctx, key, paint);
+  else layer(ctx, key, ARCADE_W + 1, ARCADE_H + 1, 0, 0, paint);
 }
 /** Hasard toujours pareil, pour semer le décor. */
 export const seeded = (i: number): number => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5; return v - Math.floor(v); };
@@ -422,7 +413,7 @@ const engine: ArcadeGameEngine<CrocState> = {
     const dusk = rt.level >= 6;
     ctx.save();
     ctx.lineCap = ctx.lineJoin = 'round';
-    still(ctx, dusk ? 'fleuve-soir' : 'fleuve', (g) => paintRiver(g, dusk));
+    still(ctx, dusk ? 'fleuve-soir' : 'fleuve', (g) => paintRiver(g, dusk), true);
     drawWater(ctx, s, rt.level);
     for (const w of s.whirls) drawWhirl(ctx, w, s.time);
     for (const f of s.fruits) drawFruit(ctx, f, s.time);

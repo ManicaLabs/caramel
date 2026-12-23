@@ -533,12 +533,13 @@ export function ArcadeGameShell<TState>({
 
       if (modeRef.current === 'playing') {
         const elapsed = performance.now() - frameStart;
-        if (elapsed > 3) {
+        // image trop longue pour tenir 60 par seconde : on laisse souffler la page un instant
+        if (elapsed > 14) {
           yieldId = window.setTimeout(() => {
             if (loopRunning) {
               rafId = requestAnimationFrame(frame);
             }
-          }, 16);
+          }, 4);
         } else {
           rafId = requestAnimationFrame(frame);
         }

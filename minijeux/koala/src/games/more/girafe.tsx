@@ -1,5 +1,6 @@
 // Le Long Cou : la girafe reste posée au milieu de la savane, l'enfant guide sa tête ; le cou suit comme un ruban souple.
 import { drawBossHealthBar, drawFloatingPopups, drawParticles, spawnParticles, stepFloatingPopups, stepParticles, type AnimParticle, type FloatingPopup } from '../bonusVisuals';
+import { backdrop } from '../decor/pinceaux';
 import { drawCompanionTag } from '../levelElements';
 import type { ArcadeGameEngine } from '../types';
 import { counted, type AnimalGame, type ArcadeInput, type ArcadeRuntime, type AudioFxBridge } from './kit';
@@ -336,20 +337,12 @@ const LIGHTS: Light[] = [
   { sky: ['#8d9fc4', '#c9b8bf', '#f2d2a4'], sun: '#fff3d0', glow: '255,235,190', hill: ['#96a0b4', '#b39a72', '#b58a4a'], grass: ['#bf9446', '#80602e'], leaves: ['#4c7544', '#6f9850', '#9dbd66'], night: 0 },
   { sky: ['#1f2a5c', '#4a4684', '#a8688e'], sun: '#fdf6dc', glow: '225,225,255', hill: ['#4b4f86', '#5b4a78', '#4b3c62'], grass: ['#5a4a66', '#2f2a48'], leaves: ['#2f5550', '#467a62', '#74a378'], night: 1 },
 ];
-const scenes = new Map<number, HTMLCanvasElement>();
 function acacia(ctx: Ctx, x: number, k: number, color: string) {
   stroke(ctx, 6 * k, color, () => { ctx.moveTo(x, 500); ctx.quadraticCurveTo(x + 3 * k, 500 - 30 * k, x - 4 * k, 500 - 52 * k); ctx.moveTo(x, 500 - 34 * k); ctx.lineTo(x + 26 * k, 500 - 62 * k); });
   for (const [dx, dy, w] of [[-10, -60, 44], [24, -68, 34], [2, -72, 30]]) oval(ctx, x + dx * k, 500 + dy * k, w * k, 9 * k, color);
 }
 /** Ciel, montagne, savane et les deux grands acacias : peints une seule fois par niveau. */
-function scene(level: number): HTMLCanvasElement {
-  let c = scenes.get(level);
-  if (c) return c;
-  scenes.set(level, (c = document.createElement('canvas')));
-  c.width = 1080;
-  c.height = 960;
-  const ctx = c.getContext('2d')!;
-  ctx.scale(1.5, 1.5);
+function paintScene(ctx: Ctx, level: number) {
   const p = LIGHTS[level - 1];
   ctx.fillStyle = vertical(ctx, 0, 500, p.sky);
   ctx.fillRect(0, 0, 720, 640);
@@ -396,7 +389,6 @@ function scene(level: number): HTMLCanvasElement {
     for (const [px, py, r] of puffs) oval(ctx, px - 3, py - 9, r * 0.5, r * 0.22, p.leaves[2]);
     for (let i = 0; i < 16; i++) leaf(ctx, x + (hash(i + n * 31) - 0.5) * w, y + 6 + hash(i + n * 17) * 10, 13, Math.PI / 2 + (hash(i + n * 3) - 0.5) * 1.6, i % 2 ? p.leaves[1] : p.leaves[0]);
   });
-  return c;
 }
 
 function drawFood(ctx: Ctx, s: GirafeState, f: Food, close: boolean) {
@@ -662,7 +654,7 @@ function draw(ctx: Ctx, rt: Rt) {
   const lv = clamp(rt.level, 1, 6);
   const p = LIGHTS[lv - 1];
   const t = s.time;
-  ctx.drawImage(scene(lv), 0, 0, 720, 640);
+  backdrop(ctx, `girafe${lv}`, (c) => paintScene(c, lv));
   // nuages lents, oiseaux au loin
   for (let i = 0; i < 4; i++) {
     const x = ((hash(i) * 900 + t * (7 + i * 2) * (1 + Math.abs(s.wind) * 5)) % 900) - 90, y = 100 + i * 62;

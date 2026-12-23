@@ -413,7 +413,7 @@ const engine: ArcadeGameEngine<HippoState> = {
     const night = rt.level >= 6;
     ctx.save();
     ctx.lineCap = ctx.lineJoin = 'round';
-    still(ctx, night ? 'mare-nuit' : 'mare', (g) => paintPond(g, night));
+    still(ctx, night ? 'mare-nuit' : 'mare', (g) => paintPond(g, night), true);
     drawRipples(ctx, s.time);
     for (const b of s.bubbles) drawBubble(ctx, b, s.time);
     if (s.boss) drawToad(ctx, s.boss, s.time);

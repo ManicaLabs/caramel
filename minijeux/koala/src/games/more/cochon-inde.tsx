@@ -3,6 +3,7 @@ import {
   drawBossHealthBar, drawFloatingPopups, drawParticles, spawnParticles, stepFloatingPopups, stepParticles,
   type AnimParticle, type FloatingPopup,
 } from '../bonusVisuals';
+import { backdrop } from '../decor/pinceaux';
 import { ARCADE_H, ARCADE_W, type ArcadeGameEngine, type ArcadeInput, type ArcadeRuntime, type AudioFxBridge } from '../types';
 import { counted, type AnimalGame } from './kit';
 
@@ -867,21 +868,11 @@ function paintRails(g: Ctx, b: Box): void {
   }
 }
 
-let scene: { level: number; canvas: HTMLCanvasElement } | null = null;
-function backdrop(level: number): HTMLCanvasElement {
-  if (scene?.level !== level) {
-    const canvas = scene?.canvas ?? document.createElement('canvas');
-    canvas.width = ARCADE_W * 1.5;
-    canvas.height = ARCADE_H * 1.5;
-    const g = canvas.getContext('2d')!;
-    g.scale(1.5, 1.5);
-    const plan = planOf(level);
-    (plan.table ? paintTable : paintRoom)(g, plan);
-    if (plan.train) paintRails(g, plan.train);
-    plan.holes.forEach((h) => drawHole(g, h));
-    scene = { level, canvas };
-  }
-  return scene.canvas;
+function paintBoard(g: Ctx, level: number) {
+  const plan = planOf(level);
+  (plan.table ? paintTable : paintRoom)(g, plan);
+  if (plan.train) paintRails(g, plan.train);
+  plan.holes.forEach((h) => drawHole(g, h));
 }
 
 function drawBelt(g: Ctx, b: Belt, time: number): void {
@@ -1281,7 +1272,7 @@ function drawMarble(g: Ctx, m: Marble): void {
 function draw(g: Ctx, rt: Rt): void {
   const s = rt.state;
   const plan = planOf(s.built);
-  g.drawImage(backdrop(s.built), 0, 0, ARCADE_W, ARCADE_H);
+  backdrop(g, `cochon${s.built}`, (c) => paintBoard(c, s.built));
   plan.belts.forEach((b) => drawBelt(g, b, s.time));
   if (plan.train) drawTrain(g, s, plan.train);
   // ce qui est plus bas à l'écran passe devant

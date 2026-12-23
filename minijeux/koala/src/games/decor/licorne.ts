@@ -1,5 +1,6 @@
 // Tisseuse d'Arc-en-Ciel : ciel pastel, îles flottantes et château ; licorne au galop sur ses ponts.
 import { at, blush, crown, eyes, glow, hash, hidden, mod, oval, scene, shape, shine, TAU, wash, type Ctx } from './encre';
+import { backdrop } from './pinceaux';
 import { drawEquine, UNICORN } from './ecurie';
 
 interface Sky { sky: string[]; orb: string; halo: string; far: string; mid: string; near: [string, string]; rock: [string, string]; grass: [string, string]; wall: [string, string, string] }
@@ -80,12 +81,12 @@ function paintSky(ctx: Ctx, v: Sky) {
 export function drawSky(ctx: Ctx, level: number, time: number) {
   const m = Math.floor((level - 1) / 2) % 3;
   const v = SKIES[m];
-  scene(ctx, `licorne${m}`, (c) => paintSky(c, v));
+  backdrop(ctx, `licorne${m}`, (c) => paintSky(c, v));
   for (let i = 0; i < 9; i++) {
     const a = Math.max(0, Math.sin(time * (1 + hash(i)) + i * 2));
     const x = 20 + hash(i + 40) * 680;
     const y = 30 + hash(i + 60) * 270;
-    if (a > 0.1) shape(ctx, 'M0,-7Q1,-1 7,0Q1,1 0,7Q-1,1 -7,0Q-1,-1 0,-7Z'.replace(/(-?\d+),(-?\d+)/g, (_, p, q) => `${Math.round(x + p * a)},${Math.round(y + q * a)}`), '#fff');
+    if (a > 0.1) at(ctx, x, y, a, a, 0, () => shape(ctx, 'M0,-7Q1,-1 7,0Q1,1 0,7Q-1,1 -7,0Q-1,-1 0,-7Z', '#fff'));
   }
   // deux plans qui défilent
   const strip = (key: string, speed: number, y: number, h: number, paint: (c: Ctx) => void) => {

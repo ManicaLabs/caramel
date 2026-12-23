@@ -3,6 +3,7 @@ import {
   drawBossHealthBar, drawFloatingPopups, drawParticles, spawnParticles, stepFloatingPopups, stepParticles,
   type AnimParticle, type FloatingPopup,
 } from '../bonusVisuals';
+import { backdrop, strip } from '../decor/pinceaux';
 import { drawCompanionTag } from '../levelElements';
 import type { ArcadeGameEngine } from '../types';
 import type { AnimalGame, ArcadeInput, ArcadeRuntime, AudioFxBridge } from './kit';
@@ -603,17 +604,6 @@ function drawCockatoo(ctx: Ctx, x: number, y: number, time: number) {
 
 // ---------- décor : deux plans peints une fois, qui défilent ----------
 const TILE = 960;
-const baked = new Map<string, HTMLCanvasElement>();
-function bake(key: string, w: number, paint: (ctx: Ctx) => void): HTMLCanvasElement {
-  let c = baked.get(key);
-  if (c) return c;
-  baked.set(key, (c = document.createElement('canvas')));
-  c.width = w;
-  c.height = 640;
-  paint(c.getContext('2d')!);
-  return c;
-}
-
 function paintSky(ctx: Ctx, look: Look, level: number) {
   const g = ctx.createLinearGradient(0, 0, 0, 520);
   look.sky.forEach((c, i) => g.addColorStop(i / 2, c));
@@ -678,19 +668,15 @@ function draw(ctx: Ctx, rt: Rt) {
   const lv = clamp(rt.level, 1, 6);
   const look = LOOKS[lv - 1];
   const t = s.time;
-  ctx.drawImage(bake(`ciel${lv}`, 720, (c) => paintSky(c, look, lv)), 0, 0);
+  backdrop(ctx, `desert${lv}`, (c) => paintSky(c, look, lv));
   for (let i = 0; i < 4; i++) {
     const x = mod(i * 260 + hash(i) * 90 - t * 6 - s.cam * 0.04, 960) - 120;
     const y = 90 + hash(i + 4) * 110;
     const c = lv >= 5 ? 'rgba(255,205,190,0.45)' : 'rgba(255,255,255,0.75)';
     oval(ctx, x, y, 44, 12, c); oval(ctx, x + 22, y - 9, 26, 12, c); oval(ctx, x - 16, y - 7, 20, 9, c);
   }
-  for (const [key, speed, paint] of [['loin', 0.12, () => (c: Ctx) => paintFar(c, look)], ['pres', 0.35, () => (c: Ctx) => paintNear(c, look, lv)]] as const) {
-    const img = bake(key + lv, TILE, paint());
-    const x = -mod(s.cam * speed, TILE);
-    ctx.drawImage(img, x, 0);
-    if (x + TILE < 720) ctx.drawImage(img, x + TILE - 1, 0);
-  }
+  strip(ctx, `rochers${lv}`, TILE, 236, 260, s.cam * 0.12, (c) => paintFar(c, look));
+  strip(ctx, `savane${lv}`, TILE, 270, 325, s.cam * 0.35, (c) => paintNear(c, look, lv));
   // rivière au fond du canyon
   ctx.fillStyle = look.water;
   ctx.fillRect(0, 590, 720, 50);

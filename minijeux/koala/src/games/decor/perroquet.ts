@@ -1,5 +1,6 @@
 // Écho de la Jungle : clairière à la cascade, branche moussue, quatre aras chanteurs, toucan et petit singe.
-import { at, blush, eyes, glow, hash, hinge, mod, oval, scene, shape, shine, TAU, wash, type Ctx } from './encre';
+import { at, blush, eyes, glow, hash, hinge, mod, oval, shape, shine, TAU, wash, type Ctx } from './encre';
+import { backdrop } from './pinceaux';
 
 interface Jungle { sky: string[]; sun: string; far: string; mid: string; near: string; dark: string; lit: string; rock: string; pond: [string, string]; bark: [string, string] }
 const JUNGLES: Jungle[] = [
@@ -98,16 +99,16 @@ function paint(ctx: Ctx, j: Jungle) {
 
 export function drawJungle(ctx: Ctx, level: number, time: number) {
   const i = Math.floor((level - 1) / 2) % 3;
-  scene(ctx, `perroquet${i}`, (c) => paint(c, JUNGLES[i]));
+  backdrop(ctx, `perroquet${i}`, (c) => paint(c, JUNGLES[i]));
   // l'eau tombe derrière la branche
-  let d = '';
+  ctx.beginPath();
   for (let k = 0; k < 12; k++) {
     const u = mod(time * (0.5 + hash(k) * 0.25) + k / 12, 1);
     const x = 360 + (hash(k + 4) - 0.5) * 66 * (1 + u * 0.5);
     const y = 300 + u * 132;
-    d += `M${x | 0},${y | 0}v${(14 + hash(k) * 16) | 0}`;
+    ctx.moveTo(x, y); ctx.lineTo(x, y + 14 + hash(k) * 16);
   }
-  ctx.strokeStyle = 'rgba(140,215,225,0.45)'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.stroke(new Path2D(d));
+  ctx.strokeStyle = 'rgba(140,215,225,0.45)'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.stroke();
   for (let k = 0; k < 5; k++) { const u = mod(time * 0.35 + k / 5, 1); oval(ctx, 360, 470 + u * 60, 40 + u * 130, 6 + u * 16, null, 2.4, 0, `rgba(255,255,255,${0.5 * (1 - u)})`); }
   // feuilles qui tombent et papillons
   for (let k = 0; k < 6; k++) {

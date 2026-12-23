@@ -1,6 +1,7 @@
 // Gardien des Cavernes : grotte de lave et de cristaux, dragon turquoise vu de face, monstres et boss tout ronds.
 import type { DragonBossKind } from '../levels';
-import { at, blush, crown, eyes, glow, hash, hidden, INK, mod, oval, scene, shape, shine, TAU, wash, type Ctx, type Mood } from './encre';
+import { at, blush, crown, eyes, glow, hash, hidden, INK, mod, oval, shape, shine, TAU, wash, type Ctx, type Mood } from './encre';
+import { backdrop } from './pinceaux';
 
 interface Cave { back: string[]; ring: [string, string, string]; wall: [string, string, string]; glow: string; lava: [string, string, string]; gem: [string, string]; gem2: [string, string] }
 const CAVES: Cave[] = [
@@ -100,15 +101,16 @@ function paint(ctx: Ctx, v: Cave) {
 export function drawCave(ctx: Ctx, level: number, time: number) {
   const i = Math.floor((level - 1) / 3) % 3;
   const v = CAVES[i];
-  scene(ctx, `dragon${i}`, (c) => paint(c, v));
+  backdrop(ctx, `dragon${i}`, (c) => paint(c, v));
   // la lave ondule et fait des bulles, des braises montent
-  let d = 'M-20,612';
-  for (let x = 0; x <= 760; x += 40) d += `Q${x - 10},${n1(607 + Math.sin(time * 2 + x) * 3)} ${x + 10},612`;
   ctx.save();
   ctx.globalAlpha = 0.8;
   ctx.strokeStyle = v.lava[0]; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.rect(0, 590, 164, 50); ctx.rect(556, 590, 164, 50); ctx.clip();
-  ctx.stroke(new Path2D(d));
+  ctx.beginPath();
+  ctx.moveTo(-20, 612);
+  for (let x = 0; x <= 760; x += 40) ctx.quadraticCurveTo(x - 10, 607 + Math.sin(time * 2 + x) * 3, x + 10, 612);
+  ctx.stroke();
   for (let k = 0; k < 6; k++) { const u = mod(time * 0.5 + hash(k), 1); const x = (k % 2 ? 562 : 6) + hash(k + 20) * 150; oval(ctx, x, 626 - u * 14, 3 + u * 5, 3 + u * 5, u > 0.92 ? null : v.lava[0], 1.6, 0, v.lava[2]); }
   ctx.restore();
   for (let k = 0; k < 16; k++) {

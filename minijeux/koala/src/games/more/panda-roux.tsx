@@ -5,6 +5,7 @@ import {
 } from '../bonusVisuals';
 import { drawCompanionTag, drawCrowMonsterSprite, drawFireflyCompanionSprite } from '../levelElements';
 import type { ArcadeGameEngine } from '../types';
+import { backdrop, bake, halo } from '../decor/pinceaux';
 import { counted, type AnimalGame, type ArcadeInput, type ArcadeRuntime, type AudioFxBridge } from './kit';
 import { INK, hash, limb, oval, shape, vertical } from './panda';
 
@@ -316,24 +317,26 @@ function pagoda(ctx: Ctx, x: number, y: number, k: number, wall: string, roof: s
 
 function drawNight(ctx: Ctx, s: RedPandaState, level: number) {
   const rise = s.base - RISE_LINE - s.cam;
-  const [top, mid, low] = NIGHTS[clamp(level, 1, 6) - 1];
-  ctx.fillStyle = vertical(ctx, 0, 640, [top, mid, low]);
-  ctx.fillRect(0, 0, 720, 640);
+  const lv = clamp(level, 1, 6);
+  backdrop(ctx, `temples${lv}`, (c) => {
+    c.fillStyle = vertical(c, 0, 640, NIGHTS[lv - 1]);
+    c.fillRect(0, 0, 720, 640);
+    const moon = c.createRadialGradient(480, 170, 30, 480, 170, 210);
+    moon.addColorStop(0, 'rgba(255,246,214,0.55)');
+    moon.addColorStop(1, 'rgba(255,246,214,0)');
+    c.fillStyle = moon;
+    c.fillRect(270, 0, 450, 380);
+    oval(c, 480, 170, 56, 56, '#fff4d2');
+    for (const [x, y, r] of [[462, 152, 11], [500, 180, 15], [474, 196, 7]]) oval(c, x, y, r, r * 0.9, '#f3e2b4');
+  });
   for (let i = 0; i < 60; i++) {
     const y = (hash(i + 7) * 640 + rise * 0.03) % 640;
+    if (Math.hypot(hash(i) * 720 - 480, y - 170) < 60) continue; // derrière la lune
     ctx.globalAlpha = (0.35 + 0.6 * Math.abs(Math.sin(s.time * (0.6 + hash(i)) + i))) * (1 - y / 760);
     ctx.fillStyle = '#fff';
     ctx.fillRect(hash(i) * 720, y, 2 + hash(i + 30) * 1.6, 2 + hash(i + 30) * 1.6);
   }
   ctx.globalAlpha = 1;
-  // lune
-  const moon = ctx.createRadialGradient(480, 170, 30, 480, 170, 210);
-  moon.addColorStop(0, 'rgba(255,246,214,0.55)');
-  moon.addColorStop(1, 'rgba(255,246,214,0)');
-  ctx.fillStyle = moon;
-  ctx.fillRect(270, 0, 450, 380);
-  oval(ctx, 480, 170, 56, 56, '#fff4d2');
-  for (const [x, y, r] of [[462, 152, 11], [500, 180, 15], [474, 196, 7]]) oval(ctx, x, y, r, r * 0.9, '#f3e2b4');
   // montagnes et temples, de plus en plus près ; ils se répètent en montant
   for (const [depth, c] of [[0.06, 'rgba(58,56,112,0.75)'], [0.12, 'rgba(40,40,88,0.85)']] as const) {
     ctx.fillStyle = c;
@@ -351,15 +354,11 @@ function drawNight(ctx: Ctx, s: RedPandaState, level: number) {
       const y = 640 + ((rise * depth) % span) - (i + 0.4) * span + depth * 200;
       if (y < -20 || y > 1000) continue;
       const x = depth < 0.3 ? 150 + hash(row + 3) * 420 : hash(row) < 0.5 ? 90 : 630;
-      const halo = ctx.createRadialGradient(x, y - 100 * k, 10, x, y - 100 * k, 190 * k);
-      halo.addColorStop(0, `rgba(255,190,90,${0.34 * s.light})`);
-      halo.addColorStop(1, 'rgba(255,190,90,0)');
-      ctx.fillStyle = halo;
-      ctx.fillRect(x - 200 * k, y - 300 * k, 400 * k, 400 * k);
+      halo(ctx, x, y - 100 * k, 190 * k, '255,190,90', 0.34 * s.light);
       pagoda(ctx, x, y, k, wall, roof, s.light, row * 31 + depth * 100);
       // le temple repose sur une nappe de brume
-      const hill = vertical(ctx, y - 14, y + 150, ['rgba(150,140,205,0.5)', 'rgba(150,140,205,0)']);
-      oval(ctx, x, y + 70, 210 * k, 84, hill);
+      const mist = bake('nappe', 420, 168, (c) => oval(c, 210, 84, 210, 84, vertical(c, 0, 164, ['rgba(150,140,205,0.5)', 'rgba(150,140,205,0)'])));
+      ctx.drawImage(mist, x - 210 * k, y - 14, 420 * k, 168);
     }
   }
   // brume
@@ -368,16 +367,14 @@ function drawNight(ctx: Ctx, s: RedPandaState, level: number) {
     const y = 120 + i * 150;
     ctx.save();
     ctx.scale(1, 0.2);
-    const g = ctx.createRadialGradient(x, y * 5, 10, x, y * 5, 240);
-    g.addColorStop(0, 'rgba(205,205,255,0.2)');
-    g.addColorStop(1, 'rgba(205,205,255,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(x - 240, y * 5 - 240, 480, 480);
+    halo(ctx, x, y * 5, 240, '205,205,255', 0.2);
     ctx.restore();
   }
   // la nuit se réchauffe à chaque lanterne
-  ctx.fillStyle = `rgba(255,170,80,${0.13 * s.light})`;
-  ctx.fillRect(0, 0, 720, 640);
+  if (s.light > 0.01) {
+    ctx.fillStyle = `rgba(255,170,80,${0.13 * s.light})`;
+    ctx.fillRect(0, 0, 720, 640);
+  }
 }
 
 function drawPlatform(ctx: Ctx, s: RedPandaState, p: Platform) {
@@ -637,8 +634,7 @@ function draw(ctx: Ctx, rt: Rt) {
       ctx.translate(c.x, c.y - 4);
       ctx.scale(1.7, 1.7);
       // liseré de lune : un corbeau noir se perdrait dans la nuit
-      ctx.shadowColor = '#e6ecff';
-      ctx.shadowBlur = 14;
+      halo(ctx, 0, 0, 30, '230,236,255', 0.9);
       oval(ctx, 0, 0, 14, 9, 'rgba(230,236,255,0.9)');
       drawCrowMonsterSprite(ctx, 0, 0, c.dir, s.time);
       ctx.restore();

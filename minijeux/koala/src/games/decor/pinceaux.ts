@@ -1,4 +1,4 @@
-// Outils communs aux décors de la baleine, du dauphin, du pingouin, de l'ours et du cheval.
+// Outils communs aux décors : images peintes une fois, calques, tampons, yeux et bouches.
 import { INK, hash, limb, oval, shape, vertical } from '../more/panda';
 
 export { INK, hash, limb, oval, shape, vertical };
@@ -22,11 +22,16 @@ export function bake(key: string, w: number, h: number, paint: (ctx: Ctx) => voi
 }
 /** Calque de décor, repeint à l'échelle de l'écran dès que la caméra se stabilise : une copie pixel à pixel coûte dix fois moins. */
 const layers = new Map<string, { c: HTMLCanvasElement; s: number; want: number; calm: number }>();
+const KEPT = 14; // plus que n'en montre un seul jeu
 export function layer(ctx: Ctx, key: string, w: number, h: number, x: number, y: number, paint: (ctx: Ctx) => void, alpha = true) {
   const m = ctx.getTransform();
   let l = layers.get(key);
   const fresh = !l;
-  if (!l) layers.set(key, (l = { c: document.createElement('canvas'), s: 0, want: m.a, calm: 0 }));
+  if (!l) l = { c: document.createElement('canvas'), s: 0, want: m.a, calm: 0 };
+  // rangé en dernier à chaque usage : au-delà de KEPT, le plus ancien s'en va
+  layers.delete(key);
+  layers.set(key, l);
+  if (layers.size > KEPT) layers.delete(layers.keys().next().value!);
   if (Math.abs(l.want - m.a) < 0.001) l.calm += 1;
   else { l.want = m.a; l.calm = 0; }
   if (fresh || (l.calm > 8 && Math.abs(l.s - m.a) > 0.001)) {
@@ -37,15 +42,20 @@ export function layer(ctx: Ctx, key: string, w: number, h: number, x: number, y:
     g.scale(m.a, m.a);
     paint(g);
   }
-  if (Math.abs(l.s - m.a) > 0.001) { ctx.drawImage(l.c, x, y, l.c.width / l.s, l.c.height / l.s); return; }
+  if (Math.abs(l.s - m.a) > 0.001 || Math.abs(m.b) + Math.abs(m.c) > 0.0001) { ctx.drawImage(l.c, x, y, l.c.width / l.s, l.c.height / l.s); return; }
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, Math.round(m.e + x * m.a), Math.round(m.f + y * m.a));
   ctx.drawImage(l.c, 0, 0);
   ctx.restore();
 }
 export const forget = (key: string) => layers.delete(key);
-/** Le fond d'un tableau : tout le terrain, opaque. */
-export const backdrop = (ctx: Ctx, key: string, paint: (ctx: Ctx) => void) => layer(ctx, key, 721, 641, 0, 0, paint, false);
+/** Le fond d'un tableau : tout le terrain (720 × 640), opaque ; un cheveu plus grand, pour couvrir le dernier pixel. */
+export const backdrop = (ctx: Ctx, key: string, paint: (ctx: Ctx) => void) =>
+  layer(ctx, key, 721, 641, 0, 0, (c) => { c.scale(721 / 720, 641 / 640); paint(c); }, false);
+/** Plan qui défile : un motif large de `tile`, répété ; (y, h) : sa bande utile. Un cheveu plus large, pour cacher le raccord. */
+export function strip(ctx: Ctx, key: string, tile: number, y: number, h: number, scroll: number, paint: (ctx: Ctx) => void) {
+  for (let x = -mod(scroll, tile); x < 720; x += tile) layer(ctx, key, tile + 2, h, x, y, (c) => { c.scale(1 + 2 / tile, 1); c.translate(0, -y); paint(c); });
+}
 /** Objet répété, peint une fois dans un carré de demi-côté r, puis posé comme un tampon. */
 export function stamp(ctx: Ctx, key: string, r: number, x: number, y: number, rot: number, sx: number, sy: number, paint: (ctx: Ctx) => void) {
   const img = bake(key, r * 2, r * 2, (c) => { c.translate(r, r); paint(c); }, 2);

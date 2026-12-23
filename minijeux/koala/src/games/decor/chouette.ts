@@ -1,5 +1,6 @@
 // Chasse au Clair de Lune : forêt de nuit, chouette, rapaces, luciole, ronces et petites bêtes dans l'herbe.
 import { at, blush, clamp, crown, dizzy, eyes, glow, hash, hidden, hinge, INK, mod, oval, scene, shape, shine, TAU, wash, type Ctx } from './encre';
+import { backdrop } from './pinceaux';
 
 interface Night { sky: string[]; far: string; hill: string; mid: string; near: string; bark: string; mist: string; floor: [string, string, string]; leaf: string }
 const NIGHTS: Night[] = [
@@ -112,7 +113,7 @@ function paint(ctx: Ctx, n: Night) {
 export function drawForest(ctx: Ctx, level: number, time: number, bright: boolean) {
   const i = Math.floor((level - 1) / 2) % 3;
   const n = NIGHTS[i];
-  scene(ctx, `chouette${i}`, (c) => paint(c, n));
+  backdrop(ctx, `chouette${i}`, (c) => paint(c, n));
   for (let k = 0; k < 10; k++) {
     const a = Math.sin(time * (1 + hash(k)) + k * 2);
     if (a > 0.2) { const x = 200 + hash(k + 11) * 500; const y = 18 + hash(k + 30) * 230; at(ctx, x, y, a, a, 0, () => shape(ctx, 'M0,-5Q.6,-.6 5,0Q.6,.6 0,5Q-.6,.6 -5,0Q-.6,-.6 0,-5Z', '#fffbe0')); }
@@ -124,7 +125,7 @@ export function drawForest(ctx: Ctx, level: number, time: number, bright: boolea
     oval(c, 50, 50, r, r, bright ? '#ffe36b' : '#fff8dc');
     c.beginPath(); c.arc(50, 50, r, -0.6, 2.2); c.arc(38, 40, r * 0.98, 1.9, -0.32, true); c.fillStyle = bright ? 'rgba(240,170,40,0.4)' : 'rgba(214,196,150,0.4)'; c.fill();
     for (const [x, y, q] of [[-14, -14, 8], [12, 4, 6], [-8, 16, 5], [16, -18, 4]]) oval(c, 50 + x, 50 + y, q, q * 0.86, bright ? 'rgba(236,160,40,0.35)' : 'rgba(208,188,140,0.42)');
-  }, 60, 40, 100, 100, 2);
+  }, 60, 40, 100, 100);
   for (let k = 0; k < 4; k++) {
     const x = mod(k * 240 + time * (5 + k), 1000) - 140;
     const y = 88 + hash(k + 5) * 120;

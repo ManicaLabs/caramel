@@ -1,6 +1,7 @@
 // Le Ballet du Lagon : une seule file de vagues lumineuses glisse vers le cercle ; à chaque vague son pas de danse.
 // Le temps se compte en temps de musique (s.beat) et c'est le moteur qui joue l'air : la danse reste calée même après une pause.
 import { drawBossHealthBar, drawFloatingPopups, drawParticles, spawnParticles, stepFloatingPopups, stepParticles, type AnimParticle, type FloatingPopup } from '../bonusVisuals';
+import { backdrop } from '../decor/pinceaux';
 import { drawCompanionTag } from '../levelElements';
 import type { ArcadeGameEngine } from '../types';
 import { counted, type AnimalGame, type ArcadeInput, type ArcadeRuntime, type AudioFxBridge } from './kit';
@@ -419,16 +420,8 @@ const vertical = (ctx: Ctx, y0: number, y1: number, stops: string[]) => {
   stops.forEach((c, i) => g.addColorStop(i / (stops.length - 1), c));
   return g;
 };
-const scenes = new Map<number, HTMLCanvasElement>();
 /** Ciel, îles et eau : peints une fois par niveau. */
-function scene(level: number): HTMLCanvasElement {
-  let c = scenes.get(level);
-  if (c) return c;
-  scenes.set(level, (c = document.createElement('canvas')));
-  c.width = 1080;
-  c.height = 960;
-  const ctx = c.getContext('2d')!;
-  ctx.scale(1.5, 1.5);
+function paintScene(ctx: Ctx, level: number) {
   const p = SKIES[clamp(level, 1, 6) - 1];
   ctx.fillStyle = vertical(ctx, 0, HORIZON, p.sky);
   ctx.fillRect(0, 0, 720, HORIZON);
@@ -473,7 +466,6 @@ function scene(level: number): HTMLCanvasElement {
   ctx.fillRect(0, HORIZON, 720, 2.5);
   // bancs de sable sous l'eau
   for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.ellipse(hash(i + 70) * 720, 350 + i * 60, 130, 14, 0, 0, TAU); ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fill(); }
-  return c;
 }
 
 function reeds(ctx: Ctx, x: number, y: number, n: number, time: number, color: string, seed: number) {
@@ -595,7 +587,7 @@ function draw(ctx: Ctx, rt: Rt) {
   const t = s.time;
   const pulse = 1 - (s.beat - Math.floor(s.beat));
   const grand = lv === 6 && Boolean(rt.goal) && rt.goal! - (rt.count ?? 0) <= 8;
-  ctx.drawImage(scene(lv), 0, 0, 720, 640);
+  backdrop(ctx, `flamant${lv}`, (c) => paintScene(c, lv));
   // oiseaux au loin
   ctx.strokeStyle = p.hill[1];
   ctx.lineWidth = 2.4;

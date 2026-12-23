@@ -3,6 +3,7 @@ import {
   drawBossHealthBar, drawFloatingPopups, drawParticles, spawnParticles, stepFloatingPopups, stepParticles,
   type AnimParticle, type FloatingPopup,
 } from '../bonusVisuals';
+import { backdrop, halo, layer } from '../decor/pinceaux';
 import { drawCompanionTag } from '../levelElements';
 import type { ArcadeGameEngine } from '../types';
 import { counted, type AnimalGame, type ArcadeInput, type ArcadeRuntime, type AudioFxBridge } from './kit';
@@ -386,15 +387,8 @@ function leaf(ctx: Ctx, x: number, y: number, len: number, rot: number, fill: st
 }
 
 const TILE = 720;
-const curtains = new Map<number, HTMLCanvasElement>();
-/** Rideau de bambous lointains, peint une seule fois et répété en hauteur : les petits téléphones suivent. */
-function curtain(depth: number, n: number, w: number): HTMLCanvasElement {
-  let c = curtains.get(depth);
-  if (c) return c;
-  curtains.set(depth, (c = document.createElement('canvas')));
-  c.width = 800;
-  c.height = TILE;
-  const ctx = c.getContext('2d')!;
+/** Rideau de bambous lointains, répété en hauteur. */
+function paintCurtain(ctx: Ctx, depth: number, n: number, w: number) {
   for (let i = 0; i < n; i++) {
     const x = 40 + ((i + 0.2 + hash(i + depth * 40) * 0.6) / n) * 720;
     ctx.save();
@@ -406,20 +400,21 @@ function curtain(depth: number, n: number, w: number): HTMLCanvasElement {
       if (hash(((j + 8) % 8) * 7 + i * 13) > 0.6) for (const r of [0.4, 0.9, 2.3]) leaf(ctx, x, j * 90, 34 + depth * 20, r, '#5f9470');
     }
   }
-  return c;
 }
 
 function drawForest(ctx: Ctx, s: PandaState, level: number) {
-  const [top, mid, low] = SKIES[clamp(level, 1, 6) - 1];
-  ctx.fillStyle = vertical(ctx, 0, 640, [top, mid, low]);
-  ctx.fillRect(0, 0, 720, 640);
-  // soleil (ou lune) dans la brume
-  const sun = ctx.createRadialGradient(520, 130, 10, 520, 130, 210);
-  sun.addColorStop(0, 'rgba(255,255,240,0.95)');
-  sun.addColorStop(0.24, 'rgba(255,250,215,0.6)');
-  sun.addColorStop(1, 'rgba(255,250,215,0)');
-  ctx.fillStyle = sun;
-  ctx.fillRect(290, 0, 430, 360);
+  const lv = clamp(level, 1, 6);
+  backdrop(ctx, `bambouseraie${lv}`, (c) => {
+    c.fillStyle = vertical(c, 0, 640, SKIES[lv - 1]);
+    c.fillRect(0, 0, 720, 640);
+    // soleil (ou lune) dans la brume
+    const sun = c.createRadialGradient(520, 130, 10, 520, 130, 210);
+    sun.addColorStop(0, 'rgba(255,255,240,0.95)');
+    sun.addColorStop(0.24, 'rgba(255,250,215,0.6)');
+    sun.addColorStop(1, 'rgba(255,250,215,0)');
+    c.fillStyle = sun;
+    c.fillRect(290, 0, 430, 360);
+  });
   // montagnes, à peine plus basses quand on monte
   const sink = Math.min(120, (START - s.wy) * 0.02);
   for (const [i, c] of ['rgba(95,140,130,0.28)', 'rgba(80,128,112,0.34)'].entries()) {
@@ -432,25 +427,19 @@ function drawForest(ctx: Ctx, s: PandaState, level: number) {
   }
   // deux rideaux de bambous lointains
   for (const [depth, n, w, alpha] of [[0.25, 13, 9, 0.3], [0.5, 9, 15, 0.45]] as const) {
-    const img = curtain(depth, n, w);
     const y = -((((s.cam * depth) % TILE) + TILE) % TILE);
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.transform(1, 0, (-s.wind * 60 * depth) / 640, 1, s.wind * 60 * depth - 40, 0);
-    ctx.drawImage(img, 0, y);
-    ctx.drawImage(img, 0, y + TILE);
+    for (const at of [y, y + TILE]) if (at < 640) layer(ctx, `rideau${depth}`, 800, TILE, 0, at, (c) => paintCurtain(c, depth, n, w));
     ctx.restore();
     // brume entre les plans
     for (let i = 0; i < 2; i++) {
       const y = 190 + i * 250 + depth * 90;
       const mx = ((hash(i + depth) * 900 + s.time * (9 + depth * 14) * (1 + Math.abs(s.wind) * 4)) % 1100) - 200;
-      const g = ctx.createRadialGradient(mx, y * 4, 10, mx, y * 4, 260);
-      g.addColorStop(0, 'rgba(255,255,250,0.5)');
-      g.addColorStop(1, 'rgba(255,255,250,0)');
       ctx.save();
       ctx.scale(1, 0.25);
-      ctx.fillStyle = g;
-      ctx.fillRect(mx - 260, y * 4 - 260, 520, 520);
+      halo(ctx, mx, y * 4, 260, '255,255,250', 0.5);
       ctx.restore();
     }
   }

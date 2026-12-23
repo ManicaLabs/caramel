@@ -3,6 +3,7 @@ import {
   drawBossHealthBar, drawFloatingPopups, drawParticles, spawnParticles, stepFloatingPopups, stepParticles,
   type AnimParticle, type FloatingPopup,
 } from '../bonusVisuals';
+import { backdrop, layer } from '../decor/pinceaux';
 import { drawCompanionTag } from '../levelElements';
 import type { ArcadeGameEngine } from '../types';
 import type { AnimalGame, ArcadeInput, ArcadeRuntime, AudioFxBridge } from './kit';
@@ -704,20 +705,6 @@ function drawSprinkler(ctx: Ctx, x: number, y: number, a: number, t: number) {
 
 // ---------- décor fixe, peint une fois par niveau ----------
 const GRASS = [['#a6d86b', '#98cd5f'], ['#9fd670', '#90ca62'], ['#a9d566', '#9aca58'], ['#97cf74', '#89c267'], ['#a8d060', '#99c354'], ['#aed46c', '#a0c85f']];
-const BAKE = 1.5;
-const baked = new Map<string, HTMLCanvasElement>();
-function bake(key: string, paint: (ctx: Ctx) => void): HTMLCanvasElement {
-  let c = baked.get(key);
-  if (c) return c;
-  baked.set(key, (c = document.createElement('canvas')));
-  c.width = 720 * BAKE;
-  c.height = 640 * BAKE;
-  const ctx = c.getContext('2d')!;
-  ctx.scale(BAKE, BAKE);
-  paint(ctx);
-  return c;
-}
-
 const blade = (ctx: Ctx, x: number, y: number, c: string, k = 1) => at(ctx, x, y, k, k, () => shape(ctx, 'M-7,0Q-8,-7 -11,-10Q-4,-8 -2,-2Q-2,-10 1,-14Q3,-8 2,-2Q5,-8 10,-9Q6,-5 6,0Z', c));
 function flower(ctx: Ctx, x: number, y: number, c: string) {
   for (let i = 0; i < 5; i++) oval(ctx, x + Math.cos((i * TAU) / 5) * 3.4, y + Math.sin((i * TAU) / 5) * 3, 2.5, 2.3, c);
@@ -839,7 +826,7 @@ function draw(ctx: Ctx, rt: Rt) {
   const lv = clamp(rt.level, 1, 6);
   const plan = planOf(lv);
   const t = s.time;
-  ctx.drawImage(bake(`sol${lv}`, (c) => paintGround(c, lv)), 0, 0, 720, 640);
+  backdrop(ctx, `potager${lv}`, (c) => paintGround(c, lv));
 
   // reflets du ruisseau
   for (const l of s.lanes) {
@@ -933,7 +920,7 @@ function draw(ctx: Ctx, rt: Rt) {
     oval(ctx, m.x, ty, 24 * m.t, 9 * m.t, 'rgba(74,44,26,0.4)');
     at(ctx, m.fx + (m.x - m.fx) * m.t, m.fy + (ty - m.fy) * m.t - Math.sin(m.t * Math.PI) * 110, 1, 1, () => { oval(ctx, 0, 0, 12, 10.6, '#8a5d36', 2.4); oval(ctx, -3, -3, 3.4, 2.4, '#b98452'); }, m.t * 7);
   }
-  ctx.drawImage(bake(`haie${lv}`, (c) => paintHedges(c, lv)), 0, 0, 720, 640);
+  layer(ctx, `haie${lv}`, 721, 641, 0, 0, (c) => paintHedges(c, lv));
 
   // papillons, ou lucioles du soir
   for (let i = 0; i < 5; i++) {

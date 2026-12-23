@@ -3,6 +3,7 @@ import {
   drawBossHealthBar, drawFloatingPopups, drawParticles, spawnParticles, stepFloatingPopups, stepParticles,
   type AnimParticle, type FloatingPopup,
 } from '../bonusVisuals';
+import { backdrop } from '../decor/pinceaux';
 import { ARCADE_H, ARCADE_W, type ArcadeGameEngine, type ArcadeInput, type ArcadeRuntime, type AudioFxBridge } from '../types';
 import { counted, type AnimalGame } from './kit';
 
@@ -661,20 +662,6 @@ function paintGarden(g: Ctx): void {
   }
 }
 
-let scene: HTMLCanvasElement | null = null;
-/** Le jardin ne bouge pas : peint une fois, puis recopié. */
-function garden(): HTMLCanvasElement {
-  if (!scene) {
-    scene = document.createElement('canvas');
-    scene.width = ARCADE_W * 1.5;
-    scene.height = ARCADE_H * 1.5;
-    const g = scene.getContext('2d')!;
-    g.scale(1.5, 1.5);
-    paintGarden(g);
-  }
-  return scene;
-}
-
 function drawStone(g: Ctx, x: number, y: number, i: number): void {
   g.fillStyle = 'rgba(40, 70, 30, 0.28)';
   disc(g, x + 2, y + 15, 23, 9);
@@ -1231,7 +1218,7 @@ function drawAir(g: Ctx, time: number): void {
 
 function draw(g: Ctx, rt: Rt): void {
   const s = rt.state;
-  g.drawImage(garden(), 0, 0, ARCADE_W, ARCADE_H);
+  backdrop(g, 'serpent', paintGarden);
   s.holes.forEach((h) => drawHole(g, h, s.time, '#ffd166'));
   drawAir(g, s.time);
   for (const f of s.fruits) if (cy(f.vy) <= s.y) drawFruit(g, f, s.time, far(f, s.body[0]) < 4);

@@ -5,6 +5,7 @@ import { ARCADE_ENGINES, type NonKoalaAnimalId } from './engineMap';
 import { PERROQUET_SONGS, PONEY_SONGS } from './engines/cozyRhythmGames';
 import type { ArcadeInput, AudioFxBridge } from './types';
 import { stickKeys, type StickKey } from './stick';
+import { backdrop, strip } from './decor/pinceaux';
 import { computeView, UNDER_CONTROLS } from './view';
 import { DRAGON_BOSSES, GAME_LEVELS, levelDone, startLevel, victoryStars } from './levels';
 
@@ -1957,4 +1958,31 @@ test('koala : une victoire vaut toujours au moins une étoile', () => {
   assert.equal(applyRunToProgression(empty, 'koala', 0, 3, true).runStars, 1);
   assert.equal(applyRunToProgression(empty, 'koala', 0, 2, false).runStars, 0);
   assert.equal(applyRunToProgression(empty, 'koala', 1800, 3, true).runStars, 3);
+});
+
+test('décors : peints une seule fois, sans trou au raccord, et les plus anciens sont oubliés', () => {
+  const page = globalThis as { document?: unknown };
+  const before = page.document;
+  const brush = new Proxy({}, { get: () => () => {}, set: () => true });
+  page.document = { createElement: () => ({ width: 0, height: 0, getContext: () => brush }) };
+  const s = 0.8125; // téléphone de 390 points, 1,5 pixel par point
+  let left = 0;
+  let spans: [number, number][] = [];
+  const ctx = {
+    getTransform: () => ({ a: s, b: 0, c: 0, d: s, e: 3.4, f: 0 }), save() {}, restore() {},
+    setTransform: (_a: number, _b: number, _c: number, _d: number, e: number) => { left = e; },
+    drawImage: (c: { width: number }) => spans.push([left, left + c.width]),
+  } as unknown as CanvasRenderingContext2D;
+  let painted = 0;
+  for (let cam = 0; cam < 2000; cam += 7.3) {
+    spans = [];
+    strip(ctx, 'plan', 720, 0, 100, cam, () => { painted += 1; });
+    assert.ok(spans[0][0] <= 4 && spans[spans.length - 1][1] >= Math.round(3.4 + 720 * s), `bords couverts à ${cam}`);
+    for (let i = 1; i < spans.length; i++) assert.ok(spans[i][0] <= spans[i - 1][1] - 1, `raccord à ${cam}`);
+  }
+  assert.equal(painted, 1);
+  for (let i = 0; i < 20; i++) backdrop(ctx, `fond${i}`, () => {});
+  strip(ctx, 'plan', 720, 0, 100, 0, () => { painted += 1; });
+  assert.equal(painted, 2, 'repeint après avoir été oublié');
+  page.document = before;
 });

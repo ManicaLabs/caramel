@@ -3,6 +3,7 @@ import {
   drawBossHealthBar, drawFloatingPopups, drawParticles, spawnParticles, stepFloatingPopups, stepParticles,
   type AnimParticle, type FloatingPopup,
 } from '../bonusVisuals';
+import { backdrop } from '../decor/pinceaux';
 import { drawCompanionTag } from '../levelElements';
 import type { ArcadeGameEngine } from '../types';
 import { counted, type AnimalGame, type ArcadeInput, type ArcadeRuntime, type AudioFxBridge } from './kit';
@@ -722,7 +723,7 @@ function drawArrow(ctx: Ctx, s: LoupState, to: Pt, color: string) {
 function draw(ctx: Ctx, rt: Rt) {
   const s = rt.state;
   const lv = rt.level;
-  ctx.drawImage(once(lv >= 3 ? 'sol-glace' : 'sol', 720, 640, (g) => paintGround(g, lv >= 3)), 0, 0, 720, 640);
+  backdrop(ctx, lv >= 3 ? 'sol-glace' : 'sol', (g) => paintGround(g, lv >= 3));
   drawAurora(ctx, s.time);
   // l'aurore se reflète sur la neige
   const sheen = ctx.createLinearGradient(0, 130, 720, 400);
