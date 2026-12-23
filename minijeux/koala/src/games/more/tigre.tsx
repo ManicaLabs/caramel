@@ -499,6 +499,8 @@ function paintTrees(ctx: Ctx, color: string, base: number, seed: number, big: nu
 
 /** Voûte de feuilles d'où pendent les lianes. */
 function paintCanopy(ctx: Ctx) {
+  // feuillage plein tout en haut : ce premier rang se prolonge au-dessus du jeu
+  for (let i = 0; i < 25; i++) oval(ctx, i * 30, 2, 24, 15, '#1f5a46');
   for (const [row, [y, len, colors]] of ([[34, 66, ['#1f5a46', '#26694d']], [16, 60, ['#2f7d50', '#3a8f56']], [-2, 54, ['#4aa35c', '#61b866']]] as const).entries()) {
     for (let i = 0; i < 20; i++) {
       const x0 = (i + hash(i + row * 30) * 0.6) * 36;

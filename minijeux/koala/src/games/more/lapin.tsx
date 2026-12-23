@@ -765,15 +765,15 @@ function paintGround(ctx: Ctx, level: number) {
       for (let i = 0; i < 40; i++) blade(ctx, i * 18.5, top + (i % 2 ? 3 : 62), i % 3 ? edge : '#7fbd4c', 0.62);
     }
   }
-  // potager : barrière, terre labourée
+  // potager : barrière, terre labourée ; le tout premier rang reste du ciel uni, il se prolonge au-dessus du jeu
   const sky = ctx.createLinearGradient(0, 0, 0, 34);
   sky.addColorStop(0, level === 6 ? '#ffc98a' : '#bfe6f5');
   sky.addColorStop(1, level === 6 ? '#ffe2b0' : '#e8f7e4');
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, 720, 34);
-  for (let i = 0; i < 15; i++) oval(ctx, i * 52, 24, 38, 16 + hash(i + level) * 10, i % 2 ? '#7fbf72' : '#6bb068');
-  for (let x = 6; x < 720; x += 30) shape(ctx, `M${x},38V8L${x + 9},0L${x + 18},8V38Z`, '#fff6e2', 2.2);
-  box(ctx, -8, 16, 736, 8, 3, '#f3e2bf', 2);
+  for (let i = 0; i < 15; i++) oval(ctx, i * 52, 32, 38, 15 + hash(i + level) * 8, i % 2 ? '#7fbf72' : '#6bb068');
+  for (let x = 6; x < 720; x += 30) shape(ctx, `M${x},38V17L${x + 9},10L${x + 18},17V38Z`, '#fff6e2', 2.2);
+  box(ctx, -8, 21, 736, 7, 3, '#f3e2bf', 2);
   ctx.fillStyle = '#8c5a36';
   ctx.fillRect(0, 32, 720, 62);
   for (let i = 0; i < 3; i++) {
