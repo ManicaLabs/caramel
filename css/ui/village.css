@@ -1,8 +1,8 @@
 /* ============ « 🏡 MON VILLAGE » (js/ui/village.js, js/ui/village-plan.js) ============
-   Un plateau 2D dessiné, mis à l'échelle (--u = pixels par unité du plan) : portrait 360 × (700 et plus), paysage (840 et plus) × 440.
-   v2.8 : le plateau grandit avec le village : il DÉFILE (portrait : en hauteur, paysage : en largeur) dans .vl-stage ; le monde
-   (.vl-world : ciel, collines, herbe) défile avec lui, les bords s'estompent (masque). Ciel, collines, herbe et eau : couleurs de l'heure (skyAt, posées en variables par le JS :
-   --vl-*) ; chemin, cases, bâtiments : jetons du thème (--amber-*, --pink-*, --card, --ink). Les bâtiments et les animaux sont
+   Un plateau 2D dessiné, mis à l'échelle (--u = pixels par unité du plan) : portrait, 360 unités de large ; paysage, 440 de haut.
+   Il DÉFILE (portrait : en hauteur, paysage : en largeur) dans .vl-stage ; le monde (.vl-world : ciel, collines, .vl-land = les
+   sept milieux de js/ui/village-land.js) défile avec lui, les bords s'estompent (masque). Ciel et collines : couleurs de
+   l'heure (skyAt, posées en variables par le JS : --vl-*) ; milieux : couleurs de plein jour sous un voile le soir (.vl-veil) ; chemin, cases, bâtiments : jetons du thème (--amber-*, --pink-*, --card, --ink). Les bâtiments et les animaux sont
    des boutons posés par-dessus le dessin (positions en % du plateau). La maison et la boutique montrent la scène de soins
    de l'accueil (css/ui/companion.css) à la place du plateau (.is-care : l'écran redevient une page qui défile).
    Mouvement réduit : rien ne bouge (les animaux ne marchent pas : village.js). */
@@ -12,7 +12,7 @@
   position: relative; isolation: isolate; max-width: none; margin: 0; height: 100vh; height: 100dvh;
   display: flex; flex-direction: column; overflow: hidden;
   padding: calc(8px + var(--safe-t)) 0 0 0;
-  background: linear-gradient(180deg, var(--vl-sky-top, #8fd0f7) 0, var(--vl-sky-top, #8fd0f7) var(--vl-topbar), var(--vl-grass-bot, #57cd78) var(--vl-topbar));
+  background: var(--vl-sky-top, #8fd0f7);
 }
 
 /* ---------- barre du haut : des pastilles claires, lisibles sur le ciel de jour comme de nuit ---------- */
@@ -29,6 +29,11 @@
 }
 .vl-upmode[aria-pressed="true"] { background: var(--amber-200); border-color: var(--amber-500); color: var(--amber-900); }
 .vl-upmode:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+@media (max-width: 345px) {                                        /* petit téléphone : le titre reste entier */
+  .vl-top { gap: 6px; }
+  .vl-top .topbar-title { max-width: none; padding: 6px 9px; font-size: .98rem; }
+  .vl-upmode { padding: 6px 9px; font-size: .88rem; }
+}
 
 /* ---------- ciel (dans le monde : il défile avec le plateau ; soleil et nuages restent collés à gauche) ---------- */
 .vl-sky { position: absolute; left: 0; top: 0; width: 100%; height: var(--vl-hz); pointer-events: none; background: linear-gradient(180deg, var(--vl-sky-top, #8fd0f7), var(--vl-sky-bot, #dcf2ff)); }
@@ -70,25 +75,44 @@
 .vl-stage[hidden] { display: none; }
 .vl-stage:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 .vl-world {
-  position: relative; display: flex; flex: none; box-sizing: border-box; width: max-content; min-width: 100%; min-height: 100%; padding-top: 22px;
-  background: linear-gradient(180deg, transparent 0, transparent var(--vl-hz), var(--vl-grass-top, #8fe6a0) var(--vl-hz), var(--vl-grass-bot, #57cd78) 100%);
+  position: relative; display: flex; flex: none; align-self: flex-start; box-sizing: border-box; width: max-content; min-width: 100%; min-height: 100%; padding-top: 22px;
 }
+.is-wide .vl-world { padding-top: 0; }
 .vl-board { position: relative; flex: none; margin: auto; }
-.vl-map-box, .vl-blds, .vl-pets { position: absolute; inset: 0; pointer-events: none; }
-.vl-map { display: block; width: 100%; height: 100%; overflow: visible; filter: brightness(calc(1 - var(--vl-night, 0) * .2)); }
-.v-pond-edge { fill: var(--vl-wood, #e9c391); }
-.v-water { fill: var(--vl-water, #8fd3f5); } .v-water-hi { stroke: var(--vl-water-hi, #dcf5ff); }
+.vl-blds, .vl-pets { position: absolute; inset: 0; pointer-events: none; }
+/* le sol des milieux (js/ui/village-land.js) : exactement sous le plateau, il déborde jusqu'aux bords du monde */
+.vl-land { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.vl-land-in { position: absolute; isolation: isolate; }
+.vl-map { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
+.vl-veil {
+  position: absolute; z-index: 1; inset: calc(var(--u) * 24px) calc(var(--u) * -420px) calc(var(--u) * -420px); opacity: var(--vl-veil-a, 0);
+  background: linear-gradient(180deg, transparent, var(--vl-veil, #1b2358) calc(var(--u) * 54px));
+}
+/* un grand décor (posé par le milieu du bas) et une petite vie */
+.vl-d, .vl-a { position: absolute; width: calc(var(--u) * var(--w) * 1px); }
+.vl-d { transform: translate(-50%, -100%); }
+.vl-a { margin-left: calc(var(--u) * var(--w) * -.5px); }
+.vl-d svg, .vl-a svg { display: block; width: 100%; height: auto; overflow: visible; }
+.vl-d svg + svg { position: absolute; left: 0; top: 0; }                                 /* les calques d'un même dessin */
+/* le panneau d'un milieu : une planche sur deux piquets */
+.vl-zs {
+  position: absolute; z-index: 2; transform: translate(-50%, -50%); display: grid; place-items: center; box-sizing: border-box; text-align: center;
+  width: max-content; min-width: calc(var(--u) * var(--w) * 1px); max-width: max(108px, calc(var(--u) * var(--w) * 1px)); min-height: calc(var(--u) * 26px); padding: calc(var(--u) * 2px) calc(var(--u) * 6px) calc(var(--u) * 3px);
+  border: calc(var(--u) * 2.2px) solid var(--n-outline); border-radius: calc(var(--u) * 8px); color: var(--n-outline); font-size: max(12.5px, calc(var(--u) * 14px)); line-height: 1.1;
+  background: linear-gradient(180deg, #ffe3b0, #f0c07e); box-shadow: inset 0 calc(var(--u) * -4px) 0 rgba(74, 44, 26, .14), 0 calc(var(--u) * 3px) 0 rgba(74, 44, 26, .25);
+}
+.vl-zs::before, .vl-zs::after {
+  content: ''; position: absolute; z-index: -1; top: 88%; width: calc(var(--u) * 7px); height: calc(var(--u) * 15px); background: #b07a4b; border: calc(var(--u) * 2px) solid var(--n-outline); border-radius: calc(var(--u) * 2px);
+}
+.vl-zs::before { left: 16%; } .vl-zs::after { right: 16%; }
 .v-way-edge { fill: none; stroke: var(--n-outline); stroke-width: 25; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
-.v-way { fill: none; stroke: var(--vl-wood, #e9c391); stroke-width: 20; stroke-linecap: round; stroke-linejoin: round; }
+.v-way { fill: none; stroke: #f0cf9f; stroke-width: 20; stroke-linecap: round; stroke-linejoin: round; }
 .v-tile { stroke: var(--n-outline); stroke-width: 1.8; }
 .v-tile.c0 { fill: var(--amber-400); } .v-tile.c1 { fill: var(--pink-200); } .v-tile.c2 { fill: var(--pink-400); } .v-tile.c3 { fill: var(--amber-200); }
-.v-stop-edge { fill: var(--n-outline); } .v-stop-hi { fill: #fff; opacity: .55; }
+.v-stop-edge { fill: var(--n-outline); }
 .v-stop-top { fill: var(--amber-400); }
 .s-maison .v-stop-top { fill: var(--pink-400); } .s-boutique .v-stop-top { fill: var(--amber-500); } .s-balade .v-stop-top { fill: var(--ok-300); }
 .s-ecole .v-stop-top { fill: var(--pink-200); } .s-place .v-stop-top { fill: var(--amber-200); }
-.v-shade { fill: rgba(30, 60, 30, .2); }
-.v-trunk { fill: var(--vl-trunk, #b07a4b); } .v-leaf { fill: var(--vl-leaf, #62bf73); } .v-leaf2 { fill: var(--vl-leaf2, #8bd995); }
-.v-fruit { fill: #ff7a7a; } .v-petal { fill: #fff; } .v-eye { fill: #ffc93c; }
 
 /* ---------- bâtiments : de vrais boutons, l'enseigne dit ce qu'on y fait ---------- */
 .vl-b {
@@ -113,40 +137,98 @@
 :is(.vl-b, .vl-card-art)[data-b="locked"] { --trim: #c9c2b8; --roof: #7b7468; }
 .b-dirt { fill: var(--dirt, #d9b98a); } .b-leaf { fill: var(--vl-leaf, #62bf73); } .b-trunk { fill: var(--vl-trunk, #b07a4b); }
 .b-bulb { fill: #ffd95a; } .b-star { fill: #ffc93c; }
-.b-lights .b-bulb { filter: drop-shadow(0 0 2px #ffd95a); }
-.vl[data-phase="night"] .b-lights .b-bulb, .vl[data-phase="dusk"] .b-lights .b-bulb { filter: drop-shadow(0 0 4px #fff2a8) drop-shadow(0 0 7px #ffd95a); }
+/* le soir, les vitres et les ampoules s'allument */
+.w-pane { transition: fill 1s; }
+.vl[data-phase="night"] .w-pane, .vl[data-phase="dusk"] .w-pane { fill: #ffe08a; }
+.vl[data-phase="night"] .vl-b :is(.w-pane, .b-bulb), .vl[data-phase="dusk"] .vl-b :is(.w-pane, .b-bulb) { filter: drop-shadow(0 0 3px #fff2a8) drop-shadow(0 0 6px #ffd95a); }
 .vl-b:active { transform: scale(.96); }
 .vl-b, .vl-card-art { --wall: var(--card); --roof: var(--amber-400); --trim: var(--amber-200); --win: var(--n-sky-1); --stripe: var(--card); }
 .vl-b-art, .vl-art { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.vl-art { overflow: visible; filter: brightness(calc(1 - var(--vl-night, 0) * .2)); }
+.vl-art { overflow: visible; }
+.vl:not([data-phase="day"]) .vl-b-art { filter: brightness(calc(1 - var(--vl-night, 0) * .2)); }
 .b-shadow { fill: rgba(30, 60, 30, .22); }
 .b-wall { fill: var(--wall); } .b-roof { fill: var(--roof); } .b-trim { fill: var(--trim); } .b-stripe { fill: var(--stripe); } .b-win { fill: var(--win); }
-.vl-badge {
-  position: absolute; left: 50%; top: calc(var(--u) * -13px); transform: translateX(-50%); z-index: 1;
-  width: max(30px, calc(var(--u) * 38px)); height: max(30px, calc(var(--u) * 38px)); border-radius: 50%; display: grid; place-items: center;
-  background: var(--card); border: 2px solid var(--n-outline); box-shadow: 0 2px 6px rgba(0, 0, 0, .22);
-  font-size: max(18px, calc(var(--u) * 22px)); line-height: 1;
-}
+/* l'enseigne, au pied du bâtiment sur le chemin : le dessin reste entier */
 .vl-sign {
-  position: absolute; left: 50%; bottom: calc(var(--u) * 5px); transform: translateX(-50%); z-index: 1;
-  width: max-content; max-width: calc(100% - 4px); padding: 2px 8px 3px; border-radius: 10px; text-align: center;
-  background: var(--card); border: 2px solid var(--n-outline); color: var(--ink); font-weight: 700; line-height: 1.15;
+  position: absolute; left: 50%; top: calc(100% + var(--u) * 2px); transform: translateX(-50%); z-index: 1;
+  width: max-content; max-width: max(132px, calc(100% + var(--u) * 4px)); padding: 2px 8px 3px; border-radius: 10px; text-align: center;
+  background: var(--card); border: 2px solid var(--n-outline); box-shadow: 0 2px 0 rgba(74, 44, 26, .28); color: var(--ink); font-weight: 700; line-height: 1.12;
   font-size: max(12px, calc(var(--u) * 12.5px));
 }
 .vl-sign-t, .vl-sign-sub { display: block; overflow-wrap: anywhere; }
 .vl-sign-sub { color: var(--ink-2); font-weight: 600; }
 .vl-sign-sub:empty { display: none; }
 /* fermé (temps de jeu du jour épuisé) : grisé, « 💤 À demain ! » ; il se rouvre demain */
-.vl-b.is-closed .vl-art { filter: grayscale(.85) brightness(.97); }
-.vl-b.is-closed .vl-badge { filter: grayscale(.6); }
-.vl-b.is-closed .vl-badge::after { content: '💤'; position: absolute; right: -12px; top: -10px; font-size: 18px; line-height: 1; filter: none; }
-.vl-b.is-hint .vl-badge { animation: vl-hint .7s ease-in-out 5; }
+.vl .vl-b.is-closed .vl-b-art { filter: grayscale(.85) brightness(.97); }
+.vl-b.is-hint .vl-sign { animation: vl-hint .7s ease-in-out 5; }
 @keyframes vl-hint { 0%, 100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.22); box-shadow: 0 0 0 6px var(--amber-300), 0 2px 6px rgba(0, 0, 0, .22); } }
+
+/* ---------- petites vies (v2.14) : bâtiments (js/ui/village-art.js) et milieux (js/ui/village-land.js) ----------
+   transform et opacity sur des calques entiers (layers), lents et calmes ; --i décale les départs ; u = une unité du plan. Hors
+   de l'écran : arrêté ; mouvement réduit : rien. */
+.a-spin { animation: va-spin 18s linear infinite; }
+@keyframes va-spin { to { transform: rotate(360deg); } }
+.a-sway { animation: va-sway 4.6s ease-in-out calc(var(--i, 0) * -1.3s) infinite alternate; }
+@keyframes va-sway { from { transform: rotate(-1.6deg); } to { transform: rotate(1.8deg); } }
+.a-swing { animation: va-swing 2.4s ease-in-out calc(var(--i, 0) * -.9s) infinite alternate; }
+@keyframes va-swing { from { transform: rotate(-9deg); } to { transform: rotate(9deg); } }
+.a-flap { animation: va-flap 1.3s ease-in-out calc(var(--i, 0) * -.5s) infinite alternate; }
+@keyframes va-flap { from { transform: skewY(-7deg); } to { transform: skewY(9deg) scaleX(.86); } }
+.a-bob { animation: va-bob 2.9s ease-in-out calc(var(--i, 0) * -1.1s) infinite alternate; }
+@keyframes va-bob { from { transform: translateY(calc(var(--u, 1) * -2px)) rotate(-1.5deg); } to { transform: translateY(calc(var(--u, 1) * 3px)) rotate(1.5deg); } }
+.a-smoke { opacity: 0; animation: va-smoke 5.4s linear calc(var(--i, 0) * -1.8s) infinite; }
+@keyframes va-smoke { 0% { transform: translate(0, calc(var(--u, 1) * 4px)) scale(.4); opacity: 0; } 15% { opacity: .9; } 100% { transform: translate(calc(var(--u, 1) * 9px), calc(var(--u, 1) * -22px)) scale(1.7); opacity: 0; } }
+.a-rise { opacity: 0; animation: va-rise 4.2s ease-in calc(var(--i, 0) * -1.05s) infinite; }
+@keyframes va-rise { 0% { transform: translateY(calc(var(--u, 1) * 4px)) scale(.5); opacity: 0; } 20% { opacity: 1; } 80% { opacity: 1; } 100% { transform: translateY(calc(var(--u, 1) * -26px)) scale(1.1); opacity: 0; } }
+.a-drop { animation: va-drop 1.5s ease-in calc(var(--i, 0) * -.5s) infinite; }
+@keyframes va-drop { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { transform: translateY(calc(var(--u, 1) * 20px)); opacity: 0; } }
+.a-blink { animation: va-blink 1.8s ease-in-out calc(var(--i, 0) * -.9s) infinite alternate; }
+.vl[data-phase="day"] .b-lights { animation: none; }                                     /* les ampoules : le soir seulement */
+@keyframes va-blink { from { opacity: .45; } to { opacity: 1; } }
+.vl-b[data-b="plot"] .a-blink { animation-name: va-hint; }            /* la maison en pointillés du terrain libre : toujours lisible */
+@keyframes va-hint { from { opacity: .7; } to { opacity: 1; } }
+.a-twinkle, .a-star svg { animation: va-twinkle 2.6s ease-in-out calc(var(--i, 0) * -.7s) infinite alternate; }
+@keyframes va-twinkle { from { transform: scale(.3) rotate(-20deg); opacity: .2; } to { transform: scale(1) rotate(20deg); opacity: 1; } }
+.a-fall { opacity: 0; animation: va-fall 1.4s linear calc(var(--i, 0) * -.7s) infinite; }              /* l'eau : deux jeux de traits qui se relaient */
+@keyframes va-fall { from { transform: translateY(calc(var(--u, 1) * -7px)); opacity: 0; } 50% { opacity: .9; } to { transform: translateY(calc(var(--u, 1) * 7px)); opacity: 0; } }
+.a-foam { animation: va-foam .9s ease-in-out infinite alternate; }
+@keyframes va-foam { from { transform: scale(.94, .84); } to { transform: scale(1.04, 1.1); } }
+.a-wing, .a-flit svg { animation: va-wing .34s ease-in-out infinite alternate; }
+@keyframes va-wing { from { transform: scaleX(1); } to { transform: scaleX(.35); } }
+.a-fly svg { transform-origin: 50% 80%; animation: va-beat .9s ease-in-out infinite alternate; }
+@keyframes va-beat { from { transform: scaleY(1.15); } to { transform: scaleY(.45); } }
+.a-beam { opacity: .5; animation: va-beam 6s ease-in-out infinite alternate; }
+@keyframes va-beam { from { transform: scaleX(1); } to { transform: scaleX(-1); } }
+/* petites vies des milieux : elles se déplacent (u = une unité du plan) */
+.vl-a.a-flit { animation: va-flit 13s ease-in-out calc(var(--i) * -4.5s) infinite; }
+@keyframes va-flit { 0%, 100% { transform: translate(0, 0); } 22% { transform: translate(calc(var(--u) * 30px), calc(var(--u) * -20px)); } 48% { transform: translate(calc(var(--u) * 58px), calc(var(--u) * 6px)); } 74% { transform: translate(calc(var(--u) * 22px), calc(var(--u) * 24px)); } }
+.vl-a.a-leaf { opacity: 0; animation: va-leaf 12s linear calc(var(--i) * -4s) infinite; }
+@keyframes va-leaf { 0% { transform: translate(0, 0) rotate(0); opacity: 0; } 8% { opacity: 1; } 50% { transform: translate(calc(var(--u) * 34px), calc(var(--u) * 80px)) rotate(200deg); } 90% { opacity: 1; } 100% { transform: translate(calc(var(--u) * 6px), calc(var(--u) * 160px)) rotate(420deg); opacity: 0; } }
+.vl-a.a-snow { opacity: 0; animation: va-snow 11s linear calc(var(--i) * -1.5s) infinite; }
+@keyframes va-snow { 0% { transform: translate(0, 0); opacity: 0; } 8% { opacity: .95; } 50% { transform: translate(calc(var(--u) * 16px), calc(var(--u) * 110px)); } 88% { opacity: .95; } 100% { transform: translate(calc(var(--u) * -4px), calc(var(--u) * 225px)); opacity: 0; } }
+.vl-a.a-fire svg { animation: va-fire 5s ease-in-out calc(var(--i) * -1.7s) infinite alternate; }
+@keyframes va-fire { 0% { transform: translate(0, 0) scale(.5); opacity: .2; } 50% { transform: translate(10px, -14px) scale(1); opacity: 1; } 100% { transform: translate(-8px, -24px) scale(.6); opacity: .3; } }
+.vl-a.a-star { z-index: 2; }
+.vl-a.a-fly { animation: va-fly 30s linear infinite; }
+@keyframes va-fly { from { transform: translate(calc(var(--u) * -80px), 0); } to { transform: translate(calc(var(--u) * 460px), calc(var(--u) * -30px)); } }
+.vl-a.a-wave { animation: va-wave 5s ease-in-out calc(var(--i) * -1.4s) infinite alternate; }
+@keyframes va-wave { from { transform: translateX(calc(var(--u) * -12px)); opacity: .45; } to { transform: translateX(calc(var(--u) * 14px)); opacity: 1; } }
+.vl-a.a-sail { animation: va-sail 46s ease-in-out infinite alternate; }
+@keyframes va-sail { from { transform: translateX(0); } to { transform: translateX(calc(var(--u) * 190px)); } }
+.vl-a.a-jump { opacity: 0; animation: va-jump 8s ease-in-out infinite; }
+@keyframes va-jump { 0%, 78% { transform: translate(0, 0) rotate(40deg); opacity: 0; } 80% { opacity: 1; } 87% { transform: translate(calc(var(--u) * -24px), calc(var(--u) * -34px)) rotate(0); opacity: 1; } 94% { opacity: 1; } 96%, 100% { transform: translate(calc(var(--u) * -48px), 0) rotate(-40deg); opacity: 0; } }
+/* les lumières, au-dessus du voile ; le jour, elles ne sont même pas dessinées */
+.w-glow { z-index: 2; opacity: var(--vl-night, 0); filter: drop-shadow(0 0 calc(var(--u) * 5px) #ffd95a); }
+.vl[data-phase="day"] .w-glow { display: none; }
+/* arrêté, pas seulement en pause : une animation en pause garde son calque graphique (mesuré : 250 calques, contre 110 à 145 ainsi) */
+.vl-z:not(.is-on) *, .vl-b:not(.is-on) .vl-b-art *, .vl-pet .cl-paused, .vl-pet .cl-paused * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .vl-z *, .vl-b-art *, .vl-card-art * { animation: none !important; } }
+html.motion-soft :is(.vl-z, .vl-b-art, .vl-card-art) * { animation: none !important; }
 
 /* ---------- animaux ---------- */
 .vl-pet {
-  position: absolute; pointer-events: auto; width: max(48px, calc(var(--u) * 80px)); aspect-ratio: 100 / 84; min-height: 40px; padding: 0;
-  transform: translate(-50%, -100%); border-radius: 14px; transition-property: width; transition-duration: var(--dur-2);
+  position: absolute; left: 0; top: 0; pointer-events: auto; width: max(48px, calc(var(--u) * 80px)); aspect-ratio: 100 / 84; min-height: 40px; padding: 0;
+  border-radius: 14px; transition-property: width; transition-duration: var(--dur-2);
 }
 .vl-pet.is-active { width: max(64px, calc(var(--u) * 112px)); }
 .vl-pet::after { content: ''; position: absolute; inset: -8px -6px -4px; }               /* cible tactile élargie */
@@ -157,7 +239,8 @@
 .vl-pet-in { position: absolute; inset: 0; display: block; }
 .vl-pet.is-walking .vl-pet-in { animation: vl-bob .55s ease-in-out infinite; }
 @keyframes vl-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5%); } }
-.vl-pet-pic { display: block; width: 100%; height: 100%; filter: brightness(calc(1 - var(--vl-night, 0) * .1)); }
+.vl-pet-pic { display: block; width: 100%; height: 100%; }
+.vl:not([data-phase="day"]) .vl-pet-pic { filter: brightness(calc(1 - var(--vl-night, 0) * .1)); }
 .vl-pet-pic.is-left { transform: scaleX(-1); }
 .vl-pet-pic svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .vl-pet-name {
@@ -213,31 +296,32 @@
   .vl-pet:hover .vl-pet-in { transform: translateY(-4%); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .vl-cloud, .vl-pet.is-walking .vl-pet-in, .vl-b.is-hint .vl-badge, .vl-bubble { animation: none; }
+  .vl-cloud, .vl-pet.is-walking .vl-pet-in, .vl-b.is-hint .vl-sign, .vl-bubble { animation: none; }
   .vl-b, .vl-pet { transition: none; }
 }
-html.motion-soft .vl-cloud, html.motion-soft .vl-pet.is-walking .vl-pet-in, html.motion-soft .vl-b.is-hint .vl-badge, html.motion-soft .vl-bubble { animation: none; }
+html.motion-soft .vl-cloud, html.motion-soft .vl-pet.is-walking .vl-pet-in, html.motion-soft .vl-b.is-hint .vl-sign, html.motion-soft .vl-bubble { animation: none; }
 html.motion-soft .vl-b, html.motion-soft .vl-pet { transition: none; }
 
 /* ============ v2.8 : construire, améliorer, les feuilles ============ */
-/* pastille de niveau (⭐⭐) au coin du bâtiment ; en mode « Améliorer », l'étiquette de prix au-dessus */
+/* étoiles de niveau, sous l'enseigne : en mode « Améliorer » seulement (sinon, les fanions et l'étoile dorée du dessin suffisent) */
+.vl:not(.is-up) .vl-lv { display: none; }
+.vl.is-up .vl-zs { opacity: .4; }                                    /* les prix passent devant les panneaux des milieux */
 .vl-lv {
-  position: absolute; right: calc(var(--u) * -24px); top: calc(var(--u) * -8px); z-index: 1; padding: 0 5px; border-radius: var(--r-pill);
-  background: var(--card); border: 2px solid var(--n-outline); font-size: max(11px, calc(var(--u) * 11px)); line-height: 1.35; letter-spacing: -1px;
+  position: absolute; left: 50%; top: 100%; transform: translate(-50%, -4px); padding: 0 5px; border-radius: var(--r-pill);
+  background: var(--card); border: 2px solid var(--n-outline); font-size: max(9px, calc(var(--u) * 8.5px)); line-height: 1.3; letter-spacing: -1px;
 }
 .vl-uptag {
-  position: absolute; left: 50%; top: calc(var(--u) * -34px); transform: translateX(-50%); z-index: 2; width: max-content; padding: 3px 10px;
+  position: absolute; left: 50%; top: calc(var(--u) * -22px); transform: translateX(-50%); z-index: 2; width: max-content; padding: 3px 10px;
   border-radius: var(--r-pill); background: var(--amber-200); color: var(--amber-900); border: 2px solid var(--amber-500); font-weight: 800;
   font-size: max(13px, calc(var(--u) * 13px)); line-height: 1.2; box-shadow: 0 2px 6px rgba(0, 0, 0, .22);
 }
 .vl-b .vl-uptag { display: none; }
 .vl.is-up .vl-b .vl-uptag { display: block; }
-.vl.is-up .vl-b.is-fixed .vl-badge, .vl.is-up .vl-b.is-built .vl-badge { visibility: hidden; }
 .vl.is-up .vl-b.is-fixed, .vl.is-up .vl-b.is-built { outline: 3px dashed var(--amber-500); outline-offset: 2px; }
 /* terrains : le chantier respire doucement, le cadenas est grisé */
-.vl-b.is-locked .vl-art { filter: grayscale(.5) brightness(.98); }
+.vl .vl-b.is-locked .vl-b-art { filter: grayscale(.5) brightness(.98); }
 .vl-b.is-locked .vl-sign { background: color-mix(in srgb, var(--card) 85%, #bdb6aa); color: var(--ink); }
-.vl-b.is-open .vl-badge { background: var(--amber-200); border-color: var(--amber-500); }
+.vl-b.is-open .vl-sign { background: var(--amber-200); }
 
 /* ce que dit le compagnon : une bande en bas de l'écran, lisible où que le plateau ait défilé */
 .vl-say {

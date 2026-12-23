@@ -196,11 +196,12 @@ test('espace parents : libellés des durées, temps joué aujourd’hui, bouton 
 });
 
 test('garde-fous : chaque endroit qui lance un jeu vérifie le temps du jour (une partie commencée se finit)', () => {
-  /* feuille des jeux : tuiles grisées, rien ne démarre */
+  /* feuille des jeux : tuiles au repos, rien ne démarre */
   const bl = code('js/ui/balade.js');
-  assert.match(bl, /const rest = timeUp\(q\);/);
-  assert.match(bl, /t\.classList\.add\('is-rest'\);\s*t\.setAttribute\('aria-disabled', 'true'\);/);
-  assert.match(bl, /t\.addEventListener\('click', \(\) => restNotice\(q, \{ el: t \}\)\);\s*return;/);
+  assert.match(bl, /const rest = !!open && timeUp\(q\)/);
+  assert.match(bl, /rest \? 'is-rest'/); assert.match(bl, /'aria-disabled': rest \? 'true' : null/);
+  assert.match(bl, /t\.addEventListener\('click', \(\) => \{\s*if \(rest\) \{ restNotice\(q, \{ el: t \}\); return; \}/);
+  assert.match(bl, /const \{ left, over \} = playNow\(q\);\s*if \(over\) \{ restNotice\(\); return; \}/, 'mini-jeu : relu au moment de partir');
   /* étape de balade (accueil, carte du pré, bilan, Mes progrès) */
   assert.match(bl, /if \(!b \|\| b\.done\) return null;\s*if \(timeUp\(q\)\) \{\s*restNotice\(q, \{ el, kind: 'why' \}\);/);
   /* accueil : le gros bouton ne lance rien et dit pourquoi */
@@ -264,7 +265,7 @@ test('devoirs (v2.6, décision du parent du 08/10/2026) : la dictée et les poé
   assert.equal(PT.hasHomework(p), true);
   const code = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
   assert.match(code('js/ui/game-shell.js'), /timeUp\(p, today\) && !homeworkOpen\(p, id\)/, 'coquille : les devoirs démarrent');
-  assert.match(code('js/ui/balade.js'), /rest && !\(gid && homeworkOpen\(q, gid\)\)/, 'feuille des jeux : tuiles des devoirs ouvertes');
+  assert.match(code('js/ui/balade.js'), /timeUp\(q\) && !\(gid && homeworkOpen\(q, gid\)\)/, 'feuille des jeux : tuiles des devoirs ouvertes');
   assert.match(code('js/games/course.js'), /if \(ctx\.timeUp\) \{ safe\(\(\) => ctx\.kit\.toast\(frTypo\(restStories\(\)\)\)\); return; \}/, 'course : les histoires attendent demain');
   assert.match(code('js/ui/home.js'), /const hw = rest && hasHomework\(q\);/, 'accueil : « 📝 Devoirs »');
 });

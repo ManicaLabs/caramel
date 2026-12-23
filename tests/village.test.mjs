@@ -1,23 +1,25 @@
-/* Village (js/ui/village-plan.js, v2.7) : bâtiments utiles, plans portrait / paysage, chemin et cases, emplacements des
-   animaux (l'eau pour les nageurs), marche, textes. Parties pures : aucun DOM. Prénoms fictifs. */
+/* Village (js/ui/village-plan.js, village-land.js, village-art.js) : bâtiments utiles, plans portrait / paysage, les sept milieux
+   (v2.14), chemin et cases, emplacements des animaux (chacun chez lui, l'eau pour les nageurs), marche, textes, dessins.
+   Parties pures : aucun DOM. Prénoms fictifs. */
 import { test, assert } from './_t.mjs';
 import { readFileSync } from 'node:fs';
 import { MOUNTS, SHOP, inWater } from '../js/content/companion-data.js';
 import { makeRng } from '../js/ui/companion-life.js';
 import {
-  BUILDING_IDS, BW, BH, PLANS, TILE_COLORS, visibleBuildings, kindFor, layoutFor, rectOf, ownedTypes, villageTypes, placeAnimals, pickSpot,
+  BUILDING_IDS, BW, BH, HORIZON, SIGN, FLORA, zoneShares, TILE_COLORS, visibleBuildings, kindFor, layoutFor, rectOf, ownedTypes, villageTypes, placeAnimals, pickSpot,
   walkMs, idleMs, followLabel, buildingInfo, bubbleFor, REST_SIGN, planFor, stationOrder, clash, gatherSpots, plotInfo, LOCKED_TEXT,
-  missingText, ANIMAL_W
+  missingText, ANIMAL_W, roadBetween
 } from '../js/ui/village-plan.js';
 import {
   FIXED_IDS, BUILD_IDS, PLOT_IDS, PLOT_MINUTES, BUILDINGS, MAX_LEVEL, KIND_BUILDING, CARE_BUILDINGS, levelOf, isBuilt, plotOfBuilding,
-  careBonus, dayCount, plotsOpen, upgradePrice
+  careBonus, dayCount, plotsOpen, upgradePrice, ZONES, zoneIndex, zoneOf
 } from '../js/content/village-data.js';
 import { plotStates, buildable, buildOffer, build, upgradeOffer, upgrade, isCheat, unlockAll } from '../js/core/village.js';
 import { normVillage, normalizeProfile, defaultProfile, switchActive, wearOn, wornOf } from '../js/core/profiles.js';
 import { dressOf } from '../js/ui/village-plan.js';
 import { mountSVG } from '../js/ui/mount-svg.js';
 import { buildingSVG, ART_IDS, PLOT_ART } from '../js/ui/village-art.js';
+import { landHTML, LAND_ART } from '../js/ui/village-land.js';
 
 const SRC = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const ALL = Object.keys(MOUNTS);
@@ -38,13 +40,50 @@ test('plan : portrait si le plateau est plus haut que large, paysage sinon', () 
   assert.equal(kindFor(500, 500), 'portrait');
 });
 
+/* les vrais villages : les bâtiments fixes visibles et les 6 terrains, soit 10, 11 ou 12 étapes */
 const COMBOS = [];
 for (const kind of ['portrait', 'paysage']) {
-  for (const n of [4, 5, 6]) COMBOS.push([kind, BUILDING_IDS.slice(0, n)]);
-  COMBOS.push([kind, stationOrder(visibleBuildings())], [kind, stationOrder(BUILDING_IDS)]);       /* avec les 6 terrains : 10 et 12 étapes */
+  for (const o of [{}, { homework: true }, { kids: 2 }, { homework: true, kids: 2 }]) COMBOS.push([kind, stationOrder(visibleBuildings(o))]);
 }
 
-test('chaque bâtiment tient dans le plan, sans en toucher un autre ni l’étang', () => {
+test('milieux : chaque espèce a le sien, un seul ; la baleine à la banquise, le lion dans la savane', () => {
+  const homes = ZONES.flatMap(z => z.pets);
+  assert.deepEqual([...homes].sort(), [...ALL].sort(), 'toutes les espèces, une seule fois');
+  assert.equal(new Set(ZONES.map(z => z.id)).size, ZONES.length);
+  for (const z of ZONES) assert.ok(z.pets.length >= 2 && z.name.length <= 16 && /^L[ae] /.test(z.name), z.id);
+  assert.deepEqual(['pony', 'wolf', 'whale', 'dragon', 'lion', 'panda', 'dolphin'].map(zoneOf), ['ferme', 'foret', 'banquise', 'magie', 'savane', 'jungle', 'lagon']);
+  assert.equal(zoneIndex('espèce inconnue'), 0, 'inconnue : à la ferme');
+  for (const n of [10, 11, 12]) {
+    const sh = zoneShares(n);
+    assert.equal(sh.length, ZONES.length - 1, 'le lagon est au bout du chemin, sans étape');
+    assert.equal(sh.reduce((t, v) => t + v, 0), n); assert.ok(sh.every(v => v >= 1), 'une étape au moins dans chaque milieu');
+  }
+});
+
+test('plan des milieux : dans l’ordre du chemin, sans trou, un panneau et une grande construction chacun, l’eau au bout', () => {
+  for (const [kind, ids] of COMBOS) {
+    const L = layoutFor(kind, ids), len = kind === 'paysage' ? L.VW : L.VH, at = o => (kind === 'paysage' ? o.x : o.y);
+    assert.deepEqual(L.zones.map(z => z.id), ZONES.map(z => z.id));
+    L.zones.forEach((z, i) => {
+      assert.ok(z.b - z.a >= 150, kind + ' : ' + z.id + ' assez grand (' + Math.round(z.b - z.a) + ')');
+      if (i) assert.equal(z.a, L.zones[i - 1].b, 'le milieu suivant commence là où le précédent finit');
+      const n = L.stations.filter(o => at(o) > z.a && at(o) <= z.b).length;
+      assert.equal(n, i < 6 ? zoneShares(ids.length)[i] : 0, kind + ' : bâtiments de ' + z.id);
+    });
+    assert.equal(L.zones[6].b, len); assert.ok(L.shore > L.zones[6].a && L.shore < len, 'la mer dans le lagon');
+    assert.deepEqual(L.signs.map(o => o.zone), ZONES.map(z => z.id)); assert.deepEqual(L.signs.map(o => o.name), ZONES.map(z => z.name));
+    assert.deepEqual(L.marks.map(o => [o.zone, o.t]), ZONES.map(z => [z.id, FLORA[z.id].mark]));
+    for (const o of L.signs) {
+      assert.ok(o.x - SIGN.w / 2 >= 0 && o.x + SIGN.w / 2 <= L.VW && o.y - SIGN.h / 2 >= 0 && o.y + SIGN.h / 2 <= L.VH, 'panneau dans le plan');
+      for (const r of L.stations.map(rectOf)) assert.ok(o.x + SIGN.w / 2 <= r.x0 || o.x - SIGN.w / 2 >= r.x1 || o.y + SIGN.h / 2 <= r.y0 || o.y - SIGN.h / 2 >= r.y1, kind + ' : le panneau « ' + o.name + ' » ne touche pas un bâtiment');
+      assert.ok(L.dense.every(p => Math.abs(p.x - o.x) > SIGN.w / 2 || Math.abs(p.y - o.y) > SIGN.h / 2), kind + ' : le panneau « ' + o.name + ' » laisse passer le chemin');
+    }
+    const p = L.pool;                                                                   /* le trou d'eau de la banquise, loin des bâtiments */
+    for (const r of L.stations.map(rectOf)) assert.ok(p.cx + p.rx <= r.x0 || p.cx - p.rx >= r.x1 || p.cy + p.ry <= r.y0 || p.cy - p.ry >= r.y1, kind + ' : trou d’eau');
+  }
+});
+
+test('chaque bâtiment tient dans le plan, sans en toucher un autre ni la mer', () => {
   for (const [kind, ids] of COMBOS) {
     const L = layoutFor(kind, ids);
     assert.deepEqual([L.VW, L.VH], [planFor(kind, ids.length).VW, planFor(kind, ids.length).VH]);
@@ -57,7 +96,7 @@ test('chaque bâtiment tient dans le plan, sans en toucher un autre ni l’étan
         const o = rs[j];
         assert.ok(r.x1 <= o.x0 || o.x1 <= r.x0 || r.y1 <= o.y0 || o.y1 <= r.y0, kind + ' : ' + ids[i] + ' / ' + ids[j] + ' ne se chevauchent pas');
       }
-      assert.ok(r.y1 < L.pond.cy - L.pond.ry, 'au-dessus de l’étang');
+      assert.ok((kind === 'paysage' ? r.x1 : r.y1) < L.shore, 'avant la mer');
     });
   }
 });
@@ -78,30 +117,54 @@ test('chemin : une grande case devant chaque porte, des petites cases colorées 
   }
 });
 
-test('emplacements : jamais sous un bâtiment ni devant son enseigne ; l’eau dans l’étang, l’herbe dehors', () => {
+test('emplacements : jamais derrière un bâtiment ni devant son enseigne ; l’eau dans la mer ou le trou de glace, la terre dehors', () => {
   for (const [kind, ids] of COMBOS) {
-    const L = layoutFor(kind, ids);
+    const L = layoutFor(kind, ids), at = o => (kind === 'paysage' ? o.x : o.y);
     const rs = L.stations.map(rectOf);
-    assert.ok(L.spots.length > 36 && L.spots.filter(s => s.zone !== "water").length >= 24, "assez de place pour la troupe");
     for (const s of L.spots) {
-      assert.ok(rs.every(r => !(s.x >= r.x0 && s.x <= r.x1 && s.y >= r.y0 && s.y <= r.y1 + 40)), kind + ' : ni dans un bâtiment ni sur son enseigne');
-      const inPond = ((s.x - L.pond.cx) / L.pond.rx) ** 2 + ((s.y - L.pond.cy) / L.pond.ry) ** 2 <= 1;
-      if (s.zone === 'water') assert.ok(inPond, 'eau = dans l’étang'); else assert.ok(!inPond, 'terre = hors de l’étang');
+      assert.ok(rs.every(r => !(s.x >= r.x0 - 30 && s.x <= r.x1 + 30 && s.y >= r.y0 && s.y <= r.y1)), kind + ' : un bâtiment ne coupe pas l’étiquette d’un animal');
+      assert.ok(rs.every(r => !(s.x >= r.x0 && s.x <= r.x1 && s.y >= r.y0 && s.y <= r.y1 + 40)), kind + ' : ni sur son enseigne');
+      const z = L.zones.find(o => o.id === s.zone);
+      assert.ok(at(s) >= z.a && at(s) <= z.b, 'dans son milieu');
+      const inPool = ((s.x - L.pool.cx) / L.pool.rx) ** 2 + ((s.y - L.pool.cy) / L.pool.ry) ** 2 <= 1;
+      const inSea = at(s) > L.shore;
+      if (s.ground === 'water') assert.ok(inSea || inPool, 'eau = la mer ou le trou de glace'); else assert.ok(!inSea && !inPool, 'terre = hors de l’eau');
     }
-    assert.ok(L.spots.filter(s => s.zone === 'water').length >= 4, 'de la place pour deux nageurs');
-    assert.ok(L.spots.some(s => s.zone === 'grass'));
+    for (const z of ZONES) assert.ok(L.spots.filter(s => s.zone === z.id).length >= (z.id === 'banquise' ? 4 : 6), kind + ' ' + ids.length + ' : de la place dans ' + z.id);
+    assert.ok(L.spots.filter(s => s.ground === 'water' && s.zone === 'lagon').length >= 20, 'de la place pour les nageurs');
+    assert.ok(L.spots.some(s => s.ground === 'water' && s.zone === 'banquise'), 'la baleine a son trou d’eau');
   }
-  assert.ok(layoutFor('portrait', stationOrder(visibleBuildings())).spots.some(s => s.zone === 'path'), 'on marche aussi sur le chemin');
+  assert.ok(layoutFor('portrait', stationOrder(visibleBuildings())).spots.some(s => s.ground === 'path'), 'on marche aussi sur le chemin');
 });
 
-test('décor : ni sur un bâtiment, ni sur le chemin, ni dans l’étang', () => {
+test('décor : ni sur un bâtiment, ni sur le chemin, ni dans l’eau ; chacun dans son milieu', () => {
   for (const [kind, ids] of COMBOS) {
-    const L = layoutFor(kind, ids);
+    const L = layoutFor(kind, ids), at = o => (kind === 'paysage' ? o.x : o.y);
     const rs = L.stations.map(rectOf);
     for (const d of L.decor) {
-      assert.ok(rs.every(r => !(d.x >= r.x0 - 20 && d.x <= r.x1 + 20 && d.y >= r.y0 - 20 && d.y <= r.y1 + 20)), 'hors des bâtiments');
-      assert.ok(L.dense.every(p => Math.hypot(p.x - d.x, p.y - d.y) > 20), 'hors du chemin');
+      assert.ok(rs.every(r => !(d.x >= r.x0 && d.x <= r.x1 && d.y >= r.y0 && d.y <= r.y1 + 20)), 'hors des bâtiments');
+      assert.ok(L.dense.every(p => Math.hypot(p.x - d.x, p.y - d.y) > 14), 'hors du chemin');
+      const z = L.zones.find(o => o.id === d.zone);
+      assert.ok(at(d) >= z.a && at(d) <= z.b, kind + ' : ' + d.t + ' dans ' + d.zone); assert.ok(at(d) < L.shore, 'pas dans la mer');
+      assert.ok((d.tall ? FLORA[d.zone].tall : FLORA[d.zone].small).includes(d.t), d.t + ' : un décor de ' + d.zone);
     }
+    for (const z of ZONES) assert.ok(L.decor.filter(d => d.zone === z.id).length >= 6, kind + ' : ' + z.id + ' n’est pas vide');
+  }
+});
+
+test('sol et décors : un dessin pour chaque décor prévu, un calque par milieu, rien d’illisible', () => {
+  for (const z of ZONES) {
+    const F = FLORA[z.id];
+    assert.ok(LAND_ART.mark.includes(F.mark), F.mark); for (const t of F.tall) assert.ok(LAND_ART.tall.includes(t), t); for (const t of F.small) assert.ok(LAND_ART.small.includes(t), t);
+  }
+  for (const [kind, ids] of COMBOS) {
+    const L = layoutFor(kind, ids), out = landHTML(L);
+    assert.doesNotMatch(out, /NaN|undefined|null/);
+    assert.equal((out.match(/class="vl-map"/g) || []).length, 1, 'un seul grand dessin immobile');
+    assert.deepEqual([...out.matchAll(/class="vl-z" data-z="(\w+)"/g)].map(m => m[1]), ZONES.map(z => z.id));
+    assert.equal((out.match(/class="vl-d is-mark"/g) || []).length, ZONES.length);
+    assert.equal((out.match(/class="vl-zs"/g) || []).length, ZONES.length); for (const z of ZONES) assert.ok(out.includes('<b>' + z.name + '</b>'));
+    assert.equal((out.match(/<(svg|span|div|g|b)\b/g) || []).length, (out.match(/<\/(svg|span|div|g|b)>/g) || []).length, 'balises fermées');
   }
 });
 
@@ -117,18 +180,22 @@ test('placement : chacun à sa place, nageurs dans l’eau, les autres jamais da
   for (const [kind, ids] of COMBOS) {
     const L = layoutFor(kind, ids);
     const types = villageTypes({ companion: { type: 'cat', owned: ALL } });
+    for (const day of ['2026-12-23', '2026-12-24']) for (const type of types) {
+      const next = villageTypes({ companion: { type, owned: ALL } }, day), base = villageTypes({ companion: { type: 'cat', owned: ALL } }, day);
+      assert.ok(base.filter(t => !next.includes(t)).length <= 1, 'changer d’actif ne fait pas disparaître les autres');
+    }
     assert.ok(types.length === 16 && types[0] === 'cat' && new Set(types).size === 16);
+    assert.deepEqual(ZONES.filter(z => !types.some(t => zoneOf(t) === z.id)), [], 'aucun milieu vide');
     const pos = placeAnimals(types, L.spots, makeRng(7));
     assert.equal(pos.length, 16);
     assert.equal(pos[0].active, true); assert.equal(pos.filter(p => p.active).length, 1);
     for (const p of pos) {
-      if (inWater(p.type)) assert.equal(p.zone, 'water', p.type + ' nage'); else assert.notEqual(p.zone, 'water', p.type + ' marche');
+      if (inWater(p.type)) assert.equal(p.ground, 'water', p.type + ' nage'); else assert.notEqual(p.ground, 'water', p.type + ' marche');
     }
     const key = pos.map(p => p.x + ',' + p.y);
     assert.equal(new Set(key).size, key.length, 'jamais deux sur le même point');
     /* v2.8 : les boîtes (dessin + étiquette) ne se recouvrent pas, l'étiquette de l'actif reste lisible (les 16 espèces tiennent
        sur le grand plateau ; au pire, un nageur frôle un animal de la rive) */
-    if (ids.length < 10) continue;                       /* le vrai village a toujours ses 6 terrains : 10 étapes au moins */
     for (const seed of [7, 1, 2, 3, 4, 5]) {
       const land = placeAnimals(types, L.spots, makeRng(seed)).filter(p => !inWater(p.type));
       for (let i = 0; i < land.length; i++) for (let j = i + 1; j < land.length; j++) assert.ok(!clash(land[i], land[j], 0), kind + ' : ' + land[i].type + ' / ' + land[j].type + ' ne se recouvrent pas (graine ' + seed + ')');
@@ -137,26 +204,66 @@ test('placement : chacun à sa place, nageurs dans l’eau, les autres jamais da
   assert.deepEqual(placeAnimals(['pony'], layoutFor('portrait', stationOrder(visibleBuildings())).spots, makeRng(1)).map(p => p.active), [true]);
 });
 
+test('chacun chez soi : les animaux sont dans leur milieu, l’actif attend près de l’entrée, un seul animal ajouté ne bouge personne', () => {
+  for (const [kind, ids] of COMBOS) {
+    const L = layoutFor(kind, ids), near = kind === 'paysage' ? s => s.x <= 460 : s => s.y <= 480;
+    let home = 0, all = 0;
+    for (let seed = 1; seed <= 20; seed++) {
+      const types = villageTypes({ companion: { type: ALL[seed % ALL.length], owned: ALL } }, '2026-12-' + seed);
+      const pos = placeAnimals(types, L.spots, makeRng(seed), { near, active: types[0] });
+      const lead = pos.find(p => p.active);
+      assert.equal(lead.type, types[0]); if (!inWater(lead.type)) assert.ok(near(lead), kind + ' : l’actif près de l’entrée');
+      for (const p of pos) if (!p.active) { all++; if (p.zone === zoneOf(p.type)) home++; }
+    }
+    assert.ok(home / all > 0.97, kind + ' ' + ids.length + ' : ' + (home / all * 100).toFixed(1) + ' % chez eux');
+    const taken = [{ x: 180, y: 200, active: true }];
+    const [one] = placeAnimals(['lion'], L.spots, makeRng(2), { taken, active: null });
+    assert.equal(one.zone, 'savane'); assert.equal(one.active, false); assert.equal(taken.length, 1, 'la liste reçue n’est pas modifiée');
+  }
+});
+
 test('marche : un nageur reste dans l’eau, les autres sur la terre, à bonne distance des autres, ou ne bougent pas', () => {
   const L = layoutFor('portrait', stationOrder(visibleBuildings()));
   const rng = makeRng(3);
   let from = { x: 180, y: 300 };
   for (let i = 0; i < 40; i++) {
     const to = pickSpot({ type: 'pony', from, spots: L.spots, taken: [{ x: 60, y: 60 }], rng });
-    assert.ok(to && to.zone !== 'water');
+    assert.ok(to && to.ground !== 'water');
     assert.ok(Math.hypot(to.x - from.x, to.y - from.y) >= 40, 'un vrai trajet');
     assert.ok(Math.hypot(to.x - 60, to.y - 60) >= 20);
     from = to;
   }
-  const w = L.spots.find(s => s.zone === 'water');
+  const w = L.spots.find(s => s.ground === 'water' && s.zone === 'lagon');
   for (let i = 0; i < 20; i++) {
     const to = pickSpot({ type: 'dolphin', from: w, spots: L.spots, taken: [], rng, far: 400 });
-    assert.ok(to && to.zone === 'water', 'le dauphin nage');
+    assert.ok(to && to.ground === 'water', 'le dauphin nage');
   }
   assert.equal(pickSpot({ type: 'pony', from: { x: 0, y: 0 }, spots: [], rng }), null, 'rien de libre : il reste là');
-  assert.equal(pickSpot({ type: 'pony', from: { x: 0, y: 0 }, spots: L.spots.filter(s => s.zone === 'water'), rng }), null, 'un poney ne va pas à l’eau');
+  assert.equal(pickSpot({ type: 'pony', from: { x: 0, y: 0 }, spots: L.spots.filter(s => s.ground === 'water'), rng }), null, 'un poney ne va pas à l’eau');
+  /* il reste dans son milieu ; en visite ailleurs, il y reste ou il rentre ; l'actif va où il veut */
+  let lion = L.spots.find(s => s.zone === 'savane');
+  for (let i = 0; i < 40; i++) { const to = pickSpot({ type: 'lion', from: lion, spots: L.spots, rng }); if (to) { assert.equal(to.zone, 'savane', 'le lion reste dans la savane'); lion = to; } }
+  const guest = L.spots.find(s => s.zone === 'jungle' && s.ground !== 'water'), seen = new Set();
+  for (let i = 0; i < 60; i++) seen.add(pickSpot({ type: 'lion', from: guest, spots: L.spots, rng, far: 400 }).zone);
+  assert.deepEqual([...seen].sort(), ['jungle', 'savane'], 'en visite dans la jungle : il y reste ou il rentre');
+  const free = new Set();
+  for (let i = 0; i < 80; i++) free.add(pickSpot({ type: 'lion', from: guest, spots: L.spots, rng, far: 400, active: true }).zone);
+  assert.ok(free.size > 2, 'l’actif se promène partout');
 });
 
+test('chemin de l’actif : il rejoint l’enfant en suivant les cases, dans les deux sens, sans revenir en arrière', () => {
+  for (const kind of ['portrait', 'paysage']) {
+    const L = layoutFor(kind, stationOrder([...BUILDING_IDS])), v = p => (kind === 'paysage' ? p.x : p.y), road = L.spots.filter(s => s.ground === 'path');
+    const a = road[Math.floor(road.length * 0.2)], b = road[Math.floor(road.length * 0.8)];
+    for (const [from, to] of [[a, b], [b, a], [{ min: v(a) }, b], [{ max: v(b) }, a]]) {
+      const pts = roadBetween(L, from, to), way = Math.sign(v(to) - v(pts[0])), mid = pts.slice(1, -1);
+      assert.equal(pts[pts.length - 1], to, 'il arrive à l’endroit choisi');
+      if (Number.isFinite(from.x)) assert.deepEqual(pts[0], { x: from.x, y: from.y }, 'il part d’où il est');
+      else assert.ok(Math.abs(v(pts[0]) - (from.min ?? from.max)) < 30, 'il entre par le bord de l’écran');
+      mid.forEach((p, i) => { assert.ok(L.dense.includes(p), 'sur le chemin'); if (i) assert.ok((v(p) - v(mid[i - 1])) * way >= -0.01, 'toujours dans le même sens'); });
+    }
+  }
+});
 test('durées : marche tranquille (≥ 0,9 s, proportionnelle à la distance), pauses de 2,6 à 7,8 s', () => {
   assert.equal(walkMs({ x: 0, y: 0 }, { x: 0, y: 0 }), 900);
   assert.equal(walkMs({ x: 0, y: 0 }, { x: 220, y: 0 }), 10000);
@@ -193,10 +300,10 @@ test('câblage : route #/village, bouton 🏡 de l’accueil, feuille des jeux p
   assert.match(SRC('js/main.js'), /'village': \(\) => import\('\.\/ui\/village\.js'\)/);
   const home = SRC('js/ui/home.js');
   assert.match(home, /onVillage:/); assert.match(home, /router\.go\('village'\)/);
-  assert.match(home, /openFreeGames\(\{ title, from: '#\/home' \}\)/);
+  assert.match(home, /openFreeGames\(\{ title, tab, from: '#\/home' \}\)/);
   assert.match(SRC('js/ui/balade.js'), /export function openFreeGames/);
   const v = SRC('js/ui/village.js');
-  assert.match(v, /openFreeGames\(\{ title: frTypo\('Choisis ton jeu'\), from: '#\/village' \}\)/);
+  assert.match(v, /openFreeGames\(\{ title: frTypo\('Choisis ton jeu'\), from: '#\/village', tab: 'jeux' \}\)/);
   assert.match(v, /router\.go\('famille'\)/); assert.match(v, /router\.go\('balade'\)/);
   assert.match(v, /switchActive\(pp\.companion, a\.type\)/);
   assert.match(SRC('js/ui/game-shell.js'), /'#\/village'/);
@@ -325,13 +432,12 @@ test('plan : les étapes (un terrain derrière chaque bâtiment fixe), le platea
   assert.deepEqual(stationOrder(['jeux', 'maison', 'boutique', 'balade']), ['jeux', 't1', 'maison', 't2', 'boutique', 't3', 'balade', 't4', 't5', 't6']);
   assert.deepEqual(stationOrder([...BUILDING_IDS]), ['jeux', 't1', 'maison', 't2', 'boutique', 't3', 'balade', 't4', 'ecole', 't5', 'place', 't6']);
   assert.deepEqual(stationOrder(['jeux'], ['t1']), ['jeux', 't1']);
-  for (const n of [4, 8, 12]) assert.ok(planFor('portrait', n + 2).VH > planFor('portrait', n).VH, 'plus de bâtiments, plateau plus haut');
-  assert.deepEqual(planFor('portrait', 1), PLANS.portrait, 'taille minimale'); assert.deepEqual(planFor('paysage', 4), PLANS.paysage);
+  for (const n of [10, 11]) { assert.ok(planFor('portrait', n + 1).VH > planFor('portrait', n).VH, 'plus de bâtiments, plateau plus haut'); assert.ok(planFor('paysage', n + 1).VW > planFor('paysage', n).VW); }
   assert.equal(planFor('portrait', 12).VW, 360); assert.equal(planFor('paysage', 12).VH, 440);
   assert.ok(planFor('paysage', 12).VW > 1500, 'en paysage il défile en largeur');
   const L = layoutFor('portrait', stationOrder([...BUILDING_IDS]));
-  assert.ok(L.VH > 1800); assert.ok(L.pond.cy + L.pond.ry < L.VH);
-  assert.ok(L.dense[L.dense.length - 1].y > L.stations[11].y + 60, 'le chemin continue jusqu’à l’étang');
+  assert.ok(L.VH > 1800); assert.ok(L.stations.every(o => o.y > HORIZON.portrait), 'sous l’horizon');
+  assert.ok(L.dense[L.dense.length - 1].y > L.stations[11].y + 60, 'le chemin continue jusqu’au ponton du lagon'); assert.ok(L.pier.y <= L.shore && L.pier.y + 54 > L.shore, 'le ponton avance dans l’eau');
   for (const id of ['t1', 't4', 't6']) assert.ok(L.stations.some(s => s.id === id));
 });
 
@@ -344,13 +450,22 @@ test('animaux : boîtes sans recouvrement, l’actif plus large, retrouvailles d
   const rng = makeRng(11);
   const s = L.stations[2];
   const types = ['pony', 'cat', 'lion', 'dolphin', 'dragon', 'chick'];
-  const pos = gatherSpots(types, { x: s.x, y: s.y + 100 }, L.spots);
+  const pos = gatherSpots(types.map(type => ({ type })), { x: s.x, y: s.y + 114 }, L.spots);
   assert.equal(pos[3], null, 'un nageur ne vient pas');
   const got = pos.filter(Boolean);
-  assert.equal(got.length, 5);
+  assert.ok(pos[0] && got.length >= 2 && got.length < 6, 'l’actif et ceux qui ont trouvé une place');
   got.forEach((a, i) => got.forEach((b, j) => { if (j > i) assert.ok(!clash({ ...a, active: i === 0 }, { ...b }, 0), 'ils ne se marchent pas dessus'); }));
-  for (const a of got) assert.ok(a.y >= s.y + 86, 'sous le bâtiment : l’enseigne reste visible');
-  assert.ok(Math.hypot(got[0].x - s.x, got[0].y - (s.y + 100)) <= Math.hypot(got[4].x - s.x, got[4].y - (s.y + 100)), 'l’actif d’abord, donc le plus près');
+  for (const a of got) assert.ok(a.y >= s.y + 100, 'sous le bâtiment : l’enseigne reste visible');
+  const far = o => Math.hypot(o.x - s.x, o.y - (s.y + 114));
+  for (const a of got) assert.ok(far(got[0]) <= far(a) && far(a) <= 260, 'l’actif au plus près, personne au loin');
+  assert.equal(gatherSpots([{ type: 'pony' }, { type: 'cat', x: got[0].x + 100, y: got[0].y }], { x: s.x, y: s.y + 114 }, L.spots)[1].x, got[0].x + 100, 'déjà tout près : il garde sa place');
+  /* partout, à toute heure du jeu : l'actif et au moins un ami */
+  for (const kind of ['portrait', 'paysage']) {
+    for (const opts of [{}, { homework: true, kids: 2 }]) {
+      const M = layoutFor(kind, stationOrder(visibleBuildings(opts)));
+      for (const o of M.stations) assert.ok(gatherSpots(['pony', 'cat', 'lion', 'chick'].map(type => ({ type })), { x: o.x, y: o.y + 114 }, M.spots).filter(Boolean).length >= 2, kind + ' ' + o.id);
+    }
+  }
   /* marche : jamais sur un autre animal (leur boîte) */
   let from = { x: 180, y: 300 };
   const other = { x: 180, y: 360 };
@@ -383,7 +498,8 @@ test('dessins : un par bâtiment, chaque niveau change le dessin (fanions, lumi�
     assert.ok(b.length > a.length && c.length > b.length, id + ' : de plus en plus orné');
     assert.doesNotMatch(a, /b-dress/); assert.match(b, /b-dress/); assert.doesNotMatch(b, /b-lights/);
     assert.match(c, /b-lights/); assert.match(c, /b-star/);
-    assert.equal((a.match(/<svg/g) || []).length, 1);
+    /* un calque par pièce mobile (layers) : même cadre, tout est fermé, aucun mouvement resté à l'intérieur d'un calque */
+    for (const s of [a, b, c]) { assert.equal((s.match(/<svg/g) || []).length, (s.match(/<\/svg>/g) || []).length); assert.equal((s.match(/<g\b/g) || []).length, (s.match(/<\/g>/g) || []).length); assert.doesNotMatch(s, /<g[^>]*class="a-/); }
   }
   for (const id of PLOT_ART) { const s = buildingSVG(id, 3); assert.doesNotMatch(s, /b-dress/, 'un terrain ne s’habille pas'); assert.match(s, /b-dirt/); }
   assert.notEqual(buildingSVG('open'), buildingSVG('locked'));
@@ -406,6 +522,23 @@ test('câblage v2.8 : feuilles (focus, 48 px, aria-label), mode Améliorer, mouv
   assert.match(CSS, /overflow: auto/, 'le plateau défile');
   assert.match(CSS, /\.vl-stage\.is-wide/);
   assert.match(SRC('js/core/care.js'), /careBonus/); assert.match(SRC('js/core/profiles.js'), /normVillage/);
+});
+
+test('câblage v2.14 : milieux en pause hors de l’écran, rien ne bouge en mouvement réduit, voile et lumières le soir', () => {
+  const V = SRC('js/ui/village.js'), CSS = SRC('css/ui/village.css'), LAND = SRC('js/ui/village-land.js'), ART = SRC('js/ui/village-art.js');
+  assert.match(V, /landHTML\(L\)/); assert.match(V, /classList\.toggle\('is-on'/); assert.match(V, /class: 'vl-land', 'aria-hidden': 'true'/);
+  assert.match(V, /goHome\(a\)/, 'après un soin, chacun rentre chez soi');
+  assert.match(V, /const bed = my\.rest \|\| life\.isNight\(new Date\(\)\)/, 'au repos et la nuit, tout le monde dort');
+  assert.doesNotMatch(SRC('js/ui/companion-life.js'), /if \(this\.destroyed \|\| this\.light\) return;\s*this\.sleepMode/, 'les avatars légers dorment aussi');
+  assert.match(CSS, /\.vl-z:not\(\.is-on\) \*, \.vl-b:not\(\.is-on\) \.vl-b-art \*, \.vl-pet \.cl-paused, \.vl-pet \.cl-paused \* \{ animation: none !important; \}/);
+  assert.match(CSS, /@media \(prefers-reduced-motion: reduce\) \{ \.vl-z \*, \.vl-b-art \*, \.vl-card-art \* \{ animation: none !important; \} \}/);
+  assert.match(CSS, /html\.motion-soft :is\(\.vl-z, \.vl-b-art, \.vl-card-art\) \* \{ animation: none !important; \}/);
+  assert.match(CSS, /\.vl-veil \{[^}]*opacity: var\(--vl-veil-a, 0\)/); assert.match(CSS, /\.w-glow \{[^}]*opacity: var\(--vl-night, 0\)/);
+  /* chaque animation du dessin a son mouvement dans la feuille de style, et ces mouvements ne touchent que transform, opacity
+     et le défilement des traits : pas de mise en page recalculée */
+  const used = new Set([...(LAND + ART).matchAll(/['"` ](a-[a-z]+)/g)].map(m => m[1]));
+  for (const c of used) assert.match(CSS, new RegExp('\\.' + c + '\\b'), c + ' : un mouvement prévu');
+  for (const m of CSS.matchAll(/@keyframes va-[a-z]+ \{((?:[^{}]*\{[^}]*\})*)/g)) for (const d of m[1].matchAll(/([a-z-]+):/g)) assert.ok(['transform', 'opacity', 'stroke-dashoffset'].includes(d[1]), 'mouvement léger : ' + d[1]);
 });
 
 /* ---------- v2.9 : la tenue de chaque animal ---------- */

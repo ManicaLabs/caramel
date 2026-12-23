@@ -5,6 +5,7 @@
 
 import { gradeIndex } from '../core/levels.js';
 import { hasList as hasDictee, toWork as dicteeDue } from '../core/dictee.js';
+import { zoneIndex } from '../content/village-data.js';
 
 export const GAMES = [
   { id: 'course', title: 'La course de {N}', short: 'La course', icon: '🏁',
@@ -76,6 +77,9 @@ export const MINI_GAMES = [
   { pet: 'rabbit',   game: 'lapin',       title: 'Le Grand Potager' },
   { pet: 'kangaroo', game: 'kangourou',   title: 'Le Grand Bond' }
 ];
+/* les mini-jeux de ces animaux-là (défaut : tous), rangés comme le village : ferme, forêt, banquise… */
+export const miniGamesOf = (pets = MINI_GAMES.map(m => m.pet)) =>
+  MINI_GAMES.filter(m => pets.includes(m.pet)).sort((a, b) => zoneIndex(a.pet) - zoneIndex(b.pet));
 
 export const GAME_BY_ID = Object.fromEntries(GAMES.map(g => [g.id, g]));
 /* axe → jeu qui l'entraîne (axe principal) */

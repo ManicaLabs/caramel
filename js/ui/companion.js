@@ -196,27 +196,25 @@ function arrowKeys(bar, keys, now, go) {
     go(keys[(keys.indexOf(now()) + d + keys.length) % keys.length]);
   });
 }
+/* une rangée d'onglets : tabs = [[clé, …contenu du bouton]], panel = id de ce qu'ils montrent (l'onglet s'appelle panel + '-' + clé),
+   cls = [classe de la rangée, classe d'un onglet], onPick(clé) = l'enfant a changé d'onglet → { el, key() } */
+export function tabRow(tabs, { label, panel, cls, key = tabs[0][0], onPick }) {
+  const el = h('div', { class: cls[0], role: 'tablist', 'aria-label': label });
+  const btns = new Map(tabs.map(([k, ...kids]) => [k,
+    h('button', { type: 'button', class: cls[1], role: 'tab', id: panel + '-' + k, 'aria-controls': panel, on: { click: () => pick(k) } }, kids)]));
+  const show = () => { for (const [k, b] of btns) { const on = k === key; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; b.classList.toggle('on', on); } };
+  const pick = k => { if (k === key) return; audio.tap(); key = k; show(); onPick(k); };
+  el.append(...btns.values());
+  arrowKeys(el, [...btns.keys()], () => key, k => { pick(k); btns.get(k).focus(); });
+  show();
+  return { el, key: () => key };
+}
 /* v2.13 : habits rangés par partie du corps (SHOP_PARTS), une seule montrée à la fois — boutique et feuille de tenue.
    items = habits à ranger, onPick() = l'enfant a choisi une autre partie → { el, items() : ceux de la partie montrée } */
 export function partTabs(items, gridId, onPick) {
   const parts = SHOP_PARTS.filter(([, , slots]) => items.some(it => slots.includes(it.slot)));
-  const el = h('div', { class: 'cc-where', role: 'tablist', 'aria-label': 'Où le mettre' });
-  const tabs = new Map();
-  let key = '';
-  const show = k => {
-    key = k;
-    for (const [x, b] of tabs) { const on = x === k; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; b.classList.toggle('on', on); }
-  };
-  const pick = k => { if (k === key) return; audio.tap(); show(k); onPick(); };
-  for (const [k, word, , ico] of parts) {
-    const b = h('button', { type: 'button', class: 'cc-wtab', role: 'tab', 'aria-controls': gridId, 'data-part': k }, accIcon(ico, 28), word);
-    b.addEventListener('click', () => pick(k));
-    tabs.set(k, b);
-    el.appendChild(b);
-  }
-  arrowKeys(el, [...tabs.keys()], () => key, k => { pick(k); tabs.get(k).focus(); });
-  show(parts[0][0]);
-  return { el, items: () => { const slots = parts.find(p => p[0] === key)[2]; return items.filter(it => slots.includes(it.slot)); } };
+  const row = tabRow(parts.map(([k, word, , ico]) => [k, accIcon(ico, 28), word]), { label: 'Où le mettre', panel: gridId, cls: ['cc-where', 'cc-wtab'], onPick });
+  return { el: row.el, items: () => { const slots = parts.find(p => p[0] === row.key())[2]; return items.filter(it => slots.includes(it.slot)); } };
 }
 
 /* ---------- décor du diorama (SVG statiques, couleurs par variables CSS posées selon l'heure) ---------- */

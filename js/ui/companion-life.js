@@ -472,7 +472,7 @@ class Life {
     if (o.sleep === true || o.sleep === false) this.sleepMode = o.sleep;
     const night = this.sleepMode === null ? isNight(new Date()) : this.sleepMode;
     if (o.awake && !this.sleeping) { this.awakeUntil = nowMs() + 45000; this.lastTouch = nowMs(); }
-    else if (this.autoSleep && !this.sleeping && night) this._sleepNow();
+    else if ((this.autoSleep || this.sleepMode === true) && !this.sleeping && night) this._sleepNow();
     if (this.sleeping) { this.svg.classList.add('sleep'); }
     if (o.mood && typeof o.mood === 'object') this.setMood(o.mood);
     this._applyPoses(1);
@@ -943,8 +943,14 @@ class Life {
     return ok;
   }
   sleep(v) {
-    if (this.destroyed || this.light) return;
+    if (this.destroyed) return;
     this.sleepMode = v === true ? true : v === false ? false : null;
+    if (this.light) {                                           /* avatar léger : il ferme ou rouvre les yeux, sans mise en scène */
+      this.sleeping = v === true;
+      this.svg.classList.toggle('sleep', this.sleeping);
+      this._applyPoses(900);
+      return;
+    }
     if (v === true && !this.sleeping) this._fallAsleep();
     else if (v === false && this.sleeping) this._wakeUp(false);
     else if (v === null || v === undefined) { this.awakeUntil = 0; this._clockCheck(); }

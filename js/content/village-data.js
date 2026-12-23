@@ -28,6 +28,22 @@ export const isPlotId = id => typeof id === 'string' && PLOT_IDS.includes(id);
 export const isFixedId = id => typeof id === 'string' && FIXED_IDS.includes(id);
 export const isBuildId = id => typeof id === 'string' && BUILD_IDS.includes(id);
 
+/* ---------- les milieux du plateau (v2.14) ----------
+   Demande du parent du 23/12/2026 : « des zones plus marquées selon les animaux ». Dans l'ordre du chemin ; pets = les
+   espèces qui y vivent (chacune une seule fois, tests/village.test.mjs) ; le lagon est au bout du chemin, sans bâtiment. */
+export const ZONES = Object.freeze([
+  { id: 'ferme', name: 'La ferme', pets: ['pony', 'horse', 'cat', 'dog', 'chick', 'rabbit', 'guinea'] },
+  { id: 'foret', name: 'La forêt', pets: ['bear', 'owl', 'wolf', 'redpanda', 'koala'] },
+  { id: 'banquise', name: 'La banquise', pets: ['penguin', 'whale'] },
+  { id: 'magie', name: 'Le pays magique', pets: ['unicorn', 'dragon'] },
+  { id: 'savane', name: 'La savane', pets: ['lion', 'giraffe', 'kangaroo'] },
+  { id: 'jungle', name: 'La jungle', pets: ['tiger', 'parrot', 'snake', 'panda'] },
+  { id: 'lagon', name: 'Le lagon', pets: ['dolphin', 'flamingo', 'hippo', 'croc', 'capy'] }
+]);
+/* rang du milieu d'une espèce le long du chemin (inconnue : la ferme) */
+export const zoneIndex = type => Math.max(0, ZONES.findIndex(z => z.pets.includes(type)));
+export const zoneOf = type => ZONES[zoneIndex(type)].id;
+
 /* name = enseigne ; what = une phrase ; lines = ce que fait le bâtiment à chaque niveau (1, 2, 3) ; up = prix des
    niveaux 2 et 3 ; price = prix de construction ; kind = soin de care.js ; act = verbe du gros bouton ;
    done / full = ce que dit le compagnon (sans accord : plusieurs animaux) */

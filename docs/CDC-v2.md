@@ -438,6 +438,17 @@ docs/CDC-v2.md
 
 ## 18. Journal de livraison
 
+### v2.14.0 (23/12/2026) — un village en sept milieux, de vrais bâtiments, un menu qui se lit
+**Demande du parent** : « améliore l'espace village pour avoir des zones plus marquées selon les animaux (aquatique, forêt, savane, banquise…), améliore les bâtiments, que ce soit animé, et améliore le menu des exercices et des jeux ».
+
+**Le village** : le chemin traverse sept milieux, chacun avec son sol, son panneau, sa grande construction et ses décors : la ferme (moulin), la forêt (arbre-cabane), la banquise (igloo, trou d'eau), le pays magique (château), la savane (baobab), la jungle (cascade), le lagon (phare, mer). Les 28 animaux ont chacun le leur : la baleine à la banquise, le lion dans la savane, le dauphin au lagon. Ils y vivent, y dorment (devant la cabane-dodo pour les plus proches) et y rentrent après un soin. L'animal actif, lui, rejoint l'enfant quand il se déplace, en suivant les cases du chemin comme un pion.
+- **Animé** : ailes du moulin, cascade, vagues, neige, papillons, feuilles, oiseaux, voilier ; fumées, linge, balançoire et bulles des bâtiments. Le soir, un voile bleu, des fenêtres qui s'allument, des lucioles, le faisceau du phare et les guirlandes. Seul ce qui est à l'écran bouge ; rien ne bouge en mouvement réduit.
+- **Bâtiments** : les treize et les terrains redessinés pour qu'on devine leur rôle sans lire (bonnet de nuit, baignoire au canard, toque de chef, montgolfière). Chaque niveau garde ses fanions, puis ses lumières, ses pots de fleurs et son étoile.
+
+**Le menu « Choisis ton jeu »** (accueil, village) : une seule longue liste devient deux onglets. **✏️ Exercices** : les huit exercices rangés en Français et Maths, chacun avec un vrai dessin qui dit ce qu'on y fait, puis « Avec un copain ». **🎪 Jeux** : trois tuiles par rangée (cinq sur grand écran), l'animal dans son milieu, avec sa tenue et ses ⭐ déjà gagnées, dans l'ordre du village ; l'ombre du prochain animal à adopter 🔒. Le 💛 de l'accueil et le chapiteau du village ouvrent les Jeux, le reste ouvre les Exercices ; l'école et la récompense gardent une simple grille d'exercices.
+
+**Corrigé au passage** : au repos ou la nuit, avec plus de huit animaux, seul l'actif dormait ; le titre du village était coupé à 320 px.
+
 ### v2.13.0 (23/12/2026) — une vraie garde-robe
 **Demande du parent** : « ajoute plus de décorations pour les animaux, actuellement il en existe moins d'une dizaine, c'est trop peu ». **Livré** : 43 accessoires au lieu de 8 (de 30 à 200 🍎), qui vont aux 28 animaux, éveillés ou endormis :
 - **Tête (12)** : casquette, bonnet à pompon, béret, chapeau de paille, chapeau de fête, couronne de fleurs, bonnet de Noël, toque de chef, chapeau de pirate, chapeau de magicien, casque de viking, couronne ;

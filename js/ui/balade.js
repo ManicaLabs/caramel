@@ -10,8 +10,10 @@
    en cours ; cette carte du pré reste l'aperçu de la journée (pierres = icônes des jeux, sans étiquettes) avec un
    seul bouton. Exporte STEP_KIND, stepInfo(), currentStep(), launchStep() et openGamePicker() (accueil, bilan).
    v2.4 — temps de jeu du jour (js/core/playtime.js, js/ui/play-limit.js) : une fois atteint, launchStep ne lance plus
-   rien (le compagnon dit gentiment pourquoi), la feuille des jeux montre ses tuiles grisées sous « {N} se repose 💤
-   À demain ! », et le bouton de cette carte devient « À demain ! 💤 » (« Encore un jeu ? » laisse place à la phrase). */
+   rien (le compagnon dit gentiment pourquoi), la feuille des jeux montre ses tuiles au repos sous « {N} se repose 💤
+   À demain ! », et le bouton de cette carte devient « À demain ! 💤 » (« Encore un jeu ? » laisse place à la phrase).
+   v2.14 — « Choisis ton jeu » (accueil, village) : deux onglets, « Exercices » (par matière) et « Jeux » (un par animal
+   adopté, dans son milieu, avec ses étoiles) ; la récompense et l'école gardent une simple grille d'exercices. */
 
 import { h, clear, dayStr, frTypo, loadCSS, svg } from '../core/util.js';
 import * as store from '../core/store.js';
@@ -22,10 +24,14 @@ import * as kit from './kit.js';
 import { fillTemplate, wornOf } from '../core/profiles.js';
 import { themeOf } from '../core/themes.js';
 import { ensureToday } from '../core/session.js';
-import { gamesFor, GAME_BY_ID, MINI_GAMES, MINI_GAMES_URL } from '../games/index.js';
-import { mountReady, avatarOf, setAvatar, stageOf } from './companion.js';
+import { axisSubject } from '../core/axes.js';
+import { miniStars } from '../core/mini-time.js';
+import { gamesFor, GAME_BY_ID, miniGamesOf, MINI_GAMES_URL } from '../games/index.js';
+import { mountReady, avatarOf, avatarSVG, setAvatar, stageOf, tabRow } from './companion.js';
+import { GAME_ART } from './game-art.js';
 import { playNow, timeUp, restLine, restNotice, restKind, REST_TEXT, homeworkOpen, hasHomework } from './play-limit.js';
 import { inWater, MOUNTS } from '../content/companion-data.js';
+import { zoneOf } from '../content/village-data.js';
 import { ownedTypes } from './village-plan.js';
 import * as voice from './voice.js';
 
@@ -73,109 +79,116 @@ function waitSheet(q, why) {
   return s;
 }
 
-/* feuille « Choisis ton jeu » : tuiles (icône + nom court), aucune description ; exclude = jeu(x) à éviter
-   (jamais deux fois le même jeu de suite ; jeu remplacé faute de micro) ; onPick(id) appelé une fois la feuille
-   refermée ; onCancel(raison) si l'enfant la referme sans choisir (croix, fond, glissé, Échap) → api de la feuille ;
-   extras = tuiles en plus, sur toute la largeur après les jeux : [{ id, icon, title, label?, onPick() }] (accueil :
-   « 👫 Avec un copain », js/ui/duel.js) */
-export function openGamePicker({ title = 'Choisis ton jeu', exclude = null, only = null, onPick, onCancel, extras = null } = {}) {
-  const q = store.getProfile();
-  if (!q) return null;
-  const skip = new Set([].concat(exclude || []).filter(Boolean));
-  const keep = only ? new Set([].concat(only).filter(Boolean)) : null;       /* only : ces jeux-là seulement (l'école du village) */
-  const list = gamesFor(q.classe).filter(g => !skip.has(g.id) && (!keep || keep.has(g.id)));
-  const grid = h('div', { class: 'bl-pick' });
-  /* temps de jeu du jour atteint (v2.4, js/ui/play-limit.js) : tuiles grisées, une petite phrase au-dessus ; toucher
-     une tuile la fait juste remuer et redit la phrase (aucun jeu ne démarre) */
-  const rest = timeUp(q);
-  const restTxt = rest ? restLine(q) : '';
-  let s = null;
-  const tile = (t, label, go, gid) => {
-    if (rest && !(gid && homeworkOpen(q, gid))) {          /* v2.6 : les devoirs (dictée, poésies) restent ouverts */
-      t.classList.add('is-rest');
-      t.setAttribute('aria-disabled', 'true');
-      t.setAttribute('aria-label', label + ' : ' + restTxt);
-      t.appendChild(h('span', { class: 'bl-pick-zz', 'aria-hidden': 'true' }, '💤'));
-      t.addEventListener('click', () => restNotice(q, { el: t }));
-      return;
-    }
-    t.addEventListener('click', () => {
-      audio.tap();
-      if (s) s.close('action').then(go); else go();
-    });
-  };
-  for (const g of list) {
-    const label = fillTemplate(g.title, q);
-    const t = h('button', { type: 'button', class: 'bl-pick-tile', 'aria-label': label },
-      h('span', { class: 'bl-pick-ico', 'aria-hidden': 'true' }, g.icon),
-      h('span', { class: 'bl-pick-t', 'aria-hidden': 'true' }, fillTemplate(g.short || g.title, q)));
-    t.style.setProperty('--tint', 'var(--tile-' + g.id + ', ' + (g.tint || 'var(--card)') + ')');
-    /* v2.6 : un jeu qui attend un contenu de l'adulte (la dictée : sa liste de mots) — tuile visible mais en attente,
-       un toucher dit gentiment pourquoi (le compagnon, sa phrase, « D'accord ») */
-    if (!rest && typeof g.ready === 'function' && !g.ready(q)) {
-      const why = frTypo(WAIT_TEXT[g.id] || 'Ce jeu attend qu’un adulte le prépare.');
-      t.classList.add('is-wait');
-      t.setAttribute('aria-label', label + ' : ' + why);
-      t.appendChild(h('span', { class: 'bl-pick-zz', 'aria-hidden': 'true' }, '🔒'));
-      t.addEventListener('click', () => { audio.tap(); waitSheet(q, why); });
-      grid.appendChild(t);
-      continue;
-    }
-    tile(t, label, () => { if (typeof onPick === 'function') onPick(g.id); }, g.id);
-    grid.appendChild(t);
-  }
-  for (const x of Array.isArray(extras) ? extras : []) {
-    if (!x || (typeof x.onPick !== 'function' && !x.wait)) continue;
-    const label = frTypo(x.label || x.title);
-    const t = h('button', { type: 'button', class: 'bl-pick-tile is-wide', 'data-id': x.id || null, 'aria-label': label },
-      h('span', { class: 'bl-pick-ico', 'aria-hidden': 'true' }, x.icon),
-      h('span', { class: 'bl-pick-t', 'aria-hidden': 'true' }, frTypo(x.title)));
-    if (x.wait) {                                         /* v2.9.1 : mini-jeu d'un animal pas encore adopté */
-      t.classList.add('is-wait');
-      t.setAttribute('aria-label', label + ' : ' + x.wait);
-      t.appendChild(h('span', { class: 'bl-pick-zz', 'aria-hidden': 'true' }, '🔒'));
-      t.addEventListener('click', () => { audio.tap(); waitSheet(q, x.wait); });
-      grid.appendChild(t);
-      continue;
-    }
-    tile(t, label, () => { try { x.onPick(); } catch (e) { console.error(e); } });
-    grid.appendChild(t);
-  }
-  const content = rest ? h('div', { class: 'bl-pick-wrap' }, h('p', { class: 'bl-rest' }, restTxt + (hasHomework(q) ? ' ' + frTypo('Les devoirs, eux, restent ouverts 📝') : '')), grid) : grid;
-  s = kit.sheet({
-    title: frTypo(title), content, label: 'Choisis ton jeu',
+/* ---------- « Choisis ton jeu » : une tuile = une image et un nom (v2.14) ---------- */
+/* open() = lancer, une fois la feuille refermée ; wait = ce qu'il faut faire avant (tuile 🔒 : un toucher le dit) ; gid = jeu de
+   GAMES. Temps de jeu du jour atteint (v2.4, js/ui/play-limit.js) : tuile au repos 💤, un toucher la fait remuer et redit la
+   phrase, rien ne démarre ; les devoirs (dictée, poésies) restent ouverts (v2.6) */
+function pickTile(q, leave, { pic, name, hint, stars = 0, gid = '', wait = '', open = null, wide = false }) {
+  const rest = !!open && timeUp(q) && !(gid && homeworkOpen(q, gid));
+  const mark = rest ? '💤' : wait ? '🔒' : stars ? '⭐ ' + stars : '';
+  const t = h('button', { type: 'button', class: ['bl-pick-tile', wide && 'is-wide', rest ? 'is-rest' : wait && 'is-wait'], 'aria-disabled': rest ? 'true' : null,
+    'aria-label': frTypo(name + ' : ' + (rest ? restLine(q) : wait || hint)) },
+  pic, h('span', { class: 'bl-pick-t', 'aria-hidden': 'true' }, name), mark && h('span', { class: 'bl-pick-mark', 'aria-hidden': 'true' }, mark));
+  t.addEventListener('click', () => {
+    if (rest) { restNotice(q, { el: t }); return; }
+    audio.tap();
+    if (wait) waitSheet(q, wait); else leave(open);
+  });
+  return t;
+}
+const picture = (html, attrs) => h('span', { class: 'bl-pick-pic', 'aria-hidden': 'true', html, ...attrs });
+/* un exercice : son dessin (js/ui/game-art.js) sur la teinte du thème ; un jeu qui attend un contenu de l'adulte (la dictée : sa
+   liste de mots) reste visible, en attente (v2.6) */
+const gameTile = (q, leave, onPick) => g => pickTile(q, leave, {
+  pic: picture(GAME_ART[g.id], { style: '--tint:var(--tile-' + g.id + ',' + g.tint + ')' }), name: g.short, hint: g.blurb, gid: g.id,
+  wait: g.ready && !g.ready(q) ? frTypo(WAIT_TEXT[g.id] || 'Ce jeu attend qu’un adulte le prépare.') : '', open: () => onPick(g.id)
+});
+/* un animal debout dans son milieu, avec sa tenue ; immobile (css : aucun mouvement dans les tuiles) */
+const petPicture = (q, type, cls) => picture(avatarSVG(type, wornOf(q.companion, type), 100, '', { stage: stageOf(q) }), { 'data-zone': zoneOf(type), class: ['bl-pick-pic', cls] });
+const grid = tiles => h('div', { class: ['bl-pick', tiles.length < 5 && 'is-few'] }, tiles);
+
+/* la feuille ; temps de jeu du jour atteint : la phrase au-dessus des tuiles */
+function pickSheet(q, title, tiles, onCancel) {
+  const content = h('div', null,
+    timeUp(q) && h('p', { class: 'bl-rest' }, restLine(q), hasHomework(q) && [h('br'), frTypo('Les devoirs, eux, restent ouverts 📝')]), tiles);
+  const s = kit.sheet({
+    title: frTypo(title), content,
     onClose: reason => { if (!['action', 'nav', 'api'].includes(reason) && typeof onCancel === 'function') onCancel(reason); }
   });
-  if (s && s.el) motion.stagger(grid.children, el => motion.enter(el, { from: 'scale', dur: 320 }), 40);
+  arrive(content);
+  return s;
+}
+/* les premières tuiles arrivent en cascade (les autres sont sous le pli) */
+const arrive = box => motion.stagger([...box.querySelectorAll('.bl-pick-tile')].slice(0, 9), el => motion.enter(el, { from: 'scale', dur: 320 }), 35);
+
+/* choisir un exercice (récompense de la balade, bilan, école du village) ; exclude = jeu(x) à éviter (jamais deux fois le même
+   jeu de suite ; jeu remplacé faute de micro) ; only = ces jeux-là seulement ; onPick(id) appelé une fois la feuille refermée ;
+   onCancel(raison) si l'enfant la referme sans choisir (croix, fond, glissé, Échap) → api de la feuille */
+export function openGamePicker({ title = 'Choisis ton jeu', exclude = null, only = null, onPick, onCancel } = {}) {
+  const q = store.getProfile();
+  if (!q) return null;
+  const skip = [].concat(exclude || []);
+  const list = gamesFor(q.classe).filter(g => !skip.includes(g.id) && (!only || only.includes(g.id)));
+  const s = pickSheet(q, title, grid(list.map(gameTile(q, go => s.close('action').then(go), onPick))), onCancel);
   return s;
 }
 
-/* feuille des jeux libres (hors balade), la même sur l'accueil et au village ; en bas, « 👫 Avec un copain » (chacun sur son
-   téléphone, js/ui/duel.js) ; from = écran où revenir après le jeu ('#/home', '#/village') ; only = seulement ces jeux-là
-   (l'école : les devoirs, sans « copain ») ; more = tuiles en plus, avant « copain » (les mini-jeux du village)
-   → api de la feuille, ou null */
-export function openFreeGames({ title = 'Choisis ton jeu', from = '#/home', only = null } = {}) {
-  /* v2.9.1 : les mini-jeux des animaux adoptés, à l'accueil comme au village, et une seule tuile 🔒 pour les autres
-     (16 tuiles verrouillées surchargeraient la feuille) */
+/* le menu des jeux libres (hors balade), le même sur l'accueil et au village, en deux onglets : tab = 'exos' (les exercices par
+   matière, puis « Avec un copain », js/ui/duel.js) ou 'jeux' (v2.9 : un mini-jeu par animal adopté, dans l'ordre des milieux du
+   village, et une seule tuile 🔒 pour tous les autres) ; from = écran où revenir après le jeu ('#/home', '#/village') ; only =
+   seulement ces exercices-là, sans onglets (l'école : les devoirs) → api de la feuille, ou null */
+export function openFreeGames({ title = 'Choisis ton jeu', from = '#/home', tab = 'exos', only = null } = {}) {
   const q = store.getProfile();
-  const owned = ownedTypes(q);
-  const more = MINI_GAMES.filter(m => owned.includes(m.pet)).map(m => ({ id: 'mini-' + m.game, icon: MOUNTS[m.pet].em, title: m.title,
-    onPick: () => {
-      /* v2.9.4 : le temps restant suit dans l'adresse (rien = sans limite) ; relu ici : la feuille a pu rester ouverte */
-      const { left, over } = playNow(store.getProfile());
-      if (over) { restNotice(); return; }
-      /* v2.12 : la tenue, la taille et les couleurs suivent aussi (pages de titre et de victoire du jeu) */
-      location.href = MINI_GAMES_URL + '?' + new URLSearchParams({ game: m.game, p: q.id,
-        ...(Number.isFinite(left) ? { left: left.toFixed(1) } : {}), worn: wornOf(q.companion, m.pet).join(','),
-        stage: stageOf(q), theme: themeOf(q.settings && q.settings.theme).id });
-    } }));
-  if (more.length < MINI_GAMES.length) {
-    more.push({ id: 'mini-more', icon: '🎪', title: 'D’autres jeux d’animaux',
-      wait: frTypo('Adopte un nouvel animal à la boutique : il apporte son jeu !') });
-  }
-  const duel = { id: 'duel', icon: '👫', title: 'Avec un copain', label: 'Avec un copain : le même défi, chacun sur son téléphone',
-    onPick: () => router.go('duel') };
-  return openGamePicker({ title, only, onPick: id => { ssSet(FROM_KEY, from); router.go('play/' + id); }, extras: only ? null : [...more, duel] });
+  if (!q) return null;
+  const play = id => { ssSet(FROM_KEY, from); router.go('play/' + id); };
+  if (only) return openGamePicker({ title, only, onPick: play });
+  const leave = go => s.close('action').then(go);
+  const exos = () => [
+    ...[['fr', 'Français'], ['ma', 'Maths']].flatMap(([subject, word]) => [h('h3', { class: 'bl-pick-h' }, word),
+      h('div', { class: 'bl-pick' }, gamesFor(q.classe).filter(g => axisSubject(g.primary) === subject).map(gameTile(q, leave, play)))]),
+    pickTile(q, leave, { wide: true, name: 'Avec un copain', hint: 'le même défi, chacun sur son téléphone', open: () => router.go('duel'),
+      pic: h('span', { class: 'bl-pick-duo', 'aria-hidden': 'true', html: avatarOf(q, 52) + avatarSVG(q.companion.type === 'cat' ? 'dog' : 'cat', [], 52) }) })
+  ];
+  const jeux = () => {
+    const mine = miniGamesOf(ownedTypes(q)), next = miniGamesOf().find(m => !mine.includes(m)), won = miniStars(q.id);
+    const tiles = mine.map(m => {
+      const n = won[m.game] || 0;
+      return pickTile(q, leave, { pic: petPicture(q, m.pet), name: m.title, stars: n, open: () => playMini(m),
+        hint: MOUNTS[m.pet].label + (n ? ', ' + n + (n > 1 ? ' étoiles gagnées' : ' étoile gagnée') : '') });
+    });
+    if (next) {
+      tiles.push(pickTile(q, leave, { pic: petPicture(q, next.pet, 'is-shadow'), name: 'D’autres jeux d’animaux',
+        wait: frTypo('Adopte un nouvel animal à la boutique : il apporte son jeu !') }));
+    }
+    return [grid(tiles)];
+  };
+  const panel = h('div', { id: 'bl-pick-panel', role: 'tabpanel' });
+  const show = key => {
+    panel.setAttribute('aria-labelledby', panel.id + '-' + key);
+    clear(panel).append(...(key === 'jeux' ? jeux() : exos()));
+  };
+  const tabs = tabRow([['exos', '✏️ Exercices'], ['jeux', '🎪 Jeux']], { label: 'Exercices ou jeux', panel: panel.id, cls: ['cc-rayons', 'cc-rayon'], key: tab,
+    onPick: key => {
+      /* la feuille ne rétrécit pas d'un onglet à l'autre : les onglets restent sous le doigt */
+      s.el.style.minHeight = 'min(' + s.el.offsetHeight + 'px, 92dvh)';
+      show(key); s.el.scrollTop = 0; arrive(panel);
+    } });
+  show(tab);
+  const s = pickSheet(q, title, panel);
+  const head = s.el.querySelector('.kit-sheet-head');         /* onglets dans l'en-tête, qui reste en haut quand les tuiles défilent */
+  head.classList.add('bl-pick-head'); head.append(tabs.el);
+  return s;
+}
+/* la page des mini-jeux (jeux/koala/) */
+function playMini(m) {
+  const q = store.getProfile();
+  /* v2.9.4 : le temps restant suit dans l'adresse (rien = sans limite) ; relu ici : la feuille a pu rester ouverte */
+  const { left, over } = playNow(q);
+  if (over) { restNotice(); return; }
+  /* v2.12 : la tenue, la taille et les couleurs suivent aussi (pages de titre et de victoire du jeu) */
+  location.href = MINI_GAMES_URL + '?' + new URLSearchParams({ game: m.game, p: q.id,
+    ...(Number.isFinite(left) ? { left: left.toFixed(1) } : {}), worn: wornOf(q.companion, m.pet).join(','),
+    stage: stageOf(q), theme: themeOf(q.settings && q.settings.theme).id });
 }
 
 /* lance l'étape i de la balade du jour (jeu imposé, ou feuille de choix pour la récompense « au choix ») ;

@@ -9,7 +9,7 @@
        🍎 et 🔥, bulle de pensée 🍎 quand il a faim ; sous la scène : 4 soins en icônes (jauges en anneau, ✓ quand c'est
        déjà fait, 🛍️ dorée quand un objet nouveau est à portée de pommes) ;
      - sous le bouton : les pierres de la balade (icônes des jeux ; toucher = la carte du pré #/balade), puis
-       🎲 « Jeux » (feuille de tuiles, sans description ; en bas, « 👫 Avec un copain » : le même défi sur deux
+       🎲 « Jeux » (feuille « Choisis ton jeu » : exercices, jeux des animaux, « Avec un copain » = le même défi sur deux
        téléphones, js/ui/duel.js), 🏡 « Mon village » (v2.7 : l'écran où vivent tous les animaux et d'où l'on rejoint jeux,
        soins, boutique, balade, devoirs et place ; js/ui/village.js) et 📈 « Mes progrès » — ce dernier seulement quand
        le radar a quelque chose à montrer (une partie jouée ou une fiche importée) : divulgation progressive.
@@ -313,10 +313,10 @@ const HOME = {
       const s = launchStep(cur, { from: '#/home' });
       if (s) my.sheet = s;
     }
-    /* partie libre (hors balade) ; en bas de la feuille, « 👫 Avec un copain » (chacun sur son téléphone, js/ui/duel.js) */
-    function openGames(title) {
+    /* partie libre (hors balade) ; tab = onglet ouvert : les exercices d'habitude, 'jeux' (ceux des animaux) depuis le 💛 */
+    function openGames(title, tab) {
       if (sheetOpen()) return;
-      const s = openFreeGames({ title, from: '#/home' });
+      const s = openFreeGames({ title, tab, from: '#/home' });
       if (s) my.sheet = s;
     }
 
@@ -511,7 +511,7 @@ const HOME = {
       onPlay: el => {
         const q = store.getProfile(); if (!q || sheetOpen()) return;
         if (timeUp(q, today)) { renderPlay(); restNotice(q, { el, kind: 'why' }); return; }
-        audio.tap(); openGames(frTypo('Choisis ton jeu'));
+        audio.tap(); openGames(frTypo('Choisis ton jeu'), 'jeux');
       } });
     fitPlate();                                   /* trésor posé sur la scène : sa largeur est connue */
     try { document.fonts.ready.then(() => { if (my === st) fitPlate(); }); } catch (_) {}

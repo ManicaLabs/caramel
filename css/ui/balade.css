@@ -66,33 +66,85 @@
 .bl-empty { margin-top: 30px; text-align: center; display: flex; flex-direction: column; gap: 14px; align-items: center; }
 .bl-empty-ico { font-size: 3rem; line-height: 1; }
 
-/* ---------- choix du jeu libre (feuille) ---------- */
-.bl-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+/* ---------- « Choisis ton jeu » (feuille, v2.14) : une tuile = une image et un nom ----------
+   téléphone : trois tuiles par rangée (--n), dans les deux onglets, moins si le texte est agrandi (une tuile garde de quoi écrire
+   « opérations ») ; quatre tuiles ou moins : en grand, centrées */
+.bl-pick { --n: 3; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(max(5.3rem, (100% - 10px * (var(--n) - 1)) / var(--n) - 1px), 1fr)); }
+.bl-pick.is-few { display: flex; flex-wrap: wrap; justify-content: center; }
+.bl-pick.is-few > * { width: min(calc(50% - 5px), 200px); }
+.bl-pick.is-few .bl-pick-t { padding-inline: 8px; font-size: 1.05rem; }
+.bl-pick-h { margin: 12px 2px 7px; font-size: 1rem; font-weight: 700; line-height: 1.2; color: var(--ink-2); }
+.bl-pick-h:first-child { margin-top: 2px; }
 .bl-pick-tile {
-  min-height: 100px; padding: 12px 8px; border-radius: var(--r-m); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-  background: var(--tint, var(--card)); border: 3px solid var(--card); box-shadow: var(--shadow-1); text-align: center;
-  transition: transform var(--dur-1) var(--ease-out);
+  position: relative; display: flex; flex-direction: column; min-width: 0; border-radius: var(--r-m); scroll-margin-top: 140px;   /* au clavier : jamais sous l'en-tête collant */
+  background: var(--card); border: 2px solid var(--pink-200); box-shadow: var(--shadow-1); transition: transform var(--dur-1) var(--ease-out);
 }
 .bl-pick-tile:active { transform: scale(.96); }
-/* teinte : jeton du thème --tile-<jeu> posé par openGamePicker (balade.js) */
-.bl-pick-ico { font-size: 2.3rem; line-height: 1; }
-.bl-pick-t { font-weight: 700; font-size: 1.05rem; color: var(--ink); line-height: 1.2; }
-/* tuile en plus, sur toute la largeur (« 👫 Avec un copain ») : icône et nom côte à côte, bordure pointillée */
-.bl-pick-tile.is-wide { grid-column: 1 / -1; min-height: 72px; flex-direction: row; gap: 12px; border: 3px dashed var(--pink-400); background: var(--card); }
+/* --tint : jeton du thème --tile-<jeu>, posé par balade.js ; une image sous le pli n'est dessinée qu'en y arrivant (28 animaux) */
+.bl-pick-pic { display: block; aspect-ratio: 4 / 3; margin: 4px 4px 0; border-radius: 12px; overflow: hidden; background: var(--tint); content-visibility: auto; }
+.bl-pick-pic svg { display: block; width: 100%; height: 100%; }
+.bl-pick-t { flex: 1; display: grid; place-content: center; padding: 5px 3px 7px; font-size: .92rem; font-weight: 700; line-height: 1.15; text-align: center; text-wrap: balance; color: var(--ink); }
+/* coin de l'image : ⭐ gagnées, 💤 au repos, 🔒 à préparer ou à adopter (à gauche : les animaux regardent à droite) */
+.bl-pick-mark {
+  position: absolute; top: 7px; left: 7px; padding: 2px 6px; border-radius: var(--r-pill); background: var(--card);
+  font-size: .8rem; font-weight: 700; line-height: 18px; color: var(--ink);
+}
+/* un animal dans son milieu : un ciel et une colline, aux couleurs du sol du village (js/ui/village-land.js) */
+.bl-pick-pic[data-zone] { padding: 5% 6% 0; background: radial-gradient(86% 60% at 50% 108%, var(--sol) 97%, var(--bord) 98% 99.4%, transparent 100%) var(--ciel); }
+[data-zone="ferme"] { --ciel: #d9f3fd; --sol: #a5e07a; --bord: #7cc557; }
+[data-zone="foret"] { --ciel: #d3ecc6; --sol: #6fb15b; --bord: #4c8747; }
+[data-zone="banquise"] { --ciel: #bfe3f8; --sol: #f6fcff; --bord: #a9d3ee; }
+[data-zone="magie"] { --ciel: #f7e6ff; --sol: #cfaefa; --bord: #b088e6; }
+[data-zone="savane"] { --ciel: #fff0c9; --sol: #f1c263; --bord: #dca548; }
+[data-zone="jungle"] { --ciel: #bdeed8; --sol: #2faf87; --bord: #178562; }
+[data-zone="lagon"] { --ciel: #e2f9fc; --sol: #5fd0e2; --bord: #35abc9; }
+/* « D'autres jeux d'animaux » : l'ombre d'un animal à adopter, sans milieu (ce n'est pas encore un jeu à lui) */
+.bl-pick-pic.is-shadow { background: var(--pink-100); }
+.bl-pick-pic.is-shadow svg { filter: brightness(0) opacity(.25); }
+/* « Avec un copain » : sur toute la largeur, le compagnon et un autre animal face à face, puis le nom */
+.bl-pick-tile.is-wide { width: 100%; min-height: 60px; margin-top: 12px; flex-direction: row; align-items: center; justify-content: center; gap: 12px; }
+.bl-pick-tile.is-wide .bl-pick-t { flex: none; padding: 0; font-size: 1.05rem; }
+.bl-pick-tile.is-wide .bl-pick-mark { position: static; }
+.bl-pick-duo { display: flex; gap: 2px; }
+.bl-pick-duo svg:last-child { transform: scaleX(-1); }
+/* des images, pas des animaux vivants : aucune boucle d'attente (l'id passe devant les règles de mouvement réduit de mount.css) */
+#bl-pick-panel .c-rig * { animation: none !important; }
+/* onglets dans l'en-tête collant de la feuille */
+.bl-pick-head .cc-rayons { margin: 0 0 8px; }
+.bl-pick-head .cc-rayon { font-size: 1.1rem; }
+.bl-pick-head .cc-rayon:not(.on) { border-color: var(--pink-200); }
+/* téléphone couché, tablette, ordinateur : cinq tuiles par rangée, onglets à côté du titre */
+@media (min-width: 600px) {
+  .bl-pick { --n: 5; }
+  .bl-pick-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .bl-pick-head .kit-sheet-grab { flex: 0 0 100%; }
+  .bl-pick-head .kit-sheet-title { margin: 0 0 8px 2px; }
+  .bl-pick-head .cc-rayons { flex: 0 1 340px; margin-right: 52px; }
+}
+/* téléphone couché : sans la poignée (le titre se glisse aussi) et un peu serrées, les deux rangées d'exercices se voient d'emblée */
+@media (min-width: 600px) and (max-height: 500px) {
+  .bl-pick-head .kit-sheet-grab { display: none; }
+  .bl-pick-pic { aspect-ratio: 3 / 2; }
+  .bl-pick-h { margin-block: 6px 4px; }
+}
+/* très petit téléphone : le mot le plus long tient dans sa tuile */
+@media (max-width: 340px) { .bl-pick { gap: 7px; } .bl-pick-t { font-size: .875rem; } }
 
 /* ---------- temps de jeu du jour atteint (v2.4, js/ui/play-limit.js) ----------
-   tuiles grisées (rien ne démarre : toucher = la phrase), petite phrase au-dessus ; le gros bouton « À demain ! 💤 »
+   tuiles au repos, image grisée et nom lisible (rien ne démarre : toucher = la phrase), petite phrase au-dessus ; le gros bouton « À demain ! 💤 »
    (accueil, carte du pré, bilan) : calme et lisible, jamais « en panne » (texte au contraste plein) */
 .bl-rest {
   margin: 0 0 12px; padding: 10px 14px; border-radius: var(--r-m); text-align: center;
   background: color-mix(in srgb, var(--violet) 14%, var(--card)); color: var(--ink-2); font-weight: 600; line-height: 1.35;
 }
 .bl-cta .bl-rest { margin: 2px 0 0; width: 100%; }
-.bl-pick-tile.is-rest { position: relative; filter: grayscale(.85); opacity: .6; box-shadow: none; }
+.bl-pick-tile.is-rest { box-shadow: none; }
 .bl-pick-tile.is-rest:active { transform: none; }
-.bl-pick-zz { position: absolute; top: 6px; right: 8px; font-size: 1.1rem; line-height: 1; }
+.bl-pick-tile.is-rest .bl-pick-t { color: var(--ink-2); }
+.is-rest .bl-pick-pic, .is-rest .bl-pick-duo { filter: grayscale(.85); opacity: .5; }
 /* v2.6 : jeu qui attend un contenu de l'adulte (la dictée sans liste) : visible, un peu pâle, 🔒 dans le coin */
-.bl-pick-tile.is-wait { position: relative; opacity: .72; border-style: dashed; }
+.bl-pick-tile.is-wait { border-style: dashed; box-shadow: none; }
+.is-wait .bl-pick-pic:not(.is-shadow) { opacity: .55; }
 .btn.play.is-rest {
   background: color-mix(in srgb, var(--ink-5) 20%, var(--card)); color: var(--ink-2); filter: none; opacity: 1;
   box-shadow: 0 6px 0 color-mix(in srgb, var(--ink-5) 55%, var(--card)), var(--shadow-1);
@@ -111,7 +163,6 @@
   .bl-scene { flex: none; width: auto; height: min(680px, calc(100dvh - 104px)); }
   .bl-cta { position: static; flex: 0 1 380px; padding: 22px; }
   .bl-cta.is-done { padding: 22px; gap: 12px; }
-  .bl-pick { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 /* ---------- téléphone couché (v2.9.4) : « Jouer ▶ » à côté du sentier, qui défile (balade.js le cale sur le compagnon) ---------- */

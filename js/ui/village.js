@@ -47,36 +47,16 @@ import { openFreeGames } from './balade.js';
 import { playNow, restKind, restNotice, hasHomework, homeworkOpen } from './play-limit.js';
 import { readAloud, speak as voiceSpeak, hush as voiceHush } from './voice.js';
 import * as vp from './village-plan.js';
-import { buildingSVG, NS_INK } from './village-art.js';
+import { buildingSVG } from './village-art.js';
+import { landHTML } from './village-land.js';
 import { openBuildSheet, openBuildingSheet, openUpgradeSheet, openDressSheet } from './village-sheets.js';
 import * as vcore from '../core/village.js';
 import { doCare, feed } from '../core/care.js';
 import { switchActive, wearOn, wornOf } from '../core/profiles.js';
-import { BUILDINGS, KIND_BUILDING, isPlotId, levelOf, plotOfBuilding } from '../content/village-data.js';
+import { BUILDINGS, KIND_BUILDING, isPlotId, levelOf, plotOfBuilding, zoneOf } from '../content/village-data.js';
 
-const HZ = { portrait: 76, paysage: 84 };                    /* l'horizon du décor, en unités du plan, sous le haut du plateau */
 const SCALE_MAX = 1.6;                                       /* plus gros que ça, les bâtiments deviendraient énormes (tablette, bureau) */
 let st = null;
-
-/* ---------- décor du plateau (SVG, plan en unités) ---------- */
-const tree = d => `<g transform="translate(${d.x} ${d.y}) scale(${d.s})"><ellipse class="v-shade" cx="0" cy="2" rx="22" ry="7"/><rect class="v-trunk" x="-4.5" y="-22" width="9" height="24" rx="3" stroke="${NS_INK}" stroke-width="2"/>`
-  + `<circle class="v-leaf" cx="0" cy="-36" r="21" stroke="${NS_INK}" stroke-width="2"/><circle class="v-leaf2" cx="-7" cy="-42" r="7"/><circle class="v-fruit" cx="9" cy="-30" r="3"/><circle class="v-fruit" cx="-11" cy="-27" r="3"/></g>`;
-const bush = d => `<g transform="translate(${d.x} ${d.y}) scale(${d.s})"><ellipse class="v-shade" cx="0" cy="3" rx="18" ry="5"/><circle class="v-leaf" cx="-9" cy="-4" r="10" stroke="${NS_INK}" stroke-width="1.8"/><circle class="v-leaf" cx="9" cy="-3" r="11" stroke="${NS_INK}" stroke-width="1.8"/><circle class="v-leaf2" cx="0" cy="-10" r="10" stroke="${NS_INK}" stroke-width="1.8"/></g>`;
-const flower = d => `<g transform="translate(${d.x} ${d.y})"><path d="M0,0V8" stroke="#4fae5f" stroke-width="2" stroke-linecap="round"/>`
-  + [0, 72, 144, 216, 288].map(a => `<circle cx="${(Math.cos(a * Math.PI / 180) * 4).toFixed(1)}" cy="${(Math.sin(a * Math.PI / 180) * 4).toFixed(1)}" r="2.8" class="v-petal"/>`).join('') + '<circle r="2.2" class="v-eye"/></g>';
-const DECOR = { tree, bush, flower };
-
-function mapSVG(L) {
-  const p = L.pond;
-  let s = `<svg class="vl-map" viewBox="0 0 ${L.VW} ${L.VH}" preserveAspectRatio="none" focusable="false" aria-hidden="true">`;
-  s += `<g class="v-pond"><ellipse class="v-pond-edge" cx="${p.cx}" cy="${p.cy + 3}" rx="${p.rx + 7}" ry="${p.ry + 6}"/><ellipse class="v-water" cx="${p.cx}" cy="${p.cy}" rx="${p.rx}" ry="${p.ry}" stroke="${NS_INK}" stroke-width="2.2"/>`
-    + `<path class="v-water-hi" d="M${p.cx - p.rx * 0.55},${p.cy - p.ry * 0.35}q14,-6 28,0M${p.cx + p.rx * 0.2},${p.cy + p.ry * 0.3}q14,-6 28,0M${p.cx - p.rx * 0.1},${p.cy - p.ry * 0.1}q10,-4 20,0" fill="none" stroke-width="2.4" stroke-linecap="round"/></g>`;
-  s += `<path class="v-way-edge" d="${L.path}"/><path class="v-way" d="${L.path}"/>`;
-  for (const t of L.tiles) s += `<g transform="translate(${t.x} ${t.y}) scale(1 .7) rotate(${t.rot})"><rect class="v-tile c${t.c}" x="-11" y="-11" width="22" height="22" rx="6"/></g>`;
-  for (const d of L.door) s += `<g class="v-stop s-${d.id}" transform="translate(${d.x} ${d.y})"><ellipse class="v-stop-edge" rx="25" ry="14"/><ellipse class="v-stop-top" rx="20" ry="10.5"/><ellipse class="v-stop-hi" cx="-6" cy="-3" rx="8" ry="2.6"/></g>`;
-  for (const d of L.decor) s += DECOR[d.t](d);
-  return s + '</svg>';
-}
 
 const HILLS = '<svg viewBox="0 0 400 60" preserveAspectRatio="none" focusable="false" aria-hidden="true"><path class="h-far" d="M0,36C40,12 92,8 140,26C190,44 240,14 292,10C340,7 380,24 400,28V60H0Z"/><path class="h-near" d="M0,46C60,28 122,32 182,44C242,56 300,32 360,36C380,38 392,42 400,44V60H0Z"/></svg>';
 const CLOUD = '<svg viewBox="0 0 64 30" focusable="false" aria-hidden="true"><path d="M12,27C5,27 2,22.5 3.5,18C5,14 9,12.5 12.5,13.5C13.5,7.5 19,4 25,5.5C28.5,1.5 36,1 40.5,5C45,3 52,5.5 53,11.5C58.5,11.5 62,15.5 61,20.5C60.2,24.5 57,27 53,27Z" fill="var(--vl-cloud)"/></svg>';
@@ -101,7 +81,7 @@ const VILLAGE = {
     if (!p || !p.classe) return;
     const my = st = {
       root, timers: new Set(), unsubs: [], sheet: null, card: null, care: '', pets: new Map(), bubble: null, L: null, kind: '', key: '',
-      rest: false, night: false, up: false, busy: false, ready: false, ro: null, returnTo: null, said: null
+      rest: false, night: false, bed: false, up: false, busy: false, ready: false, ro: null, returnTo: null, said: null
     };
     const later = (fn, ms) => { const t = setTimeout(() => { my.timers.delete(t); if (st === my) fn(); }, ms); my.timers.add(t); return t; };
     const noMove = () => motion.reduced();
@@ -121,11 +101,11 @@ const VILLAGE = {
 
     /* ----- plateau : le monde (ciel + herbe) défile, le plateau est posé dedans ----- */
     const board = h('div', { class: 'vl-board' });
-    const mapBox = h('div', { class: 'vl-map-box' });
+    const land = h('div', { class: 'vl-land-in' });          /* le sol et les décors des milieux : à la place du plateau, il déborde sur les côtés */
     const bldBox = h('div', { class: 'vl-blds', role: 'group', 'aria-label': 'Les bâtiments du village' });
     const petBox = h('div', { class: 'vl-pets', role: 'group', 'aria-label': 'Les animaux du village' });
-    board.append(mapBox, bldBox, petBox);
-    const world = h('div', { class: 'vl-world' }, sky, board);
+    board.append(bldBox, petBox);
+    const world = h('div', { class: 'vl-world' }, sky, h('div', { class: 'vl-land', 'aria-hidden': 'true' }, land), board);
     const stage = h('div', { class: 'vl-stage', tabindex: '-1' }, world);
     const sayBox = h('p', { class: 'vl-say', role: 'status', hidden: true });
     const careBox = h('div', { class: 'vl-care', hidden: true });
@@ -142,11 +122,11 @@ const VILLAGE = {
       const s = life.skyAt(new Date());
       const set = (k, v) => screen.style.setProperty(k, v);
       set('--vl-sky-top', s.sky.top); set('--vl-sky-bot', s.sky.bot);
-      set('--vl-grass-top', s.land.grassTop); set('--vl-grass-bot', s.land.grassBot);
       set('--vl-hill-far', s.land.hillFar); set('--vl-hill-near', s.land.hillNear);
-      set('--vl-water', s.land.water); set('--vl-water-hi', s.land.waterHi); set('--vl-cloud', s.land.cloud);
-      set('--vl-wood', s.land.wood); set('--vl-trunk', s.land.trunk); set('--vl-leaf', s.land.leaf); set('--vl-leaf2', s.land.leaf2);
+      set('--vl-cloud', s.land.cloud); set('--vl-trunk', s.land.trunk); set('--vl-leaf', s.land.leaf);
       set('--vl-night', String(Math.round(s.night * 100) / 100));
+      /* le voile du soir sur les milieux : orangé à l'aube et au crépuscule, bleu la nuit */
+      set('--vl-veil', life.mixHex('#e8894a', '#1b2358', s.night)); set('--vl-veil-a', (Math.max(s.glow * 0.2, s.night * 0.56)).toFixed(2));
       screen.setAttribute('data-phase', s.phase);
       const hz = parseFloat(screen.style.getPropertyValue('--vl-hz')) || 120;
       /* soleil / lune : de gauche à droite, haut dans le ciel à midi, bas près des collines au lever et au coucher */
@@ -174,16 +154,18 @@ const VILLAGE = {
       const sc = Math.min(SCALE_MAX, kind === 'portrait' ? w / P.VW : hgt / P.VH);
       board.style.width = Math.round(P.VW * sc) + 'px';
       board.style.height = Math.round(P.VH * sc) + 'px';
-      board.style.setProperty('--u', sc.toFixed(4));
+      for (const el of [board, land]) el.style.setProperty('--u', sc.toFixed(4));
       stage.classList.toggle('is-wide', kind === 'paysage');
       screen.style.setProperty('--vl-vw', w + 'px');
       my.u = sc;
-      screen.style.setProperty('--vl-hz', Math.round(board.offsetTop + HZ[kind] * sc) + 'px');
+      screen.style.setProperty('--vl-hz', Math.round(board.offsetTop + vp.HORIZON[kind] * sc) + 'px');
+      Object.assign(land.style, { left: board.offsetLeft + 'px', top: board.offsetTop + 'px', width: board.offsetWidth + 'px', height: board.offsetHeight + 'px' });
       const key = kind + '|' + ids.join(',');
       const fresh = key !== my.key;
       if (fresh) { my.key = key; my.kind = kind; rebuild(kind, ids); }
       applySky();
       if (fresh) scrollToActive();
+      wake();
     }
     const unit = (x, y) => ({ left: (x / my.L.VW * 100).toFixed(3) + '%', top: (y / my.L.VH * 100).toFixed(3) + '%' });
     /* le plateau défile : à l'ouverture (ou si le plan change), l'animal actif est dans la fenêtre */
@@ -197,6 +179,66 @@ const VILLAGE = {
         });
       } catch (_) {}
     }
+
+    /* ----- ce que montre l'écran, le long du chemin (unités du plan) ----- */
+    const along = o => (my.kind === 'paysage' ? o.x : o.y);
+    function view() {
+      const wide = my.kind === 'paysage', a = (wide ? stage.scrollLeft - board.offsetLeft : stage.scrollTop - board.offsetTop) / my.u;
+      return [a, a + (wide ? stage.clientWidth : stage.clientHeight) / my.u];
+    }
+    /* seuls les milieux et les bâtiments à l'écran bougent (batterie) */
+    function wake() {
+      if (!my.L) return;
+      const [a, b] = view();
+      for (const el of land.querySelectorAll('.vl-z')) { const z = my.L.zones.find(o => o.id === el.dataset.z); el.classList.toggle('is-on', z.b > a - 60 && z.a < b + 60); }
+      for (const el of bldBox.children) { const v = along(my.L.stations.find(o => o.id === el.dataset.s)); el.classList.toggle('is-on', v > a - 120 && v < b + 170); }
+    }
+    /* « Je te suis partout ! » : l'enfant s'est arrêté ailleurs, l'actif le rejoint (il entre par le bord de l'écran) */
+    function followView() {
+      const a = [...my.pets.values()].find(o => o.active);
+      if (!a || !my.L || a.frozen || my.busy || my.care || my.bed || sheetOpen()) return;
+      const [lo, hi] = view(), inView = o => along(o) > lo + 40 && along(o) < hi;
+      if (inView(whereIs(a)) && inView(a)) return;            /* il est là, et il y reste */
+      const seen = my.L.spots.filter(o => along(o) > lo + 110 && along(o) < hi - 40), road = seen.filter(o => o.ground === 'path');
+      const pick = spots => vp.pickSpot({ type: a.type, from: { x: 0, y: 0 }, spots, taken: [...my.pets.values()].filter(o => o !== a), rng, lo: 0, far: Infinity, active: true });
+      const to = pick(road) || pick(seen);
+      if (!to) return;                                        /* un nageur reste dans son eau */
+      stop(a);
+      const before = along(a) < lo, far = along(a) < lo - 60 || along(a) > hi + 120;
+      const edge = before ? lo - 20 : hi + 100;
+      if (inWater(a.type)) {
+        if (far) put(a, my.kind === 'paysage' ? edge : to.x, my.kind === 'paysage' ? to.y : edge);
+        void a.el.offsetWidth;                                /* posé au bord avant de repartir */
+        moveTo(a, to, 2600);
+      } else walkPath(a, vp.roadBetween(my.L, far ? (before ? { min: edge } : { max: edge }) : a, to));
+    }
+    /* il suit le chemin case après case, comme un pion sur un plateau de jeu */
+    function walkPath(a, pts) {
+      const end = pts[pts.length - 1];
+      clearTimeout(a.t);
+      halt(a);
+      put(a, end.x, end.y, end.zone);
+      if (noMove() || typeof a.el.animate !== 'function') { schedule(a, vp.idleMs(rng)); return; }
+      let len = 0;
+      const at = pts.map((p, i) => (len += i ? Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y) : 0));
+      const ms = Math.max(900, Math.min(4200, len / 130 * 1000));
+      a.run = a.el.animate(pts.map((p, i) => ({ transform: where(p.x, p.y), offset: len ? at[i] / len : 1 })), { duration: ms });
+      a.el.classList.add('is-walking');
+      a.walking = true;
+      const run = a.run;
+      let left = null;
+      pts.forEach((p, i) => {                                 /* il regarde où il va */
+        const l = i + 1 < pts.length ? pts[i + 1].x < p.x : left;
+        if (l !== left) later(() => { if (a.run === run) a.pic.classList.toggle('is-left', l); }, at[i] / (len || 1) * ms);
+        left = l;
+      });
+      a.t = later(() => { halt(a); schedule(a, vp.idleMs(rng)); }, ms);
+    }
+    let wakeQ = 0, followT = 0;
+    stage.addEventListener('scroll', () => {
+      if (!wakeQ) wakeQ = requestAnimationFrame(() => { wakeQ = 0; if (st === my) wake(); });
+      clearTimeout(followT); followT = later(followView, 700);
+    }, { passive: true });
 
     /* ----- ce que montre chaque étape : bâtiment fixe, bâtiment construit, terrain libre ou fermé ----- */
     function stationInfo(s) {
@@ -228,9 +270,8 @@ const VILLAGE = {
       const r = vp.rectOf(s);
       const b = h('button', { type: 'button', class: 'vl-b is-' + i.kind, 'data-b': i.b, 'data-s': s.id, 'aria-label': i.aria },
         h('span', { class: 'vl-b-art', html: buildingSVG(i.art, i.level), 'aria-hidden': 'true' }),
-        h('span', { class: 'vl-badge', 'aria-hidden': 'true' }, i.em),
-        i.level >= 2 ? h('span', { class: 'vl-lv', 'aria-hidden': 'true' }, '⭐'.repeat(i.level)) : null,
-        h('span', { class: 'vl-sign', 'aria-hidden': 'true' }, h('span', { class: 'vl-sign-t' }, i.label), h('span', { class: 'vl-sign-sub' }, i.closed ? vp.REST_SIGN : '')),
+        h('span', { class: 'vl-sign', 'aria-hidden': 'true' }, h('span', { class: 'vl-sign-t' }, i.em + NBSP + i.label), h('span', { class: 'vl-sign-sub' }, i.closed ? vp.REST_SIGN : ''),
+          i.level >= 2 ? h('span', { class: 'vl-lv' }, '⭐'.repeat(i.level)) : null),
         i.up ? h('span', { class: 'vl-uptag', 'aria-hidden': 'true' }, i.up) : null);
       Object.assign(b.style, unit(r.x0, r.y0), { width: (vp.BW / my.L.VW * 100).toFixed(3) + '%', height: (vp.BH / my.L.VH * 100).toFixed(3) + '%', zIndex: String(Math.round(s.y)) });
       b.classList.toggle('is-closed', i.closed);
@@ -246,14 +287,14 @@ const VILLAGE = {
         if (old && old.dataset.sig === sigOf(stationInfo(s)) && s.id !== popId) continue;
         const had = old && old.contains(document.activeElement);
         const nb = buildingEl(s);
-        if (old) old.replaceWith(nb); else bldBox.appendChild(nb);
+        if (old) { nb.classList.toggle('is-on', old.classList.contains('is-on')); old.replaceWith(nb); } else bldBox.appendChild(nb);
         if (had || s.id === popId) { try { nb.focus({ preventScroll: true }); } catch (_) {} }
         if (s.id === popId && !noMove()) { try { motion.pop(nb, { scale: 1.18, dur: 560 }); motion.sparkle(nb, { count: 12 }); } catch (_) {} }
       }
     }
     function rebuild(kind, ids) {
       const L = my.L = vp.layoutFor(kind, ids);
-      mapBox.innerHTML = mapSVG(L);
+      land.innerHTML = landHTML(L);
       clear(bldBox);
       for (const s of L.stations) bldBox.appendChild(buildingEl(s));
       syncPets(true);
@@ -269,7 +310,7 @@ const VILLAGE = {
       a.life = null;
       if (svg) {
         try {
-          a.life = life.bringToLife(svg, { species: a.type, stage: stageOf(q), interactive: false, greet: false, light: !a.active && my.pets.size > 8, sleep: my.rest || my.night ? true : null });
+          a.life = life.bringToLife(svg, { species: a.type, stage: stageOf(q), interactive: false, greet: false, light: !a.active && my.pets.size > 8, sleep: my.bed ? true : null });
         } catch (_) { a.life = null; }
       }
       a.drawnActive = a.active;
@@ -284,10 +325,12 @@ const VILLAGE = {
       return a.active ? frTypo(nameOf(q) + ', ' + m.noun + ' qui te suit partout. Touche pour dire bonjour.')
         : frTypo(m.label + ' : touche pour dire bonjour, puis choisis ' + (m.g === 'f' ? 'si elle' : 's’il') + ' te suit.');
     }
-    const put = (a, x, y) => {
+    const where = (x, y) => `translate(calc(var(--u) * ${x.toFixed(1)}px), calc(var(--u) * ${y.toFixed(1)}px)) translate(-50%, -100%)`;
+    const put = (a, x, y, zone) => {
       a.x = x; a.y = y;
+      if (zone) a.zone = zone;                              /* le milieu où il se trouve (il peut être en visite) */
       /* l'animal actif passe devant les autres : son étiquette « ⭐ Noisette » n'est jamais cachée */
-      Object.assign(a.el.style, unit(x, y), { zIndex: String(Math.round(y) + (a.active ? 5000 : 0)) });
+      Object.assign(a.el.style, { transform: where(x, y), zIndex: String(Math.round(y) + (a.active ? 5000 : 0)) });
     };
     function makePet(type, pos) {
       const pic = h('span', { class: 'vl-pet-pic', 'aria-hidden': 'true' });
@@ -309,15 +352,16 @@ const VILLAGE = {
       }
       const fresh = types.filter(t => !my.pets.has(t));
       const spawn = place ? types : fresh;
-      if (place) for (const a of my.pets.values()) { clearTimeout(a.t); a.walking = false; }
+      if (place) for (const a of my.pets.values()) { clearTimeout(a.t); halt(a); }
       const taken = place ? [] : [...my.pets.values()];
       const spots = my.L.spots.filter(s => !taken.some(a => Math.hypot(a.x - s.x, a.y - s.y) < 40));
-      const near = my.kind === 'paysage' ? { axis: 'x', base: 420, per: 180 } : { axis: 'y', base: 480, per: 200 };
-      const pos = vp.placeAnimals(spawn, spots, rng, near);
+      /* l'actif suit l'enfant : il l'attend près de l'entrée ; les autres sont chez eux */
+      const near = my.kind === 'paysage' ? s => s.x <= 460 : s => s.y <= 480;
+      const pos = vp.placeAnimals(spawn, spots, rng, { near, active: q.companion.type });
       spawn.forEach((t, i) => {
         const a = my.pets.get(t) || makePet(t, pos[i]);
         a.el.style.transition = 'none';
-        put(a, pos[i].x, pos[i].y);
+        put(a, pos[i].x, pos[i].y, pos[i].zone);
         if (!place && my.ready) arrive(a);
       });
       for (const t of types) {
@@ -326,6 +370,7 @@ const VILLAGE = {
         a.active = t === q.companion.type;
         a.el.classList.toggle('is-active', a.active);
         if (was !== a.active) put(a, a.x, a.y);
+        if (was && !a.active && !place) later(() => goHome(a), 1600);
         a.nameEl.textContent = petLabel(a, q);
         a.el.setAttribute('aria-label', petAria(a, q));
         if (a.drawnActive !== a.active || !a.life || a.drawnLook !== wornOf(q.companion, t).join(',')) drawPet(a);
@@ -338,38 +383,48 @@ const VILLAGE = {
     }
 
     /* ----- marche : une pause, puis un trajet tranquille vers un endroit libre ----- */
+    /* arrivé : plus de transition (sinon l'animal glisserait quand l'écran change de taille) */
+    const halt = a => { a.walking = false; if (a.run) { a.run.cancel(); a.run = null; } a.el.style.transition = 'none'; a.el.classList.remove('is-walking'); };
     function schedule(a, ms) { clearTimeout(a.t); a.t = later(() => step(a), ms); }
     function step(a) {
       if (my.care || a.frozen || !my.L || sheetOpen()) { schedule(a, 1500); return; }
-      const asleep = my.rest || my.night || (a.life && a.life.state && a.life.state.sleeping);
+      const asleep = my.bed || (a.life && a.life.state && a.life.state.sleeping);
       if (noMove() || asleep || document.visibilityState === 'hidden') { schedule(a, 5000); return; }
       const taken = [...my.pets.values()].filter(o => o !== a);
-      const to = vp.pickSpot({ type: a.type, from: a, spots: my.L.spots, taken, rng });
+      const to = vp.pickSpot({ type: a.type, from: a, spots: my.L.spots, taken, rng, active: a.active });
       if (!to) { schedule(a, vp.idleMs(rng)); return; }
       const ms = vp.walkMs(a, to);
       a.pic.classList.toggle('is-left', to.x < a.x - 4);
-      a.el.style.transition = 'left ' + ms + 'ms linear, top ' + ms + 'ms linear';
+      a.el.style.transition = 'transform ' + ms + 'ms linear';
       a.el.classList.add('is-walking');
       a.walking = true;
-      put(a, to.x, to.y);
-      a.t = later(() => { a.walking = false; a.el.classList.remove('is-walking'); schedule(a, vp.idleMs(rng)); }, ms);
+      put(a, to.x, to.y, to.zone);
+      a.t = later(() => { halt(a); schedule(a, vp.idleMs(rng)); }, ms);
+    }
+    /* il rentre dans son milieu (après un soin, ou quand un autre animal prend sa place auprès de l'enfant) */
+    function goHome(a) {
+      if (!my.L || my.bed || a.active || a.zone === zoneOf(a.type) || my.pets.get(a.type) !== a) return;
+      if (a.frozen) { later(() => goHome(a), 1600); return; }  /* une bulle ouverte, un soin : après */
+      stop(a);
+      const taken = [...my.pets.values()].filter(o => o !== a);
+      const [to] = vp.placeAnimals([a.type], my.L.spots, rng, { taken, active: null });
+      moveTo(a, to, 7000);
     }
     function walkAll() {
       let i = 0;
       for (const a of my.pets.values()) { if (!a.walking && !a.frozen) schedule(a, 900 + (i++) * 650 + Math.round(rng() * 900)); }
     }
     /* arrête net un animal à l'endroit où il est (bulle ouverte, soins) */
-    function freeze(a) {
-      clearTimeout(a.t);
-      if (a.walking) {
-        const r = a.el.getBoundingClientRect(), b = board.getBoundingClientRect();
-        if (b.width) put(a, (r.left + r.width / 2 - b.left) / b.width * my.L.VW, (r.bottom - b.top) / b.height * my.L.VH);
-        a.el.style.transition = 'none';
-        a.walking = false;
-        a.el.classList.remove('is-walking');
-      }
-      a.frozen = true;
+    /* où il est vraiment : en marche, a.x et a.y disent déjà où il va */
+    function whereIs(a) {
+      const b = board.getBoundingClientRect();
+      if (!a.walking || !b.width) return a;
+      const r = a.el.getBoundingClientRect(), p = { x: (r.left + r.width / 2 - b.left) / b.width * my.L.VW, y: (r.bottom - b.top) / b.height * my.L.VH };
+      return { ...p, zone: (my.L.zones.find(z => along(p) < z.b) || my.L.zones[my.L.zones.length - 1]).id };
     }
+    /* il s'arrête là où il est ; freeze : et il y reste (une bulle, un soin) */
+    function stop(a) { const p = whereIs(a); clearTimeout(a.t); put(a, p.x, p.y, p.zone); halt(a); }
+    const freeze = a => { stop(a); a.frozen = true; };
 
     /* ----- toucher un animal : il réagit, une bulle courte, « ⭐ Il me suit » ----- */
     function tapPet(a, ev) {
@@ -381,7 +436,7 @@ const VILLAGE = {
       audio.cry(CRIES[a.type]);
       try { motion.pop(a.inner, { scale: 1.14, dur: 380 }); } catch (_) {}
       try { if (a.life) a.life.react('tap'); } catch (_) {}
-      const b = vp.bubbleFor({ type: a.type, active: a.active, count: my.pets.size, asleep: my.rest || my.night });
+      const b = vp.bubbleFor({ type: a.type, active: a.active, count: my.pets.size, asleep: my.bed });
       showBubble(a, b, kbd);
       if (b.hint === 'boutique') {
         const shop = bldBox.querySelector('[data-b="boutique"]');
@@ -437,7 +492,9 @@ const VILLAGE = {
       b.el.remove();
       if (hadFocus) { try { b.a.el.focus(); } catch (_) {} }
       b.a.frozen = false;
+      if (my.bed) { try { b.a.life.sleep(true); } catch (_) {} }      /* réveillé par l'enfant, il se rendort */
       schedule(b.a, 1800);
+      later(() => goHome(b.a), 1700);                         /* touché en chemin, il reprend sa route */
     }
     const onBoardDown = ev => { if (my.bubble && !my.bubble.el.contains(ev.target) && !my.bubble.a.el.contains(ev.target)) closeBubble(); };
     const onKey = ev => { if (ev.key === 'Escape' && my.bubble) { ev.preventDefault(); closeBubble(); } };
@@ -474,7 +531,7 @@ const VILLAGE = {
       audio.tap();
       if (id === 'jeux') {
         /* v2.9 : les mini-jeux des animaux sont dans la feuille (balade.js openFreeGames) */
-        my.sheet = openFreeGames({ title: frTypo('Choisis ton jeu'), from: '#/village' }) || null;
+        my.sheet = openFreeGames({ title: frTypo('Choisis ton jeu'), from: '#/village', tab: 'jeux' }) || null;
       }
       else if (id === 'ecole') {
         const only = ['dictee', 'course'].filter(g => homeworkOpen(q, g));
@@ -536,27 +593,38 @@ const VILLAGE = {
     const stationOf = id => (BUILDINGS[id] && BUILDINGS[id].fixed ? id : plotOfBuilding(profile(), id));
 
     /* ----- les animaux viennent devant le bâtiment, une courte animation, puis ils repartent ----- */
-    function moveTo(a, to) {
+    function moveTo(a, to, max = 1700) {
       clearTimeout(a.t);
       a.pic.classList.toggle('is-left', to.x < a.x - 4);
-      if (noMove()) { a.el.style.transition = 'none'; put(a, to.x, to.y); a.walking = false; return; }
-      const ms = Math.min(1700, vp.walkMs(a, to, 90));
-      a.el.style.transition = 'left ' + ms + 'ms ease-in-out, top ' + ms + 'ms ease-in-out';
+      if (noMove() || (to.x === a.x && to.y === a.y)) { a.el.style.transition = 'none'; put(a, to.x, to.y, to.zone); a.walking = false; return; }
+      const ms = Math.min(max, vp.walkMs(a, to, 90));
+      a.el.style.transition = 'transform ' + ms + 'ms ease-in-out';
       a.el.classList.add('is-walking');
       a.walking = true;
-      put(a, to.x, to.y);
-      a.t = later(() => { a.walking = false; a.el.classList.remove('is-walking'); }, ms);
+      put(a, to.x, to.y, to.zone);
+      a.t = later(() => { halt(a); if (!a.frozen) schedule(a, vp.idleMs(rng)); }, ms);
     }
     const EMO = { brush: ['🫧', '✨', '🫧'], sleep: ['💤', '💤', '🌙'], play: ['🎈', '🎉', '✨'], walk: ['🌳', '🦋', '🌸'], feed: ['🍴', '✨'] };
+    /* l'actif d'abord, puis les animaux des environs, du plus près au plus loin (les autres restent chez eux) */
+    const around = s => { const d = a => (a.active ? -1 : Math.hypot(a.x - s.x, a.y - s.y)); return [...my.pets.values()].filter(a => d(a) < 520).sort((x, y) => d(x) - d(y)); };
     function performAt(sid, kind, { text = '', food = null } = {}) {
       const s = my.L && my.L.stations.find(x => x.id === sid);
       if (!s) { if (text) sayOut(text); return; }
       my.busy = true;
       closeBubble();
-      const pets = [...my.pets.values()].sort((x, y) => (y.active ? 1 : 0) - (x.active ? 1 : 0));
-      const pos = vp.gatherSpots(pets.map(a => a.type), { x: s.x, y: s.y + 100 }, my.L.spots);
+      const pets = around(s);
+      const pos = vp.gatherSpots(pets, { x: s.x, y: s.y + 114 }, my.L.spots);
       const moved = [];
-      pets.forEach((a, i) => { if (pos[i]) { freeze(a); a.frozen = true; moveTo(a, pos[i]); moved.push(a); } });
+      /* la nuit, au repos : réveillés pour le soin, ils retournent ensuite dormir où ils étaient */
+      const doze = (a, v) => { try { if (a.life) a.life.sleep(v); } catch (_) {} };
+      pets.forEach((a, i) => {
+        if (!pos[i]) return;
+        freeze(a);
+        a.back = { x: a.x, y: a.y, zone: a.zone };
+        if (my.bed && kind !== 'sleep') doze(a, false);
+        moveTo(a, pos[i]);
+        moved.push(a);
+      });
       const wait = noMove() ? 0 : 1500;
       later(() => {
         const el = bldBox.querySelector('[data-s="' + sid + '"]');
@@ -577,8 +645,10 @@ const VILLAGE = {
         my.busy = false;
         moved.forEach((a, i) => {
           a.frozen = false;
-          if (kind === 'sleep') { try { if (a.life) a.life.sleep(my.rest || my.night ? true : null); } catch (_) {} }
+          if (my.bed) { moveTo(a, a.back); later(() => { if (my.bed) doze(a, true); }, 1800); return; }
+          if (kind === 'sleep') doze(a, null);
           schedule(a, 1200 + i * 500);
+          goHome(a);
         });
         refreshBuildings();
       }, wait + (kind === 'sleep' ? 3200 : 2600));
@@ -588,23 +658,29 @@ const VILLAGE = {
     function gatherNight(instant) {
       const sid = plotOfBuilding(profile(), 'cabane');
       const s = my.L && my.L.stations.find(x => x.id === sid);
-      if (!s) return;
-      const pets = [...my.pets.values()].sort((x, y) => (y.active ? 1 : 0) - (x.active ? 1 : 0));
-      const pos = vp.gatherSpots(pets.map(a => a.type), { x: s.x, y: s.y + 100 }, my.L.spots);
+      if (!s || my.busy) return;                             /* un soin est en cours : après, chacun retourne à sa place */
+      const pets = around(s);                                /* les autres dorment chez eux */
+      const pos = vp.gatherSpots(pets, { x: s.x, y: s.y + 114 }, my.L.spots);
       pets.forEach((a, i) => {
         if (!pos[i]) return;
-        clearTimeout(a.t);
-        if (instant || noMove()) { a.el.style.transition = 'none'; a.walking = false; put(a, pos[i].x, pos[i].y); }
+        stop(a);
+        if (instant || noMove()) { a.el.style.transition = 'none'; a.walking = false; put(a, pos[i].x, pos[i].y, pos[i].zone); }
         else moveTo(a, pos[i]);
-        try { if (a.life) a.life.sleep(true); } catch (_) {}
       });
+    }
+    /* au repos et la nuit, tout le monde dort, chacun chez soi */
+    function bedtime() {
+      const bed = my.rest || life.isNight(new Date());
+      if (bed === my.bed) return;
+      my.bed = bed;
+      for (const a of my.pets.values()) { try { if (a.life) a.life.sleep(bed ? true : null); } catch (_) {} }
     }
     function applyNight() {
       const night = life.isNight(new Date()) && !!plotOfBuilding(profile(), 'cabane');
       if (night === my.night) return;
       my.night = night;
       if (night) { gatherNight(!my.ready); if (!my.ready) scrollToActive(); }
-      else for (const a of my.pets.values()) { try { if (a.life) a.life.sleep(my.rest ? true : null); } catch (_) {} schedule(a, 1200); }
+      else for (const a of my.pets.values()) { schedule(a, 1200); goHome(a); }
     }
 
     /* ----- la maison et la boutique : la scène de soins de l'accueil (companion.js), dans cet écran ----- */
@@ -629,7 +705,7 @@ const VILLAGE = {
       my.card = renderCompanionCard(careBox, { hero: true, hud,
         onPlay: el => {
           if (my.rest) { restNotice(profile(), { el, kind: 'why' }); return; }
-          audio.tap(); openFreeGames({ from: '#/village' });
+          audio.tap(); openFreeGames({ from: '#/village', tab: 'jeux' });
         } });
       setApples();
       my.careUnsub = store.subscribe(() => { if (my.care) setApples(); });
@@ -659,12 +735,13 @@ const VILLAGE = {
     back.addEventListener('click', () => { audio.tap(); if (my.care) closeCare(); else leave(); });
     upBtn.addEventListener('click', () => {
       audio.tap();
+      closeBubble();
       my.up = !my.up;
       upBtn.setAttribute('aria-pressed', String(my.up));
       upBtn.textContent = my.up ? '✓ Fini' : '⬆️ Améliorer';
       screen.classList.toggle('is-up', my.up);
       refreshBuildings();
-      if (my.up) sayOut('Touche un bâtiment pour l’améliorer ⬆️');
+      if (my.up) sayOut('Touche un bâtiment pour l’améliorer');
       else sayBox.hidden = true;
     });
 
@@ -676,15 +753,10 @@ const VILLAGE = {
       my.rest = rest;
       screen.classList.toggle('is-rest', rest);
       if (rest) screen.setAttribute('data-rest', restKind()); else screen.removeAttribute('data-rest');
+      bedtime();
       if (rest !== was || !my.ready) {
-        for (const a of my.pets.values()) {
-          try { if (a.life) a.life.sleep(rest || my.night ? true : null); } catch (_) {}
-          if (rest) {                                       /* il s'arrête où il est et dort */
-            if (a.walking && !my.care) { freeze(a); a.frozen = false; }
-            clearTimeout(a.t);
-          }
-        }
         if (!rest) walkAll();
+        else for (const a of my.pets.values()) stop(a);     /* il s'arrête où il est et dort */
       }
       refreshBuildings();
       applyNight();
@@ -714,7 +786,9 @@ const VILLAGE = {
       my.unsubs.push(() => window.removeEventListener('resize', fit));
     }
 
-    /* premier rendu */
+    /* premier rendu (les animaux naissent déjà endormis, au repos ou la nuit) */
+    my.rest = !!playNow(p, dayStr()).over;
+    bedtime();
     fit();
     applyRest();
     my.ready = true;
