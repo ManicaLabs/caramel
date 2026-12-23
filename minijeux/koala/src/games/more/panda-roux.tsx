@@ -48,10 +48,10 @@ function build(s: RedPandaState, level: number) {
   while (s.nextRow > s.cam - 120) {
     s.rows += 1;
     const wy = s.nextRow;
-    const step = 70 + Math.random() * (60 + level * 14);
+    const step = 70 + Math.random() * (60 + Math.min(level, 4) * 14);
     let x = s.lastX + (Math.random() < 0.5 ? -step : step);
     if (x < LEFT + 60 || x > RIGHT - 60) x = clamp(2 * s.lastX - x, LEFT + 60, RIGHT - 60);
-    const w = 150 - level * 7;
+    const w = 150 - Math.min(level, 4) * 7;
     let kind: Kind = s.rows % 3 === 2 ? 'branch' : 'roof';
     if (level >= 2 && s.rows % 7 === 4) kind = 'drum';
     else if (level >= 3 && s.rows % 4 === 1) kind = 'cloud';
@@ -65,7 +65,7 @@ function build(s: RedPandaState, level: number) {
     // assez basse pour être touchée en rebondissant, jamais collée au bord
     s.lamps.push({ x: clamp(x + (Math.random() - 0.5) * (40 + level * 26), LEFT + 24, RIGHT - 24), wy: wy - 92 - Math.random() * 26, lit: 0 });
     s.lastX = x;
-    s.nextRow -= 102 + level * 5;
+    s.nextRow -= 102 + Math.min(level, 4) * 5;
   }
   s.plats = s.plats.filter((p) => p.wy - s.cam < 760 && p.broken < 0.5);
   s.lamps = s.lamps.filter((l) => l.wy - s.cam < 700);
@@ -230,7 +230,7 @@ function step(rt: Rt, input: ArcadeInput, dt: number, fx: AudioFxBridge) {
   } else if (lv >= 5 && !s.boss && (s.crowT -= dt) <= 0) {
     const dir = Math.random() < 0.5 ? -1 : 1;
     s.crow = { x: dir > 0 ? 60 : 660, y: 250 + Math.random() * 130, dir, warn: 1.2 };
-    s.crowT = 5;
+    s.crowT = 7;
     fx.play([{ f: 520, to: 380, dur: 0.14, gain: 0.07, type: 'sawtooth' }, { f: 500, to: 360, dur: 0.16, at: 0.2, gain: 0.07, type: 'sawtooth' }]);
   }
 

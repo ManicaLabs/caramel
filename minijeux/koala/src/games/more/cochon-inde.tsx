@@ -11,7 +11,7 @@ const HOLE = 35;
 const INK = '#4a2c1a';
 const TOP_SPEED = 205;
 const TURBO_TIME = 0.4;
-const LIP = 150;
+const LIP = 185;
 
 type Box = { x: number; y: number; w: number; h: number };
 type Block = Box & { kind: 'cube' | 'book'; tint: string; text?: string };
@@ -417,7 +417,7 @@ function stepTrain(rt: Rt, plan: Plan, dt: number, fx: AudioFxBridge): void {
   s.trainStop = Math.max(0, s.trainStop - dt);
   if (s.trainStop <= 0) {
     const before = Math.floor(s.train / 300);
-    s.train += (rt.level === 5 ? 70 : 85) * dt;
+    s.train += 70 * dt;
     if (Math.floor(s.train / 300) > before) fx.play([{ f: 780, dur: 0.12, gain: 0.04 }, { f: 620, dur: 0.18, at: 0.14, gain: 0.04 }]);
   }
   if (s.fall || s.shield > 0) return;

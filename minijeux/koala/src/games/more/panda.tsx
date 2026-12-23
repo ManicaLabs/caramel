@@ -272,12 +272,12 @@ function step(rt: Rt, input: ArcadeInput, dt: number, fx: AudioFxBridge) {
   // ----- pommes de pin (à partir du niveau 2) -----
   if (lv >= 2 && !s.boss && (s.coneT -= dt) <= 0) {
     const falls = dropCone(s, Math.random() < 0.7 ? s.stem : Math.floor(Math.random() * 4), warnOf(lv));
-    s.coneT = falls ? 4.3 - lv * 0.42 + Math.random() : 0.4;
+    s.coneT = falls ? 4.3 - Math.min(lv, 4) * 0.42 + Math.random() : 0.4;
     if (falls) fx.warn();
   }
   for (const c of s.cones) {
     if ((c.warn -= dt) > 0) continue;
-    c.y += (200 + lv * 26) * dt;
+    c.y += (200 + Math.min(lv, 5) * 26) * dt;
     c.rot += dt * 5;
     if (Math.abs(c.y - (s.y - 8)) < 34 && Math.abs(stemX(s, c.stem, c.y) - s.x) < 32 && s.invuln <= 0) {
       hurt(rt, fx, 'Aïe, une pomme de pin ! Change de tige quand elle tombe.');
@@ -304,7 +304,7 @@ function step(rt: Rt, input: ArcadeInput, dt: number, fx: AudioFxBridge) {
     if (s.crack.t > CRACK_WARN + GONE) s.crack = null;
   } else if (lv >= 3 && !s.boss && (s.crackT -= dt) <= 0) {
     s.crack = { stem: s.stem, t: 0 };
-    s.crackT = 7.5 - lv * 0.6;
+    s.crackT = 7.5 - Math.min(lv, 4) * 0.6;
     if (fair(s)) fx.play(CREAK);
     else { s.crack = null; s.crackT = 0.4; }
   }
