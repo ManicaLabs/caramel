@@ -1,7 +1,7 @@
 // Labyrinthe Basse-Cour : une cour de ferme vue d'en haut, murets de pierre, bottes de paille et Maman Poule au poulailler.
 import type { PoussinState } from '../engines/waterMazeGames';
 import { vertical } from '../more/panda';
-import { cheeks, cloud, dizzy, drawBete, drift, eyes, facing, foliage, ghost, halo, hash, INK, limb, mouth, oval, scenery, shade, shape, star, TAU, tube, type Ctx, type Look, type Mood } from './betes';
+import { blinks, cheeks, cloud, dizzy, drawBete, drift, eyes, facing, foliage, halo, hash, INK, limb, mouth, oval, scenery, shade, shape, stamp, star, TAU, tube, twitch, type Ctx, type Look, type Mood } from './betes';
 
 const TILE = 54;
 const cx = (x: number) => 90 + x * TILE;
@@ -243,6 +243,10 @@ export function drawBale(ctx: Ctx, i: number, b: { x: number; y: number }, time:
   ctx.translate(m.x, m.y + 21);
   ctx.scale(1 + w, 1 - w);
   ctx.translate(0, -21);
+  stamp(ctx, 'botte', -28, -27, 56, 51, paintBale);
+  ctx.restore();
+}
+function paintBale(ctx: Ctx) {
   shape(ctx, 'M-21,-11C-21,-19 -19,-21 -12,-21H12C19,-21 21,-19 21,-11V14C21,20 19,21 13,21H-13C-19,21 -21,20 -21,14Z', '#f0b93f', 2.6);
   shape(ctx, 'M-19.6,-10C-19.6,-17.6 -18,-19.6 -12,-19.6H12C18,-19.6 19.6,-17.6 19.6,-10V-1C10,1.4 -10,1.4 -19.6,-1Z', '#ffdc72');
   shape(ctx, 'M-20,-1C-10,1.6 10,1.6 20,-1', null, 2, '#c98a2c');
@@ -251,7 +255,6 @@ export function drawBale(ctx: Ctx, i: number, b: { x: number; y: number }, time:
   shape(ctx, 'M-10,-20V-1L-10,20M10,-20V-1L10,20', null, 2.4, '#e0745a');
   shape(ctx, 'M-21,-4L-25.6,-6M-21,9L-25,11M21,-8L25.4,-10M21,12L25,10M-14,-21L-16,-25M6,-21L8,-24.6', null, 2, '#d3962f');
   shape(ctx, 'M-16,-17.6H-13', null, 1.8, 'rgba(255,255,255,0.8)');
-  ctx.restore();
 }
 
 /** Trois grains dorés à picorer. */
@@ -261,14 +264,16 @@ export function drawSeed(ctx: Ctx, x: number, y: number, time: number) {
   halo(ctx, cx(x), cy(y), 23, 'rgba(255,240,150,0.75)', 'rgba(255,240,150,0)');
   ctx.save();
   ctx.translate(cx(x), cy(y) + bob);
-  for (const a of [-0.72, 0.72, 0]) {
-    ctx.save();
-    ctx.translate(0, 9);
-    ctx.rotate(a);
-    shape(ctx, 'M0,1C-7,-3 -7.4,-12 0,-19C7.4,-12 7,-3 0,1Z', a ? '#f5a92e' : '#ffc23e', 2.2);
-    shape(ctx, 'M-2.6,-6C-3,-9.6 -2,-12 -0.4,-14', null, 2, 'rgba(255,255,255,0.75)');
-    ctx.restore();
-  }
+  stamp(ctx, 'grains', -18, -13, 36, 26, (g) => {
+    for (const a of [-0.72, 0.72, 0]) {
+      g.save();
+      g.translate(0, 9);
+      g.rotate(a);
+      shape(g, 'M0,1C-7,-3 -7.4,-12 0,-19C7.4,-12 7,-3 0,1Z', a ? '#f5a92e' : '#ffc23e', 2.2);
+      shape(g, 'M-2.6,-6C-3,-9.6 -2,-12 -0.4,-14', null, 2, 'rgba(255,255,255,0.75)');
+      g.restore();
+    }
+  });
   star(ctx, 10, -11, 4.6 * Math.max(0, Math.sin(time * 2.6 + x * 2)), '#ffffff');
   ctx.restore();
 }
@@ -309,12 +314,14 @@ export function drawPlayer(ctx: Ctx, s: PoussinState, lives: number) {
     limb(ctx, [lx, 67, lx, 71.6 - up], 2.6, '#ff9a3c');
     tube(ctx, `M${lx - 3},${(73 - up).toFixed(0)}H${lx + 4}`, 2, '#ff9a3c');
   }
-  shape(ctx, 'M31.4,52.2C28,51.4 25.4,48.6 25.2,45.2C27.4,45.8 29.2,47.2 30.2,48.6C29.8,46 30.6,43.4 32.6,41.8C33.6,44.4 33.6,47.4 32.8,50Z', '#f6b92b', 2.4);
-  shape(ctx, CHICK_BODY, '#ffd84a');
-  shape(ctx, 'M29.6,60.4C32,66.6 38.4,70.2 46,70.2C40.2,68.4 34.8,65.2 32,59Z', '#eebd35');
-  oval(ctx, 52, 60.2, 9.4, 7.6, '#fff3b0');
-  shape(ctx, CHICK_BODY, null, 2.6);
-  oval(ctx, 36.6, 46.8, 5, 1.6, 'rgba(255,255,255,0.6)', 0, -0.5);
+  stamp(ctx, 'poussin', 23, 39, 43, 34, (g) => {
+    shape(g, 'M31.4,52.2C28,51.4 25.4,48.6 25.2,45.2C27.4,45.8 29.2,47.2 30.2,48.6C29.8,46 30.6,43.4 32.6,41.8C33.6,44.4 33.6,47.4 32.8,50Z', '#f6b92b', 2.4);
+    shape(g, CHICK_BODY, '#ffd84a');
+    shape(g, 'M29.6,60.4C32,66.6 38.4,70.2 46,70.2C40.2,68.4 34.8,65.2 32,59Z', '#eebd35');
+    oval(g, 52, 60.2, 9.4, 7.6, '#fff3b0');
+    shape(g, CHICK_BODY, null, 2.6);
+    oval(g, 36.6, 46.8, 5, 1.6, 'rgba(255,255,255,0.6)', 0, -0.5);
+  });
   ctx.save();
   ctx.translate(38, 52);
   ctx.rotate(-hop * 0.13 - (mood === 'happy' ? Math.abs(Math.sin(s.time * 13)) * 0.8 : 0));
@@ -324,21 +331,25 @@ export function drawPlayer(ctx: Ctx, s: PoussinState, lives: number) {
   ctx.rotate(Math.sin(s.time * 2.4) * 0.04 - (mood === 'happy' ? 0.1 : 0));
   ctx.scale(1.16, 1.16);
   ctx.translate(-55, -47);
+  const blink = blinks(s.time);
+  stamp(ctx, `poussin ${mood}${blink}${hot}`, 40, 8, 35, 44, (g) => paintChickHead(g, mood, blink, hot));
+  ctx.restore();
+  if (ouch) dizzy(ctx, x + dir * 6, y - 48, 17, s.time);
+}
+function paintChickHead(ctx: Ctx, mood: Mood, blink: boolean, hot: boolean) {
   const crest = hot ? '#ff7a3c' : '#f6b92b';
   for (const d of ['M53.8,23.4C52,20.8 49.8,19 47.2,18.6C49.6,16.8 53.4,17.4 56,20.4Z', 'M58.6,22.8C59.4,19.8 61.2,17.4 64,16.6C63.8,19.4 62.6,21.8 61,23.4Z', 'M55.2,22.8C54.4,18.6 55.4,14.4 58.4,11.6C59.4,14.6 59.4,18.8 58.6,22.8Z']) shape(ctx, d, crest, 2.2);
   oval(ctx, 57, 34.4, 13.8, 13.6, '#ffd84a', 2.6);
   oval(ctx, 50.6, 26.6, 3.2, 1.5, 'rgba(255,255,255,0.7)', 0, -0.7);
   cheeks(ctx, [[49.8, 38.8, 1.05], [67.8, 37.8, 0.8]]);
-  eyes(ctx, [[53.2, 32.4, 1.1], [64.4, 31.8, 1]], mood, s.time);
+  eyes(ctx, [[53.2, 32.4, 1.1], [64.4, 31.8, 1]], mood, blink);
   if (mood !== 'open') shape(ctx, 'M57.8,39C60,40 62.4,40 64.4,39C64,43 62,45 60.6,45C59.2,45 57.6,42.6 57.8,39Z', '#e8662a', 1.6);
   shape(ctx, 'M56.4,39C56.8,36.8 58.8,35.6 60.8,35.6C63,35.6 65.4,37.4 67.2,39.4C64,40.8 59.4,40.6 56.4,39Z', '#ff9a3c', 1.9);
-  ctx.restore();
-  if (ouch) dizzy(ctx, x + dir * 6, y - 48, 17, s.time);
 }
 
-interface Fowl { body: string; shadeOf: string; neck: string; wing: string; tail: string[]; comb: string }
-const HEN: Fowl = { body: '#fffaf2', shadeOf: '#f1dfca', neck: '#fffaf2', wing: '#f8ead6', tail: ['#f1dfca', '#fffaf2', '#f8ead6'], comb: '#ef5a52' };
-const COQ: Fowl = { body: '#d8713a', shadeOf: '#b9562c', neck: '#ffc545', wing: '#b8522f', tail: ['#2f8f8a', '#3c6fb8', '#57b06a'], comb: '#ef4a4a' };
+interface Fowl { id: string; body: string; shadeOf: string; neck: string; wing: string; tail: string[]; comb: string }
+const HEN: Fowl = { id: 'poule', body: '#fffaf2', shadeOf: '#f1dfca', neck: '#fffaf2', wing: '#f8ead6', tail: ['#f1dfca', '#fffaf2', '#f8ead6'], comb: '#ef5a52' };
+const COQ: Fowl = { id: 'coq', body: '#d8713a', shadeOf: '#b9562c', neck: '#ffc545', wing: '#b8522f', tail: ['#2f8f8a', '#3c6fb8', '#57b06a'], comb: '#ef4a4a' };
 function drawFowl(ctx: Ctx, x: number, y: number, l: Fowl, o: { k: number; dir: number; time: number; mood: Mood; crow?: number; go?: boolean; nest?: boolean }) {
   const { time: t, mood } = o;
   const flap = mood === 'happy' ? Math.abs(Math.sin(t * 11)) : 0;
@@ -362,10 +373,12 @@ function drawFowl(ctx: Ctx, x: number, y: number, l: Fowl, o: { k: number; dir: 
     ctx.restore();
   }
   ctx.restore();
-  const body = 'M21,53C22,44 31,41 43,43C55,44 67,46 67,57C67,67 57,73 44,73C31,73 20,65 21,53Z';
-  shape(ctx, body, l.body);
-  shape(ctx, 'M22,58C26,67 36,71 47,71C56,71 63,67 66,61C64,69 55,73 44,73C32,73 23,67 22,58Z', l.shadeOf);
-  shape(ctx, body, null, 2.6);
+  stamp(ctx, l.id, 18, 39, 52, 37, (g) => {
+    const body = 'M21,53C22,44 31,41 43,43C55,44 67,46 67,57C67,67 57,73 44,73C31,73 20,65 21,53Z';
+    shape(g, body, l.body);
+    shape(g, 'M22,58C26,67 36,71 47,71C56,71 63,67 66,61C64,69 55,73 44,73C32,73 23,67 22,58Z', l.shadeOf);
+    shape(g, body, null, 2.6);
+  });
   ctx.save();
   ctx.translate(47, 53);
   ctx.rotate(flap * 0.7);
@@ -375,16 +388,21 @@ function drawFowl(ctx: Ctx, x: number, y: number, l: Fowl, o: { k: number; dir: 
   ctx.translate(56, 52);
   ctx.rotate(Math.sin(t * 2.1) * 0.035 + (o.go ? Math.sin(t * 24) * 0.05 : 0) - (o.crow ?? 0) * 0.42);
   ctx.translate(-56, -52);
+  const sing = (o.crow ?? 0) > 0.2;
+  const blink = blinks(t + 1.1);
+  stamp(ctx, `${l.id} ${mood}${sing}${blink}`, 43, 7, 38, 60, (g) => paintFowlHead(g, l, mood, sing, blink));
+  ctx.restore();
+}
+function paintFowlHead(ctx: Ctx, l: Fowl, mood: Mood, sing: boolean, blink: boolean) {
   shape(ctx, 'M51,24C48,16 53,12 57,16C58,8 65,9 66,16C70,11 76,16 72,24Z', l.comb, 2.3);
   shape(ctx, 'M46,53C46,44 46,38 48,32C50,23 56,19 62,19C70,19 76,25 75,33C74,41 70,46 68,54C64,60 50,60 46,53Z', l.neck);
   if (l === COQ) shape(ctx, 'M47,54C50,52 51,56 54,54C57,53 58,57 61,55C64,53 65,56 68,53C69,62 62,64 56,64C50,64 46,60 47,54Z', l.neck);
   shape(ctx, 'M47,50C46,44 46,38 48,32C50,23 56,19 62,19C70,19 76,25 75,33C74,41 70,46 68.6,51', null, 2.6);
   cheeks(ctx, [[54, 38, 1.15], [70.4, 37, 0.7]]);
-  eyes(ctx, [[57.4, 31.4, 1.12], [69, 31, 0.98]], (o.crow ?? 0) > 0.2 ? 'happy' : mood, t, 1.1);
+  eyes(ctx, [[57.4, 31.4, 1.12], [69, 31, 0.98]], sing ? 'happy' : mood, blink);
   shape(ctx, 'M66,40C71,39.4 72.4,45 70,48.4C66.6,49.4 64,45 66,40Z', l.comb, 1.9);
-  if ((o.crow ?? 0) > 0.2 || mood === 'happy') shape(ctx, 'M64,38.4C67,39.6 71,39.6 74,38C74,42 71,43.6 69,43.6C66,43.6 64,41.6 64,38.4Z', '#e8662a', 1.7);
+  if (sing || mood === 'happy') shape(ctx, 'M64,38.4C67,39.6 71,39.6 74,38C74,42 71,43.6 69,43.6C66,43.6 64,41.6 64,38.4Z', '#e8662a', 1.7);
   shape(ctx, 'M62.6,38.4C63.4,35.6 66,34.4 68.8,34.6C72,34.8 75.4,36.8 77.6,39.2C73,40.4 66.6,40.4 62.6,38.4Z', '#ff9a3c', 2);
-  ctx.restore();
 }
 
 /** Maman Poule dans son nid : elle bat des ailes quand son petit approche. */
@@ -422,14 +440,14 @@ export function drawRooster(ctx: Ctx, x: number, y: number, s: PoussinState) {
 // ---------- rôdeurs ----------
 const brush = (d: string, tip: string) => (ctx: Ctx, l: Look) => { shape(ctx, d, l.coat); shape(ctx, tip, l.light); shape(ctx, d, null, 2.4); };
 const FOX_TAIL = brush('M32,53C25,57 11,55 7,44C4,35 9,27 17,25.4C16.6,31 20,36 25,40C30,44 34,48 32,53Z', 'M7,44C4,35 9,27 17,25.4C16.8,28.6 17.8,31.6 19.4,34.4C16,33.6 14.6,37 12.6,37.4C11.4,38 9.6,40 7,44Z');
-const foxHead = (pot: boolean) => (ctx: Ctx, l: Look, mood: Mood, t: number) => {
+const foxHead = (pot: boolean) => (ctx: Ctx, l: Look, mood: Mood, blink: boolean, ear: number) => {
   for (const [px, py, d, tip, g] of [
     [56, 25, 'M51.8,28.6L50.6,12.6C50.6,11 52,10.6 53,11.6L63,20.8Z', 'M51.2,19.6L50.6,12.6C50.6,11 52,10.6 53,11.6L57.6,15.8Z', -1],
     [73, 24, 'M67,20.6L76.6,11.4C77.6,10.6 79,11 79,12.4L78.6,28.4Z', 'M72.2,15.6L76.6,11.4C77.6,10.6 79,11 79,12.4L78.8,19.4Z', 1],
   ] as const) {
     ctx.save();
     ctx.translate(px, py);
-    ctx.rotate(g * (mood === 'ouch' ? 0.4 : pot ? 0.34 : Math.max(0, Math.sin(t * 1.9 + px) - 0.94) * 4));
+    ctx.rotate(g * (mood === 'ouch' ? 0.4 : pot ? 0.34 : Math.max(0, ear * g) * 0.1));
     ctx.translate(-px, -py);
     shape(ctx, d, l.coat);
     shape(ctx, tip, l.dark);
@@ -441,7 +459,7 @@ const foxHead = (pot: boolean) => (ctx: Ctx, l: Look, mood: Mood, t: number) => 
   shape(ctx, 'M50.4,39.4C53.6,35.8 60,35.2 64.4,38C66.4,34.4 71.4,34.4 73.4,37.6C76,35.8 79,36.4 81.4,39C78,43 73.4,44.4 70.8,46.8C69.6,47.8 67.8,47.8 66.6,46.8C63.4,44 55.4,43.6 50.4,39.4Z', l.light);
   shape(ctx, head, null, 2.4);
   cheeks(ctx, [[56.4, 38.8, 1], [76.4, 38.4, 0.8]]);
-  eyes(ctx, [[60, 31.6, 1.05], [72.2, 31.2, 0.98]], mood, t, 0.7);
+  eyes(ctx, [[60, 31.6, 1.05], [72.2, 31.2, 0.98]], mood, blink);
   if (mood === 'ouch') mouth(ctx, 69, 42.4, 5, mood);
   else shape(ctx, 'M64.6,42.2C67,44.2 71.4,44 74,41.2', null, 1.6);
   shape(ctx, 'M66.4,38.6C66.4,37 72.2,36.8 72.4,38.4C72.4,40.4 70.6,41.4 69.4,41.4C68.2,41.4 66.4,40.4 66.4,38.6Z', '#3a2018', 1.1);
@@ -454,13 +472,16 @@ const foxHead = (pot: boolean) => (ctx: Ctx, l: Look, mood: Mood, t: number) => 
   }
 };
 const FOX: Look = {
+  id: 'renard',
   body: 'M28,48.6C32,44.6 42,44 50,44.4C56,44.6 62,46.2 63.6,51.4C65,56.6 62.8,61.4 56.8,62.6C49,64 36,64 30.2,62.8C24.6,61.4 23.6,52.8 28,48.6Z',
   coat: '#f28b3e', dark: '#6b3a2c', light: '#fff4e4', paw: '#6b3a2c', leg: 4.8, pivot: [31, 51], wag: 0.14, tail: FOX_TAIL,
   marks: (ctx, l) => { oval(ctx, 45, 60.6, 11, 2.8, l.light); shape(ctx, 'M56,46.4C60,50 60,56 57,60C61.6,59.6 64.4,56 63.6,51.4C62.6,48.6 59.6,47 56,46.4Z', l.light); },
+  ear: twitch,
+  blink: 0.7,
   head: foxHead(false),
 };
 const CHIEF: Look = {
-  ...FOX, coat: '#d9663a', leg: 6, head: foxHead(true),
+  ...FOX, id: 'chef', coat: '#d9663a', leg: 6, ear: undefined, head: foxHead(true),
   marks: (ctx, l) => {
     FOX.marks(ctx, l);
     shape(ctx, 'M31,46.4C37,43.8 47,43.6 54,44.8C56,51 55,57 51.4,60.6C45,61.6 38,61.4 33,60C29.4,56 29,50.6 31,46.4Z', '#a9b4c6', 2);
@@ -469,18 +490,18 @@ const CHIEF: Look = {
   },
 };
 const WEASEL: Look = {
-  ...FOX, body: 'M18,51.6C23,47 36,46.6 50,46.8C57,47 62.4,48.6 63.6,52.6C64.6,57.4 62,61.6 56.6,62.4C46,63.8 30,63.8 22.6,62.4C15.4,60.8 14,55.6 18,51.6Z',
+  ...FOX, id: 'belette', ear: undefined, blink: 2.1, body: 'M18,51.6C23,47 36,46.6 50,46.8C57,47 62.4,48.6 63.6,52.6C64.6,57.4 62,61.6 56.6,62.4C46,63.8 30,63.8 22.6,62.4C15.4,60.8 14,55.6 18,51.6Z',
   coat: '#bd7a48', dark: '#7a4a2c', light: '#fff1dc', paw: '#7a4a2c', leg: 4.2, pivot: [20, 54], wag: 0.2,
   tail: (ctx, l) => { const d = 'M21,55C12,55 5,49 6,39'; tube(ctx, d, 5, l.coat); shape(ctx, 'M6,44C5.6,42 5.7,40.4 6,39', null, 5, l.dark); },
   marks: (ctx, l) => { oval(ctx, 42, 60.8, 17, 2.4, l.light); shape(ctx, 'M57,47.8C60,51 60,56 57,60C61.6,59.6 64.4,56 63.6,52.6C62.6,49.6 60,48.4 57,47.8Z', l.light); },
-  head: (ctx, l, mood, t) => {
+  head: (ctx, l, mood, blink) => {
     for (const [x, y] of [[54.6, 24.6], [74.4, 23.6]]) { oval(ctx, x, y, 4.6, 4.8, l.coat, 2.3); oval(ctx, x, y + 0.6, 2.3, 2.5, '#ffb3a8'); }
     const head = 'M51.6,33.6C51.2,26.2 57,21.6 64.6,21.6C72.4,21.6 78.4,26.2 78.4,33.4C78.4,36 78.6,37.6 79.6,39.4C78,43.4 72,46 65.8,46C58.8,46 52.6,43 51,39.4C52,37.4 51.8,35.8 51.6,33.6Z';
     shape(ctx, head, l.coat);
     shape(ctx, 'M51,39.4C55,35.8 61,36.6 64,38.6C66,35.6 72,35.6 74,38.2C76,36.8 78.6,37.4 79.6,39.4C78,43.4 72,46 65.8,46C58.8,46 52.6,43 51,39.4Z', l.light);
     shape(ctx, head, null, 2.4);
     cheeks(ctx, [[56.6, 39.4, 0.95], [76, 39, 0.8]]);
-    eyes(ctx, [[60, 32.2, 1.05], [71.8, 31.8, 0.98]], mood, t, 2.1);
+    eyes(ctx, [[60, 32.2, 1.05], [71.8, 31.8, 0.98]], mood, blink);
     shape(ctx, 'M67,37.4C67,36 71.6,36 71.8,37.2C71.8,38.8 70.4,39.6 69.4,39.6C68.4,39.6 67,38.8 67,37.4Z', '#3a2018', 1.1);
     mouth(ctx, 69.4, 40.4, 5.4, mood);
   },
@@ -493,11 +514,19 @@ export function drawProwler(ctx: Ctx, who: 'fox' | 'weasel' | 'chief', p: Prowle
   const m = slide(who, p.x, p.y, time);
   const out = p.stunTimer > 0;
   const step = m.q < 1;
-  const wind = !out && !step && p.stepTimer < 0.16 ? 1 - p.stepTimer / 0.16 : 0;
+  const wind = !step && p.stepTimer < 0.16 ? 1 - p.stepTimer / 0.16 : 0;
   const dir = p.dx >= 0 ? 1 : -1;
-  ghost(ctx, m.x, m.y + 21, out ? 0.72 : 1, (g) => drawBete(g, m.x - dir * wind * 3, m.y + 21 - (step ? Math.sin(m.q * Math.PI) * 5 : 0), look, {
-    dir, time, k, go: step, pace: 22, air: step ? 0.45 : 0, low: out ? 6 : wind * 3, stretch: step ? 1.06 : 1 - wind * 0.05,
-    mood: out ? 'ouch' : who === 'weasel' ? 'open' : 'cross', nod: out ? 0.2 : Math.sin(time * 1.6) * 0.05,
-  }));
-  if (out) dizzy(ctx, m.x + dir * 9, m.y - 25 * k * 1.5, 17, time);
+  if (out) { // sonné : assis, à demi effacé, d'un seul bloc pour que ses contours ne se voient pas au travers
+    ctx.save();
+    ctx.translate(m.x, m.y + 21);
+    ctx.globalAlpha = 0.72;
+    stamp(ctx, `sonné ${who}${dir}`, -46, -66, 92, 74, (g) => drawBete(g, 0, 0, look, { dir, time: 1, k, low: 6, mood: 'ouch', nod: 0.2 }));
+    ctx.restore();
+    dizzy(ctx, m.x + dir * 9, m.y - 25 * k * 1.5, 17, time);
+    return;
+  }
+  drawBete(ctx, m.x - dir * wind * 3, m.y + 21 - (step ? Math.sin(m.q * Math.PI) * 5 : 0), look, {
+    dir, time, k, go: step, pace: 22, air: step ? 0.45 : 0, low: wind * 3, stretch: step ? 1.06 : 1 - wind * 0.05,
+    mood: who === 'weasel' ? 'open' : 'cross', nod: Math.sin(time * 1.6) * 0.05,
+  });
 }

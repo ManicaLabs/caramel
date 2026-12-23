@@ -2,7 +2,7 @@
 import { drawSpeedStreaks } from '../bonusVisuals';
 import type { CapybaraState } from '../engines/cozyRhythmGames';
 import { vertical } from '../more/panda';
-import { cheeks, cloud, drift, eyes, facing, foliage, halo, hash, INK, limb, mouth, oval, scenery, shade, shape, star, TAU, type Ctx, type Mood } from './betes';
+import { blinks, cheeks, cloud, drift, eyes, facing, foliage, halo, hash, INK, limb, mouth, oval, scenery, shade, shape, stamp, star, TAU, type Ctx, type Mood } from './betes';
 
 interface Hour {
   sky: string[]; sun: string; far: string; hill: string; near: string; tree: string[]; cane: string; wood: string; stone: string; water: string[];
@@ -253,12 +253,17 @@ export function drawItem(ctx: Ctx, x: number, y: number, kind: Kind, time: numbe
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rot);
+  const blink = kind === 'frog' && blinks(time + x * 0.03);
+  stamp(ctx, kind + blink, -22, -25, 44, 41, (g) => paintItem(g, kind, blink));
+  ctx.restore();
+}
+function paintItem(ctx: Ctx, kind: Kind, blink: boolean) {
   if (kind === 'frog') {
     shape(ctx, 'M-8,8C-13,7 -16,10 -13,12H-4M8,8C13,7 16,10 13,12H4', '#6cc25a', 2);
     shape(ctx, 'M-12,5C-13,-3 -8,-8 0,-8C8,-8 13,-3 12,5C10,12 -10,12 -12,5Z', '#83d46c', 2.2);
     shape(ctx, 'M-8,6C-7,1 7,1 8,6C6,10.4 -6,10.4 -8,6Z', '#e4f7be');
     for (const d of [-1, 1]) oval(ctx, d * 6.2, -8.4, 5, 5, '#83d46c', 2.2);
-    eyes(ctx, [[-6.2, -8.4, 0.92], [6.2, -8.4, 0.92]], 'open', time, x * 0.03);
+    eyes(ctx, [[-6.2, -8.4, 0.92], [6.2, -8.4, 0.92]], 'open', blink);
     shape(ctx, 'M-5.4,-0.8C-3,2.4 3,2.4 5.4,-0.8', null, 1.8);
     cheeks(ctx, [[-8.6, 0, 0.8], [8.6, 0, 0.8]]);
   } else if (kind === 'lotus') {
@@ -280,7 +285,6 @@ export function drawItem(ctx: Ctx, x: number, y: number, kind: Kind, time: numbe
     if (kind === 'yuzu') for (const [px, py] of [[4, -2], [-1, 2.4], [7, 2.6]]) oval(ctx, px, py, 0.9, 0.9, d);
     oval(ctx, 0.6, -10, 2, 1.4, '#4f8f4c');
   }
-  ctx.restore();
 }
 
 /** Un fruit qui tombe ; passé la surface, il s'enfonce doucement. */

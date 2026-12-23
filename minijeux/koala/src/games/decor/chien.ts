@@ -2,7 +2,7 @@
 import type { ChienState } from '../engines/stealthParkGames';
 import { drawSpeedStreaks } from '../bonusVisuals';
 import { vertical } from '../more/panda';
-import { cheeks, dizzy, DOG, drawBete, eyes, halo, hash, INK, limb, mouth, oval, PUPPY, scenery, shape, star, TAU, type Ctx } from './betes';
+import { blinks, cheeks, dizzy, DOG, drawBete, eyes, halo, hash, INK, limb, mouth, oval, PUPPY, scenery, shape, stamp, star, TAU, type Ctx } from './betes';
 
 const LAWN = [
   ['#a9d86a', '#86c456'], ['#a4d873', '#7dc25f'], ['#c6d765', '#98bd4d'], ['#9fd58a', '#74bd77'], ['#d6d676', '#a6bb58'], ['#96cf9c', '#6cb389'],
@@ -119,25 +119,34 @@ function paintGarden(ctx: Ctx, level: number) {
 const back = scenery();
 export function drawGarden(ctx: Ctx, s: ChienState, level: number) {
   back(ctx, String(level), (g) => paintGarden(g, level));
-  // ombres de nuages et papillons
-  for (const i of [0, 1]) oval(ctx, ((s.time * 14 + i * 480) % 1000) - 140, 240 + i * 210, 150, 60, 'rgba(38,96,60,0.07)');
+  // papillons
   for (const i of [0, 1, 2]) {
     const x = 360 + Math.sin(s.time * 0.31 + i * 2.1) * 290;
     const y = 300 + Math.cos(s.time * 0.43 + i * 1.7) * 190 + Math.sin(s.time * 3 + i) * 6;
-    const f = 0.35 + Math.abs(Math.sin(s.time * 11 + i)) * 0.65;
-    for (const d of [-1, 1]) {
-      oval(ctx, x + d * 4.4 * f, y - 2, 4.6 * f, 5, ['#ffb3c9', '#fff3a8', '#b9dcff'][i], 1, d * 0.5, 'rgba(74,44,26,0.6)');
-      oval(ctx, x + d * 3.2 * f, y + 4, 3 * f, 3, ['#ffcfdc', '#ffe27a', '#d8ebff'][i]);
-    }
-    oval(ctx, x, y, 1.1, 5, INK);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(0.35 + Math.abs(Math.sin(s.time * 11 + i)) * 0.65, 1);
+    stamp(ctx, `papillon${i}`, -11, -9, 22, 18, (g) => {
+      for (const d of [-1, 1]) {
+        oval(g, d * 4.4, -2, 4.6, 5, ['#ffb3c9', '#fff3a8', '#b9dcff'][i], 1, d * 0.5, 'rgba(74,44,26,0.6)');
+        oval(g, d * 3.2, 4, 3, 3, ['#ffcfdc', '#ffe27a', '#d8ebff'][i]);
+      }
+      oval(g, 0, 0, 1.4, 5, INK);
+    });
+    ctx.restore();
   }
 }
 
 export function drawMud(ctx: Ctx, x: number, y: number, rx: number, ry: number, time: number) {
-  oval(ctx, x, y + 1, rx + 4, ry + 4, 'rgba(74,60,40,0.26)');
-  oval(ctx, x, y, rx, ry, '#96643c', 2.4, 0, '#6b4226');
-  oval(ctx, x + 2, y + 2, rx * 0.82, ry * 0.76, '#84552f');
-  oval(ctx, x - rx * 0.34, y - ry * 0.34, rx * 0.36, ry * 0.2, 'rgba(255,238,214,0.5)', 0, -0.1);
+  ctx.save();
+  ctx.translate(x, y);
+  stamp(ctx, `boue${rx},${ry}`, -rx - 6, -ry - 6, 2 * rx + 12, 2 * ry + 14, (g) => {
+    oval(g, 0, 1, rx + 4, ry + 4, 'rgba(74,60,40,0.26)');
+    oval(g, 0, 0, rx, ry, '#96643c', 2.4, 0, '#6b4226');
+    oval(g, 2, 2, rx * 0.82, ry * 0.76, '#84552f');
+    oval(g, -rx * 0.34, -ry * 0.34, rx * 0.36, ry * 0.2, 'rgba(255,238,214,0.5)', 0, -0.1);
+  });
+  ctx.restore();
   for (const [i, dx, dy] of [[0, 0.4, 0.2], [1, -0.2, 0.42]]) {
     const q = (time * 0.6 + i * 0.5) % 1;
     ctx.globalAlpha = 1 - q;
@@ -148,10 +157,14 @@ export function drawMud(ctx: Ctx, x: number, y: number, rx: number, ry: number, 
 
 /** Buisson de ronces, rond : son bord est la zone de contact. Sert aussi à la savane. */
 export function drawBramble(ctx: Ctx, x: number, y: number, r: number, dry = false) {
-  const [a, b, c] = dry ? ['#8c8a45', '#a9a551', '#c9c46d'] : ['#3c7d47', '#4f9a50', '#74bb5f'];
-  oval(ctx, x, y + r * 0.72, r * 1.1, r * 0.4, 'rgba(40,40,30,0.28)');
   ctx.save();
   ctx.translate(x, y);
+  stamp(ctx, `ronce${r}${dry}`, -r - 8, -r - 8, 2 * r + 16, 2 * r + 16, (g) => paintBramble(g, r, dry));
+  ctx.restore();
+}
+function paintBramble(ctx: Ctx, r: number, dry: boolean) {
+  const [a, b, c] = dry ? ['#8c8a45', '#a9a551', '#c9c46d'] : ['#3c7d47', '#4f9a50', '#74bb5f'];
+  oval(ctx, 0, r * 0.72, r * 1.1, r * 0.4, 'rgba(40,40,30,0.28)');
   ctx.fillStyle = INK;
   ctx.beginPath();
   for (let i = 0; i < 13; i++) {
@@ -170,19 +183,20 @@ export function drawBramble(ctx: Ctx, x: number, y: number, r: number, dry = fal
     oval(ctx, bx, by, 3.1, 3.1, dry ? '#e07a4a' : '#8d3f86', 1.4);
     oval(ctx, bx - 0.9, by - 1, 0.9, 0.9, '#fff');
   }
-  ctx.restore();
 }
 
 /** Terre remuée où dort un os ; déterré par le flair, l'os brille. */
 export function drawBone(ctx: Ctx, b: ChienState['bones'][number], time: number) {
   const { x, y } = b;
   if (b.revealedTimer <= 0) {
-    oval(ctx, x, y + 4, 15, 5.4, 'rgba(48,96,40,0.28)');
-    for (const [dx, dy, q] of [[-10, 5, 2.2], [-3, 7, 1.7], [9, 6, 2.4]]) oval(ctx, x + dx, y + dy, q, q * 0.8, '#8f623a');
     ctx.save();
     ctx.translate(x, y);
-    shape(ctx, 'M-12,4C-11,-1 -7,-2 -5,-5C-2,-8 3,-8 5,-4C8,-3 11,0 12,4C5,7 -5,7 -12,4Z', '#a9794c', 1.7, 'rgba(96,60,34,0.8)');
-    shape(ctx, 'M-6,-2C-4,-6 1,-6.6 3,-4C0,-3 -3,-1.4 -6,-2Z', '#c99b66');
+    stamp(ctx, 'taupinière', -17, -10, 34, 22, (g) => {
+      oval(g, 0, 4, 15, 5.4, 'rgba(48,96,40,0.28)');
+      for (const [dx, dy, q] of [[-10, 5, 2.2], [-3, 7, 1.7], [9, 6, 2.4]]) oval(g, dx, dy, q, q * 0.8, '#8f623a');
+      shape(g, 'M-12,4C-11,-1 -7,-2 -5,-5C-2,-8 3,-8 5,-4C8,-3 11,0 12,4C5,7 -5,7 -12,4Z', '#a9794c', 1.7, 'rgba(96,60,34,0.8)');
+      shape(g, 'M-6,-2C-4,-6 1,-6.6 3,-4C0,-3 -3,-1.4 -6,-2Z', '#c99b66');
+    });
     ctx.restore();
     return;
   }
@@ -236,23 +250,29 @@ export function drawSquirrel(ctx: Ctx, x: number, y: number, dir: number, scared
   ctx.save();
   ctx.translate(-9, -5);
   ctx.rotate(r * 0.12 - 0.1);
-  shape(ctx, 'M2,3C-12,6 -22,-3 -20,-16C-18.6,-28 -5,-31 -1,-23C2,-16 -5,-12 -8,-15C-9,-8 -2,-6 4,-5Z', '#c9682c', 2.4);
-  shape(ctx, 'M-15,-14C-14,-22 -8,-25 -5,-22', null, 3.4, '#f0a765');
+  stamp(ctx, 'panache', -24, -31, 32, 38, (g) => {
+    shape(g, 'M2,3C-12,6 -22,-3 -20,-16C-18.6,-28 -5,-31 -1,-23C2,-16 -5,-12 -8,-15C-9,-8 -2,-6 4,-5Z', '#c9682c', 2.4);
+    shape(g, 'M-15,-14C-14,-22 -8,-25 -5,-22', null, 3.4, '#f0a765');
+  });
   ctx.restore();
   for (const [lx, d] of [[-5, 1], [7, -1]]) limb(ctx, [lx, -3, lx + r * 3 * d, 0], 3.8, '#a8521f');
+  const blink = blinks(time + 1);
+  stamp(ctx, `écureuil${scared}${blink}`, -15, -34, 40, 38, (g) => paintSquirrel(g, scared, blink));
+  ctx.restore();
+}
+function paintSquirrel(ctx: Ctx, scared: boolean, blink: boolean) {
   shape(ctx, 'M-12,-3C-13,-12 -4,-15 4,-13C11,-11 13,-4 9,0C4,3 -10,3 -12,-3Z', '#d9793a', 2.4);
   oval(ctx, 5, -3.6, 4.6, 3.6, '#ffe9cb');
   for (const [ex, q] of [[6, -0.15], [14, 0.2]]) { ctx.save(); ctx.translate(ex, -20); ctx.rotate(q); shape(ctx, 'M-3,2C-4,-4 -2,-9 0,-11C2,-8 4,-4 3,2Z', '#c9682c', 2); ctx.restore(); }
   shape(ctx, 'M1,-14C0,-21 5,-24 11,-24C18,-24 22,-19 21,-14C20,-9 16,-7 11,-7C5,-7 2,-9 1,-14Z', '#e08a48', 2.4);
   oval(ctx, 16, -10.6, 5, 3.4, '#ffe9cb');
   cheeks(ctx, [[6, -11.4, 0.85]]);
-  eyes(ctx, [[9, -15.6, 0.86], [17, -15.8, 0.76]], scared ? 'ouch' : 'open', time, 1);
+  eyes(ctx, [[9, -15.6, 0.86], [17, -15.8, 0.76]], scared ? 'ouch' : 'open', blink);
   oval(ctx, 19, -12.6, 1.6, 1.2, '#3a2218');
   if (!scared) { // le gland qu'il emporte
     oval(ctx, 14, -4, 3.4, 3.8, '#c98a3e', 1.6);
     shape(ctx, 'M10.4,-5.4C10.6,-9 17.4,-9 17.6,-5.4Z', '#7d5230', 1.6);
   }
-  ctx.restore();
 }
 
 /** Hérisson bougon ; roulé en boule quand le chien l'a surpris. */
@@ -262,13 +282,18 @@ export function drawHedgehog(ctx: Ctx, x: number, y: number, dir: number, curled
   ctx.translate(x, y + (curled ? 1 : Math.abs(Math.sin(time * 9)) * -1.6));
   ctx.scale(dir, 1);
   if (!curled) for (const [lx, ph] of [[-7, 0], [1, 2], [9, 4]]) limb(ctx, [lx, 8, lx + Math.sin(time * 10 + ph) * 2.4, 12.4], 3.6, '#c99a6a');
+  const blink = blinks(time);
+  stamp(ctx, `hérisson${curled}${blink}`, -24, -24, 52, 48, (g) => paintHedgehog(g, curled, blink));
+  ctx.restore();
+}
+function paintHedgehog(ctx: Ctx, curled: boolean, blink: boolean) {
   const spikes = (r: number, c: string, w: number) => {
     ctx.beginPath();
     const [a0, a1] = curled ? [0, TAU] : [2.3, 5.9];
     const n = curled ? 18 : 12;
     for (let i = 0; i <= n * 2; i++) {
       const a = a0 + ((a1 - a0) * i) / (n * 2);
-      const q = (i % 2 ? r + 5 : r) + (i % 2 ? Math.sin(time * 8 + i) * 0.4 : 0);
+      const q = i % 2 ? r + 5 : r;
       ctx.lineTo(-1 + Math.cos(a) * q * 1.08, Math.sin(a) * q);
     }
     ctx.closePath();
@@ -281,15 +306,14 @@ export function drawHedgehog(ctx: Ctx, x: number, y: number, dir: number, curled
   }
   spikes(13.4, '#7d5438', 2.4);
   spikes(8, '#a87650', 0);
-  if (curled) eyes(ctx, [[-4, 1, 0.8], [5, 1, 0.8]], 'sleep', time);
+  if (curled) eyes(ctx, [[-4, 1, 0.8], [5, 1, 0.8]], 'sleep', blink);
   else {
     oval(ctx, 7, -4.6, 3, 3.2, '#e0a877', 1.8);
     cheeks(ctx, [[12, 6, 0.8]]);
-    eyes(ctx, [[14.6, 1, 0.8]], 'cross', time);
+    eyes(ctx, [[14.6, 1, 0.8]], 'cross', blink);
     oval(ctx, 23, 3.6, 2.4, 2.1, '#3a2218');
     mouth(ctx, 17.6, 7, 4, 'cross');
   }
-  ctx.restore();
 }
 
 /** Méga-Taupe : une grosse taupe à casque de chantier, plus bougonne que méchante. */

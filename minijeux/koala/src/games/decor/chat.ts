@@ -2,7 +2,7 @@
 import { drawSpeedStreaks } from '../bonusVisuals';
 import type { ChatState } from '../engines/stealthParkGames';
 import { vertical } from '../more/panda';
-import { cheeks, dizzy, drawBete, eyes, ghost, halo, hash, INK, limb, mouth, oval, scenery, shape, star, tube, type Ctx, type Look, type Mood } from './betes';
+import { blinks, cheeks, dizzy, drawBete, eyes, ghost, halo, hash, INK, limb, mouth, oval, scenery, shape, stamp, star, tube, twitch, type Ctx, type Look, type Mood } from './betes';
 
 const LINE = '#2b2148';
 /** Ciel (haut, milieu, bas), lointain, milieu, façades (fond, devant), zinc (ombre, corps, lumière). */
@@ -274,7 +274,7 @@ export function drawSpark(ctx: Ctx, x: number, y: number, active: boolean, warni
 
 // ---------- chats ----------
 const CAT_HEAD = 'M51,33.4C50.4,24.4 57,19 65,19C73,19 79.4,24.8 79.2,33C79.2,35.4 78.6,37.4 77.6,39.2C79.2,40.4 79.2,42 77.8,42.6C76,43.4 73.6,45.8 65.4,45.8C57.6,45.8 54.4,43.8 52.6,42.6C51.2,42 51.2,40.4 52.6,39.4C51.6,37.6 51,35.6 51,33.4Z';
-const catHead = (cap: boolean) => (ctx: Ctx, l: Look, mood: Mood, t: number) => {
+const catHead = (cap: boolean) => (ctx: Ctx, l: Look, mood: Mood, blink: boolean, ear: number) => {
   const back2 = mood === 'ouch' ? 0.32 : 0;
   for (const [px, py, d, i, s] of [
     [57, 24, 'M52.4,28.4L52.6,15.6C52.7,14.2 54,13.6 55,14.4L63.2,21.8Z', 'M54.6,25.4L54.8,18.2L60.4,23Z', -1],
@@ -282,7 +282,7 @@ const catHead = (cap: boolean) => (ctx: Ctx, l: Look, mood: Mood, t: number) => 
   ] as const) {
     ctx.save();
     ctx.translate(px, py);
-    ctx.rotate(s * (back2 + Math.max(0, Math.sin(t * 1.7 + px) - 0.94) * 3));
+    ctx.rotate(s * (back2 + Math.max(0, ear * s) * 0.08));
     ctx.translate(-px, -py);
     shape(ctx, d, l.coat, 2.4);
     shape(ctx, i, '#ffb3c1');
@@ -294,7 +294,7 @@ const catHead = (cap: boolean) => (ctx: Ctx, l: Look, mood: Mood, t: number) => 
   shape(ctx, CAT_HEAD, null, 2.4);
   oval(ctx, 57.4, 25.4, 2.6, 1.2, 'rgba(255,255,255,0.45)', 0, -0.7);
   cheeks(ctx, [[56.6, 38, 1], [76, 37.6, 0.8]]);
-  eyes(ctx, [[60.2, 32.2, 1.04], [71, 31.8, 0.98]], mood, t);
+  eyes(ctx, [[60.2, 32.2, 1.04], [71, 31.8, 0.98]], mood, blink);
   shape(ctx, 'M74.6,38.4L82.4,36.6M75,40.6L82.8,41.2M63.4,38.6L56.8,37.2M63.4,40.6L57,41.2', null, 1, 'rgba(74,44,26,0.75)');
   mouth(ctx, 69.6, 39.6, 5.2, mood);
   shape(ctx, 'M67.4,36.2L71.8,36.2L69.6,38.8Z', '#ff8fa0', 1.2);
@@ -305,6 +305,7 @@ const catHead = (cap: boolean) => (ctx: Ctx, l: Look, mood: Mood, t: number) => 
   }
 };
 const CAT: Look = {
+  id: 'chat',
   body: 'M28,48.6C32,44.6 42,44 50,44.4C56,44.6 62,46.2 63.6,51.4C65,56.6 62.8,61.4 56.8,62.6C49,64 36,64 30.2,62.8C24.6,61.4 23.6,52.8 28,48.6Z',
   coat: '#f59e3b', dark: '#c8641c', light: '#fff1d6', paw: '#fff1d6', leg: 5, pivot: [29, 52], wag: 0.14,
   tail: (ctx, l) => {
@@ -317,10 +318,11 @@ const CAT: Look = {
     oval(ctx, 46, 59.8, 10.8, 2.8, l.light);
     shape(ctx, 'M34.6,45.6C36.4,48 36,51 34.4,53M41,44.8C42.8,47.4 42.4,51 40.8,53.2M47.4,44.6C49.2,47.2 48.8,50.6 47.2,52.8', null, 2.6, l.dark);
   },
+  ear: twitch,
   head: catHead(false),
 };
-const KITTEN: Look = { ...CAT, coat: '#fbeedd', dark: '#e3b98a', light: '#ffffff', paw: '#ffffff', leg: 5.6 };
-const GUARD: Look = { ...CAT, coat: '#8f97b4', dark: '#5a6286', light: '#f2f1f8', paw: '#f2f1f8', leg: 6.6, head: catHead(true),
+const KITTEN: Look = { ...CAT, id: 'chaton', coat: '#fbeedd', dark: '#e3b98a', light: '#ffffff', paw: '#ffffff', leg: 5.6 };
+const GUARD: Look = { ...CAT, id: 'gardien', coat: '#8f97b4', dark: '#5a6286', light: '#f2f1f8', paw: '#f2f1f8', leg: 6.6, head: catHead(true),
   body: 'M25,48C30,42.6 42,41.6 51,42C59,42.4 65,45.4 66,51.6C67,58.4 64,63.4 57.4,64.6C49,66.2 35,66.2 28.4,64.8C21.4,63 20.4,53 25,48Z' };
 
 export function drawHero(ctx: Ctx, s: ChatState) {
@@ -384,6 +386,12 @@ export function drawMouse(ctx: Ctx, m: ChatState['mice'][number], time: number) 
   ctx.strokeStyle = '#ffb3c1'; ctx.lineWidth = 2; ctx.stroke(p);
   ctx.restore();
   for (const [x, ph] of [[-7, 0], [-1, 2], [5, 4]]) oval(ctx, x + Math.sin(t + ph) * 2.6, -0.6 - Math.max(0, Math.cos(t + ph)) * 1.6, 2.6, 1.8, '#ffb3c1', 1.3);
+  const blink = blinks(time + m.minX);
+  stamp(ctx, `souris${m.golden}${blink}`, -16, -25, 40, 28, (g) => paintMouse(g, coat, dark, blink));
+  if (m.golden) star(ctx, 5, -26 + Math.sin(time * 4), 4.4, '#fff3a8', 1.4, time);
+  ctx.restore();
+}
+function paintMouse(ctx: Ctx, coat: string, dark: string, blink: boolean) {
   shape(ctx, 'M-13,-4C-14,-14 -4,-17 4,-15C11,-14 17,-8 18,-5C18,-2 13,-1 6,-1C-2,-0.6 -12,0.4 -13,-4Z', coat, 2.2);
   shape(ctx, 'M-9,-2C-4,-4.4 6,-4.4 15,-3C11,-1 -4,-0.6 -9,-2Z', '#ffffff');
   oval(ctx, 1.4, -17, 5.4, 5.8, coat, 2.2, -0.2);
@@ -391,11 +399,9 @@ export function drawMouse(ctx: Ctx, m: ChatState['mice'][number], time: number) 
   oval(ctx, 9, -16, 3.8, 4.4, coat, 2, 0.3);
   shape(ctx, 'M-8,-12C-5,-14.4 -1,-14.4 1,-13.6', null, 2, dark);
   cheeks(ctx, [[7.6, -5.6, 0.8]]);
-  eyes(ctx, [[10.6, -9, 0.82]], 'open', time, m.minX);
+  eyes(ctx, [[10.6, -9, 0.82]], 'open', blink);
   oval(ctx, 18, -5.6, 1.8, 1.6, '#e5607a', 1);
   shape(ctx, 'M13,-4.6L20,-2.4M13.4,-5.6L21,-6.6', null, 0.9, 'rgba(74,44,26,0.7)');
-  if (m.golden) star(ctx, 5, -26 + Math.sin(time * 4), 4.4, '#fff3a8', 1.4, time);
-  ctx.restore();
 }
 
 /** Corbeau guetteur, tout rond. */

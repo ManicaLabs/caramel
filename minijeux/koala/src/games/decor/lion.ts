@@ -2,7 +2,7 @@
 import { drawSpeedStreaks } from '../bonusVisuals';
 import type { LionState } from '../engines/stealthParkGames';
 import { vertical } from '../more/panda';
-import { cheeks, dizzy, drawBete, eyes, facing, halo, hash, INK, limb, mouth, oval, scenery, shape, TAU, tube, type Ctx, type Look, type Mood } from './betes';
+import { blinks, cheeks, cycle, dizzy, drawBete, drawHead, eyes, facing, halo, hash, INK, limb, mouth, oval, scenery, shape, stamp, TAU, tube, type Ctx, type Look, type Mood } from './betes';
 
 /** Ciel (haut, bas), montagne, arbres, sol (haut, bas), herbe (ombre, corps, pointe), du matin à la nuit. */
 const TIMES = [
@@ -220,12 +220,12 @@ const MANE = (() => {
   return `${d}Z`;
 })();
 const FACE = 'M52.6,32.6C52.4,25 58,20.8 64.8,20.8C71.6,20.8 77,25.6 76.8,32.4C76.6,39.4 71.6,43.8 64.8,43.8C58,43.8 52.8,39.6 52.6,32.6Z';
-function lionHead(ctx: Ctx, l: Look, mood: Mood, t: number, mane: boolean) {
+function lionHead(ctx: Ctx, l: Look, mood: Mood, blink: boolean, ear: number, mane: boolean) {
   if (mane) {
     shape(ctx, 'M56.4,42.6C54.6,46.6 55.2,50.6 57.8,53.6C58.4,50.8 59.8,48.6 61.8,47.2ZM63.4,45.6C62.4,49.6 63.6,52.8 66.2,55C66.4,52 67.6,49.6 69.6,48Z', l.dark, 2.4);
     ctx.save();
     // la crinière gonfle quand il rugit
-    const puff = mood === 'roar' ? 1.12 + Math.sin(t * 40) * 0.02 : 1 + Math.sin(t * 2.6) * 0.012;
+    const puff = mood === 'roar' ? 1.12 + ear * 0.02 : 1 + ear * 0.006;
     ctx.translate(64.6, 31.6);
     ctx.scale(puff, puff);
     ctx.translate(-64.6, -31.6);
@@ -241,7 +241,7 @@ function lionHead(ctx: Ctx, l: Look, mood: Mood, t: number, mane: boolean) {
   oval(ctx, 58.4, 25.8, 2.6, 1.2, 'rgba(255,255,255,0.45)', 0, -0.7);
   oval(ctx, 69.6, 38.2, 6.2, 4.5, l.light);
   cheeks(ctx, [[57, 36.4, 1], [75, 36, 0.7]]);
-  eyes(ctx, [[60.2, 30.6, 0.98], [70.8, 30.2, 0.92]], mood, t);
+  eyes(ctx, [[60.2, 30.6, 0.98], [70.8, 30.2, 0.92]], mood, blink);
   mouth(ctx, 69.7, 38, mood === 'roar' ? 6.4 : 5, mood);
   shape(ctx, 'M66.8,34.4C66.8,33.2 72.6,33.2 72.6,34.4C72.6,35.8 70.4,37.4 69.7,37.4C69,37.4 66.8,35.8 66.8,34.4Z', '#7a4528', 1);
 }
@@ -250,12 +250,14 @@ const lionTail = (ctx: Ctx, l: Look) => {
   shape(ctx, 'M18.4,64.4C22.4,63 25,66 23.8,69.6C22.8,72.6 19,73.2 16.8,71C15.2,69 16,65.4 18.4,64.4Z', l.dark, 2.2);
 };
 const LION: Look = {
+  id: 'lion',
   body: 'M27,48.2C31,43.6 42,43 50.4,43.4C57,43.6 62.8,45.4 64.4,51C65.8,56.6 63.4,61.6 57.2,62.8C49,64.2 36,64.2 30,62.8C24,61.2 22.6,52.6 27,48.2Z',
   coat: '#efac42', dark: '#a8521e', light: '#fdeab8', paw: '#fdeab8', leg: 6.2, pivot: [29, 53], tail: lionTail,
   marks: (ctx, l) => oval(ctx, 45, 60.4, 11, 2.8, l.light),
-  head: (ctx, l, mood, t) => lionHead(ctx, l, mood, t, true),
+  ear: (t, mood) => (mood === 'roar' ? Math.round(Math.sin(t * 40)) : Math.round(Math.sin(t * 2.6) * 2)),
+  head: (ctx, l, mood, blink, ear) => lionHead(ctx, l, mood, blink, ear, true),
 };
-const LIONESS: Look = { ...LION, coat: '#f2c46e', dark: '#b87a3c', leg: 5.6, head: (ctx, l, mood, t) => lionHead(ctx, l, mood, t, false) };
+const LIONESS: Look = { ...LION, id: 'lionne', ear: undefined, coat: '#f2c46e', dark: '#b87a3c', leg: 5.6, head: (ctx, l, mood, blink) => lionHead(ctx, l, mood, blink, 0, false) };
 
 /** Lionceau assis : grosse tête, petites taches, queue qui bat. */
 function drawCub(ctx: Ctx, x: number, y: number, dir: number, mood: Mood, t: number) {
@@ -270,14 +272,16 @@ function drawCub(ctx: Ctx, x: number, y: number, dir: number, mood: Mood, t: num
   tube(ctx, 'M0,0C-6,1 -9,-3 -8,-8', 1.8, l.coat);
   oval(ctx, -8, -9, 2.5, 3, l.dark, 1.4);
   ctx.restore();
-  shape(ctx, 'M-8,8C-9,0 -4,-6 1,-6C6,-6 8,0 7,8C5,12 -6,12 -8,8Z', l.coat, 2);
-  oval(ctx, 1.6, 6, 3.6, 4.4, l.light);
-  for (const px of [-2, 4]) oval(ctx, px, 10, 2.8, 2, l.light, 1.5);
+  stamp(ctx, 'lionceau', -11, -8, 22, 22, (g) => {
+    shape(g, 'M-8,8C-9,0 -4,-6 1,-6C6,-6 8,0 7,8C5,12 -6,12 -8,8Z', l.coat, 2);
+    oval(g, 1.6, 6, 3.6, 4.4, l.light);
+    for (const px of [-2, 4]) oval(g, px, 10, 2.8, 2, l.light, 1.5);
+  });
   ctx.translate(1, -7 + Math.sin(t * 2.4) * 0.5);
   ctx.rotate(Math.sin(t * 1.3) * 0.08);
   ctx.scale(0.66, 0.66);
   ctx.translate(-65, -33);
-  lionHead(ctx, l, mood, t, false);
+  drawHead(ctx, l, mood, t);
   ctx.restore();
 }
 export function drawCubs(ctx: Ctx, s: LionState) {
@@ -376,27 +380,35 @@ export function drawGazelle(ctx: Ctx, g: LionState['gazelles'][number], time: nu
   ctx.translate(g.x, g.y + 17 - hop);
   ctx.scale(dir, 1);
   ctx.rotate(Math.cos(run * 0.5) * (g.alerted ? -0.1 : -0.03));
-  const legs = (back: boolean) => {
+  const step = cycle(run);
+  const legs = (back: boolean) => stamp(ctx, `gazelle pattes ${g.alerted}${back}${step}`, -25, -15, 50, 19, (c) => {
     for (const [lx, ph] of back ? [[-8, 0.7], [8, 3.6]] : [[-12, 0], [11, 2.9]]) {
-      const f = Math.sin(run + ph) * (g.alerted ? 9 : 5);
-      const up = Math.max(0, Math.cos(run + ph)) * (g.alerted ? 5 : 3);
+      const f = Math.sin(step + ph) * (g.alerted ? 9 : 5);
+      const up = Math.max(0, Math.cos(step + ph)) * (g.alerted ? 5 : 3);
       const bend = lx > 0 ? 2.2 + up * 0.5 : -3 - up * 0.4;
-      limb(ctx, [lx, -11, lx + bend + f * 0.2, -6 - up * 0.3, lx + f, -up], 2.2, back ? '#b67d46' : '#d99a59');
-      oval(ctx, lx + f + 0.6, 0.4 - up, 1.8, 1.4, '#4a2c1a');
+      limb(c, [lx, -11, lx + bend + f * 0.2, -6 - up * 0.3, lx + f, -up], 2.2, back ? '#b67d46' : '#d99a59');
+      oval(c, lx + f + 0.6, 0.4 - up, 1.8, 1.4, '#4a2c1a');
     }
-  };
+  });
   legs(true);
-  shape(ctx, 'M-17,-19C-21,-20 -22,-16 -20,-13C-18,-12 -16,-14 -15,-16Z', '#5b3527', 1.6);
-  shape(ctx, 'M-17,-15C-18,-23 -8,-24 1,-23C8,-23 13,-24 15,-19C16,-12 12,-8 3,-8C-6,-7 -15,-7 -17,-15Z', '#e0a566', 2.3);
-  shape(ctx, 'M-14,-11C-8,-7.6 8,-7.6 13,-13C8,-14 -4,-12 -14,-11Z', '#fff6e4');
-  shape(ctx, 'M-13,-13.4C-4,-14.6 5,-15 12,-16.4', null, 2.4, '#7c4a2a');
+  stamp(ctx, 'gazelle', -24, -26, 42, 21, (c) => {
+    shape(c, 'M-17,-19C-21,-20 -22,-16 -20,-13C-18,-12 -16,-14 -15,-16Z', '#5b3527', 1.6);
+    shape(c, 'M-17,-15C-18,-23 -8,-24 1,-23C8,-23 13,-24 15,-19C16,-12 12,-8 3,-8C-6,-7 -15,-7 -17,-15Z', '#e0a566', 2.3);
+    shape(c, 'M-14,-11C-8,-7.6 8,-7.6 13,-13C8,-14 -4,-12 -14,-11Z', '#fff6e4');
+    shape(c, 'M-13,-13.4C-4,-14.6 5,-15 12,-16.4', null, 2.4, '#7c4a2a');
+  });
   legs(false);
+  const ear = g.alerted ? -2 : Math.round(Math.sin(time * 2 + g.x) * 2) / 2;
+  const blink = blinks(time + g.x);
+  stamp(ctx, `gazelle ${g.alerted}${blink}${ear}`, -4, -62, 44, 50, (c) => paintGazelleHead(c, g.alerted, blink, ear * 0.12));
+  ctx.restore();
+}
+function paintGazelleHead(ctx: Ctx, alerted: boolean, blink: boolean, ear: number) {
   shape(ctx, 'M9,-19C11,-25 12,-30 14,-35L22,-32C20,-26 19,-20 15,-15Z', '#e0a566', 2.3);
   shape(ctx, 'M15,-16C18,-21 19,-26 20,-31L17,-30C15,-25 14,-20 13,-16Z', '#fff6e4');
   // cornes en lyre, puis la tête
   shape(ctx, 'M16,-43C13,-48 17,-52 13,-58M21,-43C20,-48 25,-52 22,-58', null, 4.4);
   shape(ctx, 'M16,-43C13,-48 17,-52 13,-58M21,-43C20,-48 25,-52 22,-58', null, 1.8, '#8a6a55');
-  const ear = g.alerted ? -0.25 : Math.sin(time * 2 + g.x) * 0.12;
   ctx.save();
   ctx.translate(13, -41);
   ctx.rotate(ear);
@@ -406,13 +418,12 @@ export function drawGazelle(ctx: Ctx, g: LionState['gazelles'][number], time: nu
   shape(ctx, 'M10,-37C10,-44 16,-47 21,-46C27,-45 29,-40 33,-36C35,-33 33,-30 29,-30C22,-28 10,-28 10,-37Z', '#e6ae70', 2.3);
   shape(ctx, 'M24,-36C28,-38 32,-37 33.4,-34.6C34,-32 32,-30.4 29,-30.4C26,-30 22,-33 24,-36Z', '#fff6e4');
   cheeks(ctx, [[15.4, -33.6, 0.8]]);
-  eyes(ctx, [[17.6, -38, g.alerted ? 1.1 : 0.92], [25, -38.4, g.alerted ? 0.95 : 0.8]], 'open', time, g.x);
+  eyes(ctx, [[17.6, -38, alerted ? 1.1 : 0.92], [25, -38.4, alerted ? 0.95 : 0.8]], 'open', blink);
   oval(ctx, 32, -35, 1.7, 1.3, '#4a2c1a');
-  if (g.alerted) shape(ctx, 'M37,-52V-46M37,-42.6V-42', null, 3, '#e5484d');
-  ctx.restore();
+  if (alerted) shape(ctx, 'M37,-52V-46M37,-42.6V-42', null, 3, '#e5484d');
 }
 
-const hyenaHead = (crown: boolean) => (ctx: Ctx, l: Look, mood: Mood, t: number) => {
+const hyenaHead = (crown: boolean) => (ctx: Ctx, l: Look, mood: Mood, blink: boolean) => {
   shape(ctx, 'M50,38C45,33 45,25 49.6,20L49,25L53.4,17L53.4,22L58.6,14.6Z', l.dark, 2.2);
   for (const [x, y, r] of [[54, 18.4, 5.8], [73.4, 17, 5.4]]) { oval(ctx, x, y, r, r * 1.05, l.coat, 2.3); oval(ctx, x + 0.3, y + 0.6, r * 0.55, r * 0.6, l.dark); }
   const HEAD = 'M50.8,31.6C50.6,23.4 56.6,18 64.2,18C71.6,18 77,22.6 77.6,29C82,29.4 86,32 86,36.4C86,41 81.8,43.8 76.6,43.6C73,45.2 68.8,45.8 64.8,45.6C56.8,45.2 51,39.8 50.8,31.6Z';
@@ -422,7 +433,7 @@ const hyenaHead = (crown: boolean) => (ctx: Ctx, l: Look, mood: Mood, t: number)
   shape(ctx, HEAD, null, 2.4);
   for (const [x, y] of [[55.4, 38], [59, 41.4], [55, 33.4]]) oval(ctx, x, y, 1.4, 1.2, l.dark);
   cheeks(ctx, [[60.4, 37.4, 0.9]]);
-  eyes(ctx, [[61.4, 30.4, 0.98], [72, 29.8, 0.9]], mood, t);
+  eyes(ctx, [[61.4, 30.4, 0.98], [72, 29.8, 0.9]], mood, blink);
   shape(ctx, 'M80,32.4C80,30.2 86.4,30 86.8,32.2C87,34.6 84.8,36 83.4,36C81.8,36 80,34.6 80,32.4Z', '#3a2a2e', 1);
   // sourire en coin et petite dent
   if (mood === 'ouch') oval(ctx, 78, 41, 2.6, 2, '#8c3b30', 1.4);
@@ -433,6 +444,7 @@ const hyenaHead = (crown: boolean) => (ctx: Ctx, l: Look, mood: Mood, t: number)
   }
 };
 const HYENA: Look = {
+  id: 'hyène',
   body: 'M27,53C30,48 39,46.4 47,43.6C55,41 63,43.6 64.4,50.4C65.6,56.6 63,61.6 57,62.8C49,64.2 37,64.2 31,63C25,61.6 24,57 27,53Z',
   coat: '#b3a7a6', dark: '#5c4a50', light: '#ece2da', paw: '#5c4a50', leg: 5, pivot: [28, 53], wag: 0.2,
   tail: (ctx, l) => shape(ctx, 'M30,52C24,50 17,52 15,60L18.6,59L18.4,64L22.6,60.4L25,63C26,59 28,57 31,56.6Z', l.dark, 2.2),
@@ -443,7 +455,7 @@ const HYENA: Look = {
   },
   head: hyenaHead(false),
 };
-const ALPHA: Look = { ...HYENA, coat: '#a5867c', dark: '#4b3238', light: '#ecd8c6', leg: 5.8, head: hyenaHead(true) };
+const ALPHA: Look = { ...HYENA, id: 'alpha', coat: '#a5867c', dark: '#4b3238', light: '#ecd8c6', leg: 5.8, head: hyenaHead(true) };
 
 export function drawHyena(ctx: Ctx, h: LionState['hyenas'][number], time: number) {
   const dir = h.scared ? (h.vx < 0 ? -1 : 1) : h.x > 360 ? -1 : 1;
