@@ -192,6 +192,15 @@ export function shade(c: string, k: number) {
   return v;
 }
 
+/** Sens de marche, déduit du dernier déplacement (gardé d'une image à l'autre, hors du moteur). */
+const seen = new Map<string, [number, number]>();
+export function facing(key: string, x: number, min = 0.12) {
+  const [was, d] = seen.get(key) ?? [x, 1];
+  const now = Math.abs(x - was) > min ? Math.sign(x - was) : d;
+  seen.set(key, [x, now]);
+  return now;
+}
+
 // ---------- chien ----------
 const DOG_HEAD = 'M51.4,31.6C51.2,23.4 57,18.4 64.2,18.4C71.2,18.4 76.6,22.8 77.2,29.2C80.8,29.6 84,32.2 84,36.2C84,40.6 80.6,43.6 76,43.6C72.8,45 68.6,45.4 64.8,45.2C57,45 51.6,39.6 51.4,31.6Z';
 export const DOG: Look = {
