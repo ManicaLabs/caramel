@@ -53,6 +53,9 @@ PIPER=…/piper PIPER_MODEL=…/fr_FR-siwis-medium.onnx node tools/voix.mjs   # 
 python3 tools/piper-modele.py …/fr_FR-siwis-medium.onnx   # voix fluide : modèle en poids float16 → models/piper/
 ```
 
+Un push sur `main` publie le site (`.github/workflows/pages.yml`), sauf s'il ne touche que la doc, les tests, les outils
+ou les sources des mini-jeux. Aucune copie de l'appli n'est gardée ensuite ; revenir en arrière : `git revert`, puis push.
+
 Banc d'essai de la voix fluide (même moteur que l'appli, `js/core/piper-tts.js`) : `tests/harness/piper.html`.
 
 Créé par [Cédric Delalande](https://www.linkedin.com/in/cedric-delalande-57bb7860/).

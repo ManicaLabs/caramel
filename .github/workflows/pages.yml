@@ -1,0 +1,45 @@
+name: Publier le site
+
+# Remplace la publication automatique de GitHub Pages, qui gardait une copie de l'appli (87 Mo) par push.
+on:
+  push:
+    branches: [main]
+    # rien de tout cela n'est servi aux enfants : pas de nouvelle copie pour si peu
+    paths-ignore: ['docs/**', 'tests/**', 'tools/**', 'minijeux/**', 'README.md']
+  workflow_dispatch:
+
+# une publication à la fois ; si plusieurs attendent, seule la dernière part
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: write   # supprimer les anciennes copies
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.site.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: node tools/precache.mjs --check
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: .
+          retention-days: 1
+          include-hidden-files: true   # .well-known/assetlinks.json : l'application Android en dépend
+      - id: site
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      # Le site en ligne n'a plus besoin de l'artefact. Revenir en arrière : git revert, puis push.
+      - name: Supprimer les copies de l'appli
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ids=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/artifacts?name=github-pages&per_page=100" --jq '.artifacts[].id')
+          for id in $ids; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"; done
