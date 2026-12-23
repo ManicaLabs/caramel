@@ -294,6 +294,7 @@ test('processTranscript v11 ↔ moteur : même état et mêmes effets sur des mi
 
 test('cas écrits à la main : [unk], mots-outils pardonnés, fenêtre de 4 mots, fautes tolérées, pauses', () => {
   const st = E.createRace('Léa ouvre la porte, Caramel attend le petit déjeuner. Puis il mange.', { mountNoun: 'poney' });
+  assert.ok(E.createRace('Le panda roux dort.', { mountNoun: 'panda roux' }).proper.has('panda'), 'nom en deux mots : le premier compte');
   assert.ok(st.proper.has('lea') === false);              /* Léa en début de phrase, une seule fois : pas un nom propre (règle v11) */
   assert.ok(st.proper.has('caramel') && st.proper.has('poney'));
   E.processTranscript(st, '[unk] ouvre porte', 1000);     /* [unk] ne valide pas « Léa » (pas nom propre) ; « la » pardonné */

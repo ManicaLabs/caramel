@@ -134,7 +134,7 @@ export function createRace(text, { mountNoun = '', oov = null } = {}){
   state.pauseResults = new Array(state.target.length).fill(null);
   state.proper = computeProper(state.target);
   if(mountNoun){
-    const mn = normalize(String(mountNoun));
+    const mn = normalize(String(mountNoun).split(' ')[0]);   /* « panda roux », « cochon d’Inde » : le premier mot */
     state.proper.add(mn);
     /* v2.5 : même règle pour la monture élidée (« l’ours », « d’ours ») */
     for(const t of state.target) if(/^\p{L}['’‘ʼ]/u.test(t.raw) && normalize(t.raw.slice(2)) === mn) state.proper.add(t.norm);
