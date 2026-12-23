@@ -15,31 +15,22 @@ import {
   type FloatingPopup,
 } from '../bonusVisuals';
 import {
-  drawIceQueenBoss,
-  drawMagmaKingBoss,
-  drawShadowDragonBoss,
-  drawStoneGolemBoss,
   drawStormKingBoss,
 } from '../bossSprites';
 import {
   drawCloudSprite,
-  drawDragonEggSprite,
-  drawDragonSprite,
-  drawGargoyleBatSprite,
-  drawStalactiteSprite,
   drawUnicornSprite,
 } from '../sprites';
 import {
-  drawBabyDragonCompanionSprite,
   drawCompanionAssistBeam,
   drawCompanionTag,
   drawCrowMonsterSprite,
   drawFairyButterflySprite,
-  drawFireImpMonsterSprite,
   drawWhirlpoolSprite,
 } from '../levelElements';
 import { bubble } from '../decor/encre';
 import { drawBramble, drawEagle, drawFirefly, drawForest, drawHawk, drawOwl, drawPrey } from '../decor/chouette';
+import { drawBabyDragon, drawBat, drawBoss, drawCave, drawDragon, drawEgg, drawEmber, drawHelmet, drawIceShield, drawImp, drawShot, drawStalactite } from '../decor/dragon';
 
 /* ============================================================================
  * 7. DRAGON — Gardien des Cavernes (Vol 360°, armes cumulables & passifs)
@@ -192,32 +183,12 @@ const BONUS_VISUALS: Record<
   heal: { color: '#fb7185', symbol: '♥', tag: 'Soin' },
 };
 
-const BOSS_DRAW = { magma: drawMagmaKingBoss, glace: drawIceQueenBoss, pierre: drawStoneGolemBoss, ombre: drawShadowDragonBoss };
-
-/** Casque d'acier : doré tant qu'il arrête encore plusieurs tirs. */
-function drawHelmet(ctx: CanvasRenderingContext2D, x: number, y: number, armor = 0) {
-  if (!armor) return;
-  ctx.save();
-  ctx.translate(x, y - 8);
-  ctx.fillStyle = armor > 1 ? '#fbbf24' : '#cbd5e1';
-  ctx.strokeStyle = '#1c1917';
-  ctx.lineWidth = 2.2;
-  ctx.beginPath();
-  ctx.arc(0, 0, 17, Math.PI, 0);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillRect(-3, -23, 6, 8);
-  ctx.strokeRect(-3, -23, 6, 8);
-  ctx.restore();
-}
-
 export const dragonEngine: ArcadeGameEngine<DragonState> = {
   id: 'dragon',
   controlScheme: 'dpad-action',
   actionLabel: 'Boule de feu',
   fingerDrag: [DRAGON_MIN_X, 60, DRAGON_MAX_X, ARCADE_H - 90],
-  backdropColors: ['#450a0a', '#180707'],
+  backdropColors: ['#4d2140', '#e4572e'],
   instructions:
     'Glisse le doigt pour voler. Casse les rochers et les chauves-souris avec ton feu.',
   createInitial: () => ({
@@ -1183,183 +1154,25 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
   },
   draw: (ctx, rt) => {
     const s = rt.state;
-    const bg = ctx.createLinearGradient(0, 0, 0, ARCADE_H);
-    bg.addColorStop(0, '#270909');
-    bg.addColorStop(1, '#58120c');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, ARCADE_W, ARCADE_H);
-
-    // Narrow volcanic cavern side walls framing the active corridor
-    const drawCavernWall = (side: 'left' | 'right') => {
-      const wallW = DRAGON_MIN_X - 24;
-      const baseX = side === 'left' ? 0 : ARCADE_W - wallW;
-      ctx.fillStyle = '#1c0a0a';
-      ctx.fillRect(baseX, 0, wallW, ARCADE_H);
-      ctx.fillStyle = '#3b1512';
-      ctx.beginPath();
-      if (side === 'left') {
-        ctx.moveTo(0, 0);
-        ctx.lineTo(wallW + 6, 0);
-        for (let step = 1, wy = 48; wy <= ARCADE_H; wy += 48, step++) {
-          const jag = step % 2 === 0 ? 14 : -4;
-          ctx.lineTo(wallW + jag, wy);
-        }
-        ctx.lineTo(0, ARCADE_H);
-      } else {
-        ctx.moveTo(ARCADE_W, 0);
-        ctx.lineTo(ARCADE_W - wallW - 6, 0);
-        for (let step = 1, wy = 48; wy <= ARCADE_H; wy += 48, step++) {
-          const jag = step % 2 === 0 ? 14 : -4;
-          ctx.lineTo(ARCADE_W - wallW - jag, wy);
-        }
-        ctx.lineTo(ARCADE_W, ARCADE_H);
-      }
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(234, 88, 12, 0.35)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    };
-    drawCavernWall('left');
-    drawCavernWall('right');
-
-    // Magma floor & golden eggs nest
-    ctx.fillStyle = '#ea580c';
-    ctx.fillRect(0, ARCADE_H - 36, ARCADE_W, 36);
-    ctx.fillStyle = '#44403c';
-    ctx.beginPath();
-    ctx.ellipse(ARCADE_W / 2, ARCADE_H - 34, 175, 26, 0, Math.PI, 0);
-    ctx.fill();
+    drawCave(ctx, rt.level, s.time);
     for (let e = 0; e < s.eggsRemaining; e++) {
-      drawDragonEggSprite(ctx, ARCADE_W / 2 - 76 + e * 38, ARCADE_H - 44);
+      drawEgg(ctx, ARCADE_W / 2 - 76 + e * 38, ARCADE_H - 44, e, s.time);
     }
 
     // Power-up Orbs with crisp symbol + readable mini-label
     for (const bn of s.bonuses) {
       const vis = BONUS_VISUALS[bn.kind];
-      ctx.save();
-      ctx.translate(bn.x, bn.y);
-      const pulse = 1 + Math.sin(s.time * 7) * 0.08;
-      ctx.save();
-      ctx.scale(pulse, pulse);
-      ctx.fillStyle = `${vis.color}44`;
-      ctx.beginPath();
-      ctx.arc(0, 0, 20, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = vis.color;
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(0, 0, 14, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#111827';
-      ctx.font = 'bold 12px Andika, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(vis.symbol, 0, 1);
-      ctx.restore();
-
-      ctx.font = '800 9.5px Andika, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.9)';
-      ctx.strokeText(vis.tag, 0, 24);
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillText(vis.tag, 0, 24);
-      ctx.restore();
+      bubble(ctx, bn.x, bn.y, s.time, vis.color, vis.symbol, vis.tag);
     }
 
-    // Fireballs by projectile type (scaled with fb.radius so wider shots look visibly larger)
-    for (const fb of s.fireballs) {
-      if (fb.kind === 'plasma') {
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
-        ctx.beginPath();
-        ctx.arc(fb.x, fb.y, fb.radius + 7, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#67e8f9';
-        ctx.beginPath();
-        ctx.arc(fb.x, fb.y, fb.radius - 1, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#ecfeff';
-        ctx.beginPath();
-        ctx.arc(fb.x, fb.y, Math.max(6, fb.radius * 0.48), 0, Math.PI * 2);
-        ctx.fill();
-      } else if (fb.kind === 'meteor') {
-        ctx.fillStyle = 'rgba(249, 115, 22, 0.42)';
-        ctx.beginPath();
-        ctx.arc(fb.x, fb.y, fb.radius + 5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#ea580c';
-        ctx.beginPath();
-        ctx.arc(fb.x, fb.y, fb.radius, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#fef08a';
-        ctx.beginPath();
-        ctx.arc(fb.x - 3, fb.y - 3, Math.max(5, fb.radius * 0.4), 0, Math.PI * 2);
-        ctx.fill();
-      } else if (fb.kind === 'lightning') {
-        ctx.fillStyle = 'rgba(192, 132, 252, 0.4)';
-        ctx.beginPath();
-        ctx.arc(fb.x, fb.y, fb.radius + 3, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#f3e8ff';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(fb.x, fb.y - fb.radius);
-        ctx.lineTo(fb.x - 5, fb.y);
-        ctx.lineTo(fb.x + 4, fb.y + 3);
-        ctx.lineTo(fb.x - 2, fb.y + fb.radius);
-        ctx.stroke();
-      } else if (fb.kind === 'vortex') {
-        ctx.strokeStyle = '#5eead4';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(fb.x, fb.y, fb.radius, s.time * 10, s.time * 10 + Math.PI * 1.45);
-        ctx.stroke();
-        ctx.fillStyle = '#ccfbf1';
-        ctx.beginPath();
-        ctx.arc(fb.x, fb.y, Math.max(5, fb.radius * 0.42), 0, Math.PI * 2);
-        ctx.fill();
-      } else if (fb.kind === 'phoenix') {
-        ctx.fillStyle = '#fef08a';
-        ctx.beginPath();
-        ctx.ellipse(fb.x, fb.y, Math.max(7, fb.radius * 0.65), Math.max(15, fb.radius * 1.25), 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#f59e0b';
-        ctx.beginPath();
-        ctx.arc(fb.x, fb.y + 6, Math.max(6, fb.radius * 0.5), 0, Math.PI * 2);
-        ctx.fill();
-      } else if (fb.kind === 'triple') {
-        ctx.fillStyle = '#fb923c';
-        ctx.beginPath();
-        ctx.arc(fb.x, fb.y, fb.radius, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#fef08a';
-        ctx.beginPath();
-        ctx.arc(fb.x, fb.y - 2, Math.max(5, fb.radius * 0.55), 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        ctx.fillStyle = '#fde047';
-        ctx.beginPath();
-        ctx.arc(fb.x, fb.y, fb.radius, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#f97316';
-        ctx.beginPath();
-        ctx.arc(fb.x, fb.y + 5, Math.max(7, fb.radius * 0.68), 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
+    for (const fb of s.fireballs) drawShot(ctx, fb, s.time);
 
     // Threats
     for (const th of s.threats) {
       if (th.kind === 'stalactite') {
-        drawStalactiteSprite(ctx, th.x, th.y);
+        drawStalactite(ctx, th.x, th.y, th.vy);
       } else {
-        drawGargoyleBatSprite(ctx, th.x, th.y, th.hp, s.time);
+        drawBat(ctx, th.x, th.y, th.hp, s.time);
       }
       drawHelmet(ctx, th.x, th.y, th.armor);
     }
@@ -1402,32 +1215,16 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
         const ang = s.orbitAngle + (k * Math.PI * 2) / s.orbCount;
         const ox = s.x + Math.cos(ang) * 46;
         const oy = s.y + Math.sin(ang) * 46;
-        ctx.fillStyle = 'rgba(251, 191, 36, 0.35)';
-        ctx.beginPath();
-        ctx.arc(ox, oy, 13, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#fde047';
-        ctx.beginPath();
-        ctx.arc(ox, oy, 7, 0, Math.PI * 2);
-        ctx.fill();
+        drawShot(ctx, { x: ox, y: oy, vx: -Math.sin(ang), vy: Math.cos(ang), kind: 'normal', radius: 8 }, s.time);
       }
     }
 
     // Fire Imps
     for (const imp of s.imps ?? []) {
-      drawFireImpMonsterSprite(ctx, imp.x, imp.y, imp.hp, s.time);
+      drawImp(ctx, imp.x, imp.y, imp.hp, s.time);
       drawHelmet(ctx, imp.x, imp.y, imp.armor);
     }
-    for (const em of s.enemyEmbers ?? []) {
-      ctx.fillStyle = '#fca5a5';
-      ctx.beginPath();
-      ctx.arc(em.x, em.y, 7, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#ef4444';
-      ctx.beginPath();
-      ctx.arc(em.x, em.y, 4, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    for (const em of s.enemyEmbers ?? []) drawEmber(ctx, em.x, em.y, em.vx, em.vy, s.time);
 
     // Magma King Boss
     if (s.boss && s.boss.hp > 0) {
@@ -1453,19 +1250,9 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
       const kind = s.boss.kind ?? 'magma';
       ctx.save();
       if (s.boss.blink) ctx.globalAlpha = 0.25;
-      BOSS_DRAW[kind](ctx, s.boss.x + shake, s.boss.y, s.boss.invuln, s.time);
+      drawBoss(ctx, kind, s.boss.x + shake, s.boss.y, s.boss.invuln, s.time);
       ctx.restore();
-      if (s.boss.guard) {
-        ctx.save();
-        ctx.fillStyle = 'rgba(186, 230, 253, 0.28)';
-        ctx.strokeStyle = '#e0f2fe';
-        ctx.lineWidth = 2 + s.boss.guard;
-        ctx.beginPath();
-        ctx.arc(s.boss.x + shake, s.boss.y - 6, 62, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
-      }
+      if (s.boss.guard) drawIceShield(ctx, s.boss.x + shake, s.boss.y, s.boss.guard, s.time);
       drawBossHealthBar(ctx, BOSS_NAME[kind], s.boss.hp, s.boss.maxHp, BOSS_COLOR[kind]);
     }
 
@@ -1476,8 +1263,8 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
       if (s.babyBeam) {
         drawCompanionAssistBeam(ctx, bx, by, s.babyBeam.x, s.babyBeam.y, '#fde047', s.babyBeam.life / 0.32);
       }
-      drawBabyDragonCompanionSprite(ctx, bx, by, s.time, (s.babyCooldown ?? 0) > 0.55);
-      drawCompanionTag(ctx, bx, by - 20, 'Bébé Dragon', '#fde047');
+      drawBabyDragon(ctx, bx, by, s.time, (s.babyCooldown ?? 0) > 0.55);
+      drawCompanionTag(ctx, bx, by - 27, 'Bébé Dragon', '#fde047');
     }
 
     drawMotionTrail(
@@ -1489,7 +1276,9 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
     drawParticles(ctx, s.particles ?? []);
 
     // Dragon
-    drawDragonSprite(ctx, s.x, s.y, s.invuln, s.time);
+    const before = s.trail?.[s.trail.length - 5];
+    const lean = before ? Math.max(-1, Math.min(1, (s.x - before.x) / 22)) : 0;
+    drawDragon(ctx, s.x, s.y, s.invuln, s.time, s.fireCooldown > 0.06 ? 1 : 0, lean);
     drawFloatingPopups(ctx, s.popups);
   },
 };
