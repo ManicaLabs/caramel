@@ -14,6 +14,7 @@ import {
 import { getAnimalMeta } from '../games/registry';
 import { KoalaFace } from './KoalaFace';
 import { VirtualJoystick, type JoystickVector } from './VirtualJoystick';
+import { nb } from '../games/caramel';
 
 interface KoalaHudProps {
   family: FamilyState;
@@ -170,7 +171,7 @@ export const KoalaHud: React.FC<KoalaHudProps> = ({
 
         {announcement && (
           <div className="flex justify-center px-4 pt-1">
-            <div key={announcement} className="mg-banner" role="status">{announcement}</div>
+            <div key={announcement} className="mg-banner" role="status">{nb(announcement)}</div>
           </div>
         )}
       </div>

@@ -7,6 +7,7 @@ import type { ArcadeInput, AudioFxBridge } from './types';
 import { stickKeys, type StickKey } from './stick';
 import { stepFloatingPopups, type FloatingPopup } from './bonusVisuals';
 import { backdrop, strip } from './decor/pinceaux';
+import { nb } from './caramel';
 import { computeView, UNDER_CONTROLS } from './view';
 import { bonusPills, DRAGON_BOSSES, GAME_LEVELS, levelDone, startLevel, victoryStars } from './levels';
 
@@ -2018,4 +2019,8 @@ test('sans rien toucher, on ne perd jamais en moins de 6 secondes, à aucun nive
         for (let i = 0; i < 360; i++) engine.step(rt, emptyInput(), 1 / 60, stubFx());
         assert.equal(rt.status, 'playing', `${id}, niveau ${level} : ${rt.statusText}`);
       }
+});
+
+test('espaces insécables : jamais un signe seul en début de ligne', () => {
+  assert.equal(nb('Tiens, puis lâche : hop ! « Oui »'), 'Tiens, puis lâche\u00a0: hop\u00a0! «\u00a0Oui\u00a0»');
 });

@@ -1,4 +1,4 @@
-import { EXIT_LABEL, mayStart, noteJoy, setPlaying } from './caramel';
+import { EXIT_LABEL, mayStart, nb, noteJoy, setPlaying } from './caramel';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Heart, Home, Lock, Pause, Play, Star } from 'lucide-react';
 import { hudSpot } from './bonusVisuals';
@@ -919,7 +919,7 @@ export function ArcadeGameShell<TState>({
         {mode === 'playing' && hudSnapshot.banner && (
           <div className="absolute inset-x-0 z-30 flex flex-col items-center pointer-events-none px-4" style={{ top: topInset + 4 }}>
             <div key={hudSnapshot.banner} className={`mg-banner ${hudSnapshot.waiting ? '' : 'banner-brief'}`}>
-              {hudSnapshot.banner}
+              {nb(hudSnapshot.banner)}
             </div>
           </div>
         )}
@@ -1057,7 +1057,7 @@ export function ArcadeGameShell<TState>({
             })}
           </div>
           <p className="mg-hint" aria-live="polite">
-            {level === 1 ? engine.instructions : hints[level - 1]}
+            {nb(level === 1 ? engine.instructions : hints[level - 1])}
           </p>
 
           <div className="mg-actions">
@@ -1100,7 +1100,7 @@ export function ArcadeGameShell<TState>({
           stars={earnedStars}
           text={
             !won
-              ? hudSnapshot.statusText || 'Essaie encore, tu vas y arriver.'
+              ? nb(hudSnapshot.statusText || 'Essaie encore, tu vas y arriver.')
               : level < hints.length
                 ? `Niveau ${level} réussi.`
                 : 'Tu as réussi le dernier niveau. Bravo, champion ! 👑'
