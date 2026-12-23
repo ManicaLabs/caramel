@@ -92,20 +92,27 @@ export function easeView(from: View | null, to: View, dt: number): View {
 
 type Side = 'top' | 'bottom' | 'left' | 'right';
 const SOFT_STEPS = 8;
+/** Bandes du reflet : 28 taches le long du bord, 14 en s'éloignant. */
+const ALONG = 28;
+const AWAY = 14;
 
 /** Prolonge le décor hors du terrain par son reflet flou, lissé dans le temps : au bord, les couleurs se rejoignent. */
 export function createSurround() {
   const strips = new Map<Side, HTMLCanvasElement>();
+  const mist = document.createElement('canvas');
+  mist.width = mist.height = AWAY;
+  const m = mist.getContext('2d');
   let tick = 0;
   const paint = (ctx: CanvasRenderingContext2D, side: Side, src: number[], dst: number[], soft: number) => {
     if (dst[2] < 1 || dst[3] < 1 || src[2] < 1 || src[3] < 1) return;
     const flat = side === 'top' || side === 'bottom';
+    const far = side === 'top' || side === 'left';
     let c = strips.get(side);
     const fresh = !c;
     if (!c) {
       c = document.createElement('canvas');
-      c.width = flat ? 28 : 14;
-      c.height = flat ? 14 : 28;
+      c.width = flat ? ALONG : AWAY;
+      c.height = flat ? AWAY : ALONG;
       strips.set(side, c);
     }
     const g = c.getContext('2d');
@@ -116,11 +123,29 @@ export function createSurround() {
       g.globalAlpha = fresh ? 1 : 0.3;
       g.setTransform(flat ? 1 : -1, 0, 0, flat ? -1 : 1, flat ? 0 : c.width, flat ? c.height : 0);
       g.drawImage(ctx.canvas, src[0], src[1], src[2], src[3], 0, 0, c.width, c.height);
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      if (fresh) {
+        // la réduction déborde un peu sur le vide voisin : on rend la bande opaque, sinon la couture se voit
+        g.globalCompositeOperation = 'destination-over';
+        for (let i = 0; i < 4; i++) g.drawImage(c, 0, 0);
+        g.globalCompositeOperation = 'source-over';
+      }
+      // de plus en plus flou en s'éloignant : une silhouette coupée par le bord ne bave pas
+      if (m) {
+        m.imageSmoothingQuality = 'high';
+        if (flat) m.drawImage(c, 0, 0, 4, AWAY);
+        else m.drawImage(c, 0, 0, AWAY, 4);
+        for (let i = 1; i < AWAY; i++) {
+          g.globalAlpha = Math.min(1, i / 5);
+          const at = far ? AWAY - 1 - i : i;
+          if (flat) g.drawImage(mist, 0, at, 4, 1, 0, at, ALONG, 1);
+          else g.drawImage(mist, at, 0, 1, 4, at, 0, 1, ALONG);
+        }
+      }
     }
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(c, dst[0], dst[1], dst[2], dst[3]);
     // la couture se fond dans le terrain : le bord du reflet, étiré par bandes de plus en plus claires
-    const far = side === 'top' || side === 'left';
     for (let i = 0; i < SOFT_STEPS; i++) {
       ctx.globalAlpha = 1 - (i + 1) / (SOFT_STEPS + 1);
       const at = far ? i * soft : -(i + 1) * soft;
@@ -147,8 +172,8 @@ export function createSurround() {
     const t = clamp(Math.round(v.oy * ratio), 0, H);
     const b = clamp(Math.round((v.oy + ARCADE_H * v.s) * ratio), 0, H);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    // peu profond : le reflet ne montre ni fruit ni animal en double
-    const deep = (n: number, size: number) => Math.min(n, size * 0.07);
+    // très peu profond : le reflet ne montre ni fruit ni animal en double
+    const deep = (n: number, size: number) => Math.min(n, size * 0.03);
     const soft = Math.max(1, Math.round(2.5 * ratio));
     paint(ctx, 'top', [l, t + 1, r - l, deep(t, b - t)], [l, 0, r - l, t + 1], soft);
     paint(ctx, 'bottom', [l, b - 1 - deep(H - b, b - t), r - l, deep(H - b, b - t)], [l, b - 1, r - l, H - b + 1], soft);

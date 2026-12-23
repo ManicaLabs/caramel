@@ -813,6 +813,13 @@ function paintGround(ctx: Ctx, level: number) {
   shape(ctx, 'M302,630Q296,574 360,573Q424,574 418,630Q360,637 302,630Z', '#b98452', 3);
   shape(ctx, 'M314,629Q312,586 360,585Q408,586 406,629Q360,634 314,629Z', '#3c2416', 2.4);
   for (const [x, y] of [[304, 622], [309, 600], [324, 584], [396, 584], [411, 600], [416, 622]]) oval(ctx, x, y, 9, 8, '#d9cdb8', 2.2);
+  // rebord d'herbe : le bas du terrain reste vert, même prolongé sous les commandes
+  ctx.beginPath();
+  ctx.moveTo(270, 641);
+  ctx.quadraticCurveTo(360, 607, 450, 641);
+  ctx.fillStyle = '#7cba4b';
+  ctx.fill();
+  for (let i = 0; i < 13; i++) blade(ctx, 300 + i * 10, 634 - Math.sin((i / 12) * Math.PI) * 8, i % 2 ? '#a6d86b' : '#5b9438', 0.9);
 }
 
 function paintHedges(ctx: Ctx, level: number) {

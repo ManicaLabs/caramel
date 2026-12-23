@@ -753,7 +753,7 @@ export const hippopotame: AnimalGame = {
     ],
     goal: counted('🫧', 30, 5),
   },
-  framing: { area: [124, 50, 596, 600] },
+  framing: { area: [106, 50, 614, 600] },
   stars: { oneStar: 500, twoStars: 1300, threeStars: 2400 },
   // valse pataude : la basse fait « poum », la mélodie « tchac-tchac »
   music: {
