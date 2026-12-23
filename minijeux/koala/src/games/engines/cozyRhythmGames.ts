@@ -13,8 +13,6 @@ import {
   type FloatingPopup,
 } from '../bonusVisuals';
 import {
-  drawCapybaraSprite,
-  drawOnsenItemSprite,
   drawParrotSprite,
   drawPonySprite,
 } from '../sprites';
@@ -22,12 +20,11 @@ import {
   drawCompanionAssistBeam,
   drawCompanionTag,
   drawCrowMonsterSprite,
-  drawDucklingCompanionSprite,
   drawFoalCompanionSprite,
-  drawIceCubeObstacleSprite,
   drawTeasingMonkeySprite,
   drawToucanCompanionSprite,
 } from '../levelElements';
+import { drawBath, drawCapybara, drawDuckling, drawFalling, drawIce, drawMonkey, drawSteam } from '../decor/capybara';
 
 /* ============================================================================
  * 10. PONEY — Paddock en Rythme (Vraies mélodies, notes tenues & Fièvre ×2)
@@ -868,7 +865,7 @@ export const capybaraEngine: ArcadeGameEngine<CapybaraState> = {
   id: 'capybara',
   controlScheme: 'lr-action',
   actionLabel: 'Plouf Zen',
-  backdropColors: ['#78350f', '#291c11'],
+  backdropColors: ['#a9cfe6', '#3f95b0'],
   instructions:
     'Bouge pour attraper les fruits sur ta tête. « Plouf » remet la tour droite.',
   createInitial: () => ({
@@ -1219,63 +1216,20 @@ export const capybaraEngine: ArcadeGameEngine<CapybaraState> = {
   },
   draw: (ctx, rt) => {
     const s = rt.state;
-    ctx.fillStyle = '#452b17';
-    ctx.fillRect(0, 0, ARCADE_W, ARCADE_H);
-    ctx.fillStyle = '#78502e';
-    for (let x = 0; x < ARCADE_W; x += 60) {
-      ctx.fillRect(x, 0, 56, 480);
-    }
-
-    // Steaming hot spring water
-    ctx.fillStyle = '#38bdf8';
-    ctx.globalAlpha = 0.55;
-    ctx.fillRect(0, 485, ARCADE_W, 155);
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = 'rgba(255,255,255,0.22)';
-    for (let i = 0; i < 6; i++) {
-      const sx = 90 + i * 110 + Math.sin(s.steamPhase + i) * 18;
-      const sy = 450 - ((s.steamPhase * 24 + i * 40) % 120);
-      ctx.beginPath();
-      ctx.arc(sx, sy, 22, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Level 4+ warm current ripples
-    if (rt.level >= 4) {
-      ctx.strokeStyle = 'rgba(224, 242, 254, 0.45)';
-      ctx.lineWidth = 3;
-      const flowDir = Math.sin(s.wavePushPhase ?? 0) >= 0 ? 1 : -1;
-      for (let i = 0; i < 4; i++) {
-        const rx = ((i * 180 + (s.steamPhase * 45 * flowDir + 720)) % (ARCADE_W - 80)) + 40;
-        ctx.beginPath();
-        ctx.moveTo(rx - 18, 515 + (i % 2) * 20);
-        ctx.quadraticCurveTo(rx, 507 + (i % 2) * 20, rx + 18, 515 + (i % 2) * 20);
-        ctx.stroke();
-      }
-    }
-
-    // Level 3+ Teasing Monkey on top beam
+    const time = s.steamPhase / 2.5;
+    drawBath(ctx, s, rt.level);
+    drawSteam(ctx, s);
     if (rt.level >= 3) {
-      drawTeasingMonkeySprite(ctx, s.monkeyX ?? 160, 56, s.steamPhase);
-      drawCompanionTag(ctx, s.monkeyX ?? 160, 26, 'Singe Taquin', '#fb923c');
+      drawMonkey(ctx, s.monkeyX ?? 160, s.monkeyDir ?? 1, s.monkeyThrowTimer ?? 3.4, time);
+      drawCompanionTag(ctx, s.monkeyX ?? 160, 85, 'Singe Taquin', '#fb923c');
     }
-
-    for (const f of s.falling) {
-      drawOnsenItemSprite(ctx, f.x, f.y, f.kind);
-    }
-
-    // Falling ice cube hazards
-    for (const ice of s.iceCubes ?? []) {
-      drawIceCubeObstacleSprite(ctx, ice.x, ice.y);
-    }
+    for (const f of s.falling) drawFalling(ctx, f.x, f.y, f.kind, time);
+    for (const ice of s.iceCubes ?? []) drawIce(ctx, ice.x, ice.y, time);
 
     for (const bn of s.bonuses) {
       const vis = CAPY_BONUS_VIS[bn.kind];
       drawPowerOrb(ctx, bn.x, bn.y, s.steamPhase, vis.color, vis.symbol, vis.tag);
     }
-
-    drawSpeedStreaks(ctx, s.x, 488, s.towelStacks, true, '56, 189, 248');
-    if (s.duckTimer > 0) drawShieldAura(ctx, s.x, 476, 48, 1, '250, 204, 21');
 
     // Level 2+ Duckling companion swimming nearby
     if (rt.level >= 2) {
@@ -1283,23 +1237,12 @@ export const capybaraEngine: ArcadeGameEngine<CapybaraState> = {
       if (s.duckAssist) {
         drawCompanionAssistBeam(ctx, duckX, 480, s.duckAssist.x, s.duckAssist.y, s.duckAssist.color, s.duckAssist.timer / 0.48);
       }
-      drawDucklingCompanionSprite(ctx, duckX, 492, s.steamPhase, (s.duckMeltCooldown ?? 0) <= 0);
-      drawCompanionTag(ctx, duckX, 464, 'Caneton', '#fde047');
+      drawDuckling(ctx, duckX, 492, time, (s.duckMeltCooldown ?? 0) <= 0);
+      drawCompanionTag(ctx, duckX, 446, 'Caneton', '#fde047');
     }
 
-    // Capybara soaking
-    const dipOffset = (s.dipTimer > 1.1 ? 10 : 0) + s.catchSquash * 22;
-    drawCapybaraSprite(ctx, s.x, 488, dipOffset, s.steamPhase);
-
-    // Tilting head-stack tower
-    const stepSpacing = s.stack.length > 14 ? Math.max(10, 308 / s.stack.length) : 22;
-    ctx.save();
-    ctx.translate(s.x, 488 + dipOffset - 36);
-    ctx.rotate(s.tiltAngle);
-    s.stack.forEach((item, idx) => {
-      drawOnsenItemSprite(ctx, item.offsetX, -10 - idx * stepSpacing, item.kind);
-    });
-    ctx.restore();
+    drawCapybara(ctx, s, rt.level);
+    if (s.duckTimer > 0) drawShieldAura(ctx, s.x, 476, 48, 1, '250, 204, 21');
     drawParticles(ctx, s.particles ?? []);
     drawFloatingPopups(ctx, s.popups);
   },

@@ -191,7 +191,7 @@ const shades = new Map<string, string>();
 export function shade(c: string, k: number) {
   const key = c + k;
   let v = shades.get(key);
-  if (!v) shades.set(key, (v = `rgb(${[1, 3, 5].map((i) => Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * k))).join(',')})`));
+  if (!v) shades.set(key, (v = '#' + [1, 3, 5].map((i) => Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * k)).toString(16).padStart(2, '0')).join('')));
   return v;
 }
 
