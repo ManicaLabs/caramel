@@ -5,7 +5,6 @@ import {
   drawFloatingPopups,
   drawMotionTrail,
   drawParticles,
-  drawPowerOrb,
   drawShieldAura,
   drawSpeedStreaks,
   spawnParticles,
@@ -15,22 +14,14 @@ import {
   type FloatingPopup,
 } from '../bonusVisuals';
 import {
-  drawStormKingBoss,
-} from '../bossSprites';
-import {
-  drawCloudSprite,
-  drawUnicornSprite,
-} from '../sprites';
-import {
   drawCompanionAssistBeam,
   drawCompanionTag,
-  drawCrowMonsterSprite,
-  drawFairyButterflySprite,
-  drawWhirlpoolSprite,
 } from '../levelElements';
 import { bubble } from '../decor/encre';
 import { drawBramble, drawEagle, drawFirefly, drawForest, drawHawk, drawOwl, drawPrey } from '../decor/chouette';
 import { drawBabyDragon, drawBat, drawBoss, drawCave, drawDragon, drawEgg, drawEmber, drawHelmet, drawIceShield, drawImp, drawShot, drawStalactite } from '../decor/dragon';
+import { drawMagpie } from '../decor/ecurie';
+import { drawBridges, drawCloud, drawFairy, drawPrism, drawSky, drawStar, drawStormKing, drawUnicorn, drawWhirl } from '../decor/licorne';
 
 /* ============================================================================
  * 7. DRAGON — Gardien des Cavernes (Vol 360°, armes cumulables & passifs)
@@ -1332,7 +1323,7 @@ export const licorneEngine: ArcadeGameEngine<LicorneState> = {
   id: 'licorne',
   controlScheme: 'dpad-action',
   actionLabel: 'Tisser Pont',
-  backdropColors: ['#581c87', '#1e1b4b'],
+  backdropColors: ['#5b4aa8', '#e3a5cc'],
   instructions:
     'Garde le doigt posé pour tisser un pont arc-en-ciel. Attrape les étoiles.',
   createInitial: () => ({
@@ -1802,55 +1793,24 @@ export const licorneEngine: ArcadeGameEngine<LicorneState> = {
   },
   draw: (ctx, rt) => {
     const s = rt.state;
-    const sky = ctx.createLinearGradient(0, 0, 0, ARCADE_H);
-    sky.addColorStop(0, '#4c1d95');
-    sky.addColorStop(0.55, '#a21caf');
-    sky.addColorStop(1, '#f472b6');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, ARCADE_W, ARCADE_H);
-
-    // Rainbow bridges (smooth glowing capsules)
-    const bands = ['#ef4444', '#f97316', '#fde047', '#22c55e', '#3b82f6', '#a855f7'];
-    for (const b of s.bridges) {
-      bands.forEach((col, idx) => {
-        ctx.fillStyle = col;
-        ctx.beginPath();
-        ctx.roundRect(b.x, b.y + idx * 3, b.w + 4, 3.4, 2);
-        ctx.fill();
-      });
-    }
+    drawSky(ctx, rt.level, s.time);
+    drawBridges(ctx, s.bridges, s.time);
 
     // Clouds
     for (const c of s.clouds) {
-      drawCloudSprite(ctx, c.x, c.y, c.w, c.storm, s.time);
+      drawCloud(ctx, c.x, c.y, c.w, c.storm, s.time);
     }
 
     // Celestial bonus orbs
     for (const bn of s.bonuses) {
       const vis = LICORNE_BONUS_VIS[bn.kind];
-      drawPowerOrb(ctx, bn.x, bn.y, s.time, vis.color, vis.symbol, vis.tag);
+      bubble(ctx, bn.x, bn.y, s.time, vis.color, vis.symbol, vis.tag);
     }
 
     // Stars
     for (const st of s.stars) {
       if (st.taken) continue;
-      ctx.save();
-      ctx.translate(st.x, st.y);
-      ctx.rotate(s.time * 1.5);
-      ctx.fillStyle = '#fde047';
-      ctx.strokeStyle = '#ca8a04';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      for (let i = 0; i < 10; i++) {
-        const a = (i / 10) * Math.PI * 2;
-        const r = i % 2 === 0 ? 13 : 5.5;
-        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-      }
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
+      drawStar(ctx, st.x, st.y, s.time);
     }
 
     drawSpeedStreaks(ctx, 155, s.y, s.wingsStacks, true, '244, 114, 182');
@@ -1861,25 +1821,17 @@ export const licorneEngine: ArcadeGameEngine<LicorneState> = {
     // Level 2+: Sky Whirlpools & Shadow Crows
     if (rt.level >= 2) {
       for (const wp of s.whirlpools ?? []) {
-        drawWhirlpoolSprite(ctx, wp.x, wp.y, wp.r, s.time);
+        drawWhirl(ctx, wp.x, wp.y, wp.r, s.time);
       }
     }
     for (const cr of s.shadowCrows ?? []) {
-      drawCrowMonsterSprite(ctx, cr.x, cr.y, -1, s.time);
+      drawMagpie(ctx, cr.x, cr.y, -1, s.time, '#7a5cc0', '#9d82dc', '#efe6ff');
     }
 
     // Prism Beams & Storm King Boss
-    for (const pb of s.prismBeams) {
-      ctx.fillStyle = '#f472b6';
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(pb.x, pb.y, 10, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
+    for (const pb of s.prismBeams) drawPrism(ctx, pb.x, pb.y, s.time);
     if (s.boss && s.boss.hp > 0) {
-      drawStormKingBoss(ctx, s.boss.x, s.boss.y, s.boss.invuln, s.time);
+      drawStormKing(ctx, s.boss.x, s.boss.y, s.boss.invuln, s.time);
       drawBossHealthBar(ctx, 'Roi Tempête', s.boss.hp, s.boss.maxHp, '#f472b6');
     }
 
@@ -1890,15 +1842,15 @@ export const licorneEngine: ArcadeGameEngine<LicorneState> = {
       if (s.fairyBeam) {
         drawCompanionAssistBeam(ctx, fxX, fxY, s.fairyBeam.x, s.fairyBeam.y, '#f9a8d4', s.fairyBeam.life / 0.42);
       }
-      drawFairyButterflySprite(ctx, fxX, fxY, s.time);
-      drawCompanionTag(ctx, fxX, fxY - 22, 'Fée Papillon', '#f9a8d4');
+      drawFairy(ctx, fxX, fxY, s.time, !!s.fairyBeam);
+      drawCompanionTag(ctx, fxX, fxY - 27, 'Fée Papillon', '#f9a8d4');
     }
 
     drawMotionTrail(ctx, s.trail ?? [], s.prismTimer > 0 ? '#fde047' : '#f472b6', 6);
     drawParticles(ctx, s.particles ?? []);
 
     // Unicorn
-    drawUnicornSprite(ctx, 155, s.y, s.invuln, s.time);
+    drawUnicorn(ctx, 155, s.y, s.vy, s.invuln, s.time, s.weaving, s.wingsStacks);
     drawFloatingPopups(ctx, s.popups);
   },
 };

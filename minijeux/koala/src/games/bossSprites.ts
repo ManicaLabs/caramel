@@ -909,56 +909,6 @@ export function drawWalrusBoss(
   ctx.restore();
 }
 
-export function drawStormKingBoss(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  invuln: number,
-  time: number,
-) {
-  ctx.save();
-  ctx.translate(x, y);
-  if (invuln > 0 && Math.floor(time * 18) % 2 === 0) ctx.globalAlpha = 0.55;
-
-  // Fluffy dark storm cloud puffs with dramatic gradient
-  const cloudGrad = ctx.createLinearGradient(0, -44, 0, 42);
-  cloudGrad.addColorStop(0, '#475569');
-  cloudGrad.addColorStop(1, '#1e293b');
-  ctx.fillStyle = cloudGrad;
-  ctx.strokeStyle = '#94a3b8';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.arc(-26, 6, 24, 0, Math.PI * 2);
-  ctx.arc(0, -14, 30, 0, Math.PI * 2);
-  ctx.arc(28, 6, 24, 0, Math.PI * 2);
-  ctx.arc(0, 14, 28, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Rosy lightning cheeks
-  ctx.fillStyle = 'rgba(250, 204, 21, 0.32)';
-  ctx.beginPath();
-  ctx.arc(-20, 6, 6, 0, Math.PI * 2);
-  ctx.arc(20, 6, 6, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Sparking lightning below
-  if (Math.sin(time * 12) > 0) {
-    ctx.strokeStyle = '#fde047';
-    ctx.lineWidth = 3.2;
-    ctx.beginPath();
-    ctx.moveTo(-6, 36);
-    ctx.lineTo(-14, 52);
-    ctx.lineTo(-2, 52);
-    ctx.lineTo(-10, 68);
-    ctx.stroke();
-  }
-
-  angryBrowsEyes(ctx, -12, 12, -4, 4.8, '#fde047');
-  drawCrown(ctx, 0, -46, 0.95);
-  ctx.restore();
-}
-
 /** Début commun : place, et clignotement quand le boss vient d'être touché. */
 function bossStart(ctx: CanvasRenderingContext2D, x: number, y: number, invuln: number, time: number) {
   ctx.save();
