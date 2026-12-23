@@ -1,2 +1,46 @@
-/* ébauche : remplacée par le vrai dessin */
-export default (c, K) => K.base.capy(c);
+/* ----- serpent (lové en deux anneaux, cou dressé au plastron jaune, grosse tête ronde, langue fourchue) ----- */
+export default (c, K) => {
+  const { P, E, C, G, LINE, HL, OUT, INK, SW, st, op, dark, GROUND } = K;
+  const s = {}, shade = dark(c.body, 0.16);
+  s.hip = GROUND; s.bx = 46;                       /* pas de pattes : tout grandit depuis le sol */
+  s.shadow = E(46, 74, 30, 2.7, INK, op('.16'));
+  const spot = (x, y, k = 1) => P(`M${x - 3.4 * k},${y}Q${x},${y - 3 * k} ${x + 3.4 * k},${y}Q${x},${y + 3 * k} ${x - 3.4 * k},${y}Z`, c.spike, st(0.9, c.mane));
+  s.tail = {
+    tip: P('M12.8,55.4C9.6,53.4 7.6,49.6 8.8,45.4C12.6,46.4 15.6,49.4 17.2,53Z', c.spike, OUT) + LINE('M10.8,50.8C12.2,50.6 13.4,50 14.2,49', 1, c.mane),
+    base: P('M30,71.6C20.6,70.6 13.6,64.6 12.4,55.6L17.4,52.8C19.8,58.6 25.4,61.4 32,61.4Z', c.body, OUT) + LINE('M15.8,58.8C17.6,62.8 20.8,65.6 25,66.8', 1.4, c.mane, op('.5')),
+    pivot: [27, 66], frame: [2, 40, 32, 34], tipO: '70% 100%'
+  };
+  s.legsB = [G('c-leg', ''), G('c-leg', '')];
+  s.legsF = [G('c-leg', ''), G('c-leg', '')];
+  const coil = (x, y, w, h, inner) => P(`M${x - w},${y}C${x - w},${y - h} ${x - w * 0.7},${y - h} ${x},${y - h}C${x + w * 0.7},${y - h} ${x + w},${y - h} ${x + w},${y}C${x + w},${y + h} ${x + w * 0.7},${y + h} ${x},${y + h}C${x - w * 0.7},${y + h} ${x - w},${y + h} ${x - w},${y}Z`, c.body, OUT) + inner;
+  s.body = G('c-coil c-coil-a', coil(47, 64, 27, 8.4,
+      P('M22.6,67.4C26,72 36,71.4 47,71.4C58,71.4 68,72 71.4,67.4C66,69 57,68.6 47,68.6C37,68.6 28,69 22.6,67.4Z', shade)
+      + spot(29, 64.6) + spot(41, 65.4) + spot(53, 65.4) + spot(65, 64.6) + HL(29, 58.8, 4, 1.1)))
+    + G('c-coil c-coil-b', coil(45, 52.6, 20, 7.6,
+      P('M27,55.8C30,59.4 37,59.2 45,59.2C53,59.2 60,59.4 63,55.8C58,57 52,56.8 45,56.8C38,56.8 32,57 27,55.8Z', shade)
+      + spot(32, 53.4, .9) + spot(43, 54.2, .9) + HL(33, 47.8, 4, 1)))
+    /* cou : sort du haut des anneaux */
+    + P('M45,49.4C47.6,45 48.4,39 50,32L68,34C68.4,42 66.6,49.6 61.6,54.8C56.4,58 47,56.4 45,49.4Z', c.body, OUT)
+    + P('M58,34L66.6,35C66.8,42.2 65,48.6 60.8,53C57.6,55 54.4,54.6 52.4,53.4C57,48.6 58.4,42 58,34Z', c.belly)
+    + LINE('M58,41.8L66,42.6M57,46.2L64.4,47.2M55,50.2L61.8,51.4', 1, '#d9b84e')
+    + LINE('M47.8,50.6C49.8,46 50.8,42 51.4,38', 1.4, '#fff', op('.4'));
+  const HEAD = 'M46.6,26C46.6,17 53.4,11.4 62.6,11.4C71.4,11.4 77.4,16 79,22.6C82.6,24.2 84.6,27 84.2,30.4C83.6,35.8 77,39.6 66.4,39.8C54.4,40 46.6,35 46.6,26Z';
+  const base = P(HEAD, c.body)
+    + P('M50.2,33.4C54.4,37.8 60,39.9 66.4,39.8C77,39.6 83.6,35.8 84.2,30.4C80.6,33.6 74.8,35 68,35C61,35 54.6,35.2 50.2,33.4Z', c.belly)
+    + P('M61.8,11.6L66,15.4L61.4,19.6L57.2,15.4Z', c.spike, st(1, c.mane)) + spot(51.6, 18.4, .62) + spot(71.6, 15.6, .55)
+    + LINE(HEAD, SW) + HL(55.4, 15.6, 2.6, 1.2, -35);
+  s.head = { earL: '', earR: '', maneB: '', base, maneF: '', extra: '' };
+  s.face = {
+    eyes: [[59, 25.6, 1.1], [73, 25, 1.02]], lid: c.body, blush: '#ff7d92', blushO: '.8',
+    cheeks: [[53, 31.4, 1], [79.4, 29.6, 0.8]],
+    nose: C(77.4, 23.6, 0.6, c.nose) + C(80.2, 24.8, 0.55, c.nose)
+      + G('c-lick', LINE('M73.4,34.8C75.6,37.4 78.6,38.2 81.8,38M81.6,38L85.6,36.2M81.6,38L85,40.6', 2.6) + LINE('M73.4,34.8C75.6,37.4 78.6,38.2 81.8,38M81.6,38L85.6,36.2M81.6,38L85,40.6', 1.3, '#f2566e')),
+    mouth: [70, 33.6, 8, 's']
+  };
+  s.headPivot = [57, 38]; s.headFrame = [36, -16, 62, 66];
+  s.anchors = {
+    top: [61.6, 11.8, -4, 0.95], neck: [59, 41.6, 8, 0.95], back: [33, 45.6, -2, 0.82], tail: [13.6, 54.6, -30, 0.8],
+    wings: [48, 43, 0, 0.95], chest: [59.4, 48]
+  };
+  return s;
+};
