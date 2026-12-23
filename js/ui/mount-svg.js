@@ -1306,8 +1306,9 @@ export function mountSVG(type, worn, size, moodClass, opts = {}) {
   /* cadrage : corps entier (100 × 84, comme la v11) ou portrait (carré centré sur la tête, pour les avatars ronds) */
   let vb = '0 0 100 84', hgt = Math.round(sz * 0.84);
   if (o.view === 'portrait') {
-    /* carré qui contient la tête : des oreilles (ancre top) à la bouche, de l'œil du fond au bout du museau */
-    const A = mountAnchors(t, { stage }), [mx, my] = A.mouth, [ex] = A.eyes[0], ty = A.top[1];
+    /* carré qui contient la tête : des oreilles (ancre top) à la bouche, de l'œil du fond au bout du museau
+       (S.snout : ce qui dépasse de la bouche, pour les longs museaux) */
+    const A = mountAnchors(t, { stage }), my = A.mouth[1], mx = A.mouth[0] + (S.snout || 0), [ex] = A.eyes[0], ty = A.top[1];
     const half = Math.max((my - ty) / 2 + 10, (mx - ex) / 2 + 11) * (K.head > 1 ? 1.04 : 1);
     vb = `${r1((ex + mx) / 2 - 1 - half)} ${r1((ty + my) / 2 + 1 - half)} ${r1(half * 2)} ${r1(half * 2)}`; hgt = sz;
   }
