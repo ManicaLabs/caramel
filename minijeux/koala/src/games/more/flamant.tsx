@@ -112,7 +112,7 @@ function hitBoss(rt: Rt, fx: AudioFxBridge) {
   s.bossDone = true;
   s.bye = 1.6;
   rt.score += 300;
-  rt.banner = 'Bravo ! Le Crapaud Maestro danse avec vous !';
+  rt.banner = 'Bravo ! Le Crapaud Maestro danse avec toi !';
   s.waves = s.waves.filter((w) => w.kind !== 'trap');
   fx.bonus();
 }

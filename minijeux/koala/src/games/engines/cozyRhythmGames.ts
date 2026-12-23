@@ -350,20 +350,20 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
         if (s.shield < 2) s.shield += 1;
         fx.win();
         const nextSong = PONEY_SONGS[s.songIdx];
-        s.popups.push({ x: 360, y: 155, text: `Mélodie finie +250!`, color: '#fde047', life: 1.3 });
+        s.popups.push({ x: 360, y: 155, text: `Mélodie finie +250 !`, color: '#fde047', life: 1.3 });
         const discovery =
           diff === before
             ? ''
             : diff === 2
-            ? ' · Compagnon : Poulain sauveur !'
+            ? ' · Un poulain vient t’aider !'
             : diff === 3
-              ? ' · Nouvel obstacle : Notes-Ronces (ne pas taper) & Pie !'
+              ? ' · Ne touche pas les ronces !'
               : diff === 4
-                ? ' · Accords en Duo débloqués !'
+                ? ' · Deux notes à la fois !'
                 : '';
         rt.banner = rt.goal
           ? s.verses < rt.goal ? `Couplet ${s.verses + 1} sur ${rt.goal}` : 'Dernières notes !'
-          : `Niv. ${rt.level} · Mélodie : ${nextSong.title}${discovery}`;
+          : `${nextSong.title}${discovery}`;
       }
       // dernier couplet fini : plus de note, le niveau se termine quand les dernières sont passées
       if (rt.goal && s.verses >= rt.goal) {
@@ -488,21 +488,21 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
           if (s.shield > 0) {
             s.shield -= 1;
             fx.shield?.();
-            s.popups.push({ x: LANE_X[lane], y: STRIKE_Y - 26, text: 'Bouclier!', color: '#38bdf8', life: 0.9 });
+            s.popups.push({ x: LANE_X[lane], y: STRIKE_Y - 26, text: 'Bouclier !', color: '#38bdf8', life: 0.9 });
           } else {
             s.streak = 0;
             rt.lives -= 1;
             fx.hit();
-            rt.banner = 'Aïe ! Ronce épineuse — laissez-la passer sans appuyer !';
-            s.popups.push({ x: LANE_X[lane], y: STRIKE_Y - 26, text: 'Ronce!', color: '#fca5a5', life: 0.9 });
+            rt.banner = 'Une ronce ! Laisse-la passer.';
+            s.popups.push({ x: LANE_X[lane], y: STRIKE_Y - 26, text: 'Ronce !', color: '#fca5a5', life: 0.9 });
           }
           return;
         }
         s.streak += 1;
         if (s.streak > 0 && s.streak % 5 === 0) {
           s.feverTimer = Math.max(s.feverTimer, 9);
-          rt.banner = 'Fièvre Arc-en-Ciel activée : tous les points ×2 !';
-          s.popups.push({ x: 360, y: 155, text: 'FIÈVRE ×2!', color: '#f472b6', life: 1.2 });
+          rt.banner = 'Arc-en-ciel : points doublés !';
+          s.popups.push({ x: 360, y: 155, text: 'FIÈVRE ×2 !', color: '#f472b6', life: 1.2 });
         }
         const mult = (s.feverTimer > 0 ? 2 : 1) * (candidate.kind === 'golden' ? 2 : 1);
 
@@ -512,8 +512,8 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
           rt.score += startPts;
           fx.note(candidate.freq, Math.max(0.65, candidate.holdSec));
           s.rings.push({ x: LANE_X[lane], y: STRIKE_Y, r: 22, alpha: 1, color: LANE_COLORS[lane] });
-          s.lastJudgement = 'Maintenez !';
-          s.popups.push({ x: LANE_X[lane], y: STRIKE_Y - 28, text: 'Tenez ♪', color: '#fde047', life: 0.85 });
+          s.lastJudgement = 'Tiens !';
+          s.popups.push({ x: LANE_X[lane], y: STRIKE_Y - 28, text: 'Tiens ♪', color: '#fde047', life: 0.85 });
           awardSpecialCue(candidate, startPts);
         } else {
           candidate.hit = true;
@@ -585,7 +585,7 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
             rt.score += bonusPts;
             s.lastJudgement = `Tenue Parfaite ! +${bonusPts}`;
             fx.good();
-            s.popups.push({ x: LANE_X[c.lane], y: STRIKE_Y - 28, text: `Tenue +${bonusPts}!`, color: '#a3e635', life: 1.0 });
+            s.popups.push({ x: LANE_X[c.lane], y: STRIKE_Y - 28, text: `Tenue +${bonusPts} !`, color: '#a3e635', life: 1.0 });
           }
         } else {
           c.holding = false;
@@ -606,7 +606,7 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
           c.hit = true;
           rt.score += 65;
           fx.good();
-          s.popups.push({ x: LANE_X[c.lane], y: STRIKE_Y - 24, text: 'Esquivé +65!', color: '#a3e635', life: 0.85 });
+          s.popups.push({ x: LANE_X[c.lane], y: STRIKE_Y - 24, text: 'Esquivé +65 !', color: '#a3e635', life: 0.85 });
         } else if (diff >= 2 && s.foalCooldown <= 0) {
           s.foalCooldown = 5.5;
           c.hit = true;
@@ -621,14 +621,14 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
             life: 0.72,
           });
           fx.note(c.freq || LANE_NOTES[c.lane], 0.25);
-          s.popups.push({ x: LANE_X[c.lane], y: STRIKE_Y - 26, text: 'Poulain ♪ +95!', color: '#fde047', life: 1.0 });
-          rt.banner = 'Poulain Compagnon a rattrapé la note au galop !';
+          s.popups.push({ x: LANE_X[c.lane], y: STRIKE_Y - 26, text: 'Poulain ♪ +95 !', color: '#fde047', life: 1.0 });
+          rt.banner = 'Le poulain a rattrapé la note !';
         } else if (s.shield > 0) {
           s.shield -= 1;
           s.lastJudgement = 'Bouclier!';
           if (fx.shield) fx.shield();
           else fx.warn();
-          s.popups.push({ x: LANE_X[c.lane], y: STRIKE_Y - 26, text: 'Bouclier!', color: '#38bdf8', life: 0.95 });
+          s.popups.push({ x: LANE_X[c.lane], y: STRIKE_Y - 26, text: 'Bouclier !', color: '#38bdf8', life: 0.95 });
         } else {
           s.streak = 0;
           rt.lives -= 1;
@@ -636,7 +636,7 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
           fx.hit();
           if (rt.lives <= 0) {
             rt.status = 'gameover';
-            rt.statusText = 'Le numéro de dressage s’est terminé !';
+            rt.statusText = 'La musique s’est arrêtée trop tôt.';
             return;
           }
         }
@@ -820,7 +820,7 @@ export const capybaraEngine: ArcadeGameEngine<CapybaraState> = {
     level: 1,
     status: 'playing',
     statusText: '',
-    banner: 'Attrapez agrumes et orbes zen pour garder la tour en équilibre !',
+    banner: 'Attrape les fruits et garde l’équilibre !',
     metrics: [
       { label: 'Pile', value: '1' },
       { label: 'Équilibre', value: '100%' },
@@ -884,7 +884,7 @@ export const capybaraEngine: ArcadeGameEngine<CapybaraState> = {
         life: 0.7,
       });
       fx.splash();
-      rt.banner = 'Plouf zen ! La pile est stabilisée.';
+      rt.banner = 'Plouf ! La tour ne bouge plus.';
     }
 
     s.tiltAngle += s.tiltVel * dt;
@@ -895,10 +895,10 @@ export const capybaraEngine: ArcadeGameEngine<CapybaraState> = {
       s.stack = s.stack.slice(0, Math.max(1, Math.floor(s.stack.length / 2)));
       rt.lives -= 1;
       fx.hit();
-      rt.banner = 'Oups ! La tour d’agrumes a glissé dans le bain !';
+      rt.banner = 'Oups ! La tour est tombée.';
       if (rt.lives <= 0) {
         rt.status = 'gameover';
-        rt.statusText = `Pile maximale empilée ! Score final : ${rt.score}`;
+        rt.statusText = 'La tour est tombée dans le bain !';
         return;
       }
     }
@@ -987,7 +987,7 @@ export const capybaraEngine: ArcadeGameEngine<CapybaraState> = {
         spawnParticles(s.particles!, ice.x, ice.y, 8, { color: '#bae6fd', kind: 'bubble', speed: 95, size: 4.5, life: 0.65 });
         rt.score += 80;
         fx.bonus();
-        s.popups.push({ x: ice.x, y: ice.y - 12, text: 'Caneton Fondu +80!', color: '#fde047', life: 0.95 });
+        s.popups.push({ x: ice.x, y: ice.y - 12, text: 'Glaçon fondu +80 !', color: '#fde047', life: 0.95 });
         s.iceCubes.splice(i, 1);
         continue;
       }
@@ -998,16 +998,16 @@ export const capybaraEngine: ArcadeGameEngine<CapybaraState> = {
         if (s.duckTimer > 0) {
           rt.score += 60;
           fx.bonus();
-          s.popups.push({ x: ice.x, y: ice.y, text: 'Fondu +60!', color: '#fde047', life: 0.9 });
+          s.popups.push({ x: ice.x, y: ice.y, text: 'Fondu +60 !', color: '#fde047', life: 0.9 });
         } else {
           s.tiltVel += (ice.x >= s.x ? -1 : 1) * 0.85;
           rt.lives -= 1;
           fx.hit();
-          s.popups.push({ x: ice.x, y: ice.y - 12, text: 'Brrr Glaçon!', color: '#7dd3fc', life: 1.0 });
-          rt.banner = 'Glaçon froid ! Esquivez les glaçons pour protéger le bain chaud !';
+          s.popups.push({ x: ice.x, y: ice.y - 12, text: 'Brrr Glaçon !', color: '#7dd3fc', life: 1.0 });
+          rt.banner = 'Un glaçon ! Évite-le.';
           if (rt.lives <= 0) {
             rt.status = 'gameover';
-            rt.statusText = `Refroidi par les glaçons ! Score final : ${rt.score}`;
+            rt.statusText = 'Brrr, trop de glaçons !';
             return;
           }
         }
@@ -1030,7 +1030,7 @@ export const capybaraEngine: ArcadeGameEngine<CapybaraState> = {
         if (bn.kind === 'tea') {
           if (s.teaStacks < 3) {
             s.teaStacks += 1;
-            rt.banner = `Thé Vert Zen ×${s.teaStacks} : pile beaucoup plus stable !`;
+            rt.banner = 'Thé vert : la tour tient mieux !';
             s.popups.push({ x: s.x, y: headY - 24, text: `Thé+${s.teaStacks}`, color: '#4ade80', life: 1.1 });
           } else {
             rt.score += 120;
@@ -1038,7 +1038,7 @@ export const capybaraEngine: ArcadeGameEngine<CapybaraState> = {
         } else if (bn.kind === 'towel') {
           if (s.towelStacks < 3) {
             s.towelStacks += 1;
-            rt.banner = `Serviette Glisse ×${s.towelStacks} : déplacements accélérés !`;
+            rt.banner = 'Serviette : tu glisses plus vite !';
             s.popups.push({ x: s.x, y: headY - 24, text: `Glisse+${s.towelStacks}`, color: '#38bdf8', life: 1.1 });
           } else {
             rt.score += 120;
@@ -1046,15 +1046,15 @@ export const capybaraEngine: ArcadeGameEngine<CapybaraState> = {
         } else if (bn.kind === 'duck') {
           s.duckTimer = Math.min(22, s.duckTimer + 12);
           s.tiltAngle *= 0.3;
-          rt.banner = 'Canard Magique (12s) : équilibre automatique & points ×2 !';
-          s.popups.push({ x: s.x, y: headY - 24, text: 'Canard ×2!', color: '#fde047', life: 1.1 });
+          rt.banner = 'Canard magique : la tour ne tombe plus !';
+          s.popups.push({ x: s.x, y: headY - 24, text: 'Canard ×2 !', color: '#fde047', life: 1.1 });
         } else {
           s.tiltAngle = 0;
           s.tiltVel = 0;
           if (rt.lives < rt.maxLives) rt.lives = Math.min(rt.maxLives, rt.lives + 1);
           rt.score += 105;
-          rt.banner = 'Pêche Dorée : +1 vie et équilibre parfait !';
-          s.popups.push({ x: s.x, y: headY - 24, text: '+1 Vie!', color: '#fda4af', life: 1.1 });
+          rt.banner = 'Pêche dorée : une vie de plus !';
+          s.popups.push({ x: s.x, y: headY - 24, text: '+1 Vie !', color: '#fda4af', life: 1.1 });
         }
       } else if (bn.y > 520) {
         s.bonuses.splice(i, 1);
@@ -1081,17 +1081,17 @@ export const capybaraEngine: ArcadeGameEngine<CapybaraState> = {
           size: 4,
           life: 0.5,
         });
-        s.popups.push({ x: headTipX, y: headY - 18, text: `+${pts}!`, color: f.kind === 'frog' ? '#a7f3d0' : '#fde047', life: 0.95 });
+        s.popups.push({ x: headTipX, y: headY - 18, text: `+${pts} !`, color: f.kind === 'frog' ? '#a7f3d0' : '#fde047', life: 0.95 });
         if (s.stack.length % 5 === 0) {
           rt.score += 200;
           if (fx.combo) fx.combo(Math.min(6, Math.floor(s.stack.length / 5) + 1));
           else fx.win();
-          s.popups.push({ x: s.x, y: headY - 40, text: `Pile ${s.stack.length} +200!`, color: '#f9a8d4', life: 1.2 });
+          s.popups.push({ x: s.x, y: headY - 40, text: `Pile ${s.stack.length} +200 !`, color: '#f9a8d4', life: 1.2 });
         }
         rt.banner =
           f.kind === 'frog'
-            ? `Grenouille zen posée (+${pts}) !`
-            : `Empilé (${s.stack.length}) +${pts} pts !`;
+            ? `Une grenouille ! +${pts}`
+            : `Et un de plus ! +${pts}`;
         s.falling.splice(i, 1);
       } else if (caughtByDuck) {
         s.duckSaveCooldown = 3.4;
@@ -1100,7 +1100,7 @@ export const capybaraEngine: ArcadeGameEngine<CapybaraState> = {
         rt.score += pts;
         fx.bonus();
         spawnParticles(s.particles!, duckX, 478, 7, { color: '#fde047', kind: 'bubble', speed: 85, size: 4, life: 0.55 });
-        s.popups.push({ x: duckX, y: 446, text: `Caneton +${pts}!`, color: '#fde047', life: 1.0 });
+        s.popups.push({ x: duckX, y: 446, text: `Caneton +${pts} !`, color: '#fde047', life: 1.0 });
         s.falling.splice(i, 1);
       } else if (f.y > 515) {
         s.falling.splice(i, 1);
@@ -1111,11 +1111,11 @@ export const capybaraEngine: ArcadeGameEngine<CapybaraState> = {
     if (rt.level > s.discoveredLevel) {
       s.discoveredLevel = rt.level;
       if (rt.level === 2) {
-        rt.banner = 'Niv.2 : Caneton compagnon rejoint le bain & attention aux Glaçons !';
+        rt.banner = 'Un caneton vient t’aider !';
       } else if (rt.level === 3) {
-        rt.banner = 'Niv.3 : Un Singe Taquin lance des glaçons depuis les poutres !';
+        rt.banner = 'Un singe lance des glaçons !';
       } else if (rt.level === 4) {
-        rt.banner = 'Niv.4 : Courants chauds & pluie d’agrumes dorés !';
+        rt.banner = 'Le courant te pousse un peu !';
       }
     }
 
@@ -1422,7 +1422,7 @@ export const perroquetEngine: ArcadeGameEngine<PerroquetState> = {
       level,
       status: 'playing',
       statusText: '',
-      banner: `Écoute la mélodie : ${PERROQUET_SONGS[songIdx].title} !`,
+      banner: `Écoute bien : ${PERROQUET_SONGS[songIdx].title}`,
       metrics: [
         { label: 'Notes', value: '2' },
         { label: 'Phase', value: 'Écoute' },
@@ -1504,7 +1504,7 @@ export const perroquetEngine: ArcadeGameEngine<PerroquetState> = {
           rt.score += 120;
           fx.bonus();
           spawnParticles(s.particles!, coco.x, coco.y, 7, { color: '#fde047', kind: 'feather', speed: 105, size: 4.5, life: 0.6 });
-          s.popups.push({ x: coco.x, y: coco.y - 14, text: 'Toucan +120!', color: '#fde047', life: 1.0 });
+          s.popups.push({ x: coco.x, y: coco.y - 14, text: 'Toucan +120 !', color: '#fde047', life: 1.0 });
           continue;
         }
         if (coco.y > ARCADE_H - 60) {
@@ -1521,7 +1521,7 @@ export const perroquetEngine: ArcadeGameEngine<PerroquetState> = {
           s.coconuts.splice(i, 1);
           rt.score += 120;
           fx.bonus();
-          s.popups.push({ x: coco.x, y: coco.y - 14, text: 'Coco +120!', color: '#fde047', life: 1.0 });
+          s.popups.push({ x: coco.x, y: coco.y - 14, text: 'Coco +120 !', color: '#fde047', life: 1.0 });
           break;
         }
       }
@@ -1533,13 +1533,13 @@ export const perroquetEngine: ArcadeGameEngine<PerroquetState> = {
           if (bn.kind === 'feather') {
             s.shield = Math.min(2, s.shield + 1);
             rt.score += 100;
-            rt.banner = `Plume Bouclier ×${s.shield} activée (+100 pts) !`;
-            s.popups.push({ x: bn.x, y: bn.y - 16, text: 'Plume!', color: '#38bdf8', life: 1.1 });
+            rt.banner = 'Plume : elle efface une erreur !';
+            s.popups.push({ x: bn.x, y: bn.y - 16, text: 'Plume !', color: '#38bdf8', life: 1.1 });
           } else {
             if (rt.lives < rt.maxLives) rt.lives = Math.min(rt.maxLives, rt.lives + 1);
             rt.score += 200;
-            rt.banner = 'Mangue Dorée : +1 vie et +200 pts !';
-            s.popups.push({ x: bn.x, y: bn.y - 16, text: '+200 +1 Vie!', color: '#fde047', life: 1.1 });
+            rt.banner = 'Mangue dorée : une vie de plus !';
+            s.popups.push({ x: bn.x, y: bn.y - 16, text: '+200 +1 Vie !', color: '#fde047', life: 1.1 });
           }
           break;
         }
@@ -1559,7 +1559,7 @@ export const perroquetEngine: ArcadeGameEngine<PerroquetState> = {
       }
       if (isLong) {
         s.ripples.push({ x: BIRD_X[meta.bird], y: BIRD_Y[meta.bird], r: 42, alpha: 0.95, color: '#fde047' });
-        s.popups.push({ x: BIRD_X[meta.bird], y: BIRD_Y[meta.bird] - 34, text: 'Tenir ♪', color: '#fde047', life: 0.85 });
+        s.popups.push({ x: BIRD_X[meta.bird], y: BIRD_Y[meta.bird] - 34, text: 'Tiens ♪', color: '#fde047', life: 0.85 });
       }
       fx.note(meta.freq, isLong ? meta.holdSec : 0.28);
     };
@@ -1591,7 +1591,7 @@ export const perroquetEngine: ArcadeGameEngine<PerroquetState> = {
         s.toucanHelpReady = true;
       }
       fx.win();
-      s.popups.push({ x: ARCADE_W / 2, y: 150, text: `Bravo ×${s.streak - 1} +${clearPts}!`, color: '#fde047', life: 1.2 });
+      s.popups.push({ x: ARCADE_W / 2, y: 150, text: `Bravo ×${s.streak - 1} +${clearPts} !`, color: '#fde047', life: 1.2 });
 
       if (s.bonuses.length < 2) {
         const kind = s.roundsWon % 2 === 1 ? 'mango' : 'feather';
@@ -1608,13 +1608,13 @@ export const perroquetEngine: ArcadeGameEngine<PerroquetState> = {
       if (rt.goal) {
         rt.banner = `Bravo ! ${songTitle}`;
       } else if (rt.level === 2) {
-        rt.banner = `Niv.2 : Toucan Souffleur vous accompagne ! (${songTitle})`;
+        rt.banner = 'Un toucan vient t’aider !';
       } else if (rt.level === 3) {
-        rt.banner = `Niv.3 : Un Singe lance des cocos bonus ! (${songTitle})`;
+        rt.banner = 'Un singe lance des noix de coco !';
       } else if (rt.level === 4) {
-        rt.banner = `Niv.4 : Accords en duo activés ! (${songTitle})`;
+        rt.banner = 'Maintenant, deux notes à la fois !';
       } else {
-        rt.banner = `Bravo (+${clearPts}) ! ${songTitle} (${s.sequence.length} notes)...`;
+        rt.banner = `Bravo ! +${clearPts}`;
       }
     };
 
@@ -1643,7 +1643,7 @@ export const perroquetEngine: ArcadeGameEngine<PerroquetState> = {
           s.litHarmonyBird = null;
           s.activeHoldBird = null;
           s.holdElapsed = 0;
-          rt.banner = 'À vous ! Tapez ou maintenez les notes longues !';
+          rt.banner = 'À toi ! Rejoue la mélodie.';
         } else {
           playShowStep(s.showStep);
         }
@@ -1691,7 +1691,7 @@ export const perroquetEngine: ArcadeGameEngine<PerroquetState> = {
           s.holdElapsed = 0;
           s.litBird = null;
           if (expectedMeta.holdSec > 0) {
-            rt.banner = 'Maintenez le bouton appuyé sur la note longue !';
+            rt.banner = 'Note longue : garde le doigt appuyé.';
           }
         }
       }
@@ -1729,7 +1729,7 @@ export const perroquetEngine: ArcadeGameEngine<PerroquetState> = {
             s.activeHoldBird = chosen;
             s.holdElapsed = 0;
             fx.note(expectedMeta.freq, expectedMeta.holdSec);
-            rt.banner = 'Maintenez appuyé jusqu’au bout du cercle doré !';
+            rt.banner = 'Garde appuyé jusqu’au bout du cercle.';
           } else {
             fx.note(expectedMeta.freq, 0.26);
             s.playerIndex += 1;
@@ -1745,29 +1745,29 @@ export const perroquetEngine: ArcadeGameEngine<PerroquetState> = {
             s.shield -= 1;
             if (fx.shield) fx.shield();
             else fx.warn();
-            s.popups.push({ x: BIRD_X[chosen], y: BIRD_Y[chosen] - 30, text: 'Plume!', color: '#38bdf8', life: 1.0 });
+            s.popups.push({ x: BIRD_X[chosen], y: BIRD_Y[chosen] - 30, text: 'Plume !', color: '#38bdf8', life: 1.0 });
             s.phase = 'pause';
             s.timer = 0.9;
-            rt.banner = 'Plume Bouclier a protégé votre série ! Réécoutez...';
+            rt.banner = 'Ta plume efface l’erreur ! Écoute encore.';
           } else if (rt.level >= 2 && s.toucanHelpReady) {
             s.toucanHelpReady = false;
             fx.warn();
-            s.popups.push({ x: ARCADE_W / 2, y: 120, text: 'Toucan Aide!', color: '#fde047', life: 1.0 });
+            s.popups.push({ x: ARCADE_W / 2, y: 120, text: 'Toucan Aide !', color: '#fde047', life: 1.0 });
             s.phase = 'pause';
             s.timer = 0.9;
-            rt.banner = 'Le Toucan souffleur rejoue la phrase sans perdre de vie !';
+            rt.banner = 'Le toucan rejoue la mélodie pour toi !';
           } else {
             s.streak = 1;
             rt.lives -= 1;
             fx.hit();
             if (rt.lives <= 0) {
               rt.status = 'gameover';
-              rt.statusText = `Vous avez retenu jusqu’à ${s.sequence.length} notes tropicales !`;
+              rt.statusText = `Tu as retenu ${s.sequence.length} notes !`;
               return;
             }
             s.phase = 'pause';
             s.timer = 0.9;
-            rt.banner = 'Fausse note ! Réécoutez bien la séquence...';
+            rt.banner = 'Fausse note ! Écoute encore.';
           }
         }
       }
@@ -1778,7 +1778,7 @@ export const perroquetEngine: ArcadeGameEngine<PerroquetState> = {
       { label: 'Notes', value: `${s.sequence.length} · ×${s.streak}`, tone: 'good' },
       {
         label: 'Phase',
-        value: s.phase === 'repeat' ? 'À vous !' : songTitle.split(' ')[0],
+        value: s.phase === 'repeat' ? 'À toi !' : songTitle.split(' ')[0],
         tone: s.phase === 'repeat' ? 'good' : 'normal',
       },
       ...(s.shield > 0 ? [{ label: 'Bouclier', value: `Plume×${s.shield}`, tone: 'good' as const }] : []),

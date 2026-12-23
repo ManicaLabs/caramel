@@ -55,14 +55,14 @@ export const TROPHIES: TrophyDef[] = [
   {
     id: 'first_step',
     title: 'Premier Pas',
-    description: 'Terminer votre première partie dans L’Arche.',
+    description: 'Terminer une première partie.',
     badge: '🌱',
     xpBonus: 80,
   },
   {
     id: 'first_star',
     title: 'Première Étoile',
-    description: 'Gagner votre toute première étoile.',
+    description: 'Gagner une première étoile.',
     badge: '⭐',
     xpBonus: 100,
   },
