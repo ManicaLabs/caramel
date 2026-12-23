@@ -711,57 +711,6 @@ export function drawKingBisonBoss(
   ctx.restore();
 }
 
-export function drawMegaOctopusBoss(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  invuln: number,
-  time: number,
-) {
-  ctx.save();
-  ctx.translate(x, y);
-  if (invuln > 0 && Math.floor(time * 18) % 2 === 0) ctx.globalAlpha = 0.55;
-
-  // 5 waving purple tentacles with glowing suction cups
-  ctx.lineCap = 'round';
-  for (let i = -2; i <= 2; i++) {
-    const wave = Math.sin(time * 4.5 + i * 1.1) * 10;
-    ctx.strokeStyle = '#7e22ce';
-    ctx.lineWidth = 8.5;
-    ctx.beginPath();
-    ctx.moveTo(-12, i * 10);
-    ctx.quadraticCurveTo(-42, i * 16 + wave, -62, i * 18 - wave * 0.5);
-    ctx.stroke();
-
-    ctx.fillStyle = '#e9d5ff';
-    ctx.beginPath();
-    ctx.arc(-34, i * 14 + wave * 0.4, 2.5, 0, Math.PI * 2);
-    ctx.arc(-48, i * 16 + wave * 0.3, 2.1, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Bulbous octopus head with sheen
-  const octoGrad = ctx.createRadialGradient(-4, -22, 6, 6, -8, 42);
-  octoGrad.addColorStop(0, '#c084fc');
-  octoGrad.addColorStop(1, '#7e22ce');
-  ctx.fillStyle = octoGrad;
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 2.6;
-  ctx.beginPath();
-  ctx.ellipse(6, -8, 34, 38, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
-  ctx.beginPath();
-  ctx.ellipse(-6, -24, 10, 14, -0.3, 0, Math.PI * 2);
-  ctx.fill();
-
-  angryBrowsEyes(ctx, -10, 10, -2, 5, '#fde047');
-  drawCrown(ctx, 6, -48, 0.95);
-  ctx.restore();
-}
-
 export function drawMagmaKingBoss(
   ctx: CanvasRenderingContext2D,
   x: number,

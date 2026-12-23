@@ -1,4 +1,8 @@
 import {
+  drawDolphin, drawHoop, drawInk, drawJelly, drawOcean, drawOctopus, drawPearl, drawPuffer, drawSky,
+} from '../decor/dauphin';
+import { drawTurtle, drawWhirl } from '../decor/eau';
+import {
   drawBoulder, drawCrack, drawGull, drawIce, drawPenguin, drawSardine, drawSeal, drawSnow, drawSnowball, drawTracks, drawWalrus,
 } from '../decor/pingouin';
 import { bossTime, levelNow } from '../levels';
@@ -19,12 +23,9 @@ import {
 } from '../bonusVisuals';
 import {
   drawKingBisonBoss,
-  drawMegaOctopusBoss,
 } from '../bossSprites';
 import {
-  drawDolphinSprite,
   drawHorseSprite,
-  drawJellyfishSprite,
 } from '../sprites';
 import {
   drawCompanionAssistBeam,
@@ -32,10 +33,7 @@ import {
   drawCrowMonsterSprite,
   drawFoalCompanionSprite,
   drawMudPuddleSprite,
-  drawPufferfishMonsterSprite,
-  drawSeaTurtleCompanionSprite,
   drawThornyBrambleSprite,
-  drawWhirlpoolSprite,
 } from '../levelElements';
 
 /* ============================================================================
@@ -675,7 +673,7 @@ export const dauphinEngine: ArcadeGameEngine<DauphinState> = {
   id: 'dauphin',
   controlScheme: 'dpad-action',
   actionLabel: 'Plonger / Booster',
-  backdropColors: ['#0284c7', '#082f49'],
+  backdropColors: ['#6cc6f5', '#1c62a0'],
   instructions:
     'Plonge, puis remonte vite pour bondir dans les anneaux.',
   createInitial: () => ({
@@ -1090,47 +1088,21 @@ export const dauphinEngine: ArcadeGameEngine<DauphinState> = {
   },
   draw: (ctx, rt) => {
     const s = rt.state;
-    const sky = ctx.createLinearGradient(0, 0, 0, WATER_Y);
-    sky.addColorStop(0, '#38bdf8');
-    sky.addColorStop(1, '#bae6fd');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, ARCADE_W, WATER_Y + 30);
-
-    // Sky hoops
-    for (const h of s.hoops) {
-      ctx.strokeStyle = h.passed ? '#86efac' : '#f59e0b';
-      ctx.lineWidth = 7;
-      ctx.beginPath();
-      ctx.ellipse(h.x, h.y, 16, 36, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    // Ocean waves
-    ctx.fillStyle = '#0369a1';
-    ctx.beginPath();
-    ctx.moveTo(0, ARCADE_H);
-    for (let x = 0; x <= ARCADE_W; x += 24) {
-      ctx.lineTo(x, WATER_Y + Math.sin(s.wavePhase + x * 0.025) * 10);
-    }
-    ctx.lineTo(ARCADE_W, ARCADE_H);
-    ctx.closePath();
-    ctx.fill();
+    const time = s.wavePhase / 3;
+    const cam = time * (175 + rt.level * 12);
+    drawSky(ctx, rt.level, time, cam);
+    for (const h of s.hoops) drawHoop(ctx, h, time, false);
+    drawOcean(ctx, rt.level, s.wavePhase, cam);
 
     // Level 2+: Marine Whirlpools
     for (const wp of s.whirlpools ?? []) {
-      drawWhirlpoolSprite(ctx, wp.x, wp.y, wp.r, s.wavePhase * 0.5);
+      drawWhirl(ctx, wp.x, wp.y, wp.r, time);
     }
 
     // Sea pearls
     for (const pr of s.pearls) {
       if (pr.taken) continue;
-      ctx.fillStyle = '#fef9c3';
-      ctx.strokeStyle = '#f59e0b';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(pr.x, pr.y, 8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      drawPearl(ctx, pr.x, pr.y, time);
     }
 
     // Power-up Orbs
@@ -1141,10 +1113,10 @@ export const dauphinEngine: ArcadeGameEngine<DauphinState> = {
 
     // Jellyfish & Level 3+ Pufferfish
     for (const j of s.jellies) {
-      drawJellyfishSprite(ctx, j.x, j.y, s.wavePhase);
+      drawJelly(ctx, j.x, j.y, s.wavePhase);
     }
     for (const pf of s.puffers ?? []) {
-      drawPufferfishMonsterSprite(ctx, pf.x, pf.y, Math.sin(pf.phase) > 0.15, s.wavePhase * 0.4);
+      drawPuffer(ctx, pf.x, pf.y, pf.phase, time);
     }
 
     // Level 2+: Sea Turtle companion
@@ -1154,7 +1126,7 @@ export const dauphinEngine: ArcadeGameEngine<DauphinState> = {
       if (s.turtleAssist) {
         drawCompanionAssistBeam(ctx, tx, ty, s.turtleAssist.x, s.turtleAssist.y, '#86efac', s.turtleAssist.timer / 0.48);
       }
-      drawSeaTurtleCompanionSprite(ctx, tx, ty, s.wavePhase * 0.4, (s.turtleShieldCooldown ?? 0) <= 0);
+      drawTurtle(ctx, tx, ty, time, (s.turtleShieldCooldown ?? 0) <= 0);
       drawCompanionTag(ctx, tx, ty - 24, 'Tortue', '#86efac');
     }
 
@@ -1164,21 +1136,19 @@ export const dauphinEngine: ArcadeGameEngine<DauphinState> = {
 
     // Ink Bubbles & Mega-Octopus Boss
     for (const ib of s.inkBubbles) {
-      ctx.fillStyle = '#581c87';
-      ctx.strokeStyle = '#d8b4fe';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(ib.x, ib.y, 12, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      drawInk(ctx, ib.x, ib.y, time);
     }
     if (s.boss && s.boss.hp > 0) {
-      drawMegaOctopusBoss(ctx, s.boss.x, s.boss.y, s.boss.invuln, s.wavePhase * 0.5);
+      drawOctopus(ctx, s.boss.x, s.boss.y, s.boss.invuln, time, s.boss.inkTimer);
       drawBossHealthBar(ctx, 'Méga-Pieuvre', s.boss.hp, s.boss.maxHp, '#a855f7');
     }
 
     // Dolphin
-    drawDolphinSprite(ctx, s.x, s.y, s.angle, s.invuln, s.wavePhase);
+    drawDolphin(ctx, s.x, s.y, {
+      angle: s.angle, phase: s.wavePhase, vy: s.vy, invuln: s.invuln, spin: s.airSpinAcc > 1,
+      air: s.y < WATER_Y + Math.sin(s.wavePhase) * 10, glad: s.popups.some((p) => p.life > 0.5),
+    });
+    for (const h of s.hoops) drawHoop(ctx, h, time, true);
     drawParticles(ctx, s.particles ?? []);
     drawFloatingPopups(ctx, s.popups);
   },

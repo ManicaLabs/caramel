@@ -718,81 +718,6 @@ export function drawLionessCompanionSprite(
   ctx.restore();
 }
 
-export function drawSeaTurtleCompanionSprite(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  time: number,
-  shieldReady = false,
-): void {
-  ctx.save();
-  ctx.translate(x, y + Math.sin(time * 4) * 3);
-
-  if (shieldReady) {
-    ctx.strokeStyle = 'rgba(103, 232, 249, 0.55)';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(2, 0, 21 + Math.sin(time * 5) * 2, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 1.5;
-  ctx.lineJoin = 'round';
-
-  // Articulated paddling flippers (front + rear)
-  const fl = Math.sin(time * 7.5) * 0.35;
-  ctx.fillStyle = '#4ade80';
-  for (const [fx, fy, rx, ry, rot] of [
-    [4, -11, 8, 3.4, -0.55 + fl],
-    [4, 11, 8, 3.4, 0.55 - fl],
-    [-9, -8, 4.8, 2.5, -0.8 - fl * 0.5],
-    [-9, 8, 4.8, 2.5, 0.8 + fl * 0.5],
-  ] as const) {
-    ctx.beginPath();
-    ctx.ellipse(fx, fy, rx, ry, rot, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  // Mosaic turquoise-emerald shell
-  const shellGrad = ctx.createRadialGradient(-2, -3, 2, 0, 0, 14);
-  shellGrad.addColorStop(0, '#34d399');
-  shellGrad.addColorStop(0.65, '#15803d');
-  shellGrad.addColorStop(1, '#14532d');
-  ctx.fillStyle = shellGrad;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 13, 9.8, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Golden-mint scutes pattern
-  ctx.strokeStyle = '#bbf7d0';
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
-  ctx.stroke();
-  for (let i = 0; i < 6; i++) {
-    const a = (i * Math.PI) / 3;
-    ctx.beginPath();
-    ctx.moveTo(Math.cos(a) * 5.2, Math.sin(a) * 5.2);
-    ctx.lineTo(Math.cos(a) * 11, Math.sin(a) * 8);
-    ctx.stroke();
-  }
-
-  // Cute sea turtle head with spots + catchlight eyes
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 1.5;
-  ctx.fillStyle = '#4ade80';
-  ctx.beginPath();
-  ctx.ellipse(14.5, 0, 5.8, 4.8, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  companionEye(ctx, 15.8, -1.8, 1.55, '#0f766e');
-  companionEye(ctx, 15.8, 1.8, 1.55, '#0f766e');
-  ctx.restore();
-}
-
 export function drawBabyDragonCompanionSprite(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -1274,43 +1199,6 @@ export function drawVultureMonsterSprite(
   ctx.fillStyle = '#fda4af';
   ctx.beginPath();
   ctx.arc(0, 4, 6, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
-
-export function drawPufferfishMonsterSprite(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  puffed: boolean,
-  time: number,
-): void {
-  ctx.save();
-  ctx.translate(x, y);
-  const r = puffed ? 22 : 14;
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 1.6;
-  ctx.fillStyle = puffed ? '#f97316' : '#facc15';
-  if (puffed) {
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * Math.PI * 2 + time * 0.5;
-      ctx.beginPath();
-      ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-      ctx.lineTo(Math.cos(a) * (r + 7), Math.sin(a) * (r + 7));
-      ctx.lineTo(Math.cos(a + 0.25) * r, Math.sin(a + 0.25) * r);
-      ctx.fillStyle = '#fef08a';
-      ctx.fill();
-    }
-  }
-  ctx.fillStyle = puffed ? '#fb923c' : '#fde047';
-  ctx.beginPath();
-  ctx.arc(0, 0, r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = '#111827';
-  ctx.beginPath();
-  ctx.arc(-5, -3, 2, 0, Math.PI * 2);
-  ctx.arc(5, -3, 2, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
