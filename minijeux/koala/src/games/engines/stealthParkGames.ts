@@ -17,33 +17,26 @@ import {
 import {
   drawAlphaHyenaBoss,
   drawGuardTomCatBoss,
-  drawMegaMoleBoss,
 } from '../bossSprites';
 import {
-  drawBoneSprite,
   drawCatSprite,
-  drawDogTopDownSprite,
-  drawFrisbeeSprite,
   drawGazelleSprite,
   drawHyenaSprite,
   drawLionCubSprite,
   drawLionTopDownSprite,
   drawMouseSprite,
-  drawSquirrelSprite,
 } from '../sprites';
 import {
   drawCompanionAssistBeam,
   drawCompanionTag,
   drawCrowMonsterSprite,
   drawElectricSparkPadSprite,
-  drawHedgehogMonsterSprite,
   drawKittenCompanionSprite,
   drawLionessCompanionSprite,
-  drawMudPuddleSprite,
-  drawPuppyCompanionSprite,
   drawThornyBrambleSprite,
   drawVultureMonsterSprite,
 } from '../levelElements';
+import { drawBone, drawBramble, drawDog, drawFrisbee, drawGarden, drawHedgehog, drawMole, drawMud, drawPup, drawSniff, drawSquirrel } from '../decor/chien';
 
 /* ============================================================================
  * 1. CHAT — Chat sur les Toits (Furtivité nocturne, combos & gadgets de voleur)
@@ -795,7 +788,7 @@ export const chienEngine: ArcadeGameEngine<ChienState> = {
   id: 'chien',
   controlScheme: 'dpad-action',
   actionLabel: 'Flairer / Creuser',
-  backdropColors: ['#2d5a27', '#1e3f1b'],
+  backdropColors: ['#7fbf6a', '#4d9f52'],
   instructions:
     'Appuie sur Flairer pour trouver les os, puis creuse.',
   createInitial: () => ({
@@ -1263,49 +1256,11 @@ export const chienEngine: ArcadeGameEngine<ChienState> = {
   },
   draw: (ctx, rt) => {
     const s = rt.state;
-    // Lawn checkerboard
-    ctx.fillStyle = '#4d8b44';
-    ctx.fillRect(0, 0, ARCADE_W, ARCADE_H);
-    ctx.fillStyle = '#447e3c';
-    for (let gx = 0; gx < ARCADE_W; gx += 60) {
-      for (let gy = 0; gy < ARCADE_H; gy += 60) {
-        if (((gx + gy) / 60) % 2 === 0) ctx.fillRect(gx, gy, 60, 60);
-      }
-    }
-    // Wooden fence border
-    ctx.strokeStyle = '#7c4a21';
-    ctx.lineWidth = 14;
-    ctx.strokeRect(12, 12, ARCADE_W - 24, ARCADE_H - 24);
-
-    // Level 2+: Mud puddles & Level 4+: Brambles
-    for (const p of s.puddles ?? []) {
-      drawMudPuddleSprite(ctx, p.x, p.y, p.rx, p.ry);
-    }
-    for (const br of s.brambles ?? []) {
-      drawThornyBrambleSprite(ctx, br.x, br.y, br.r);
-    }
-
-    // Sniff radar pulse
-    if (s.sniffPulseAlpha > 0) {
-      ctx.strokeStyle = `rgba(253, 224, 71, ${s.sniffPulseAlpha.toFixed(2)})`;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, s.sniffPulseRadius, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    // Buried bones
-    for (const b of s.bones) {
-      if (b.dug) continue;
-      if (b.revealedTimer > 0) {
-        drawBoneSprite(ctx, b.x, b.y, b.golden);
-      } else {
-        ctx.fillStyle = 'rgba(101, 67, 33, 0.36)';
-        ctx.beginPath();
-        ctx.ellipse(b.x, b.y, 10, 6, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
+    drawGarden(ctx, s, rt.level);
+    for (const p of s.puddles ?? []) drawMud(ctx, p.x, p.y, p.rx, p.ry, s.time);
+    for (const br of s.brambles ?? []) drawBramble(ctx, br.x, br.y, br.r);
+    drawSniff(ctx, s);
+    for (const b of s.bones) if (!b.dug) drawBone(ctx, b, s.time);
 
     // Garden power-up orbs
     for (const bn of s.bonuses) {
@@ -1315,10 +1270,10 @@ export const chienEngine: ArcadeGameEngine<ChienState> = {
 
     // Squirrels & Level 3+ Hedgehogs
     for (const sq of s.squirrels) {
-      drawSquirrelSprite(ctx, sq.x, sq.y, sq.vx, s.time);
+      drawSquirrel(ctx, sq.x, sq.y, sq.vx < 0 ? -1 : 1, sq.scaredTimer > 0, s.time);
     }
     for (const hg of s.hedgehogs ?? []) {
-      if (hg.curledTimer <= 0) drawHedgehogMonsterSprite(ctx, hg.x, hg.y, s.time);
+      drawHedgehog(ctx, hg.x, hg.y, hg.vx < 0 ? -1 : 1, hg.curledTimer > 0, s.time);
     }
 
     // Level 2+ Puppy companion
@@ -1326,33 +1281,23 @@ export const chienEngine: ArcadeGameEngine<ChienState> = {
       if (s.puppy.assist) {
         drawCompanionAssistBeam(ctx, s.puppy.x, s.puppy.y, s.puppy.assist.x, s.puppy.assist.y, '#fde047', s.puppy.assist.timer / 0.55);
       }
-      drawPuppyCompanionSprite(ctx, s.puppy.x, s.puppy.y, s.time, s.puppy.barkTimer < 0.6);
-      drawCompanionTag(ctx, s.puppy.x, s.puppy.y - 22, 'Chiot', '#fde047');
+      drawPup(ctx, s);
+      drawCompanionTag(ctx, s.puppy.x, s.puppy.y - 26, 'Chiot', '#fde047');
     }
 
     // Frisbee
     if (s.frisbee.active) {
-      drawFrisbeeSprite(ctx, s.frisbee.x, s.frisbee.y, s.time);
+      drawFrisbee(ctx, s.frisbee.x, s.frisbee.y, s.frisbee.vx, s.frisbee.vy, s.time);
     }
 
     if (s.magnetTimer > 0) drawShieldAura(ctx, s.x, s.y, 38, 1, '250, 204, 21');
-    drawSpeedStreaks(ctx, s.x, s.y, s.turboStacks, true);
 
     if (s.boss && s.boss.hp > 0) {
-      drawMegaMoleBoss(
-        ctx,
-        s.boss.x,
-        s.boss.y,
-        s.boss.exposed,
-        s.boss.stunned,
-        s.boss.invuln,
-        s.time,
-      );
+      drawMole(ctx, s.boss, s.time);
       drawBossHealthBar(ctx, 'Méga-Taupe du Parc', s.boss.hp, s.boss.maxHp, '#f59e0b');
     }
 
-    // Top-down Dog
-    drawDogTopDownSprite(ctx, s.x, s.y, s.facingAngle, s.time, s.moving);
+    drawDog(ctx, s);
     drawParticles(ctx, s.particles ?? []);
     drawFloatingPopups(ctx, s.popups);
   },
