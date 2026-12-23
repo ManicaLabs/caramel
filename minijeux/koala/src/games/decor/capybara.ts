@@ -2,7 +2,7 @@
 import { drawSpeedStreaks } from '../bonusVisuals';
 import type { CapybaraState } from '../engines/cozyRhythmGames';
 import { vertical } from '../more/panda';
-import { cheeks, eyes, facing, halo, hash, INK, limb, mouth, oval, scenery, shade, shape, star, TAU, type Ctx, type Mood } from './betes';
+import { cheeks, cloud, drift, eyes, facing, foliage, halo, hash, INK, limb, mouth, oval, scenery, shade, shape, star, TAU, type Ctx, type Mood } from './betes';
 
 interface Hour {
   sky: string[]; sun: string; far: string; hill: string; near: string; tree: string[]; cane: string; wood: string; stone: string; water: string[];
@@ -49,43 +49,6 @@ function boulder(ctx: Ctx, x: number, y: number, w: number, h: number, c: string
   ctx.lineWidth = 2.2;
   ctx.stroke();
   oval(ctx, x - w * 0.16, y - h * 0.8, w * 0.14, h * 0.07, 'rgba(255,255,255,0.55)', 0, -0.15);
-}
-
-function foliage(ctx: Ctx, blobs: number[][], [base, dark, light]: string[], seed: number) {
-  const puff = (grow: number, dx: number, dy: number, k: number, c: string) => {
-    ctx.fillStyle = c;
-    ctx.beginPath();
-    for (const [x, y, r] of blobs) for (let i = 0; i < 9; i++) {
-      const a = (i / 8) * TAU + x;
-      const d = i < 8 ? r * k * 0.66 : 0;
-      const q = (i < 8 ? r * 0.4 : r * 0.74) * k + grow;
-      const px = x + dx * r + Math.cos(a) * d;
-      const py = y + dy * r + Math.sin(a) * d * 0.9;
-      ctx.moveTo(px + q, py);
-      ctx.arc(px, py, q, 0, TAU);
-    }
-    ctx.fill();
-  };
-  puff(2.4, 0, 0.03, 1, shade(dark, 0.84));
-  puff(0, 0, 0, 1, dark);
-  puff(0, -0.05, -0.12, 0.86, base);
-  blobs.forEach(([x, y, r], i) => {
-    for (let n = 0; n < 9; n++) {
-      const a = hash(seed + i * 5 + n) * TAU;
-      const d = r * (0.2 + hash(seed + n * 3 + i) * 0.62);
-      const k = 2 + hash(n + i) * 2.6;
-      oval(ctx, x - r * 0.12 + Math.cos(a) * d, y - r * 0.2 + Math.sin(a) * d * 0.8, k, k * 0.8, n % 3 ? light : dark);
-    }
-  });
-}
-
-/** Nuage à fond plat. */
-function cloud(ctx: Ctx, x: number, y: number, w: number, c: string) {
-  ctx.fillStyle = c;
-  ctx.beginPath();
-  for (const [dx, dy, r] of [[-0.34, -0.06, 0.13], [-0.16, -0.14, 0.19], [0.08, -0.17, 0.23], [0.29, -0.08, 0.16]]) { ctx.moveTo(x + (dx + r) * w, y + dy * w); ctx.arc(x + dx * w, y + dy * w, r * w, 0, TAU); }
-  ctx.roundRect(x - w / 2, y - w * 0.1, w, w * 0.17, w * 0.08);
-  ctx.fill();
 }
 
 function paperLamp(ctx: Ctx, x: number, y: number, on?: boolean) {
@@ -263,22 +226,7 @@ export function drawBath(ctx: Ctx, s: CapybaraState, level: number) {
     ctx.lineWidth = 3.4;
     ctx.beginPath(); ctx.moveTo(x - d * 34, y); ctx.bezierCurveTo(x - d * 22, y - 7, x - d * 12, y + 6, x, y); ctx.moveTo(x - d * 7, y - 6); ctx.lineTo(x, y); ctx.lineTo(x - d * 8, y + 5); ctx.stroke();
   }
-  // pétales, feuilles, flocons ou lucioles
-  for (let i = 0; i < 14; i++) {
-    if (h.night) {
-      const a = Math.max(0, Math.sin(t * 1.3 + i * 1.9));
-      const x = hash(i + 300) * 720 + Math.sin(t * 0.5 + i) * 26;
-      const y = 300 + hash(i + 340) * 170 + Math.sin(t * 0.8 + i * 2) * 14;
-      if (a > 0.05) { halo(ctx, x, y, 11, `rgba(255,243,160,${0.6 * a})`, 'rgba(255,243,160,0)'); oval(ctx, x, y, 1.8, 1.8, `rgba(255,250,210,${a})`); }
-      continue;
-    }
-    const q = (hash(i + 300) + t * (0.045 + hash(i + 320) * 0.03)) % 1;
-    const x = (hash(i + 360) * 760 + Math.sin(t * 0.9 + i * 2) * 18 + q * 60) % 740 - 10;
-    ctx.globalAlpha = Math.min(1, (1 - q) * 5) * 0.9;
-    if (h.snow) oval(ctx, x, 60 + q * 430, 2.6 + hash(i) * 1.6, 2.6 + hash(i) * 1.6, h.air);
-    else oval(ctx, x, 60 + q * 430, 4.4, 2.5, h.air, 0, t * 1.5 + i);
-    ctx.globalAlpha = 1;
-  }
+  drift(ctx, h.night ? 'firefly' : h.snow ? 'snow' : 'leaf', h.air, t);
 }
 
 /** Vapeur du bain, en voile léger devant le fond. */

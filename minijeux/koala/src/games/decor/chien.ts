@@ -134,7 +134,7 @@ export function drawGarden(ctx: Ctx, s: ChienState, level: number) {
 }
 
 export function drawMud(ctx: Ctx, x: number, y: number, rx: number, ry: number, time: number) {
-  oval(ctx, x, y + 1, rx + 4, ry + 4, 'rgba(66,110,48,0.35)');
+  oval(ctx, x, y + 1, rx + 4, ry + 4, 'rgba(74,60,40,0.26)');
   oval(ctx, x, y, rx, ry, '#96643c', 2.4, 0, '#6b4226');
   oval(ctx, x + 2, y + 2, rx * 0.82, ry * 0.76, '#84552f');
   oval(ctx, x - rx * 0.34, y - ry * 0.34, rx * 0.36, ry * 0.2, 'rgba(255,238,214,0.5)', 0, -0.1);

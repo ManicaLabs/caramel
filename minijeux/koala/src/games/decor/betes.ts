@@ -220,6 +220,64 @@ export function facing(key: string, x: number, min = 0.12) {
   return now;
 }
 
+// ---------- décor ----------
+/** Arbres et haies en petits nuages festonnés : [x, y, rayon]. */
+export function foliage(ctx: Ctx, blobs: number[][], [base, dark, light]: string[], seed: number) {
+  const puff = (grow: number, dx: number, dy: number, k: number, c: string) => {
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    for (const [x, y, r] of blobs) for (let i = 0; i < 9; i++) {
+      const a = (i / 8) * TAU + x;
+      const d = i < 8 ? r * k * 0.66 : 0;
+      const q = (i < 8 ? r * 0.4 : r * 0.74) * k + grow;
+      const px = x + dx * r + Math.cos(a) * d;
+      const py = y + dy * r + Math.sin(a) * d * 0.9;
+      ctx.moveTo(px + q, py);
+      ctx.arc(px, py, q, 0, TAU);
+    }
+    ctx.fill();
+  };
+  puff(2.4, 0, 0.03, 1, shade(dark, 0.84));
+  puff(0, 0, 0, 1, dark);
+  puff(0, -0.05, -0.12, 0.86, base);
+  blobs.forEach(([x, y, r], i) => {
+    for (let n = 0; n < 9; n++) {
+      const a = hash(seed + i * 5 + n) * TAU;
+      const d = r * (0.2 + hash(seed + n * 3 + i) * 0.62);
+      const k = 2 + hash(n + i) * 2.6;
+      oval(ctx, x - r * 0.12 + Math.cos(a) * d, y - r * 0.2 + Math.sin(a) * d * 0.8, k, k * 0.8, n % 3 ? light : dark);
+    }
+  });
+}
+
+/** Nuage à fond plat. */
+export function cloud(ctx: Ctx, x: number, y: number, w: number, c: string) {
+  ctx.fillStyle = c;
+  ctx.beginPath();
+  for (const [dx, dy, r] of [[-0.34, -0.06, 0.13], [-0.16, -0.14, 0.19], [0.08, -0.17, 0.23], [0.29, -0.08, 0.16]]) { ctx.moveTo(x + (dx + r) * w, y + dy * w); ctx.arc(x + dx * w, y + dy * w, r * w, 0, TAU); }
+  ctx.roundRect(x - w / 2, y - w * 0.1, w, w * 0.17, w * 0.08);
+  ctx.fill();
+}
+
+/** Ce qui vole dans l'air : pétales ou feuilles, flocons, lucioles. */
+export function drift(ctx: Ctx, kind: 'leaf' | 'snow' | 'firefly', color: string, t: number, n = 14) {
+  for (let i = 0; i < n; i++) {
+    if (kind === 'firefly') {
+      const a = Math.max(0, Math.sin(t * 1.3 + i * 1.9));
+      const x = hash(i + 300) * 720 + Math.sin(t * 0.5 + i) * 26;
+      const y = 300 + hash(i + 340) * 170 + Math.sin(t * 0.8 + i * 2) * 14;
+      if (a > 0.05) { halo(ctx, x, y, 11, `rgba(255,243,160,${0.6 * a})`, 'rgba(255,243,160,0)'); oval(ctx, x, y, 1.8, 1.8, `rgba(255,250,210,${a})`); }
+      continue;
+    }
+    const q = (hash(i + 300) + t * (0.045 + hash(i + 320) * 0.03)) % 1;
+    const x = ((hash(i + 360) * 760 + Math.sin(t * 0.9 + i * 2) * 18 + q * 60) % 740) - 10;
+    ctx.globalAlpha = Math.min(1, (1 - q) * 5) * 0.9;
+    if (kind === 'snow') oval(ctx, x, 60 + q * 430, 2.6 + hash(i) * 1.6, 2.6 + hash(i) * 1.6, color);
+    else oval(ctx, x, 60 + q * 430, 4.4, 2.5, color, 0, t * 1.5 + i);
+    ctx.globalAlpha = 1;
+  }
+}
+
 // ---------- chien ----------
 const DOG_HEAD = 'M51.4,31.6C51.2,23.4 57,18.4 64.2,18.4C71.2,18.4 76.6,22.8 77.2,29.2C80.8,29.6 84,32.2 84,36.2C84,40.6 80.6,43.6 76,43.6C72.8,45 68.6,45.4 64.8,45.2C57,45 51.6,39.6 51.4,31.6Z';
 export const DOG: Look = {

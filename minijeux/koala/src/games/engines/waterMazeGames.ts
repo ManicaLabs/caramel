@@ -15,21 +15,15 @@ import {
   type FloatingPopup,
 } from '../bonusVisuals';
 import {
-  drawArmoredFoxBoss,
   drawGiantSquidBoss,
   drawKingCrabBoss,
 } from '../bossSprites';
 import {
   drawBearSprite,
-  drawChickSprite,
   drawCrabSprite,
-  drawFoxSprite,
-  drawHenSprite,
   drawKrillSprite,
   drawSalmonSprite,
   drawSeaMineSprite,
-  drawSeedSprite,
-  drawStrawBaleSprite,
   drawWhaleCalfSprite,
   drawWhaleSprite,
 } from '../sprites';
@@ -41,12 +35,12 @@ import {
   drawDriftingLogSprite,
   drawMudPuddleSprite,
   drawPikeMonsterSprite,
-  drawRoosterCompanionSprite,
   drawSeaTurtleCompanionSprite,
   drawThornyBrambleSprite,
-  drawWeaselMonsterSprite,
   drawWhirlpoolSprite,
 } from '../levelElements';
+import { drawBramble, drawMud } from '../decor/chien';
+import { drawBale, drawMother, drawPlayer, drawProwler, drawRooster, drawSeed, drawYard } from '../decor/poussin';
 
 /* ============================================================================
  * 13. OURS — Torrent des Saumons (Saut de rochers, Patte Éclair & combos)
@@ -1578,7 +1572,7 @@ function buildChickMaze(
 export const poussinEngine: ArcadeGameEngine<PoussinState> = {
   id: 'poussin',
   controlScheme: 'dpad-only',
-  backdropColors: ['#713f12', '#3f2305'],
+  backdropColors: ['#a9d6ec', '#7fb562'],
   instructions:
     'Avance case par case. Pousse les bottes de paille pour bloquer le renard.',
   createInitial: () => ({
@@ -2055,43 +2049,16 @@ export const poussinEngine: ArcadeGameEngine<PoussinState> = {
   },
   draw: (ctx, rt) => {
     const s = rt.state;
-    ctx.fillStyle = '#ca8a04';
-    ctx.fillRect(0, 0, ARCADE_W, ARCADE_H);
-
     const tile = 54;
     const ox = (ARCADE_W - s.cols * tile) / 2;
     const oy = (ARCADE_H - s.rows * tile) / 2 + 12;
 
-    for (let y = 0; y < s.rows; y++) {
-      for (let x = 0; x < s.cols; x++) {
-        const tx = ox + x * tile;
-        const ty = oy + y * tile;
-        if (s.walls.has(key(x, y))) {
-          ctx.fillStyle = '#78350f';
-          ctx.fillRect(tx + 2, ty + 2, tile - 4, tile - 4);
-          ctx.fillStyle = '#92400e';
-          ctx.fillRect(tx + 4, ty + 10, tile - 8, 8);
-          ctx.fillRect(tx + 4, ty + tile - 18, tile - 8, 8);
-        } else {
-          ctx.fillStyle = (x + y) % 2 === 0 ? '#fef3c7' : '#fde68a';
-          ctx.fillRect(tx + 1, ty + 1, tile - 2, tile - 2);
-        }
-      }
-    }
-
-    // Mud puddles & thorny brambles
-    for (const md of s.mudTiles ?? []) {
-      drawMudPuddleSprite(ctx, ox + md.x * tile + tile / 2, oy + md.y * tile + tile / 2, 20, 13);
-    }
-    for (const br of s.brambleTiles ?? []) {
-      drawThornyBrambleSprite(ctx, ox + br.x * tile + tile / 2, oy + br.y * tile + tile / 2, 18);
-    }
-
-    // Seeds
-    for (const sd of s.seeds) {
-      if (sd.taken) continue;
-      drawSeedSprite(ctx, ox + sd.x * tile + tile / 2, oy + sd.y * tile + tile / 2, s.time);
-    }
+    drawYard(ctx, s, rt.level);
+    // une flaque ou une ronce tombée sur un muret ne se voit pas : on n'y passe jamais
+    const open = (o: { x: number; y: number }) => !s.walls.has(key(o.x, o.y));
+    for (const md of (s.mudTiles ?? []).filter(open)) drawMud(ctx, ox + md.x * tile + tile / 2, oy + md.y * tile + tile / 2 + 2, 20, 13, s.time);
+    for (const br of (s.brambleTiles ?? []).filter(open)) drawBramble(ctx, ox + br.x * tile + tile / 2, oy + br.y * tile + tile / 2, 18);
+    for (const sd of s.seeds) if (!sd.taken) drawSeed(ctx, sd.x, sd.y, s.time);
 
     // Farm bonus orbs
     for (const bn of s.bonuses) {
@@ -2108,15 +2075,8 @@ export const poussinEngine: ArcadeGameEngine<PoussinState> = {
       );
     }
 
-    // Pushable Straw Bales
-    for (const b of s.bales) {
-      drawStrawBaleSprite(ctx, ox + b.x * tile + 6, oy + b.y * tile + 6, tile - 12);
-    }
-
-    // Maman Poule Goal
-    const hx = ox + s.henX * tile + tile / 2;
-    const hy = oy + s.henY * tile + tile / 2;
-    drawHenSprite(ctx, hx, hy, s.time);
+    s.bales.forEach((b, i) => drawBale(ctx, i, b, s.time));
+    drawMother(ctx, s);
 
     // Level 2+: Protector Rooster Companion patrolling near farm yard
     if (rt.level >= 2) {
@@ -2125,33 +2085,14 @@ export const poussinEngine: ArcadeGameEngine<PoussinState> = {
       if (s.roosterBeam) {
         drawCompanionAssistBeam(ctx, rx, ry, s.roosterBeam.x, s.roosterBeam.y, '#fde047', s.roosterBeam.life / 0.45);
       }
-      drawRoosterCompanionSprite(ctx, rx, ry, s.time, (s.roosterCooldown ?? 0) > 5.0);
-      drawCompanionTag(ctx, rx, ry - 20, 'Coq', '#fde047');
+      drawRooster(ctx, rx, ry, s);
+      drawCompanionTag(ctx, rx, ry - 34, 'Coq', '#fde047');
     }
 
-    // Fox Patrol (faded when frozen)
-    const fxX = ox + s.fox.x * tile + tile / 2;
-    const fxY = oy + s.fox.y * tile + tile / 2;
-    ctx.save();
-    if (s.fox.stunTimer > 0) ctx.globalAlpha = 0.45;
-    drawFoxSprite(ctx, fxX, fxY, s.fox.dx, s.time);
-    ctx.restore();
-
-    // Level 3+: Agile Weasel Patrol
-    if (s.weasel) {
-      const wx = ox + s.weasel.x * tile + tile / 2;
-      const wy = oy + s.weasel.y * tile + tile / 2;
-      ctx.save();
-      if (s.weasel.stunTimer > 0) ctx.globalAlpha = 0.45;
-      drawWeaselMonsterSprite(ctx, wx, wy, s.weasel.dx, s.time);
-      ctx.restore();
-    }
-
-    // Armored Fox Boss
+    drawProwler(ctx, 'fox', s.fox, s.time);
+    if (s.weasel) drawProwler(ctx, 'weasel', s.weasel, s.time);
     if (s.bossFox && s.bossFox.hp > 0) {
-      const bfX = ox + s.bossFox.x * tile + tile / 2;
-      const bfY = oy + s.bossFox.y * tile + tile / 2;
-      drawArmoredFoxBoss(ctx, bfX, bfY, s.bossFox.dx, s.bossFox.stunTimer, s.time);
+      drawProwler(ctx, 'chief', s.bossFox, s.time);
       drawBossHealthBar(ctx, 'Chef Renard Blindé', s.bossFox.hp, s.bossFox.maxHp, '#f97316');
     }
 
@@ -2162,7 +2103,7 @@ export const poussinEngine: ArcadeGameEngine<PoussinState> = {
     const py = oy + s.visY * tile + tile / 2;
     if (s.chiliTimer > 0) drawShieldAura(ctx, px, py, 24, 1, '249, 115, 22');
     drawShieldAura(ctx, px, py, 21, s.featherShield, '56, 189, 248');
-    drawChickSprite(ctx, px, py, s.time);
+    drawPlayer(ctx, s, rt.lives);
     drawFloatingPopups(ctx, s.popups);
   },
 };
