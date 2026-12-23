@@ -17,7 +17,6 @@ import {
 import {
   drawIceQueenBoss,
   drawMagmaKingBoss,
-  drawRoyalEagleBoss,
   drawShadowDragonBoss,
   drawStoneGolemBoss,
   drawStormKingBoss,
@@ -27,8 +26,6 @@ import {
   drawDragonEggSprite,
   drawDragonSprite,
   drawGargoyleBatSprite,
-  drawHawkSprite,
-  drawOwlSprite,
   drawStalactiteSprite,
   drawUnicornSprite,
 } from '../sprites';
@@ -39,10 +36,10 @@ import {
   drawCrowMonsterSprite,
   drawFairyButterflySprite,
   drawFireImpMonsterSprite,
-  drawFireflyCompanionSprite,
-  drawThornyBrambleSprite,
   drawWhirlpoolSprite,
 } from '../levelElements';
+import { bubble } from '../decor/encre';
+import { drawBramble, drawEagle, drawFirefly, drawForest, drawHawk, drawOwl, drawPrey } from '../decor/chouette';
 
 /* ============================================================================
  * 7. DRAGON — Gardien des Cavernes (Vol 360°, armes cumulables & passifs)
@@ -2163,7 +2160,7 @@ export const chouetteEngine: ArcadeGameEngine<ChouetteState> = {
   id: 'chouette',
   controlScheme: 'dpad-action',
   actionLabel: 'Battre des ailes',
-  backdropColors: ['#0f172a', '#1e293b'],
+  backdropColors: ['#1a2a62', '#1f4650'],
   instructions:
     'Vole dans la nuit et pique vers le bas sur les cercles.',
   createInitial: () => ({
@@ -2549,80 +2546,38 @@ export const chouetteEngine: ArcadeGameEngine<ChouetteState> = {
   },
   draw: (ctx, rt) => {
     const s = rt.state;
-    const sky = ctx.createLinearGradient(0, 0, 0, ARCADE_H);
-    sky.addColorStop(0, '#09111f');
-    sky.addColorStop(1, '#1e293b');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, ARCADE_W, ARCADE_H);
-
-    // Moon
-    ctx.fillStyle = s.moonlightTimer > 0 ? '#fde047' : '#fef9c3';
-    ctx.beginPath();
-    ctx.arc(110, 90, s.moonlightTimer > 0 ? 40 : 32, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Pine silhouettes & floor
-    ctx.fillStyle = '#14241c';
-    ctx.fillRect(0, 565, ARCADE_W, 75);
-
-    // Acoustic rustle rings on forest floor
-    for (const pr of s.preys) {
-      const pulse = (Math.sin(pr.rustlePhase) + 1) * 0.5;
-      ctx.strokeStyle = pr.golden ? 'rgba(253, 224, 71, 0.7)' : 'rgba(148, 163, 184, 0.65)';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.ellipse(pr.x, 565, 16 + pulse * 18, 6 + pulse * 5, 0, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.fillStyle = pr.golden ? '#fde047' : '#cbd5e1';
-      ctx.beginPath();
-      ctx.arc(pr.x, 560, 6, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Nocturnal bonus orbs
+    const moon = s.moonlightTimer > 0;
+    drawForest(ctx, rt.level, s.time, moon);
+    for (const pr of s.preys) drawPrey(ctx, pr.x, pr.rustlePhase, pr.golden, s.time);
     for (const bn of s.bonuses) {
       const vis = CHOUETTE_BONUS_VIS[bn.kind];
-      drawPowerOrb(ctx, bn.x, bn.y, s.time, vis.color, vis.symbol, vis.tag);
+      bubble(ctx, bn.x, bn.y, s.time, vis.color, vis.symbol, vis.tag);
     }
-
-    // Rival hawks (faded while stunned)
-    for (const hk of s.hawks) {
-      ctx.save();
-      if (hk.stunTimer > 0) ctx.globalAlpha = 0.35;
-      drawHawkSprite(ctx, hk.x, hk.y, hk.vx, s.time);
-      ctx.restore();
-    }
+    for (const hk of s.hawks) drawHawk(ctx, hk.x, hk.y, hk.vx, hk.stunTimer, s.time);
 
     drawSpeedStreaks(ctx, s.x, s.y, s.featherStacks, true, '74, 222, 128');
-    if (s.moonlightTimer > 0) drawShieldAura(ctx, s.x, s.y, 40, 1, '250, 204, 21');
+    if (moon) drawShieldAura(ctx, s.x, s.y, 40, 1, '250, 204, 21');
     drawShieldAura(ctx, s.x, s.y, 33, s.shield, '56, 189, 248');
 
-    // Royal Eagle Boss
     if (s.boss && s.boss.hp > 0) {
-      drawRoyalEagleBoss(ctx, s.boss.x, s.boss.y, s.boss.vx, s.boss.invuln, s.time);
+      drawEagle(ctx, s.boss.x, s.boss.y, s.boss.vx, s.boss.invuln, s.time);
       drawBossHealthBar(ctx, 'Aigle Royal', s.boss.hp, s.boss.maxHp, '#f59e0b');
     }
 
-    // Level 2+: Thorny brambles & Guide Firefly
     if (rt.level >= 2) {
-      for (const br of s.brambles ?? []) {
-        drawThornyBrambleSprite(ctx, br.x, br.y, br.r);
-      }
+      for (const br of s.brambles ?? []) drawBramble(ctx, br.x, br.y, br.r, s.time);
       const fxX = s.fireflyX ?? s.x + Math.cos(s.time * 2.5) * 32;
       const fxY = s.fireflyY ?? s.y - 24;
       if (s.fireflyBeam) {
         drawCompanionAssistBeam(ctx, fxX, fxY, s.fireflyBeam.x, s.fireflyBeam.y, '#fde047', s.fireflyBeam.life / 0.45);
       }
-      drawFireflyCompanionSprite(ctx, fxX, fxY, s.time);
-      drawCompanionTag(ctx, fxX, fxY - 18, 'Luciole', '#fde047');
+      drawFirefly(ctx, fxX, fxY, s.time);
+      drawCompanionTag(ctx, fxX, fxY - 24, 'Luciole', '#fde047');
     }
 
-    drawMotionTrail(ctx, s.trail ?? [], s.moonlightTimer > 0 ? '#fde047' : '#94a3b8', 5);
+    drawMotionTrail(ctx, s.trail ?? [], moon ? '#fde047' : '#dbe7f5', 5);
     drawParticles(ctx, s.particles ?? []);
-
-    // Owl
-    drawOwlSprite(ctx, s.x, s.y, s.diving, s.invuln, s.time);
+    drawOwl(ctx, s.x, s.y, s.vx, s.vy, s.diving, s.invuln, s.time);
     drawFloatingPopups(ctx, s.popups);
   },
 };
