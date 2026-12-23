@@ -58,7 +58,8 @@ export const GAME_HELLO = Object.freeze({
   cloture: 'Chaque piquet de la clôture a son nombre : aide-moi à trouver le bon, je saute jusqu’à lui !',
   tables: 'Trouve le résultat du calcul, tape-le ou dis-le avec 🎤, et je saute l’obstacle !',
   pommes: 'Calcule dans ta tête : chaque bonne réponse fait tomber une pomme dans le panier !',
-  operations: 'On pose l’opération, et tu trouves les chiffres un par un, colonne par colonne.'
+  operations: 'On pose l’opération, et tu trouves les chiffres un par un, colonne par colonne.',
+  train: 'Je conduis le train des sons : écoute bien, et trouve ce qui va dans chaque wagon !'
 });
 /* l'enfant a déjà joué à ce jeu : une partie dans son historique, ou pour la course une histoire déjà lue (⭐ de la v11
    comprises). Les profils d'avant la 2.2.1 n'ont pas de « déjà vu » : la phrase ne leur est pas montrée pour autant. */
@@ -142,7 +143,7 @@ export default {
       const gens = (game.axes || []).filter(hasGenerator).map(ax => loadGenerator(ax));
       [mod] = await Promise.all([loadGame(id), ...gens, mountReady()]);
       if (!mod || typeof mod.mount !== 'function') throw new Error('module de jeu sans mount()');
-      if (mod.css) await loadCSS(mod.css);
+      await Promise.all([].concat(mod.css || []).map(f => loadCSS(f)));
     } catch (e) {
       if (st === my) fail(e);
       return;

@@ -3,7 +3,7 @@ import { test, assert } from './_t.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { LEGACY_TARGETS } from '../js/core/migrate.js';
 import { STORIES } from '../js/content/stories/index.js';
-import { GAMES, AXIS_GAME } from '../js/games/index.js';
+import { GAMES, AXIS_GAME, axesOf } from '../js/games/index.js';
 import { hasGenerator, loadGenerator } from '../js/content/index.js';
 import { AXES, CLASS_AXES, CLASSES } from '../js/core/axes.js';
 import { makeRng } from '../js/core/rng.js';
@@ -19,13 +19,15 @@ test('cibles v11 de la migration = cibles des 27 histoires v11', () => {
 });
 test('chaque jeu : générateur, module, CSS et identifiant cohérents', async () => {
   for (const g of GAMES) {
-    assert.ok(hasGenerator(g.primary), 'générateur manquant : ' + g.primary);
-    const gen = await loadGenerator(g.primary);
-    assert.equal(gen.axis, g.primary);
-    assert.equal(typeof gen.gen, 'function');
-    /* la dictée dicte la liste tapée par l'adulte : son générateur reçoit le mot (sans mot ni liste : rien) */
-    const it = gen.gen(3, makeRng(1), g.id === 'dictee' ? { word: { w: 'maison' } } : {});
-    assert.ok(it && it.axis === g.primary && it.key, g.id);
+    for (const ax of axesOf(g)) {
+      assert.ok(g.axes.includes(ax) && hasGenerator(ax), 'générateur manquant : ' + ax);
+      const gen = await loadGenerator(ax);
+      assert.equal(gen.axis, ax);
+      assert.equal(typeof gen.gen, 'function');
+      /* la dictée dicte la liste tapée par l'adulte : son générateur reçoit le mot (sans mot ni liste : rien) */
+      const it = gen.gen(3, makeRng(1), g.id === 'dictee' ? { word: { w: 'maison' } } : {});
+      assert.ok(it && it.axis === ax && it.key, g.id);
+    }
     const src = readFileSync('js/games/' + g.id + '.js', 'utf8');
     assert.match(src, new RegExp("id:\\s*'" + g.id + "'"), 'id du module ' + g.id);
     const css = /css:\s*'([^']+)'/.exec(src);
@@ -35,9 +37,9 @@ test('chaque jeu : générateur, module, CSS et identifiant cohérents', async (
 });
 test('axes par classe : tous connus, et chaque axe entraîné figure sur un radar', () => {
   for (const c of CLASSES) for (const s of ['fr', 'ma']) for (const ax of CLASS_AXES[c][s]) assert.ok(AXES[ax], ax);
-  for (const g of GAMES.filter(x => x.measure !== false)) for (const c of CLASSES.slice(g.minGrade)) {   /* la dictée ne mesure pas son axe */
+  for (const g of GAMES.filter(x => x.measure !== false)) for (const c of CLASSES.slice(g.minGrade, (g.maxGrade ?? 4) + 1)) {   /* la dictée ne mesure pas son axe */
     const all = [...CLASS_AXES[c].fr, ...CLASS_AXES[c].ma];
-    assert.ok(all.includes(g.primary), g.primary + ' absent du radar ' + c);
+    for (const ax of axesOf(g, c)) assert.ok(all.includes(ax), ax + ' absent du radar ' + c);
   }
 });
 test('écrans routés : tous les fichiers existent', () => {

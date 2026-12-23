@@ -152,14 +152,13 @@ Règles communes :
 | # | Jeu | Axes | Mécanique | Motion / son |
 |---|---|---|---|---|
 | 1 | **La course de Caramel** (existant) | fr.fluence, fr.decodage (CP : syllabes/mots), bonus fr.comp_ecrit | karaoké contre Zip. **Zip adaptatif** : vitesse = médiane MCLM récente × 1,05, bornée par la cible de la classe. Question de compréhension en fin de course. +10 textes CM2 longs (≥ 150 mots, sans apostrophes) | existant + nouvelles anims |
-| 2 | **Les Syllabes qui dansent** | fr.phono | taper chaque syllabe sur le temps (métronome WebAudio), segmenter/fusionner, à la Poppins | pulsations, notes pentatoniques |
-| 3 | **L'Atelier des lettres** | fr.lettres, fr.ecrire_syll | entendre un son (TTS) → toucher le graphème ; composer une syllabe | lettres qui rebondissent |
+| 2-3 | **Le Train des sons** (✅ v2.15 ; prévu comme deux jeux, « Les Syllabes qui dansent » et « L'Atelier des lettres ») | fr.phono, fr.lettres (CP) ; fr.decodage, fr.ecrire_syll (CE1) | chaque wagon porte un morceau de mot : compter, situer, recoller des syllabes ; le nom et le son des lettres ; écrire une syllabe ; lire un mot, le retrouver, le remettre dans l'ordre | le train arrive, se remplit et repart |
 | 4 | **Le Détective du ranch** | fr.comp_ecrit | texte court (≤ 300 mots en CM) → 3-5 QCM (explicite, inférence, sens en contexte) ; après une erreur, « reviens au texte » surligne l'indice | loupe, indices scintillants |
 | 5 | **Radio Ferme** | fr.comp_oral | TTS lit le texte 2 fois (comme aux Repères) → QCM ; variante « suis la consigne » (glisser des objets) | ondes radio |
 | 6 | **Les Lettres envolées** | fr.ortho | dictée TTS répétée 2 fois ; on tape (CM) ou on attrape les lettres-ballons dans l'ordre (CP-CE1) ; Leitner sur les mots ratés | ballons → confettis de lettres |
 | 7 | **Le Jardin des mots** | fr.vocab | planter chaque mot sur l'arbre de sa famille ; l'intrus ; synonyme en contexte ; mémory synonymes/contraires | arbres qui poussent |
 | 8 | **Le Marché aux mots** | fr.classes | tapis roulant : le mot souligné va dans le bon panier (nom, verbe, adjectif, déterminant, pronom…) | paniers, combo |
-| 9 | **Le Train de la phrase** | fr.constituants | phrase en wagons : accrocher sujet, verbe, compléments ; trouver le sujet parmi 4 | locomotive, fumée |
+| 9 | **Le Train de la phrase** (à rebaptiser : le train sert aux sons) | fr.constituants | phrase en wagons : accrocher sujet, verbe, compléments ; trouver le sujet parmi 4 | locomotive, fumée |
 | 10 | **Le Caméléon des accords** | fr.accord_gn | le caméléon change de couleur selon genre et nombre ; choisir le mot bien accordé parmi 4 ; construire le GN | changement de couleur |
 | 11 | **Le Chef d'orchestre** | fr.conjug | conjuguer en rythme (sujet sur le temps fort → terminaison) ; identifier le temps parmi 4 ; tempo progressif | musiciens animés |
 | 12 | **La Boîte aux nombres** | ma.nombres, ma.denombrer | dictée de nombres (TTS) → clavier ; lettres ↔ chiffres ; dénombrer (CP) | chiffres qui tombent |
@@ -437,6 +436,20 @@ docs/CDC-v2.md
 5. Avant le push : précache, check, `node tools/voix.mjs --check`, version, mise à jour de ce CDC (§18).
 
 ## 18. Journal de livraison
+
+### v2.15.0 (23/12/2026) — le Train des sons
+**Demande du parent** : « on va devoir travailler de nouveaux jeux pour apprendre et des exercices, car on a 9 jeux pour apprendre contre 29 pour s'amuser ». Sur 21 compétences du radar, 12 n'avaient aucun jeu ; les plus démunis étaient les CP et les CE1, sans rien pour les sons, les lettres et les syllabes. Premier d'une série.
+
+**Le jeu** : le compagnon conduit une locomotive, chaque wagon porte un morceau de mot. Le panneau de la gare montre ou fait entendre le mot (le toucher = réécouter) ; quand c'est juste, les wagons se remplissent, le mot est redit et le train repart.
+- **CP, à l'oreille** : compter les syllabes, dire dans quel wagon on en entend une, trouver ce qui commence ou finit pareil, le même premier son, recoller des morceaux. **CP, les lettres** : leur nom, la petite et la grande, la première lettre d'un mot, la lettre ou le son qui manque (« ch », « ou », « eau »).
+- **CE1** : écrire le début d'un mot avec des lettres, lire un mot et toucher son image, trouver le bon mot, remettre les syllabes dans l'ordre.
+- 139 mots en images, 370 enregistrements de la voix du compagnon : mots, lettres et syllabes isolées, prononciation vérifiée phonème par phonème (« dan », « to » et « é » seuls étaient mal lus).
+- La découpe des silences mangeait la consonne finale des mots courts (« coq » devenait « co », « porte » « por ») : une consonne faible au bord compte maintenant comme de la voix (`shape`, tools/voix.mjs). Les clips d'avant ne changent pas (« sept » et « huit » avaient bien leur « t »).
+- Sons coupés : seules restent les questions qui se comprennent sans rien entendre, et le mot s'écrit sous l'image.
+
+**Dans la balade** : les quatre compétences y entrent (échauffement, priorité, révision) ; un CP qui ne lit pas encore a enfin un jeu de français. En partie libre, les deux compétences de la classe alternent. Le jeu disparaît à partir du CE2.
+
+**Un second cheatcode** (demande du parent : « ajoute un cheat code POMME1000, il ajoute 1000 pommes au compte ») : dans l'espace parents, au même endroit que FAMILLE, POMME1000 ajoute 1 000 pommes à l'enfant affiché, à chaque fois qu'on le tape. C'est un cadeau : il ne compte pas dans les pommes gagnées de la semaine (classements « En famille »).
 
 ### v2.14.0 (23/12/2026) — un village en sept milieux, de vrais bâtiments, un menu qui se lit
 **Demande du parent** : « améliore l'espace village pour avoir des zones plus marquées selon les animaux (aquatique, forêt, savane, banquise…), améliore les bâtiments, que ce soit animé, et améliore le menu des exercices et des jeux ».

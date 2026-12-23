@@ -348,6 +348,8 @@ function teardown() {
 }
 const starts = ac => ac.log.filter(e => e.k === 'start').map(e => e.what);
 const tick = ms => new Promise(r => setTimeout(r, ms));
+/* ce qui DOIT arriver : on l'attend vraiment (3 s au plus), une machine chargée ne fait pas échouer le test */
+const until = async (ok, t0 = Date.now()) => { while (!ok() && Date.now() - t0 < 3000) await tick(5); };
 
 test('lecture fluide : calcul d’un seul tenant, prénom dit, clip gardé pour la phrase fixe, jamais la voix du téléphone', async () => {
   const voice = await import('../js/ui/voice.js');
@@ -392,14 +394,14 @@ test('préparé à l’avance : la phrase part sans calcul, 🔊 rejoue exacteme
     store.setActive('p1');
     assert.equal(voice.canPrepare(), true);
     voice.prepareNext(frTypo('38 + 25 = ?'), frTypo('Trouvé du premier coup, bravo !'));
-    await tick(20);
+    await until(() => F.queueInfo().ready.length);
     assert.deepEqual(engine.calls, ['38 | plusse 25 | égale?'], 'phrase fixe : rien à calculer');
     assert.deepEqual(F.queueInfo().ready, ['38 | plusse 25 | égale?']);
     /* « peut-être » (astuce) : attend que la file soit calme depuis 1,2 s, pour laisser le moteur libre à la question suivante */
     voice.prepare(frTypo('Pense à tes dix doigts : lève-en 7.'));
     await tick(300);
     assert.equal(engine.calls.length, 1, 'pas tout de suite');
-    await tick(1100);
+    await until(() => engine.calls.length > 1);
     assert.deepEqual(engine.calls.slice(1), ['Pense à tes dix doigts : lève-en 7.'], 'puis calculée');
     assert.equal(await voice.speak(frTypo('38 + 25 = ?'), { force: true }), true);
     assert.equal(engine.calls.length, 2, 'déjà prête : aucun nouveau calcul');
@@ -412,7 +414,7 @@ test('préparé à l’avance : la phrase part sans calcul, 🔊 rejoue exacteme
     const st = memoryStorage();
     F._setEnv({ context: ac, engine: slow, storage: st, version: '2.2.2' });
     voice.prepareNext(frTypo('9 + 6 = ?'), frTypo('Il te manque 13 🍎.'), frTypo('12 − 5 = ?'));
-    await tick(5);
+    await until(() => slow.calls.length);
     assert.equal(slow.calls.length, 1);
     assert.equal(F.queueInfo().queued.length, 2);
     voice.hush();
@@ -434,7 +436,7 @@ test('préparé à l’avance : la phrase part sans calcul, 🔊 rejoue exacteme
     await tick(5);
     slow.gates.forEach(g => g());
     let settled = false;
-    await tick(5);
+    await until(() => F.playing());
     const s = voice.settle().then(() => { settled = true; });
     assert.equal(F.playing(), true);
     assert.equal(settled, false);

@@ -49,7 +49,7 @@ import { mclmExpected, mclmTarget } from '../core/levels.js';
 import { weakKeys } from '../core/leitner.js';
 import { setClasse, offerNextClasse, sanitizeName, SESSION_MINUTES, fillTemplate, markSeen } from '../core/profiles.js';
 import { totalStars } from '../core/economy.js';
-import { GAMES, gamesFor } from '../games/index.js';
+import { GAMES, gamesFor, axesOf } from '../games/index.js';
 import { hasGenerator, loadGenerator } from '../content/index.js';
 import { RYTHMES, RYTHME_LABEL, PERIOD_MONTHS, LATER, rythmeOf, activeLater, laterStreak, release as releaseLater,
   setParentFamily, yearFamilies, family as calFamily, useGenerator, parentState } from '../content/calendar.js';
@@ -70,7 +70,7 @@ import { diagCard } from './diag.js';
 import { poemsCard } from './poems-parents.js';
 import { dicteeCard } from './dictee-parents.js';
 import * as wipe from './wipe.js';
-import { isCheat, unlockAll } from '../core/village.js';
+import { cheatOf, unlockAll, giftApples, GIFT } from '../core/village.js';
 import { DAILY_OPTIONS, normDailyMin, withBonus, BONUS_STEP } from '../core/playtime.js';
 import { playNow, parentLine, dailyLabel, BONUS_LABEL } from './play-limit.js';
 
@@ -1284,7 +1284,7 @@ const shortDate = d => { const x = parseDay(d); return (x.getDate() === 1 ? '1er
 /* générateurs des jeux de la classe : leurs notions déclarées (ex. problèmes) rejoignent le calendrier */
 let calLoad = null;
 function loadCalendarGenerators(classe) {
-  const axes = [...new Set(gamesFor(classe).flatMap(g => g.axes || []))].filter(a => hasGenerator(a) && a !== 'fr.fluence');
+  const axes = [...new Set(gamesFor(classe).flatMap(g => (g.byClass ? axesOf(g, classe) : g.axes)))].filter(a => hasGenerator(a) && a !== 'fr.fluence');
   calLoad = calLoad || {};
   const key = axes.join(',');
   if (!calLoad[key]) calLoad[key] = Promise.all(axes.map(a => loadGenerator(a).then(useGenerator).catch(() => {})));
@@ -1340,7 +1340,7 @@ function yearCard(p) {
     }
     /* programme de l'année, période par période */
     clear(progBox);
-    const axes = [...new Set(gamesFor(classe).flatMap(g => g.axes || []))];
+    const axes = [...new Set(gamesFor(classe).flatMap(g => (g.byClass ? axesOf(g, classe) : g.axes)))];
     const fams = yearFamilies(q, today, axes);
     if (!fams.length) return;
     const details = h('details', { class: 'pa-details pa-prog' });
@@ -1608,17 +1608,21 @@ function playTimeRow(p, set) {
     pick, state, more,
     h('p', { class: 'pa-help' }, frTypo('Seul le temps passé dans les jeux compte (pas les soins du compagnon). Une partie commencée va toujours jusqu’au bout ; ensuite, les jeux se grisent et le compagnon s’endort jusqu’au lendemain. Vous pouvez accorder un peu plus de temps pour la journée.')));
 }
-/* cheatcode (demande du parent du 23/12/2026) : débloque tout pour l'enfant affiché (js/core/village.js, unlockAll) */
+/* cheatcodes (demandes du parent du 23/12/2026), pour l'enfant affiché (js/core/village.js, cheatOf) : tout débloquer, ou
+   ajouter des pommes */
 function cheatRow(p) {
   const msg = h('p', { class: 'pa-help', id: 'pa-cheat-m', 'aria-live': 'polite' });
   const input = h('input', { class: 'input', id: 'pa-cheat', type: 'text', maxlength: '20', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', enterkeyhint: 'done', 'aria-describedby': 'pa-cheat-m', 'data-fk': 'cheat-input' });
   const go = () => {
-    if (!isCheat(input.value)) { input.setAttribute('aria-invalid', 'true'); msg.textContent = frTypo('Ce code n’existe pas.'); return; }
-    store.mutateProfile(unlockAll, p.id);
+    const cheat = cheatOf(input.value);
+    if (!cheat) { input.setAttribute('aria-invalid', 'true'); msg.textContent = frTypo('Ce code n’existe pas.'); return; }
+    store.mutateProfile(cheat === 'pommes' ? giftApples : unlockAll, p.id);
     input.value = '';
     audio.success(3);
-    msg.textContent = frTypo('Tous les animaux, accessoires et décors sont débloqués pour ' + p.name + ' ✓');
-    done('Tout est débloqué ✓');
+    msg.textContent = frTypo(cheat === 'pommes'
+      ? fmtNum(GIFT) + ' pommes ajoutées : ' + p.name + ' en a maintenant ' + fmtNum(store.getProfile(p.id).wallet.apples) + '\u00A0✓'
+      : 'Tous les animaux, accessoires et décors sont débloqués pour ' + p.name + '\u00A0✓');
+    done(cheat === 'pommes' ? '+' + fmtNum(GIFT) + ' 🍎' : 'Tout est débloqué ✓');
   };
   input.addEventListener('input', () => { input.removeAttribute('aria-invalid'); msg.textContent = ''; });
   input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
@@ -1626,7 +1630,7 @@ function cheatRow(p) {
     h('label', { class: 'pa-row-label', for: 'pa-cheat' }, 'Cheatcode'),
     h('div', { class: 'pa-inline' }, input, h('button', { type: 'button', class: 'btn small', 'data-fk': 'cheat-ok', on: { click: go } }, 'Activer')),
     msg,
-    h('p', { class: 'pa-help' }, frTypo('Débloque d’un coup tous les animaux, accessoires et décors du village de ' + p.name + '. Ses pommes et ses progrès ne changent pas. Impossible à annuler.')));
+    h('p', { class: 'pa-help' }, frTypo('Selon le code : débloque d’un coup tous les animaux, accessoires et décors du village, ou ajoute ' + fmtNum(GIFT) + ' pommes. Les progrès de ' + p.name + ' ne changent pas. Impossible à annuler.')));
 }
 function settingsCard(p) {
   const id = p.id;

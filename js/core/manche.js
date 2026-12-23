@@ -36,7 +36,7 @@ import { PET } from '../content/companion-data.js';
 import { generatorSync } from '../content/index.js';
 import { useGenerator, calState, isBlocked, notionsOfItem, notionOfKey, levelDay, canPostpone, postpone as postponeNotion,
   notion as calNotion } from '../content/calendar.js';
-import { GAME_BY_ID, mancheSize } from '../games/index.js';
+import { GAME_BY_ID, mancheSize, axesOf } from '../games/index.js';
 
 const HINTS = 2;                                       /* jokers par manche (CDC §7.7) */
 const LEITNER_AXES = ['ma.faits', 'fr.conjug'];        /* générateurs rejouant une clé (fromKey) */
@@ -89,7 +89,7 @@ function textWords(text) {
 }
 
 /* createManche({ gameId, axis, count, mode, blockIdx, offset, today, seed, profileId?, generators?, clock? })
-   axis   : défaut = axe principal du jeu ; count : défaut = bloc de balade, sinon mancheSize ;
+   axis   : défaut = axe du bloc de balade, sinon axe principal du jeu dans la classe ; count : défaut = bloc de balade, sinon mancheSize ;
    offset : défaut = celui du bloc de balade, sinon 0 ;
    profileId : profil joueur (défi en famille : une manche par participant sur un même appareil) ; défaut = profil
             actif. Tout est lu et écrit sur CE profil, même si le profil actif change pendant la manche ;
@@ -105,13 +105,14 @@ export function createManche({
   if (!p0) throw new Error(wanted ? 'createManche : profil « ' + wanted + ' » introuvable' : 'createManche : aucun profil actif');
   const pid = p0.id;
   const game = GAME_BY_ID[gameId] || null;
-  const mainAxis = axis || (game ? game.primary : null);
-  if (!mainAxis) throw new Error('createManche : axe inconnu pour le jeu « ' + gameId + ' »');
   const balade = mode === 'balade';
   const bi = blockIdx === null || blockIdx === undefined || blockIdx === '' ? NaN : Number(blockIdx);
   const bIdx = balade && Number.isInteger(bi) && bi >= 0 ? bi : null;
   const plan = p0.today;
   const block = bIdx !== null && plan && plan.d === today && Array.isArray(plan.blocks) ? plan.blocks[bIdx] || null : null;
+  /* v2.15 : un jeu qui travaille plusieurs compétences (axesOf) joue celle que la balade a choisie, sinon la 1re de la classe */
+  const mainAxis = axis || (game ? (axes => (block && axes.includes(block.axis) ? block.axis : axes[0]))(axesOf(game, p0.classe)) : null);
+  if (!mainAxis) throw new Error('createManche : axe inconnu pour le jeu « ' + gameId + ' »');
   const kind = block ? block.kind : null;
   const sessionMin = (p0.settings && p0.settings.sessionMin) || 15;
   const off = Number.isFinite(toNum(offset)) ? toNum(offset) : block && isNum(block.offset) ? block.offset : 0;

@@ -13,7 +13,7 @@
    Micro impossible (refusé, absent, hors ligne au 1er lancement) : swapBlock remplace l'étape par un autre jeu (D1-01).
    Poids = (3 − θ)^1,5 × importance × fraîcheur. Jamais deux fois le même jeu de suite.
    Course : 1 histoire en échauffement/récompense, 2 en priorité/révision (3 pour une séance de 20 min).
-   Axes éligibles (choix v2.0) : axes principaux des jeux ACCESSIBLES à la classe (gamesFor, minGrade),
+   Axes éligibles (choix v2.0) : axes principaux des jeux ACCESSIBLES à la classe (gamesFor, minGrade ; v2.15 : axesOf),
    même si l'axe ne figure pas sur la fiche Repères de la classe : en CP, « Calculer rapidement »
    n'est pas évalué mais Pommes express a un palier CP (+1/−1, +10 : CDC §5.1) → CP = course,
    clôture, tables, pommes ; jamais orchestre ni opérations.
@@ -26,7 +26,7 @@
    ensureToday / completeBlock / finishDay modifient le profil reçu : à appeler dans store.mutateProfile. */
 
 import { clamp, dayStr, daysBetween } from './util.js';
-import { gamesFor, mancheSize } from '../games/index.js';
+import { gamesFor, mancheSize, axesOf } from '../games/index.js';
 import { skillOf } from './adaptive.js';
 import { dueKeys } from './leitner.js';
 import { addApples } from './economy.js';
@@ -44,11 +44,13 @@ const REWARD_GAME = 'course';
 function eligible(profile) {
   const out = [], seen = new Set();
   for (const g of gamesFor(profile && profile.classe)) {
-    if (!g.primary || seen.has(g.primary)) continue;
     /* v2.6 : un jeu qui n'a de sens qu'avec un contenu de l'adulte (la dictée : une liste de mots) n'entre pas sinon */
     if (typeof g.ready === 'function' && !g.ready(profile)) continue;
-    seen.add(g.primary);
-    out.push(typeof g.due === 'function' ? { axis: g.primary, game: g.id, dueOf: g.due } : { axis: g.primary, game: g.id });
+    for (const axis of axesOf(g, profile && profile.classe)) {
+      if (!axis || seen.has(axis)) continue;
+      seen.add(axis);
+      out.push(typeof g.due === 'function' ? { axis, game: g.id, dueOf: g.due } : { axis, game: g.id });
+    }
   }
   return out;
 }

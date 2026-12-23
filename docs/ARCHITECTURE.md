@@ -88,12 +88,14 @@ js/ui/theme-picker.js         v2.1 — application du thème (html[data-theme], 
 js/ui/radar-detect.js         v2.1 — détection automatique du radar photographié (+ radar-detect-worker.js, Web Worker)
 js/ui/<écran>.js              écrans (home, profiles, onboarding, balade, game-shell, progres, parents, import-eval, backup, radar, companion,
                               famille et battle en v2.1)
-js/games/index.js             ✅ écrit — registre des 6 jeux (chargement paresseux)
+js/games/index.js             ✅ écrit — registre des 9 jeux (chargement paresseux)
+js/games/exercice.js          v2.15 — déroulé commun des jeux d'exercices : defineGame(meta, createScene) ; le jeu ne fournit que sa scène
 js/games/<id>.js              un fichier par jeu (interface §7)
 js/content/index.js           ✅ écrit — registre paresseux des générateurs par axe
 js/content/companion-data.js  MOUNTS, FOODS, SHOP, constantes du compagnon (données v11)
 js/content/maths/{ligne,faits,procedures,operations}.js
 js/content/fr/{conjug,verbs}.js
+js/content/fr/sons.js         v2.15 — le Train des sons : banque de mots imagés, quatre générateurs (PHONO, LETTRES, ECRIRE_SYLL, DECODAGE)
 js/content/stories/{index,legacy,cm2,questions}.js
 js/content/voice-lines.js     v2.2.2 — inventaire des phrases enregistrées (LINES), plan d'une phrase en clips, texte de la voix fluide
 js/content/voice-manifest.js  v2.2.2 — GÉNÉRÉ par tools/voix.mjs : id → [durée ms, empreinte] (VOICE.clips, VOICE.base)
@@ -462,6 +464,12 @@ d'étoile ni de cadenas). Page de la poésie (échelle des 5 étapes, un gros bo
 SANS Zip, chrono, combo, question, MCLM ni rapport à la manche ; masques selon l'étape, un mot caché reparaît quand il est dit ;
 « 💡 Montre-moi » (et le joker, jamais dépensé) montre le vers en cours ; 6 s sans mot nouveau → le bouton fait signe, sans
 voix. Fin : `applyPoemRun` puis bilan doux (« Étape suivante ▶ » ou « Encore une fois 🔄 », « 📚 Histoires »).
+
+### 6.3 quater Un jeu, plusieurs compétences ; le déroulé commun (`js/games/exercice.js`) — v2.15
+- **Registre** (`js/games/index.js`) : `byClass: { CP: ['fr.phono', 'fr.lettres'], … }` = les compétences que le jeu travaille dans chaque classe, `maxGrade` = dernière classe où il est proposé. `axesOf(jeu, classe)` les donne (sans `byClass` : `[primary]`) ; `AXIS_GAME` les connaît toutes.
+- **Balade** (`js/core/session.js`) : chaque compétence de `axesOf` est un candidat. **Manche** (`js/core/manche.js`) : l'axe principal est celui du bloc de balade, sinon le premier de la classe ; en partie libre, le jeu alterne avec `ctx.nextItem(axe)`.
+- **Déroulé** : `defineGame({ id, title, icon, axes, css }, createScene)`. `item.ui` : `'choix'`, `'wagon'` (toucher une case de la scène), `'tuiles'`. `item.say`, `hintSay`, `explainSay`, `rightSay` : suites de phrases, chacune un clip ; `{ t, c: true }` = contenu de l'exercice, dit même quand la lecture des consignes est sur Non. `opts.muet` : aucune voix possible.
+- **Voix** : une syllabe isolée peut tromper Piper ; `SYL_SAY` (`js/content/voice-lines.js`) donne alors ses phonèmes entre `[[ ]]`.
 
 ### 6.3 ter La dictée de la semaine (`js/core/dictee.js`, pur ; `js/games/dictee.js`) — v2.6
 - **§1, arborescence**

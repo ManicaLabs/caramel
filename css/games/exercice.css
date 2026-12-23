@@ -1,0 +1,38 @@
+/* ============ DÉROULÉ COMMUN DES JEUX D'EXERCICES (js/games/exercice.js) ============
+   Téléphone en portrait : consigne, scène du jeu, bulle d'aide, réponses, sans défilement. Écran large ou couché : la scène à
+   gauche, l'aide et les réponses à droite. Texte à lire (réponses, tuiles) en Andika. */
+.ex { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.ex-main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.ex-ask { margin: 0; text-align: center; font-size: clamp(1.18rem, 5.2vw, 1.5rem); line-height: 1.25; text-wrap: balance; }
+.ex-side { flex: none; display: flex; flex-direction: column; gap: 8px; }
+.ex-help { min-height: 74px; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; }
+.ex-later { display: flex; justify-content: center; }
+.ex-pad { display: flex; flex-direction: column; gap: 10px; min-height: 104px; }
+.ex-pad:empty { min-height: 0; }
+.ex-choices .choice { min-height: 72px; font-family: var(--font-read); font-size: clamp(1.25rem, 5.6vw, 1.6rem); padding: 6px 8px; }
+.ex-choices.is-short .choice { min-height: 92px; font-size: clamp(1.7rem, 8vw, 2.2rem); }
+.ex-choices .choice.is-saying { outline: 4px solid var(--n-amber-400); outline-offset: 1px; }
+.ex-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; padding: 6px 0; }
+.ex-tile {
+  min-width: 58px; min-height: 68px; padding: 4px 12px; border-radius: 16px; border: 2.5px solid var(--n-outline); background: #fffdf6; color: var(--n-ink);
+  font-family: var(--font-read); font-weight: 700; font-size: 1.8rem; line-height: 1; box-shadow: 0 5px 0 var(--n-wood);
+  transition: transform 90ms var(--ease-out), box-shadow 90ms, opacity 150ms;
+}
+.ex-tile:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--n-wood); }
+.ex-tile.is-used { opacity: .22; box-shadow: none; transform: translateY(4px); }
+@media (max-height: 700px) and (orientation: portrait) {
+  .ex-help { min-height: 58px; }
+  .ex-pad { min-height: 70px; }
+  .ex-choices .choice { min-height: 54px; }
+  .ex-choices.is-short .choice { min-height: 62px; }
+}
+@media (orientation: landscape) and (max-height: 560px), (min-width: 820px) {
+  .ex { flex-direction: row; align-items: stretch; gap: 20px; }
+  .ex-main, .ex-side { flex: 1 1 0; min-width: 0; }
+  .ex-main, .ex-side { justify-content: center; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .ex { gap: 12px; }
+  .ex-ask { font-size: 1.15rem; }
+  .ex-help { min-height: 0; }
+}

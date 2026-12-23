@@ -55,8 +55,8 @@ test('gabarits radar', () => {
   assert.ok(!ce2.official && ce2.axes.length >= 8);
 });
 test('registre des jeux', () => {
-  assert.equal(GAMES.length, 8);                      /* v2.5 : + les Missions du ranch, + la dictée de la semaine */
-  assert.equal(gamesFor('CP').length, 6);
+  assert.equal(GAMES.length, 9);                      /* v2.5 : + les Missions du ranch, + la dictée ; v2.15 : + le Train des sons (CP-CE1) */
+  assert.deepEqual(['CP', 'CE1', 'CE2'].map(c => gamesFor(c).length), [7, 9, 8]);
   assert.equal(mancheSize('tables', 20), 12);
 });
 import { ficheTemplate, ficheToAxes, CLASS_AXES, axesFor } from '../js/core/axes.js';

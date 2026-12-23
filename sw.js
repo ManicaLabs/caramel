@@ -19,7 +19,7 @@
    - Rappels quotidiens (periodicsync 'caramel-daily', enregistré par js/core/notifs.js) et notificationclick. */
 
 /* ASSETS:START */
-const VERSION = '2.14.0';
+const VERSION = '2.15.0';
 const ASSETS = [
   'index.html',
   'manifest.webmanifest',
@@ -39,11 +39,13 @@ const ASSETS = [
   'css/games/cloture.css',
   'css/games/course.css',
   'css/games/dictee.css',
+  'css/games/exercice.css',
   'css/games/missions.css',
   'css/games/operations.css',
   'css/games/orchestre.css',
   'css/games/pommes.css',
   'css/games/tables.css',
+  'css/games/train.css',
   'css/motion.css',
   'css/themes.css',
   'css/ui/backup.css',
@@ -73,6 +75,7 @@ const ASSETS = [
   'js/content/cries.js',
   'js/content/fr/conjug.js',
   'js/content/fr/dictee.js',
+  'js/content/fr/sons.js',
   'js/content/fr/verbs.js',
   'js/content/index.js',
   'js/content/library-fr.js',
@@ -135,6 +138,7 @@ const ASSETS = [
   'js/games/course-engine.js',
   'js/games/course.js',
   'js/games/dictee.js',
+  'js/games/exercice.js',
   'js/games/index.js',
   'js/games/missions-logic.js',
   'js/games/missions.js',
@@ -147,6 +151,7 @@ const ASSETS = [
   'js/games/pommes.js',
   'js/games/tables-logic.js',
   'js/games/tables.js',
+  'js/games/train.js',
   'js/main.js',
   'js/router.js',
   'js/ui/accessories.js',

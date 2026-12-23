@@ -1,0 +1,106 @@
+/* ============ LE TRAIN DES SONS (js/games/train.js) ============
+   Une petite gare : collines, panneau (le mot), et le train sur sa voie. Couleurs FIXES (décor --n-*, aplats de JEUX.md §0) : le
+   thème de l'enfant ne les change pas. Seuls transform et opacity bougent ; rien ne bouge en mouvement réduit. */
+.tr {
+  position: relative; flex: 1 1 auto; min-height: 236px; overflow: hidden; border-radius: 24px; border: 3px solid var(--n-outline);
+  display: flex; flex-direction: column; background: linear-gradient(180deg, var(--n-sky-1) 0%, var(--n-sky-2) 62%); isolation: isolate;
+}
+.tr-land {
+  position: absolute; inset: 0; z-index: -1;
+  background:
+    radial-gradient(34px 34px at 88% 15%, #ffe27a 97%, transparent),
+    radial-gradient(58% 34% at 12% 78%, #a7e3a0 99%, transparent),
+    radial-gradient(64% 40% at 82% 82%, #8fd68a 99%, transparent),
+    linear-gradient(180deg, transparent 74%, #7ccb74 74%);
+}
+.tr-land::before {        /* un nuage qui passe */
+  content: ''; position: absolute; top: 9%; left: 8%; width: 46px; height: 16px; border-radius: 10px; background: #fff; opacity: .9;
+  box-shadow: 10px -9px 0 1px #fff, 24px -4px 0 #fff, 150px 26px 0 -3px #fff, 160px 18px 0 -3px #fff;
+}
+.tr-sign { flex: 1 1 auto; min-height: 0; display: grid; place-items: center; padding: 14px 12px 20px; position: relative; }
+.tr-sign::before {        /* les deux poteaux du panneau */
+  content: ''; position: absolute; left: 50%; bottom: -6px; width: 112px; height: 60%; translate: -50% 0; z-index: -1;
+  border: solid #a9713f; border-width: 0 9px;
+}
+.tr-card {
+  position: relative; min-width: 158px; min-height: 126px; max-width: 92%; padding: 8px 22px; border-radius: 22px; border: 3px solid var(--n-outline);
+  background: #fffdf6; color: var(--n-ink); display: grid; place-items: center; box-shadow: 0 6px 0 #d8a765;
+}
+.tr-card:disabled { opacity: 1; }
+.tr-card:not(:disabled):active { transform: translateY(3px); box-shadow: 0 3px 0 #d8a765; }
+.tr-pic { font-size: clamp(4rem, 24vw, 6.4rem); line-height: 1.12; }
+.tr-pic.is-mot, .tr-pic.is-lettre { font-family: var(--font-read); font-weight: 700; }
+.tr-pic.is-mot { font-size: clamp(2.2rem, 12vw, 3.3rem); letter-spacing: .02em; padding: 14px 4px; }
+.tr-pic .tr-choice-w { display: block; font: 700 1.4rem/1.2 var(--font-read); padding-bottom: 6px; }
+.tr-pic b.a { color: #1d4ed8; } .tr-pic b.b { color: #b4231f; }
+.tr-ear {
+  position: absolute; right: -14px; bottom: -14px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; font-size: 1.2rem;
+  background: var(--n-amber-300); border: 2.5px solid var(--n-outline);
+}
+.tr-ear[hidden] { display: none; }
+
+/* ---------- la voie et le train ---------- */
+.tr-track { position: relative; flex: none; padding: 0 8px 13px; }
+.tr-track::after {        /* rail et traverses */
+  content: ''; position: absolute; left: 0; right: 0; bottom: 3px; height: 10px;
+  background: linear-gradient(var(--n-outline) 0 3px, transparent 3px), repeating-linear-gradient(90deg, #a9713f 0 12px, transparent 12px 26px);
+}
+.tr-train { position: relative; z-index: 1; display: flex; align-items: flex-end; justify-content: center; }
+.tr-loco { position: relative; flex: none; width: 124px; margin-bottom: -4px; }
+.tr-loco svg { display: block; width: 100%; height: auto; overflow: visible; }
+.tr-driver { position: absolute; left: 61.5%; top: 26.5%; width: 25.5%; height: 28%; border-radius: 6px; overflow: hidden; display: grid; place-items: center; }
+.tr-driver svg { width: 142%; height: auto; }
+.tr-smoke { opacity: 0; }
+.tr-cars { flex: 0 1 auto; min-width: 0; display: flex; align-items: flex-end; gap: 9px; margin-left: 4px; padding-bottom: 12px; }
+.tr-car {
+  --c: #ffd166;
+  position: relative; flex: 0 1 auto; min-width: 58px; min-height: 66px; padding: 4px 10px; display: grid; place-items: center; border-radius: 10px 10px 7px 7px;
+  border: 2.6px solid var(--n-outline); background: linear-gradient(180deg, #fffdf6 0 76%, var(--c) 76%); color: var(--n-ink);
+  font-family: var(--font-read); font-weight: 700; font-size: clamp(1.35rem, 6.6vw, 1.75rem); line-height: 1; white-space: nowrap;
+}
+.tr-car.c1 { --c: #8fd3f4; } .tr-car.c2 { --c: #f7a8c4; } .tr-car.c3 { --c: #a7dd8f; }
+.tr-car::before { content: ''; position: absolute; left: -12px; bottom: 6px; width: 12px; height: 4px; background: var(--n-outline); }      /* attelage */
+.tr-car::after {          /* deux roues */
+  content: ''; position: absolute; left: 5px; right: 5px; bottom: -13px; height: 15px;
+  background: radial-gradient(circle at 7.5px 50%, #ffc93c 2px, #5b6b86 2.5px 5.2px, var(--n-outline) 5.6px 7.3px, transparent 7.6px) left / 50% 100% no-repeat,
+    radial-gradient(circle at calc(100% - 7.5px) 50%, #ffc93c 2px, #5b6b86 2.5px 5.2px, var(--n-outline) 5.6px 7.3px, transparent 7.6px) right / 50% 100% no-repeat;
+}
+.tr-car.is-empty { color: #b98a6f; background: linear-gradient(180deg, #fff3d6 0 76%, var(--c) 76%); border-style: dashed; }
+.tr-car.is-rest { min-width: 0; color: var(--n-ink-2); background: linear-gradient(180deg, #f6ead6 0 76%, #d8b98c 76%); font-weight: 400; }
+.tr-car.is-on { background: linear-gradient(180deg, #e3fbe0 0 76%, #57b84f 76%); }
+.tr-car.is-miss { opacity: .45; }
+.tr-car.is-img { font-size: 2.1rem; }
+.tr-car small { position: absolute; top: -11px; right: -7px; min-width: 22px; height: 22px; display: grid; place-items: center; border-radius: 11px; font: 700 .8rem var(--font-ui); background: #fff; border: 2px solid var(--n-outline); }
+button.tr-car { cursor: pointer; }
+button.tr-car:not(:disabled):active { transform: translateY(3px); }
+.is-long .tr-loco { width: 100px; }
+.tr-cars[data-n="1"] .tr-car { min-width: 104px; }
+.tr-cars[data-n="2"] .tr-car:not(.is-rest) { min-width: 78px; }
+.tr-cars[data-n="4"] { gap: 7px; }
+.tr-cars[data-n="4"] .tr-car, .tr-cars[data-n="5"] .tr-car { min-width: 46px; padding: 4px 5px; font-size: clamp(1.1rem, 5.2vw, 1.5rem); }
+.tr-cars[data-n="4"] .tr-car::before { left: -10px; width: 10px; }
+.tr-cars[data-n="5"] { gap: 5px; }
+.tr-cars[data-n="5"] .tr-car { min-width: 38px; }
+
+/* ---------- réponses en images ---------- */
+.tr-choice { display: grid; justify-items: center; gap: 2px; }
+.tr-choice-img { font-size: clamp(2.5rem, 12.5vw, 3.2rem); line-height: 1.15; }
+.tr-choice-w { font-size: 1.05rem; }
+
+@keyframes tr-drift { to { transform: translateX(34px); } }
+@keyframes tr-turn { to { transform: rotate(-1turn); } }
+@keyframes tr-puff { 0% { opacity: 0; transform: translate(0, 8px) scale(.6); } 40% { opacity: .95; } 100% { opacity: 0; transform: translate(26px, -10px) scale(1.25); } }
+@media (prefers-reduced-motion: no-preference) {
+  .tr-land::before { animation: tr-drift 16s ease-in-out infinite alternate; }
+  .tr-train.is-rolling .tr-wheel { animation: tr-turn .5s linear infinite; }
+  .tr-train.is-rolling .tr-rod { opacity: 0; }
+  .tr-train.is-rolling .tr-smoke { animation: tr-puff .62s ease-out infinite; transform-origin: 31px 12px; }
+}
+@media (max-width: 374px) {
+  .tr-loco { width: 104px; }
+  .is-long .tr-loco { width: 86px; }
+  .tr-cars { gap: 7px; }
+}
+@media (max-height: 700px) and (orientation: portrait) { .tr { min-height: 196px; } .tr-card { min-height: 84px; } .tr-pic { font-size: 3.4rem; } .tr-sign { padding: 8px 12px 14px; } }
+@media (orientation: landscape) and (max-height: 560px) { .tr { min-height: 0; } .tr-card { min-height: 76px; min-width: 108px; } .tr-pic { font-size: 3rem; } .tr-pic.is-mot { font-size: 2.1rem; padding: 6px 4px; } .tr-sign { padding: 8px 12px 12px; } }
+@media (min-width: 820px) and (min-height: 561px) { .tr { max-height: 560px; } .tr-loco { width: 146px; } }

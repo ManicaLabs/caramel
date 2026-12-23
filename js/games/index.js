@@ -1,4 +1,4 @@
-/* ============ REGISTRE DES JEUX (v2.0 : 6 jeux ; v2.5 : 7 avec les Missions du ranch ; v2.6 : 8 avec la dictée) ============
+/* ============ REGISTRE DES JEUX (v2.0 : 6 jeux ; v2.5 : 7 avec les Missions du ranch ; v2.6 : 8 avec la dictée ; v2.15 : 9 avec le train) ============
    Module pur (aucun import de jeu au chargement : chaque jeu est chargé à la demande).
    title peut contenir des jetons de template ({N} = nom du compagnon) → fillTemplate.
    Icônes : emoji d'Emoji 12 ou avant (Android anciens : pas de carré vide), d'où 📏 pour la clôture (D3-17). */
@@ -39,8 +39,19 @@ export const GAMES = [
      (CP : « Écrire des mots » n'est pas sur la fiche) */
   { id: 'dictee', title: 'La dictée de {N}', short: 'La dictée', icon: '📝',
     blurb: 'Écoute le mot, écris-le sur ta feuille, puis compare.', axes: ['fr.ortho'],
-    primary: 'fr.ortho', minGrade: 0, tint: '#e0e7ff', manche: { 10: 20, 15: 20, 20: 20 }, ready: hasDictee, due: dicteeDue, measure: false }
+    primary: 'fr.ortho', minGrade: 0, tint: '#e0e7ff', manche: { 10: 20, 15: 20, 20: 20 }, ready: hasDictee, due: dicteeDue, measure: false },
+  /* v2.15 : la lecture et ses débuts (CP-CE1). byClass : les compétences que le jeu travaille dans CHAQUE classe (axesOf) ;
+     la balade peut en choisir une, une partie libre les fait alterner. maxGrade : dernière classe où le jeu est proposé */
+  { id: 'train', title: 'Le Train des sons', short: 'Le train', icon: '🚂',
+    blurb: 'Écoute les mots et remplis les bons wagons.', axes: ['fr.phono', 'fr.lettres', 'fr.decodage', 'fr.ecrire_syll'],
+    primary: 'fr.phono', byClass: { CP: ['fr.phono', 'fr.lettres'], CE1: ['fr.decodage', 'fr.ecrire_syll'] },
+    minGrade: 0, maxGrade: 1, tint: '#e0f2fe', manche: { 10: 8, 15: 10, 20: 12 } }
 ];
+/* compétences travaillées par un jeu dans une classe, la principale d'abord ; sans classe : toutes */
+export function axesOf(g, classe) {
+  if (!g.byClass) return [g.primary];
+  return classe ? g.byClass[classe] || [g.primary] : [...new Set(Object.values(g.byClass).flat())];
+}
 
 /* v2.9 : les vrais mini-jeux, un par animal (demande du parent du 13/12/2026) : adopter l'animal ouvre son jeu, dans
    la feuille des jeux (accueil 🎲 et village 🎪). v2.9.1 : les 16 jeux sont dans une seule page, compilée depuis
@@ -82,13 +93,13 @@ export const miniGamesOf = (pets = MINI_GAMES.map(m => m.pet)) =>
   MINI_GAMES.filter(m => pets.includes(m.pet)).sort((a, b) => zoneIndex(a.pet) - zoneIndex(b.pet));
 
 export const GAME_BY_ID = Object.fromEntries(GAMES.map(g => [g.id, g]));
-/* axe → jeu qui l'entraîne (axe principal) */
-export const AXIS_GAME = Object.fromEntries(GAMES.map(g => [g.primary, g.id]));
+/* axe → jeu qui l'entraîne */
+export const AXIS_GAME = Object.fromEntries(GAMES.flatMap(g => axesOf(g).map(ax => [ax, g.id])));
 
 /* jeux accessibles pour une classe */
 export function gamesFor(classe) {
   const gi = gradeIndex(classe);
-  return GAMES.filter(g => gi >= g.minGrade);
+  return GAMES.filter(g => gi >= g.minGrade && gi <= (g.maxGrade ?? Infinity));
 }
 /* nombre d'items d'une manche selon la durée de séance (10/15/20 min) ; jeu libre = 15 */
 export function mancheSize(gameId, sessionMin = 15) {
@@ -105,7 +116,8 @@ const LOADERS = {
   orchestre: () => import('./orchestre.js'),
   operations: () => import('./operations.js'),
   missions: () => import('./missions.js'),
-  dictee: () => import('./dictee.js')
+  dictee: () => import('./dictee.js'),
+  train: () => import('./train.js')
 };
 /* charge le module du jeu → son export default { id, title, axes, css?, mount, unmount } */
 export async function loadGame(id) {

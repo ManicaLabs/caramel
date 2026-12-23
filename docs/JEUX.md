@@ -117,6 +117,14 @@
 - **Sans liste.** La tuile de « 🎲 Jeux » est en pointillés avec un 🔒 ; un toucher fait dire « Pour la dictée, un adulte doit d'abord taper ta liste de mots. ». Écran du jeu équivalent, avec « Un autre jeu ▶ ».
 - **Espace parents, carte « 📝 La dictée de la semaine » (rubrique « Devoirs de la semaine »).** Saisie (un mot par ligne ou des virgules, « mot : phrase »), compteur, puis la liste (date, ▶ par mot, « à revoir »), « Modifier » et « Vider ».
 
+## 10. Le Train des sons (`train`), fr.phono, fr.lettres, fr.decodage, fr.ecrire_syll — v2.15
+- **Scène.** Une petite gare : ciel, collines, un nuage qui passe ; le panneau (image du mot, mot écrit, grande lettre ou 👂) avec sa pastille 🔊 (le toucher = réécouter) ; sur la voie, la locomotive conduite par le compagnon, à gauche, et un à cinq wagons lus dans le sens de la lecture.
+- **Wagons.** Vide = pointillé et « ? » ; trouvé = vert ; reste du mot = bois clair ; numéroté quand c'est lui qu'on touche ; 🔊 quand il fait entendre une syllabe.
+- **Répondre.** Toucher une image, un mot ou une lettre (2 à 4 choix), un wagon, ou des tuiles qui montent dans les wagons. Les tuiles pleines partent toutes seules : pas de bouton « valider ». Une tuile posée se reprend en touchant son wagon.
+- **Les images à comparer sont nommées** l'une après l'autre, avec un contour ambré sur celle qu'on entend ; elles ne portent pas de mot écrit (la réponse se verrait), sauf sons coupés.
+- **Juste** : wagons remplis l'un après l'autre, 🍎, mot redit, le train part (fumée, roues) et le suivant arrive. **1re erreur** : indice ; les tuiles bien placées restent ; à la lecture, les syllabes du mot prennent deux couleurs. **2e** : réponse et explication, « J'ai compris ✓ ».
+- **Déroulé commun** (`js/games/exercice.js`) : les prochains jeux d'exercices n'ont qu'une scène à fournir.
+
 ## La course : mes poésies — v2.6
 - **Mes poésies (v2.6)** : l'adulte tape la poésie de l'école (espace parents › Progrès › « 📜 Mes poésies » : titre, auteur
   facultatif, texte en vers ; modifier, supprimer ; Caramel dit quels mots le micro ne connaît pas). Dans la course, elle vient en

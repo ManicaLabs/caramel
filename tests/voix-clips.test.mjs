@@ -6,7 +6,7 @@ import { test, assert, memoryStorage } from './_t.mjs';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import * as V from '../js/content/voice-lines.js';
 import { VOICE } from '../js/content/voice-manifest.js';
-import { check, hashOf, BUDGET, AUDIO_DIR } from '../tools/voix.mjs';
+import { check, hashOf, shape, BUDGET, AUDIO_DIR } from '../tools/voix.mjs';
 import { toWords } from '../js/core/numbers-fr.js';
 import { fillTemplate, defaultProfile } from '../js/core/profiles.js';
 import * as store from '../js/core/store.js';
@@ -36,7 +36,7 @@ const ok = (t, p) => {
   return r;
 };
 
-test('inventaire ↔ manifeste ↔ fichiers : chaque phrase a son clip à jour, rien d’orphelin, ≤ BUDGET (5,5 Mo)', () => {
+test('inventaire ↔ manifeste ↔ fichiers : chaque phrase a son clip à jour, rien d’orphelin, ≤ BUDGET (6,5 Mo)', () => {
   const ids = V.LINES.map(e => e.id);
   assert.equal(new Set(ids).size, ids.length, 'identifiants uniques');
   for (const id of ids) assert.match(id, /^[a-z0-9][a-z0-9.-]*$/, 'nom de fichier sûr : ' + id);
@@ -567,4 +567,10 @@ test('règles inchangées : micro, son coupé, geste, arrière-plan ; course et 
   assert.match(v, /readAloud\(profile\) && soundOn\(profile\) && !audio\.isMuted\(\) && canSpeak\(\)/);
   assert.doesNotMatch(SRC('js/core/speech.js'), /voice-clips|voice-lines|voice-fluid|piper/);
   assert.doesNotMatch(SRC('js/games/course-engine.js'), /voice-clips|voice-lines|voice-fluid|piper/);
+});
+test('découpe : la consonne faible du bord reste (« coq », « porte », « feu »), le vrai silence part', () => {
+  const RATE = 22050, bout = (ms, niveau) => Array.from({ length: Math.round(RATE * ms / 1000) }, (_, i) => niveau * Math.sin(i));
+  const s = Float32Array.from([...bout(200, 0), ...bout(60, 0.012), ...bout(150, 0.5), ...bout(80, 0), ...bout(30, 0.008), ...bout(300, 0)]);
+  const ms = Math.round(1000 * shape(s, RATE, false).samples.length / RATE);
+  assert.ok(ms >= 320 && ms <= 380, ms + ' ms : 60 + 150 + 80 + 30, plus les marges');
 });

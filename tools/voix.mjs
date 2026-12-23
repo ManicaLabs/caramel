@@ -54,8 +54,8 @@ export const MANIFEST = 'js/content/voice-manifest.js';
    ranch » (162 phrases, ≈ 1,5 Mo) et le déménagement — des phrases longues (≈ 10 Ko chacune), JAMAIS téléchargées
    d'avance (commonIds ne les compte pas) : chacune n'est chargée que la première fois qu'elle est dite. Hors précache,
    téléchargé phrase par phrase */
-export const BUDGET = 5.5 * 1024 * 1024;   /* v2.6 : + la dictée et les poésies (≈ 35 phrases, ≈ 330 Ko) ; v2.13 : + 35 accessoires
-                                             (70 clips, ≈ 400 Ko) — jamais téléchargés d'avance */
+export const BUDGET = 6.5 * 1024 * 1024;   /* v2.6 : + la dictée et les poésies (≈ 35 phrases, ≈ 330 Ko) ; v2.13 : + 35 accessoires
+                                             (70 clips, ≈ 400 Ko) — jamais téléchargés d'avance ; v2.15 : + les mots, syllabes et lettres du Train des sons */
 const RATE = 22050;
 const ENC = Object.freeze(['-q:a', '9', '-cutoff', String(Math.round(7000 * YOUTH))]);   /* LAME V9, passe-bas 9,3 kHz */
 /* réglages Piper de l'échantillon validé par le parent (voix/1-siwis.mp3), voix d'enfant comprise (PARAMS.youth) */
@@ -64,6 +64,7 @@ const r4 = x => Math.round(x * 1e4) / 1e4;
 /* lecture r fois plus rapide : le son de Piper relu à 22 050 × r Hz, ramené à 22 050 Hz */
 export const YOUTH_FILTER = 'asetrate=' + Math.round(RATE * YOUTH) + ',aresample=' + RATE;
 const CARRIER = ' : la.';                                /* phrase porteuse des morceaux coupés */
+const EDGE = 30;                                         /* consonne faible cherchée jusqu'à 300 ms (trames) du bord de la voix */
 const TRIM = { lead: 0.012, tail: 0.03, fade: 0.004 };   /* s gardées avant / après la voix, fondus */
 
 /* ce que Piper lit pour une entrée */
@@ -162,15 +163,20 @@ function frames(s, rate) {
   }
   return out;
 }
-/* découpe d'un clip : silences retirés ; phrase porteuse coupée avant « la » → { samples, cut } */
+/* découpe d'un clip : silences retirés ; phrase porteuse coupée avant « la » → { samples, cut }
+   v2.15 : une consonne faible au bord (le « k » de « coq », le « t » de « porte », le « f » de « feu ») compte comme de la
+   voix. Signature inchangée : les clips d'avant gardent leur découpe jusqu'à leur prochain enregistrement. */
 export function shape(samples, rate, carrier) {
   const f = frames(samples, rate);
   const peak = Math.max(...f, 1e-6);
   const on = f.map(v => v > Math.max(peak * 0.04, 0.004));
   let first = on.indexOf(true), last = on.lastIndexOf(true);
   if (first < 0) return { samples: new Float32Array(0), cut: false };
+  const weak = k => f[k] > Math.max(peak * 0.005, 0.0015);
+  for (let k = Math.max(0, first - EDGE); k < first; k++) if (weak(k)) { first = k; break; }
   let cut = false;
-  if (carrier) {
+  if (!carrier) { for (let k = Math.min(f.length - 1, last + EDGE); k > last; k--) if (weak(k)) { last = k; break; } }
+  else {
     /* « la » : dernière plage de voix ; on remonte jusqu'au silence (≥ 50 ms) qui la précède */
     let i = last;
     while (i > first && on[i]) i--;                       /* début de « la » */

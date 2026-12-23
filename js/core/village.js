@@ -6,7 +6,7 @@
      buildOffer(profil, terrain, bâtiment) → { ok, why: null | 'unknown' | 'locked' | 'taken' | 'built' | 'short', price, missing } ·
      build(profil, terrain, bâtiment) → idem, appliqué si ok · upgradeOffer(profil, bâtiment) → { ok, why: null | 'unknown'
      | 'unbuilt' | 'max' | 'short', level, next, price, missing } · upgrade(profil, bâtiment) → idem, appliqué si ok ·
-     isCheat(texte) · unlockAll(profil) : le cheatcode de l'espace parents (tous les animaux, accessoires et décors). */
+     cheatOf(texte) → 'tout' | 'pommes' | null · unlockAll(profil) · giftApples(profil) : les cheatcodes de l'espace parents. */
 
 import { addApples } from './economy.js';
 import { normVillage } from './profiles.js';
@@ -75,10 +75,14 @@ export function upgrade(profile, buildingId) {
   return o;
 }
 
-/* cheatcode de l'espace parents (demande du parent du 23/12/2026) : tout est offert, sans toucher aux pommes, au temps
-   d'apprentissage ni à ce que l'enfant a déjà construit.
+/* cheatcodes de l'espace parents (demandes du parent du 23/12/2026) */
+const CHEATS = { FAMILLE: 'tout', POMME1000: 'pommes' };
+export const cheatOf = text => CHEATS[String(text).replace(/\s/g, '').toUpperCase()] || null;
+/* POMME1000 : à chaque fois. Un cadeau, pas un gain : sans addApples, il ne fausse pas les classements de la semaine */
+export const GIFT = 1000;
+export function giftApples(profile) { profile.wallet.apples += GIFT; }
+/* FAMILLE : tout est offert, sans toucher aux pommes, au temps d'apprentissage ni à ce que l'enfant a déjà construit.
    shortcut: 7 bâtiments pour 6 terrains, les décors passent d'abord et le parc reste dehors ; ajouter un terrain pour tout avoir */
-export const isCheat = text => String(text).trim().toUpperCase() === 'FAMILLE';
 export function unlockAll(profile) {
   const c = profile.companion;
   c.owned = [...new Set([...c.owned, ...Object.keys(MOUNTS)])];

@@ -13,7 +13,12 @@ const LOADERS = {
   'ma.problemes': () => import('./maths/problemes.js'),
   'fr.conjug': () => import('./fr/conjug.js'),
   'fr.ortho': () => import('./fr/dictee.js'),          /* v2.6 : la dictée de la semaine (liste tapée par un adulte) */
-  'fr.fluence': () => import('./stories/index.js')
+  'fr.fluence': () => import('./stories/index.js'),
+  /* v2.15 : quatre compétences, une seule banque de mots */
+  'fr.phono': () => import('./fr/sons.js').then(m => m.PHONO),
+  'fr.lettres': () => import('./fr/sons.js').then(m => m.LETTRES),
+  'fr.ecrire_syll': () => import('./fr/sons.js').then(m => m.ECRIRE_SYLL),
+  'fr.decodage': () => import('./fr/sons.js').then(m => m.DECODAGE)
 };
 
 const cache = new Map();

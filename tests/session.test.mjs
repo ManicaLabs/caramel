@@ -2,7 +2,7 @@ import { test, assert } from './_t.mjs';
 import {
   IMPORTANCE, eligibleAxes, axisWeight, planDay, ensureToday, completeBlock, finishDay, isPreReader, swapBlock
 } from '../js/core/session.js';
-import { mancheSize, gamesFor, GAME_BY_ID } from '../js/games/index.js';
+import { mancheSize, gamesFor, GAME_BY_ID, axesOf } from '../js/games/index.js';
 import { makeRng } from '../js/core/rng.js';
 import { addDays } from '../js/core/util.js';
 import { CLASSES } from '../js/core/axes.js';
@@ -37,8 +37,10 @@ function assertNoRepeat(plan) {
 
 test('axes éligibles : jeux accessibles à la classe', () => {
   /* v2.5 : les Missions du ranch (ma.problemes) dès le CP */
-  assert.deepEqual(eligibleAxes(prof({ classe: 'CP' })), ['fr.fluence', 'ma.ligne', 'ma.faits', 'ma.procedures', 'ma.problemes']);
-  assert.deepEqual(eligibleAxes(prof({ classe: 'CE1' })).length, 7);
+  assert.deepEqual(eligibleAxes(prof({ classe: 'CP' })), ['fr.fluence', 'ma.ligne', 'ma.faits', 'ma.procedures', 'ma.problemes', 'fr.phono', 'fr.lettres']);
+  /* v2.15 : le Train des sons travaille deux compétences par classe, au CP et au CE1 seulement */
+  assert.deepEqual(eligibleAxes(prof({ classe: 'CE1' })).slice(-2), ['fr.decodage', 'fr.ecrire_syll']);
+  assert.deepEqual(eligibleAxes(prof({ classe: 'CE1' })).length, 9);
   assert.deepEqual(eligibleAxes(prof({ classe: 'CM2' })),
     ['fr.fluence', 'ma.ligne', 'ma.faits', 'ma.procedures', 'fr.conjug', 'ma.operations', 'ma.problemes']);
   assert.equal(eligibleAxes(prof({ classe: null })).length, 7);       /* classe pas encore choisie */
@@ -184,7 +186,7 @@ test('propriétés sur 1 000 profils variés : 4 blocs, jamais deux jeux identiq
     const [b1, b2, b3, b4] = plan.blocks;
     for (const b of [b1, b2, b3]) {
       assert.ok(allowed.has(b.game), b.game);
-      assert.equal(GAME_BY_ID[b.game].primary, b.axis);
+      assert.ok(axesOf(GAME_BY_ID[b.game], classe).includes(b.axis), b.game + ' ' + b.axis);
     }
     assert.notEqual(b2.axis, b1.axis);
     /* un axe faible (θ < 2) pris en échauffement peut revenir en révision, à son vrai niveau (blocs non consécutifs) */
@@ -334,7 +336,7 @@ test('swapBlock : sans micro, l’étape course prend un autre jeu, jamais deux 
   assert.equal(b.swapped, 'course');
   assert.equal(b.kind, before.kind);
   assert.equal(b.offset, before.offset);
-  assert.equal(b.axis, GAME_BY_ID[id].primary);
+  assert.ok(axesOf(GAME_BY_ID[id], p.classe).includes(b.axis));
   assert.equal(b.count, b.kind === 'echauffement' ? Math.ceil(0.7 * mancheSize(id, 20)) : mancheSize(id, 20));
   assert.ok(!p.today.blocks.some((x, k) => k !== i && x.axis === b.axis), 'axe déjà au programme');
   assertNoRepeat(p.today);

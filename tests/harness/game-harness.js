@@ -65,7 +65,7 @@ async function main() {
   }
   if (!injected) await Promise.all(game.axes.filter(hasGenerator).map(loadGenerator));
   const mod = custom || await loadGame(id);
-  if (mod.css) await loadCSS(new URL(mod.css, ROOT).href);
+  for (const f of [].concat(mod.css || [])) await loadCSS(new URL(f, ROOT).href);
 
   const makeManche = () => createManche({
     gameId: game.id, mode, blockIdx, today,

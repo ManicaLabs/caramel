@@ -32,6 +32,7 @@
    phrase n'est joué qu'en fin de phrase. */
 
 import { toWords, MAX as NUM_MAX } from '../core/numbers-fr.js';
+import { MOTS, MOT, SYLLABES, LETTRES_DITES, PHRASES } from './fr/sons.js';   /* v2.15 : le Train des sons */
 import { FOODS, SHOP } from './companion-data.js';  /* aliments et habits du compagnon (module pur, comme celui-ci) */
 
 /* ---------- texte à dire (repris de js/ui/voice.js 2.2.1 ; v2.2.2 : emoji entre deux phrases → point) ---------- */
@@ -244,6 +245,7 @@ const SRC = [
     { id: 'tables', text: 'Trouve le résultat du calcul, tape-le ou dis-le avec 🎤, et je saute l’obstacle !', say: 'Trouve le résultat du calcul, tape-le ou dis-le avec le micro, et je saute l’obstacle !' },
     { id: 'pommes', text: 'Calcule dans ta tête : chaque bonne réponse fait tomber une pomme dans le panier !' },
     { id: 'operations', text: 'On pose l’opération, et tu trouves les chiffres un par un, colonne par colonne.' },
+    { id: 'train', text: 'Je conduis le train des sons : écoute bien, et trouve ce qui va dans chaque wagon !' },
     /* l'orchestre se présente lui-même (js/games/orchestre.js) */
     { id: 'orchestre', text: 'L’orchestre t’attend ! 🎻' },
     { id: 'orchestre-n', text: '{N} dirige les musiciens. À chaque bonne réponse, une note s’ajoute à ta mélodie : à la fin, l’orchestre la joue pour toi !',
@@ -716,7 +718,19 @@ function numberEntries() {
   return out;
 }
 
-export const LINES = Object.freeze([...SRC, ...numberEntries()].map(e => Object.freeze(e)));
+/* v2.15, le Train des sons (js/content/fr/sons.js) : consignes, mots, lettres et syllabes isolées. Une syllabe seule trompe Piper
+   (« dan » lu [dan], « to » [tu], « é » « e accent aigu ») : ses phonèmes sont alors donnés entre [[ ]] */
+const SYL_SAY = { be: 'bˈə', bre: 'bʁˈə', che: 'ʃˈə', gne: 'ɲˈə', gre: 'ɡʁˈə', vre: 'vʁˈə', dan: 'dˈɑ̃', fan: 'fˈɑ̃', man: 'mˈɑ̃', do: 'dˈo', to: 'tˈo', 'lèy': 'lˈɛj',
+  'vèy': 'vˈɛj', reuy: 'ʁˈœj', nours: 'nˈuʁs', ros: 'ʁˈɔs', tus: 'tˈys', gnon: 'ɲˈɔ̃', 'gné': 'ɲˈe', 'é': 'ˈe' };
+const capital = s => s.charAt(0).toUpperCase() + s.slice(1);
+const TRAIN = [
+  ...grp('sons', Object.entries(PHRASES).map(([k, text]) => ({ id: k.replace(/[A-Z]/g, m => '-' + m.toLowerCase()), text }))),
+  ...grp('mot', MOTS.map(m => ({ text: capital(m.w) + '.', ...(m.w === 'nounours' ? { say: 'Nounourse.' } : {}) }))),
+  ...grp('lettre', LETTRES_DITES.map(l => ({ id: l, text: 'La lettre ' + l + '.' }))),
+  ...grp('syl', SYLLABES.filter(s => !MOT[s]).map(s => ({ id: s.replace(/é/g, 'ee').replace(/è/g, 'ai'), text: capital(s) + '.', ...(SYL_SAY[s] ? { say: '[[ ' + SYL_SAY[s] + ' ]].' } : {}) })))
+];
+
+export const LINES = Object.freeze([...SRC, ...TRAIN, ...numberEntries()].map(e => Object.freeze(e)));
 export const LINE_BY_ID = Object.freeze(Object.fromEntries(LINES.map(e => [e.id, e])));
 const NAMED = /\{[PN]\}/;
 export const isNamed = e => NAMED.test(e.text);

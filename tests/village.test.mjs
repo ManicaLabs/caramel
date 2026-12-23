@@ -14,7 +14,7 @@ import {
   FIXED_IDS, BUILD_IDS, PLOT_IDS, PLOT_MINUTES, BUILDINGS, MAX_LEVEL, KIND_BUILDING, CARE_BUILDINGS, levelOf, isBuilt, plotOfBuilding,
   careBonus, dayCount, plotsOpen, upgradePrice, ZONES, zoneIndex, zoneOf
 } from '../js/content/village-data.js';
-import { plotStates, buildable, buildOffer, build, upgradeOffer, upgrade, isCheat, unlockAll } from '../js/core/village.js';
+import { plotStates, buildable, buildOffer, build, upgradeOffer, upgrade, cheatOf, unlockAll, giftApples } from '../js/core/village.js';
 import { normVillage, normalizeProfile, defaultProfile, switchActive, wearOn, wornOf } from '../js/core/profiles.js';
 import { dressOf } from '../js/ui/village-plan.js';
 import { mountSVG } from '../js/ui/mount-svg.js';
@@ -627,8 +627,17 @@ test('tenue : câblage (mountTap et « Il me suit » passent par switchActive ; 
   }
 });
 
+test('cheatcode POMME1000 : 1 000 pommes de plus à chaque fois, sans fausser les classements de la semaine', () => {
+  assert.deepEqual(['POMME1000', ' pomme 1000 ', 'POMME', 'POMME10000'].map(cheatOf), ['pommes', 'pommes', null, null]);
+  const p = defaultProfile({ id: 'c', name: 'Zoé', classe: 'CE1' });
+  p.wallet.apples = 90; const week = JSON.stringify(p.stats);
+  giftApples(p); giftApples(p);
+  const q = normalizeProfile(JSON.parse(JSON.stringify(p)));
+  assert.equal(q.wallet.apples, 2090); assert.equal(JSON.stringify(p.stats), week);
+  assert.deepEqual(q.companion.owned, defaultProfile({ id: 'c', name: 'Zoé', classe: 'CE1' }).companion.owned);
+});
 test('cheatcode FAMILLE : tout est débloqué, rien de perdu, et l’enregistrement le garde', () => {
-  assert.ok(isCheat('FAMILLE') && isCheat(' famille ')); assert.ok(!isCheat('') && !isCheat('FAMILLES'));
+  assert.deepEqual(['FAMILLE', ' famille ', '', 'FAMILLES', 'toString'].map(cheatOf), ['tout', 'tout', null, null, null]);
   const p = defaultProfile({ id: 'c', name: 'Zoé', classe: 'CE1' });
   p.wallet.apples = 90; assert.ok(build(p, 't2', 'cantine').ok);
   const apples = p.wallet.apples, minutes = p.companion.minutes;
