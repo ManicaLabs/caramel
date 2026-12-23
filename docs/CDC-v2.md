@@ -438,6 +438,9 @@ docs/CDC-v2.md
 
 ## 18. Journal de livraison
 
+### v2.12.1 (23/12/2026) — un cheatcode pour les parents
+**Demande du parent** : un champ « Cheatcode » dans l'espace parents (Réglages de l'enfant). Le code FAMILLE débloque pour cet enfant tous les animaux, les accessoires et les décors du village au niveau 3 (`unlockAll`, js/core/village.js). Pommes, progrès et temps d'apprentissage inchangés ; niveaux des mini-jeux non débloqués. Sept bâtiments pour six terrains : le parc reste dehors si l'enfant ne l'avait pas construit.
+
 ### v2.12.0 (23/12/2026) — douze animaux de plus, chacun son jeu
 **Demande du parent** (22/12/2026) : panda, crocodile, panda roux, flamant rose, hippopotame, serpent, loup, tigre, lapin, cochon d’Inde, kangourou et girafe, « pour chacun son univers, son jeu, ses sons ». 28 compagnons, 28 mini-jeux. Chaque nouveau : dessin animé (3 stades, humeurs, accessoires), menu de trois aliments (six nouveaux aliments), gestes, cri quand on le caresse (`js/content/cries.js`), phrases dites par la voix du compagnon. Et son mini-jeu de 6 niveaux avec une fin : La Forêt de Bambous (panda), Les Lanternes du Temple (panda roux), Croco-Taxi, Ballon-Mare (hippopotame), Le Long Serpent, La Boule qui Roule (cochon d’Inde), La Meute sous la Lune (loup), De Liane en Liane (tigre), Le Ballet du Lagon (flamant rose, un seul ordre à la fois), Le Long Cou (girafe), Le Grand Potager (lapin), Le Grand Bond (kangourou) ; décor, musique et cri à lui, joystick et un bouton. Réglage : un robot maladroit gagne le niveau 1 à tous les coups et le niveau 6 plus d’une fois sur deux. **Village** : 16 animaux affichés au plus, l’actif toujours, les autres chacun leur tour selon le jour (`villageTypes`). Budget hors ligne : 4 Mo. Reste à faire par le parent : essai sur un vrai téléphone, écoute des musiques.
 

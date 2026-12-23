@@ -2,7 +2,7 @@
    animaux (l'eau pour les nageurs), marche, textes. Parties pures : aucun DOM. Prénoms fictifs. */
 import { test, assert } from './_t.mjs';
 import { readFileSync } from 'node:fs';
-import { MOUNTS, inWater } from '../js/content/companion-data.js';
+import { MOUNTS, SHOP, inWater } from '../js/content/companion-data.js';
 import { makeRng } from '../js/ui/companion-life.js';
 import {
   BUILDING_IDS, BW, BH, PLANS, TILE_COLORS, visibleBuildings, kindFor, layoutFor, rectOf, ownedTypes, villageTypes, placeAnimals, pickSpot,
@@ -13,7 +13,7 @@ import {
   FIXED_IDS, BUILD_IDS, PLOT_IDS, PLOT_MINUTES, BUILDINGS, MAX_LEVEL, KIND_BUILDING, CARE_BUILDINGS, levelOf, isBuilt, plotOfBuilding,
   careBonus, dayCount, plotsOpen, upgradePrice
 } from '../js/content/village-data.js';
-import { plotStates, buildable, buildOffer, build, upgradeOffer, upgrade } from '../js/core/village.js';
+import { plotStates, buildable, buildOffer, build, upgradeOffer, upgrade, isCheat, unlockAll } from '../js/core/village.js';
 import { normVillage, normalizeProfile, defaultProfile, switchActive, wearOn, wornOf } from '../js/core/profiles.js';
 import { dressOf } from '../js/ui/village-plan.js';
 import { mountSVG } from '../js/ui/mount-svg.js';
@@ -492,4 +492,18 @@ test('tenue : câblage (mountTap et « Il me suit » passent par switchActive ; 
     const svg = mountSVG(t, ['foulard', 'chapeau', 'lunettes', 'selle', 'noeud'], 100, '', {});
     assert.match(svg, /acc-chapeau/, t); assert.match(svg, /acc-foulard/, t);
   }
+});
+
+test('cheatcode FAMILLE : tout est débloqué, rien de perdu, et l’enregistrement le garde', () => {
+  assert.ok(isCheat('FAMILLE') && isCheat(' famille ')); assert.ok(!isCheat('') && !isCheat('FAMILLES'));
+  const p = defaultProfile({ id: 'c', name: 'Zoé', classe: 'CE1' });
+  p.wallet.apples = 90; assert.ok(build(p, 't2', 'cantine').ok);
+  const apples = p.wallet.apples, minutes = p.companion.minutes;
+  unlockAll(p); unlockAll(p);
+  const q = normalizeProfile(JSON.parse(JSON.stringify(p)));
+  assert.deepEqual([...q.companion.owned].sort(), [...ALL].sort());
+  assert.deepEqual([...q.companion.equip.owned].sort(), SHOP.map(i => i.id).sort());
+  assert.equal(q.village.plots.t2, 'cantine'); assert.equal(Object.keys(q.village.plots).length, PLOT_IDS.length);
+  for (const id of ['fontaine', 'jardin', 'cantine', ...FIXED_IDS]) assert.equal(levelOf(q, id), MAX_LEVEL, id);
+  assert.equal(q.wallet.apples, apples); assert.equal(q.companion.minutes, minutes); assert.equal(q.companion.type, 'pony');
 });

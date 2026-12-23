@@ -70,6 +70,7 @@ import { diagCard } from './diag.js';
 import { poemsCard } from './poems-parents.js';
 import { dicteeCard } from './dictee-parents.js';
 import * as wipe from './wipe.js';
+import { isCheat, unlockAll } from '../core/village.js';
 import { DAILY_OPTIONS, normDailyMin, withBonus, BONUS_STEP } from '../core/playtime.js';
 import { playNow, parentLine, dailyLabel, BONUS_LABEL } from './play-limit.js';
 
@@ -1607,6 +1608,26 @@ function playTimeRow(p, set) {
     pick, state, more,
     h('p', { class: 'pa-help' }, frTypo('Seul le temps passé dans les jeux compte (pas les soins du compagnon). Une partie commencée va toujours jusqu’au bout ; ensuite, les jeux se grisent et le compagnon s’endort jusqu’au lendemain. Vous pouvez accorder un peu plus de temps pour la journée.')));
 }
+/* cheatcode (demande du parent du 23/12/2026) : débloque tout pour l'enfant affiché (js/core/village.js, unlockAll) */
+function cheatRow(p) {
+  const msg = h('p', { class: 'pa-help', id: 'pa-cheat-m', 'aria-live': 'polite' });
+  const input = h('input', { class: 'input', id: 'pa-cheat', type: 'text', maxlength: '20', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', enterkeyhint: 'done', 'aria-describedby': 'pa-cheat-m', 'data-fk': 'cheat-input' });
+  const go = () => {
+    if (!isCheat(input.value)) { input.setAttribute('aria-invalid', 'true'); msg.textContent = frTypo('Ce code n’existe pas.'); return; }
+    store.mutateProfile(unlockAll, p.id);
+    input.value = '';
+    audio.success(3);
+    msg.textContent = frTypo('Tous les animaux, accessoires et décors sont débloqués pour ' + p.name + ' ✓');
+    done('Tout est débloqué ✓');
+  };
+  input.addEventListener('input', () => { input.removeAttribute('aria-invalid'); msg.textContent = ''; });
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+  return h('div', { class: 'pa-row' },
+    h('label', { class: 'pa-row-label', for: 'pa-cheat' }, 'Cheatcode'),
+    h('div', { class: 'pa-inline' }, input, h('button', { type: 'button', class: 'btn small', 'data-fk': 'cheat-ok', on: { click: go } }, 'Activer')),
+    msg,
+    h('p', { class: 'pa-help' }, frTypo('Débloque d’un coup tous les animaux, accessoires et décors du village de ' + p.name + '. Ses pommes et ses progrès ne changent pas. Impossible à annuler.')));
+}
 function settingsCard(p) {
   const id = p.id;
   const s = p.settings || {};
@@ -1703,6 +1724,7 @@ function settingsCard(p) {
     h('div', { class: 'pa-row-label' }, 'Fille ou garçon (accords des histoires)'),
     seg([['f', 'Fille'], ['m', 'Garçon']], p.g === 'm' ? 'm' : 'f', v => set((x, q) => { q.g = v; }), 'Fille ou garçon'),
     h('p', { class: 'pa-help' }, frTypo('Pour accorder les histoires de la course (« elle est fière » ou « il est fier »).'))));
+  card.appendChild(cheatRow(p));
   return card;
 }
 

@@ -5,12 +5,14 @@
    API : plotStates(profil) → [{ id, open, need, left, building }] · buildable(profil) → ids encore à construire ·
      buildOffer(profil, terrain, bâtiment) → { ok, why: null | 'unknown' | 'locked' | 'taken' | 'built' | 'short', price, missing } ·
      build(profil, terrain, bâtiment) → idem, appliqué si ok · upgradeOffer(profil, bâtiment) → { ok, why: null | 'unknown'
-     | 'unbuilt' | 'max' | 'short', level, next, price, missing } · upgrade(profil, bâtiment) → idem, appliqué si ok. */
+     | 'unbuilt' | 'max' | 'short', level, next, price, missing } · upgrade(profil, bâtiment) → idem, appliqué si ok ·
+     isCheat(texte) · unlockAll(profil) : le cheatcode de l'espace parents (tous les animaux, accessoires et décors). */
 
 import { addApples } from './economy.js';
 import { normVillage } from './profiles.js';
+import { MOUNTS, SHOP } from '../content/companion-data.js';
 import {
-  BUILDINGS, BUILD_IDS, PLOT_IDS, PLOT_MINUTES, MAX_LEVEL, isBuildId, isPlotId, plotsOf, levelOf, isBuilt, plotsOpen, upgradePrice
+  BUILDINGS, BUILD_IDS, FIXED_IDS, PLOT_IDS, PLOT_MINUTES, MAX_LEVEL, isBuildId, isPlotId, plotsOf, levelOf, isBuilt, plotsOpen, upgradePrice
 } from '../content/village-data.js';
 
 const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -71,4 +73,18 @@ export function upgrade(profile, buildingId) {
   const v = profile.village = normVillage(profile.village);
   v.lvl[buildingId] = o.next;
   return o;
+}
+
+/* cheatcode de l'espace parents (demande du parent du 23/12/2026) : tout est offert, sans toucher aux pommes, au temps
+   d'apprentissage ni à ce que l'enfant a déjà construit.
+   shortcut: 7 bâtiments pour 6 terrains, les décors passent d'abord et le parc reste dehors ; ajouter un terrain pour tout avoir */
+export const isCheat = text => String(text).trim().toUpperCase() === 'FAMILLE';
+export function unlockAll(profile) {
+  const c = profile.companion;
+  c.owned = [...new Set([...c.owned, ...Object.keys(MOUNTS)])];
+  c.equip.owned = [...new Set([...c.equip.owned, ...SHOP.map(it => it.id)])];
+  const v = profile.village = normVillage(profile.village);
+  const todo = ['fontaine', 'jardin', ...BUILD_IDS].filter((id, i, all) => all.indexOf(id) === i && !isBuilt(profile, id));
+  for (const t of PLOT_IDS) if (!v.plots[t] && todo.length) v.plots[t] = todo.shift();
+  for (const id of [...FIXED_IDS, ...Object.values(v.plots)]) v.lvl[id] = MAX_LEVEL;
 }
