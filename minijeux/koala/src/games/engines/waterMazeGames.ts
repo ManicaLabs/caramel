@@ -1,3 +1,7 @@
+import {
+  drawAngler, drawKrill, drawLantern, drawMine, drawSea, drawSonar, drawSquid, drawWhale, moodOf, whalePose,
+} from '../decor/baleine';
+import { drawTurtle, drawWhirl } from '../decor/eau';
 import { bossTime, levelNow } from '../levels';
 import { ARCADE_H, ARCADE_W, type ArcadeGameEngine } from '../types';
 import {
@@ -16,7 +20,6 @@ import {
 } from '../bonusVisuals';
 import {
   drawArmoredFoxBoss,
-  drawGiantSquidBoss,
   drawKingCrabBoss,
 } from '../bossSprites';
 import {
@@ -25,16 +28,11 @@ import {
   drawCrabSprite,
   drawFoxSprite,
   drawHenSprite,
-  drawKrillSprite,
   drawSalmonSprite,
-  drawSeaMineSprite,
   drawSeedSprite,
   drawStrawBaleSprite,
-  drawWhaleCalfSprite,
-  drawWhaleSprite,
 } from '../sprites';
 import {
-  drawAnglerfishMonsterSprite,
   drawCompanionAssistBeam,
   drawCompanionTag,
   drawCubBearCompanionSprite,
@@ -42,10 +40,8 @@ import {
   drawMudPuddleSprite,
   drawPikeMonsterSprite,
   drawRoosterCompanionSprite,
-  drawSeaTurtleCompanionSprite,
   drawThornyBrambleSprite,
   drawWeaselMonsterSprite,
-  drawWhirlpoolSprite,
 } from '../levelElements';
 
 /* ============================================================================
@@ -766,7 +762,7 @@ export const baleineEngine: ArcadeGameEngine<BaleineState> = {
   id: 'baleine',
   controlScheme: 'dpad-action',
   actionLabel: 'Sonar',
-  backdropColors: ['#020617', '#0f172a'],
+  backdropColors: ['#2f9fcb', '#1d3a70'],
   instructions:
     'Appuie sur Sonar pour voir dans le noir. Remonte les bébés à la surface.',
   createInitial: () => ({
@@ -1244,31 +1240,14 @@ export const baleineEngine: ArcadeGameEngine<BaleineState> = {
   },
   draw: (ctx, rt) => {
     const s = rt.state;
-    const bg = ctx.createLinearGradient(0, 0, 0, ARCADE_H);
-    bg.addColorStop(0, '#0ea5e9');
-    bg.addColorStop(0.22, '#0c2442');
-    bg.addColorStop(1, '#020617');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, ARCADE_W, ARCADE_H);
-
-    // Sunlit safe zone surface banner
-    ctx.fillStyle = 'rgba(186, 230, 253, 0.2)';
-    ctx.fillRect(0, 0, ARCADE_W, 115);
-
-    // Sonar ring
-    if (s.sonarAlpha > 0) {
-      ctx.strokeStyle = `rgba(103, 232, 249, ${s.sonarAlpha.toFixed(2)})`;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(s.x, s.y, s.sonarRadius, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
     const nearDist = 145 + s.lanternOrbs * 65 + s.megasonarStacks * 35 + (rt.level >= 2 ? 75 : 0);
+    const swim = whalePose(s.trail ?? []);
+    drawSea(ctx, rt.level, s.time, s, nearDist);
+    if (s.sonarAlpha > 0) drawSonar(ctx, s.x, s.y, s.sonarRadius, s.sonarAlpha);
 
     if (rt.level >= 2) {
       for (const cur of s.currents ?? []) {
-        drawWhirlpoolSprite(ctx, cur.x, cur.y, cur.r, s.time);
+        drawWhirl(ctx, cur.x, cur.y, cur.r, s.time);
       }
     }
 
@@ -1276,7 +1255,7 @@ export const baleineEngine: ArcadeGameEngine<BaleineState> = {
       if (k.taken) continue;
       const vis = k.revealed > 0 || Math.hypot(k.x - s.x, k.y - s.y) < nearDist;
       if (!vis) continue;
-      drawKrillSprite(ctx, k.x, k.y);
+      drawKrill(ctx, k.x, k.y, s.time);
     }
 
     for (const bn of s.bonuses) {
@@ -1289,13 +1268,13 @@ export const baleineEngine: ArcadeGameEngine<BaleineState> = {
     for (const m of s.mines) {
       const vis = m.revealed > 0 || Math.hypot(m.x - s.x, m.y - s.y) < nearDist;
       if (!vis) continue;
-      drawSeaMineSprite(ctx, m.x, m.y, s.time);
+      drawMine(ctx, m.x, m.y, s.time);
     }
 
     for (const ang of s.anglers ?? []) {
       const vis = ang.revealed > 0 || Math.hypot(ang.x - s.x, ang.y - s.y) < nearDist + 45;
       if (!vis) continue;
-      drawAnglerfishMonsterSprite(ctx, ang.x, ang.y, ang.stunTimer, s.time);
+      drawAngler(ctx, ang.x, ang.y, ang.stunTimer, s.time, s.x < ang.x ? -1 : 1);
     }
 
     for (const c of s.calves) {
@@ -1304,13 +1283,16 @@ export const baleineEngine: ArcadeGameEngine<BaleineState> = {
         c.following || c.revealed > 0 || Math.hypot(c.x - s.x, c.y - s.y) < nearDist;
       if (!vis) continue;
       if (!c.following) {
-        ctx.strokeStyle = 'rgba(103, 232, 249, 0.45)';
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(178, 246, 255, 0.6)';
+        ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.arc(c.x, c.y, 24 + Math.sin(s.time * 5) * 4, 0, Math.PI * 2);
+        ctx.arc(c.x, c.y, 30 + Math.sin(s.time * 5) * 4, 0, Math.PI * 2);
         ctx.stroke();
       }
-      drawWhaleCalfSprite(ctx, c.x, c.y, s.time);
+      drawWhale(ctx, c.x, c.y, {
+        k: 0.55, face: c.following ? swim.face : s.x < c.x ? -1 : 1, tilt: c.following ? swim.tilt : 0, time: s.time + c.x * 0.01,
+        mood: moodOf(s.time + c.y, false, c.following), laugh: c.following, baby: true, swim: 1,
+      });
     }
 
     // Orbiting bioluminescent lantern jellyfish friends
@@ -1319,14 +1301,7 @@ export const baleineEngine: ArcadeGameEngine<BaleineState> = {
         const ang = s.orbitAngle + k * Math.PI;
         const ox = s.x + Math.cos(ang) * 52;
         const oy = s.y + Math.sin(ang) * 52;
-        ctx.fillStyle = 'rgba(253, 224, 71, 0.32)';
-        ctx.beginPath();
-        ctx.arc(ox, oy, 14, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#fef08a';
-        ctx.beginPath();
-        ctx.arc(ox, oy, 7, 0, Math.PI * 2);
-        ctx.fill();
+        drawLantern(ctx, ox, oy, s.time);
       }
     }
 
@@ -1335,7 +1310,7 @@ export const baleineEngine: ArcadeGameEngine<BaleineState> = {
 
     // Giant Squid Boss (always visible as glowing silhouette once spawned or revealed)
     if (s.boss && s.boss.hp > 0) {
-      drawGiantSquidBoss(ctx, s.boss.x, s.boss.y, s.boss.invuln, s.time);
+      drawSquid(ctx, s.boss.x, s.boss.y, s.boss.invuln, s.time);
       drawBossHealthBar(ctx, 'Calmar Géant', s.boss.hp, s.boss.maxHp, '#c084fc');
     }
 
@@ -1346,15 +1321,18 @@ export const baleineEngine: ArcadeGameEngine<BaleineState> = {
       if (s.turtleBeam) {
         drawCompanionAssistBeam(ctx, tx, ty, s.turtleBeam.x, s.turtleBeam.y, '#86efac', s.turtleBeam.life / 0.42);
       }
-      drawSeaTurtleCompanionSprite(ctx, tx, ty, s.time, (s.turtlePulseCooldown ?? 0) < 0.85);
+      drawTurtle(ctx, tx, ty, s.time, (s.turtlePulseCooldown ?? 0) < 0.85);
       drawCompanionTag(ctx, tx, ty - 20, 'Tortue', '#86efac');
     }
 
-    drawMotionTrail(ctx, s.trail ?? [], '#67e8f9', 6);
+    drawMotionTrail(ctx, s.trail ?? [], '#c8f6ff', 6);
     drawParticles(ctx, s.particles ?? []);
 
     // Mother Whale
-    drawWhaleSprite(ctx, s.x, s.y, s.invuln, s.time);
+    ctx.globalAlpha = s.invuln > 0 && Math.floor(s.time * 12) % 2 === 0 ? 0.55 : 1;
+    const glad = s.popups.some((p) => p.life > 0.3) && s.invuln <= 0;
+    drawWhale(ctx, s.x, s.y, { ...swim, k: 1, time: s.time, mood: moodOf(s.time, s.invuln > 1, glad), laugh: glad, spout: s.y < 130 });
+    ctx.globalAlpha = 1;
     drawFloatingPopups(ctx, s.popups);
   },
 };

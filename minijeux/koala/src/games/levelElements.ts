@@ -1496,49 +1496,6 @@ export function drawPikeMonsterSprite(
   ctx.restore();
 }
 
-export function drawAnglerfishMonsterSprite(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  stunTimer: number,
-  time: number,
-): void {
-  ctx.save();
-  ctx.translate(x, y);
-  if (stunTimer > 0) ctx.globalAlpha = 0.45;
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 1.8;
-  // Lure glow
-  ctx.fillStyle = 'rgba(103, 232, 249, 0.35)';
-  ctx.beginPath();
-  ctx.arc(-18, -16 + Math.sin(time * 5) * 3, 10, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#67e8f9';
-  ctx.beginPath();
-  ctx.arc(-18, -16 + Math.sin(time * 5) * 3, 4.5, 0, Math.PI * 2);
-  ctx.fill();
-  // Deep-sea body
-  ctx.fillStyle = '#312e81';
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 18, 14, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  // Fangs
-  ctx.fillStyle = '#f8fafc';
-  for (let i = -2; i <= 2; i++) {
-    ctx.beginPath();
-    ctx.moveTo(-12, i * 4 - 2);
-    ctx.lineTo(-17, i * 4);
-    ctx.lineTo(-12, i * 4 + 2);
-    ctx.fill();
-  }
-  ctx.fillStyle = '#fbbf24';
-  ctx.beginPath();
-  ctx.arc(-5, -5, 2.3, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
-
 export function drawWeaselMonsterSprite(
   ctx: CanvasRenderingContext2D,
   x: number,
