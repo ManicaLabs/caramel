@@ -3,8 +3,10 @@ import {
   drawBossHealthBar, drawFloatingPopups, drawParticles, spawnParticles, stepFloatingPopups, stepParticles,
   type AnimParticle, type FloatingPopup,
 } from '../bonusVisuals';
-import { drawCompanionTag, drawCrowMonsterSprite, drawFireflyCompanionSprite } from '../levelElements';
+import { drawCompanionTag } from '../levelElements';
 import type { ArcadeGameEngine } from '../types';
+import { drawCrow } from '../decor/chat';
+import { drawFirefly } from '../decor/chouette';
 import { backdrop, bake, halo } from '../decor/pinceaux';
 import { counted, type AnimalGame, type ArcadeInput, type ArcadeRuntime, type AudioFxBridge } from './kit';
 import { INK, hash, limb, oval, shape, vertical } from './panda';
@@ -632,17 +634,14 @@ function draw(ctx: Ctx, rt: Rt) {
     } else {
       ctx.save();
       ctx.translate(c.x, c.y - 4);
-      ctx.scale(1.7, 1.7);
+      ctx.scale(1.25, 1.25);
       // liseré de lune : un corbeau noir se perdrait dans la nuit
       halo(ctx, 0, 0, 30, '230,236,255', 0.9);
-      oval(ctx, 0, 0, 14, 9, 'rgba(230,236,255,0.9)');
-      drawCrowMonsterSprite(ctx, 0, 0, c.dir, s.time);
+      drawCrow(ctx, 0, 0, c.dir, s.time);
       ctx.restore();
     }
   }
-  if (s.fly) {
-    drawFireflyCompanionSprite(ctx, s.fly.x, s.fly.wy - s.cam, s.time);
-  }
+  if (s.fly) drawFirefly(ctx, s.fly.x, s.fly.wy - s.cam, s.time);
   if (s.invuln <= 0 || Math.floor(s.time * 10) % 2 === 0) drawRedPanda(ctx, s);
   // pétales de cerisier
   for (let i = 0; i < 16; i++) {

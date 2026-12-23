@@ -13,7 +13,6 @@ import {
   drawBossHealthBar,
   drawFloatingPopups,
   drawParticles,
-  drawPowerOrb,
   drawShieldAura,
   drawSpeedStreaks,
   spawnParticles,
@@ -22,14 +21,8 @@ import {
   type AnimParticle,
   type FloatingPopup,
 } from '../bonusVisuals';
-import {
-} from '../bossSprites';
-import {
-} from '../sprites';
-import {
-  drawCompanionAssistBeam,
-  drawCompanionTag,
-} from '../levelElements';
+import { bubble } from '../decor/encre';
+import { drawCompanionAssistBeam, drawCompanionTag } from '../levelElements';
 
 /* ============================================================================
  * 4. CHEVAL — Grand Galop de la Prairie (Allures, sauts, Pégase & passifs)
@@ -478,7 +471,7 @@ export const chevalEngine: ArcadeGameEngine<ChevalState> = {
     // Bonus orbs
     for (const bn of s.bonuses) {
       const vis = CHEVAL_BONUS_VIS[bn.kind];
-      drawPowerOrb(ctx, bn.x, bn.y, s.time, vis.color, vis.symbol, vis.tag);
+      bubble(ctx, bn.x, bn.y, s.time, vis.color, vis.symbol, vis.tag);
     }
 
     drawSpeedStreaks(ctx, 160, s.y - 24, s.horseshoeStacks, true, '250, 204, 21');
@@ -991,7 +984,7 @@ export const dauphinEngine: ArcadeGameEngine<DauphinState> = {
     // Power-up Orbs
     for (const bn of s.bonuses) {
       const vis = DAUPHIN_BONUS_VIS[bn.kind];
-      drawPowerOrb(ctx, bn.x, bn.y, s.wavePhase * 0.5, vis.color, vis.symbol, vis.tag);
+      bubble(ctx, bn.x, bn.y, s.wavePhase * 0.5, vis.color, vis.symbol, vis.tag);
     }
 
     // Jellyfish & Level 3+ Pufferfish
@@ -1495,7 +1488,7 @@ export const pingouinEngine: ArcadeGameEngine<PingouinState> = {
     // Power-up Orbs
     for (const bn of s.bonuses) {
       const vis = PINGOUIN_BONUS_VIS[bn.kind];
-      drawPowerOrb(ctx, bn.x, bn.y, s.time, vis.color, vis.symbol, vis.tag);
+      bubble(ctx, bn.x, bn.y, s.time, vis.color, vis.symbol, vis.tag);
     }
 
     drawSpeedStreaks(ctx, s.x, s.y, s.skatesStacks + (s.rocketTimer > 0 ? 2 : 0), false, '56, 189, 248');

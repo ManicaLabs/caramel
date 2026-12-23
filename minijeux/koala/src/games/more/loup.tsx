@@ -4,6 +4,7 @@ import {
   type AnimParticle, type FloatingPopup,
 } from '../bonusVisuals';
 import { backdrop } from '../decor/pinceaux';
+import { dizzy } from '../decor/encre';
 import { drawCompanionTag } from '../levelElements';
 import type { ArcadeGameEngine } from '../types';
 import { counted, type AnimalGame, type ArcadeInput, type ArcadeRuntime, type AudioFxBridge } from './kit';
@@ -688,13 +689,7 @@ function drawOwl(ctx: Ctx, x: number, y: number, k: number, time: number, tired:
     }
   }
   shape(ctx, 'M-2.8,-6.4L2.8,-6.4L0,0Z', '#f59e0b', 1.6);
-  if (tired) for (let i = 0; i < 3; i++) {
-    const a = time * 3 + (i * TAU) / 3;
-    ctx.fillStyle = '#fde047';
-    ctx.font = '800 11px Andika, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('★', Math.cos(a) * 20, -29 + Math.sin(a) * 5);
-  }
+  if (tired) dizzy(ctx, 0, -29, 20, time);
   ctx.restore();
 }
 

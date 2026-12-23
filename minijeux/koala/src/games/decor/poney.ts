@@ -113,7 +113,7 @@ export function drawPaddock(ctx: Ctx, level: number, time: number, fever: boolea
     oval(ctx, x, strikeY, 32, 32, null, 4.6, 0, colors[k]);
     if (on) oval(ctx, x, strikeY, 38, 38, null, 3, 0, `rgba(255,255,255,${Math.min(1, flash[k]) * 0.7})`);
     ctx.globalAlpha = 0.4; arrow(ctx, x, strikeY, k, colors[k], 0); ctx.globalAlpha = 1;
-    ctx.font = '800 13px Andika, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.font = '700 16px Andika, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     ctx.lineJoin = 'round'; ctx.lineWidth = 3.4; ctx.strokeStyle = '#1f1230'; ctx.strokeText(labels[k], x, 508);
     ctx.fillStyle = colors[k]; ctx.fillText(labels[k], x, 508);
   });
@@ -136,9 +136,9 @@ export function drawRibbon(ctx: Ctx, x: number, topY: number, bottomY: number, c
   shape(ctx, `M${x - 7},${topY + 8}V${bottomY}`, null, 3.4, 'rgba(255,255,255,0.5)');
   if (holding) for (let k = 0; k < 5; k++) { const y = bottomY - mod(time * 26 + k * 31, Math.max(1, h)); oval(ctx, x + Math.sin(k * 2 + time) * 7, y, 2.4, 2.4, '#ffb02e'); }
   ctx.restore();
-  if (h >= 46) at(ctx, x, (topY + bottomY) / 2, 1, 1, -Math.PI / 2, () => {
-    ctx.fillStyle = INK; ctx.font = '800 9px Andika, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(holding ? 'MAINTENU ♪' : 'MAINTENIR', 0, 0);
+  if (h >= 84) at(ctx, x, (topY + bottomY) / 2, 1, 1, -Math.PI / 2, () => {
+    ctx.fillStyle = INK; ctx.font = '700 13px Andika, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(holding ? 'Tiens bon ♪' : 'Garde le doigt', 0, 0);
   });
 }
 /** Note : grosse pastille bombée, flèche blanche ; ronce rouge à piquants à laisser passer. */

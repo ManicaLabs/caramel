@@ -4,6 +4,7 @@ import {
   type AnimParticle, type FloatingPopup,
 } from '../bonusVisuals';
 import { backdrop, halo, layer } from '../decor/pinceaux';
+import { dizzy } from '../decor/encre';
 import { drawCompanionTag } from '../levelElements';
 import type { ArcadeGameEngine } from '../types';
 import { counted, type AnimalGame, type ArcadeInput, type ArcadeRuntime, type AudioFxBridge } from './kit';
@@ -665,13 +666,7 @@ function drawMacaque(ctx: Ctx, b: Boss, time: number) {
   else shape(ctx, 'M-6,-5.6Q0,1.4 6,-5.6Q0,-3.6 -6,-5.6Z', '#fff', 1.4);
   // couronne de feuilles
   for (let i = -2; i <= 2; i++) leaf(ctx, i * 6, -28 + Math.abs(i) * 1.5, 13, -Math.PI / 2 + i * 0.35, i % 2 ? '#8fd04a' : '#5c9440', 1.4);
-  if (tired) for (let i = 0; i < 3; i++) {
-    const a = time * 3 + (i * TAU) / 3;
-    ctx.fillStyle = '#fde047';
-    ctx.font = '800 11px Andika, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('★', Math.cos(a) * 22, -36 + Math.sin(a) * 6);
-  }
+  if (tired) dizzy(ctx, 0, -36, 22, time);
   ctx.restore();
   if (tired) drawCompanionTag(ctx, b.x, b.y + 66, 'Chatouille-le !', '#fbcfe8');
 }

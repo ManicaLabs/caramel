@@ -5,6 +5,7 @@ import { ARCADE_ENGINES, type NonKoalaAnimalId } from './engineMap';
 import { PERROQUET_SONGS, PONEY_SONGS } from './engines/cozyRhythmGames';
 import type { ArcadeInput, AudioFxBridge } from './types';
 import { stickKeys, type StickKey } from './stick';
+import { stepFloatingPopups, type FloatingPopup } from './bonusVisuals';
 import { backdrop, strip } from './decor/pinceaux';
 import { computeView, UNDER_CONTROLS } from './view';
 import { bonusPills, DRAGON_BOSSES, GAME_LEVELS, levelDone, startLevel, victoryStars } from './levels';
@@ -1994,4 +1995,17 @@ test('étiquettes : mots entiers, et la barre d’étape du cheval reste là qua
   rt.state.wingsTimer = 5;
   ARCADE_ENGINES.cheval.step(rt, emptyInput(), 1 / 60, stubFx());
   assert.deepEqual(rt.metrics.map((m) => m.label), ['Étape', 'Énergie', 'Ailes', 'Bouclier']);
+});
+
+test('messages flottants : jamais l’un sur l’autre', () => {
+  const popups: FloatingPopup[] = [];
+  for (const text of ['Fée Papillon !', '+400 !', 'Fée +600 !']) popups.push({ x: 155, y: 300, text, color: '#fff', life: 1 });
+  stepFloatingPopups(popups, 1 / 60);
+  popups.push({ x: 180, y: 296, text: 'Comète !', color: '#fff', life: 1 });
+  stepFloatingPopups(popups, 1 / 60);
+  const ys = popups.map((p) => p.y).sort((a, b) => a - b);
+  for (let i = 1; i < ys.length; i++) assert.ok(ys[i] - ys[i - 1] >= 20, ys.join(' '));
+  popups.push({ x: 600, y: 296, text: 'Loin !', color: '#fff', life: 1 });
+  stepFloatingPopups(popups, 1 / 60);
+  assert.ok(Math.abs(popups[4].y - 296) < 1, 'un message éloigné ne bouge pas');
 });

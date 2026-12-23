@@ -1,7 +1,7 @@
 import { EXIT_LABEL, mayStart, noteJoy, setPlaying } from './caramel';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Heart, Home, Lock, Pause, Play, Star } from 'lucide-react';
-import { bossBarSpot } from './bonusVisuals';
+import { hudSpot } from './bonusVisuals';
 import type { NonKoalaAnimalId } from './engineMap';
 import { moreGame } from './more';
 import { stickKeys, type StickKey } from './stick';
@@ -506,8 +506,10 @@ export function ArcadeGameShell<TState>({
           dt,
         );
         viewRef.current = view;
-        bossBarSpot.x = ((insets.left + cssW - insets.right) / 2 - view.ox) / view.s;
-        bossBarSpot.y = Math.max(20, (insets.top + (cssH <= 500 ? 14 : 62) - view.oy) / view.s);
+        hudSpot.x = ((insets.left + cssW - insets.right) / 2 - view.ox) / view.s;
+        hudSpot.left = -view.ox / view.s;
+        hudSpot.right = (cssW - view.ox) / view.s;
+        hudSpot.y = Math.max(44, (insets.top + (cssH <= 500 ? 14 : 62) - view.oy) / view.s);
         const k = ratio * view.s;
         ctx.save();
         ctx.setTransform(k, 0, 0, k, view.ox * ratio, view.oy * ratio);

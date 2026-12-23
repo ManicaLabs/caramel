@@ -1,16 +1,41 @@
 import { ARCADE_W } from './types';
 
+/** Ce que l'écran montre du terrain, en unités de jeu (mis à jour à chaque image) ; `x`, `y` : la barre du boss, sous le bandeau. */
+export const hudSpot = { x: ARCADE_W / 2, y: 56, left: 0, right: ARCADE_W };
+
+/** Texte du jeu, cerné de brun : lisible sur tous les décors, même sur un petit téléphone. */
+export function drawLabel(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string, size = 14): void {
+  ctx.font = `700 ${size}px Andika, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = size * 0.3;
+  ctx.strokeStyle = 'rgba(56, 30, 22, 0.92)';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+}
+
 export interface FloatingPopup {
   x: number;
   y: number;
   text: string;
   color: string;
   life: number;
+  /** Secondes depuis son apparition ; absent : il vient d'arriver. */
+  age?: number;
 }
 
 export function stepFloatingPopups(popups: FloatingPopup[], dt: number): void {
   for (let i = popups.length - 1; i >= 0; i--) {
     const p = popups[i];
+    if (p.age === undefined) {
+      // un nouveau message se pose au-dessus des autres, jamais dessus
+      const under = () => popups.find((o) => o.age !== undefined && Math.abs(o.y - p.y) < 22 && Math.abs(o.x - p.x) < (o.text.length + p.text.length) * 5.5);
+      for (let o = under(); o; o = under()) p.y = o.y - 23;
+      p.age = 0;
+    }
+    p.age += dt;
     p.y -= 34 * dt;
     p.life -= dt;
     if (p.life <= 0) popups.splice(i, 1);
@@ -22,63 +47,16 @@ export function drawFloatingPopups(
   popups: FloatingPopup[],
 ): void {
   for (const p of popups) {
+    const age = p.age ?? 1;
+    const k = 1 - Math.exp(-age * 16) * Math.cos(age * 24); // petit rebond à l'apparition
+    const half = p.text.length * 5.2 + 8;
     ctx.save();
-    ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 1.4));
-    ctx.font = '800 13px Andika, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
-    ctx.strokeText(p.text, p.x, p.y);
-    ctx.fillStyle = p.color;
-    ctx.fillText(p.text, p.x, p.y);
+    ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 2.5));
+    ctx.translate(Math.max(hudSpot.left + half, Math.min(hudSpot.right - half, p.x)), p.y);
+    ctx.scale(k, k);
+    drawLabel(ctx, p.text, 0, 0, p.color, 19);
     ctx.restore();
   }
-}
-
-export function drawPowerOrb(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  time: number,
-  color: string,
-  symbol: string,
-  tag: string,
-): void {
-  ctx.save();
-  ctx.translate(x, y);
-  const pulse = 1 + Math.sin(time * 7) * 0.08;
-  ctx.save();
-  ctx.scale(pulse, pulse);
-  ctx.fillStyle = `${color}44`;
-  ctx.beginPath();
-  ctx.arc(0, 0, 20, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = color;
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(0, 0, 14, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = '#0f172a';
-  ctx.font = 'bold 12px Andika, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(symbol, 0, 1);
-  ctx.restore();
-
-  ctx.font = '800 9.5px Andika, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = 'rgba(15, 23, 42, 0.9)';
-  ctx.strokeText(tag, 0, 24);
-  ctx.fillStyle = '#f8fafc';
-  ctx.fillText(tag, 0, 24);
-  ctx.restore();
 }
 
 export function drawShieldAura(
@@ -132,9 +110,7 @@ export function drawSpeedStreaks(
   ctx.restore();
 }
 
-/** Où tracer la barre du boss, en unités du terrain : la caméra la garde sous le bandeau. */
-export const bossBarSpot = { x: ARCADE_W / 2, y: 56 };
-
+/** Barre du boss : une capsule claire comme le bandeau, un cran par coup à donner. */
 export function drawBossHealthBar(
   ctx: CanvasRenderingContext2D,
   name: string,
@@ -142,35 +118,36 @@ export function drawBossHealthBar(
   maxHp: number,
   barColor = '#f43f5e',
 ): void {
-  const w = 240;
-  const { x: cx, y } = bossBarSpot;
-  const x = cx - w / 2;
-  const ratio = Math.max(0, Math.min(1, hp / Math.max(1, maxHp)));
+  const w = 220;
+  const x = hudSpot.x - w / 2;
+  const y = hudSpot.y;
+  const bar = (len: number, color: string) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.roundRect(x, y + 5, len, 9, 4.5);
+    ctx.fill();
+  };
   ctx.save();
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-  ctx.lineWidth = 1.5;
+  ctx.fillStyle = 'rgba(255, 253, 249, 0.94)';
+  ctx.strokeStyle = '#f4bccd';
+  ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.roundRect(x - 10, y - 16, w + 20, 34, 10);
+  ctx.roundRect(x - 16, y - 21, w + 32, 42, 21);
   ctx.fill();
   ctx.stroke();
-
-  ctx.fillStyle = '#fef08a';
-  ctx.font = '800 11px Andika, sans-serif';
+  ctx.fillStyle = '#7a3410';
+  ctx.font = '700 16px Fredoka, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(`BOSS · ${name} (${Math.ceil(hp)}/${maxHp})`, cx, y - 5);
-
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
-  ctx.beginPath();
-  ctx.roundRect(x, y + 4, w, 8, 4);
-  ctx.fill();
-
-  if (ratio > 0) {
-    ctx.fillStyle = barColor;
+  ctx.fillText(name, hudSpot.x, y - 7);
+  bar(w, '#efe2d6');
+  const left = Math.max(0, Math.min(1, hp / Math.max(1, maxHp)));
+  if (left > 0) bar(Math.max(9, w * left), barColor);
+  if (maxHp <= 12) {
+    ctx.strokeStyle = 'rgba(255, 253, 249, 0.95)';
     ctx.beginPath();
-    ctx.roundRect(x, y + 4, Math.max(8, w * ratio), 8, 4);
-    ctx.fill();
+    for (let i = 1; i < maxHp; i++) { ctx.moveTo(x + (w * i) / maxHp, y + 5); ctx.lineTo(x + (w * i) / maxHp, y + 14); }
+    ctx.stroke();
   }
   ctx.restore();
 }

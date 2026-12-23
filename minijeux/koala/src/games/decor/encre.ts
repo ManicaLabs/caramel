@@ -1,4 +1,5 @@
 // Pinceaux des décors : tracés gardés en mémoire, yeux du compagnon, lueurs, et toiles peintes une seule fois.
+import { drawLabel } from '../bonusVisuals';
 import { layer } from './pinceaux';
 
 export type Ctx = CanvasRenderingContext2D;
@@ -87,9 +88,13 @@ const ICONS: Record<string, string> = {
   '⏱': 'M-5,-7H5M-5,7H5M-4,-7Q-4,-2 0,0Q4,-2 4,-7M-4,7Q-4,2 0,0Q4,2 4,7',
   '✦': 'M0,-9Q1.6,-1.6 9,0Q1.6,1.6 0,9Q-1.6,1.6 -9,0Q-1.6,-1.6 0,-9Z',
   '◎': 'M2.4,-9L4.4,-4.4L9.4,-4L5.6,-.7L6.8,4L2.8,1.8L-8,9L-3.6,-1.6L-4,-4L.6,-4.6Z',
+  '✧': 'M0,-9Q1.6,-1.6 9,0Q1.6,1.6 0,9Q-1.6,1.6 -9,0Q-1.6,-1.6 0,-9Z',
+  '⚡': 'M1.8,-9L-6,1.4H-0.8L-2,9L6,-2H0.8Z',
+  '☄': 'M9,-9L0.4,-6.2A6.4,6.4 0 1 0 6.2,-0.2Z',
+  '🌀': 'M0.6,0.6Q2.6,-2.4 4,0.8Q4,5 -0.8,5Q-6,4 -5.4,-1.6Q-4,-7 2,-7Q8,-6 8.4,-0.4',
   '★': 'M0,-8L2.3,-2.8L8,-2.3L3.7,1.5L5,7L0,4L-5,7L-3.7,1.5L-8,-2.3L-2.3,-2.8Z',
 };
-/** Bulle de bonus : même taille que drawPowerOrb, avec du volume et un vrai petit dessin dedans. */
+/** Bulle de bonus : du volume, un petit dessin dedans et son nom dessous. */
 export function bubble(ctx: Ctx, x: number, y: number, time: number, color: string, symbol: string, tag: string) {
   const p = 1 + Math.sin(time * 4 + x) * 0.05;
   at(ctx, x, y + Math.sin(time * 2.4 + x) * 2, p, p, 0, () => {
@@ -100,20 +105,12 @@ export function bubble(ctx: Ctx, x: number, y: number, time: number, color: stri
     if (!d) {
       ctx.fillStyle = INK; ctx.font = 'bold 13px Andika, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(symbol, 0, 1);
-    } else if (symbol === '»' || symbol === '⏱') { shape(ctx, d, null, 5); shape(ctx, d, null, 2.4, '#fff'); }
+    } else if ('»⏱🌀'.includes(symbol)) { shape(ctx, d, null, 5); shape(ctx, d, null, 2.4, '#fff'); }
     else shape(ctx, d, '#fff', 1.8);
     shine(ctx, -6, -8.4, 4.6, 2.4, -35, 0.8);
   });
   ctx.save();
-  ctx.font = '800 9.5px Andika, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.lineJoin = 'round';
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = 'rgba(15, 23, 42, 0.9)';
-  ctx.strokeText(tag, x, y + 25);
-  ctx.fillStyle = '#f8fafc';
-  ctx.fillText(tag, x, y + 25);
+  drawLabel(ctx, tag, x, y + 28, '#fffaf0');
   ctx.restore();
 }
 /** Étoiles qui tournent au-dessus d'une tête étourdie. */
