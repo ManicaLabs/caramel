@@ -12,7 +12,6 @@ import { ARCADE_H, ARCADE_W, type ArcadeGameEngine } from '../types';
 import {
   drawBossHealthBar,
   drawFloatingPopups,
-  drawMotionTrail,
   drawParticles,
   drawPowerOrb,
   drawShieldAura,
@@ -1510,8 +1509,8 @@ export const pingouinEngine: ArcadeGameEngine<PingouinState> = {
   },
   draw: (ctx, rt) => {
     const s = rt.state;
-    drawIce(ctx, rt.level, s.scrollY, s.time);
-    for (const fi of s.fissures) drawCrack(ctx, fi.x, fi.y, fi.w, rt.level, s.time);
+    drawIce(ctx, rt.level, s.scrollY);
+    for (const fi of s.fissures) drawCrack(ctx, fi.x, fi.y, fi.w, rt.level);
     for (const bd of s.boulders ?? []) drawBoulder(ctx, bd.x, bd.y, bd.r);
     for (const fd of s.sardines) {
       if (!fd.taken) drawSardine(ctx, fd.x, fd.y, s.time, Boolean(fd.golden));

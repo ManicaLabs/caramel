@@ -96,17 +96,19 @@ export function drawOcean(ctx: Ctx, level: number, phase: number, cam: number) {
   };
   crest(p.wave[0], -9, 0.019, 0.7, 1.4);
   crest(p.wave[1], 0, 0.025, 1, 0);
-  layer(ctx, `fond${n}`, 721, 254, 0, 387, (c) => {
+  const tile = (key: string, y: number, h: number, speed: number, paint: (c: Ctx) => void, alpha: boolean) => {
+    const x = -mod(cam * speed, 960);
+    for (const o of [0, 960]) if (x + o < 720) layer(ctx, key + n, 961, h, x + o, y, paint, alpha);
+  };
+  tile('fond', 387, 254, 0.35, (c) => {
     c.fillStyle = vertical(c, 0, 254, p.sea);
-    c.fillRect(0, 0, 726, 260);
+    c.fillRect(0, 0, 966, 260);
     c.fillStyle = vertical(c, 0, 230, ['rgba(255,255,255,0)', 'rgba(255,255,255,0.13)', 'rgba(255,255,255,0.07)', 'rgba(255,255,255,0)']);
-    for (let i = 0; i < 6; i++) { const x = 60 + i * 130; const w = 26 + hash(i) * 30; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + w, 0); c.lineTo(x + w - 50, 230); c.lineTo(x - 70, 230); c.fill(); }
+    for (let i = 0; i < 7; i++) { const x = 90 + i * 128; const w = 26 + hash(i) * 30; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + w, 0); c.lineTo(x + w - 50, 230); c.lineTo(x - 70, 230); c.fill(); }
+    c.translate(0, 54); paintReef(c, p, false);
   }, false);
-  for (const [key, near, sp] of [['recif', false, 0.35], ['corail', true, 0.75]] as const) {
-    const x = -mod(cam * sp, 960);
-    for (const o of [0, 960]) if (x + o < 720) layer(ctx, key + n, 960, 200, x + o, 441, (c) => paintReef(c, p, near));
-    if (!near) school(ctx, mod(500 - cam * 0.2, 1000) - 120, 440, 1, time, 'rgba(230,248,255,0.22)');
-  }
+  school(ctx, mod(500 - cam * 0.2, 1000) - 120, 440, 1, time, 'rgba(230,248,255,0.22)');
+  tile('corail', 525, 116, 0.75, (c) => { c.translate(0, -84); paintReef(c, p, true); }, true);
   drawBubbles(ctx, time, 390, 10, cam * 0.75);
   // écume et reflets
   ctx.lineCap = 'round'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4;
@@ -123,13 +125,13 @@ export function drawOcean(ctx: Ctx, level: number, phase: number, cam: number) {
 export function drawHoop(ctx: Ctx, h: { x: number; y: number; passed: boolean }, time: number, front: boolean) {
   if (h.x < -40 || h.x > 760) return;
   const bob = Math.sin(time * 2 + h.y) * 1.5;
-  if (!front) halo(ctx, h.x, h.y, 58, h.passed ? '150,255,190' : '255,240,150', 0.6);
+  if (!front) oval(ctx, h.x, h.y + bob, 28, 49, h.passed ? 'rgba(170,255,205,0.35)' : 'rgba(255,244,180,0.38)');
   ctx.save();
   ctx.translate(h.x, h.y + bob);
   const from = front ? -Math.PI / 2 : Math.PI / 2;
   ctx.lineCap = 'butt';
-  for (const [w, c] of [[14, INK], [9.4, h.passed ? '#7fe0a0' : '#ffb52e']] as const) {
-    ctx.beginPath(); ctx.ellipse(0, 0, 17, 37, 0, from, from + Math.PI); ctx.lineWidth = w; ctx.strokeStyle = c; ctx.stroke();
+  for (const [w, col] of [[14, INK], [9.4, h.passed ? '#7fe0a0' : '#ffb52e']] as const) {
+    ctx.beginPath(); ctx.ellipse(0, 0, 17, 37, 0, from, from + Math.PI); ctx.lineWidth = w; ctx.strokeStyle = col; ctx.stroke();
   }
   ctx.strokeStyle = h.passed ? '#e2ffe9' : '#fff3d0';
   ctx.lineWidth = 9.4;
@@ -193,7 +195,7 @@ export function drawDolphin(ctx: Ctx, x: number, y: number, o: { angle: number; 
 // ---------- habitants ----------
 export function drawJelly(ctx: Ctx, x: number, y: number, phase: number) {
   const b = Math.sin(phase * 1.1 + x * 0.01);
-  halo(ctx, x, y, 38, '255,190,235', 0.6);
+  oval(ctx, x, y + 4, 30, 32, 'rgba(255,200,235,0.2)');
   for (let i = -2; i <= 2; i++) {
     const w = Math.sin(phase * 1.2 + i) * 4;
     ribbon(ctx, [[x + i * 5.4, y + 2], [x + i * 6 + w, y + 12], [x + i * 6 - w, y + 20], [x + i * 6.6 + w, y + 28 - Math.abs(i) * 2]], i % 2 ? 3 : 4.4, i % 2 ? '#ffb8dc' : '#ef7fb8', 1.4);

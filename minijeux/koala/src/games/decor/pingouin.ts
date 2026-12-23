@@ -78,24 +78,22 @@ function paintIce(ctx: Ctx, p: Look) {
   for (let i = 0; i < 6; i++) { twice(i * 160 + 110, (y) => pine(ctx, 13, y, 0.8, p)); twice(i * 160 + 40, (y) => pine(ctx, 707, y, 0.8, p)); }
 }
 
-export function drawIce(ctx: Ctx, level: number, scroll: number, time: number) {
+export function drawIce(ctx: Ctx, level: number, scroll: number) {
   const n = (Math.max(1, level) - 1) % LOOKS.length;
   const p = LOOKS[n];
   const y = mod(scroll, TILE);
-  const paint = (c: Ctx) => paintIce(c, p);
-  layer(ctx, `glace${n}`, 721, TILE + 1, 0, y - TILE, paint, false);
-  if (y < 640) layer(ctx, `glace${n}`, 721, TILE + 1, 0, y, paint, false);
-  // reflets du ciel qui glissent sur la glace
-  ctx.globalAlpha = 0.75 + Math.sin(time * 0.7) * 0.25;
-  layer(ctx, `lueur${n}`, 720, 260, 0, 90 + Math.sin(time * 0.4) * 60, (c) => {
-    for (let i = 0; i < 3; i++) {
-      c.save(); c.translate(120 + i * 250, 130); c.rotate(-0.5); c.scale(1, 0.24);
+  const paint = (c: Ctx) => {
+    paintIce(c, p);
+    // reflets du ciel pris dans la glace
+    for (let i = 0; i < 6; i++) {
+      c.save(); c.translate(120 + (i % 3) * 250, TILE * (i < 3 ? 0.27 : 0.73)); c.rotate(-0.5); c.scale(1, 0.24);
       const g = c.createRadialGradient(0, 0, 0, 0, 0, 190);
-      g.addColorStop(0, `rgba(${p.light},0.42)`); g.addColorStop(1, `rgba(${p.light},0)`);
+      g.addColorStop(0, `rgba(${p.light},0.36)`); g.addColorStop(1, `rgba(${p.light},0)`);
       c.fillStyle = g; c.fillRect(-190, -190, 380, 380); c.restore();
     }
-  });
-  ctx.globalAlpha = 1;
+  };
+  layer(ctx, `glace${n}`, 721, TILE + 1, 0, y - TILE, paint, false);
+  if (y < 640) layer(ctx, `glace${n}`, 721, TILE + 1, 0, y, paint, false);
 }
 export function drawSnow(ctx: Ctx, scroll: number, time: number) {
   ctx.fillStyle = 'rgba(255,255,255,0.9)';
@@ -110,7 +108,7 @@ export function drawSnow(ctx: Ctx, scroll: number, time: number) {
 }
 
 /** Crevasse : exactement la zone à sauter (x … x + w, y ± 11). */
-export function drawCrack(ctx: Ctx, x: number, y: number, w: number, level: number, time: number) {
+export function drawCrack(ctx: Ctx, x: number, y: number, w: number, level: number) {
   const p = LOOKS[(Math.max(1, level) - 1) % LOOKS.length];
   const seed = Math.floor(w * 13);
   const n = Math.round(w / 15);
@@ -123,16 +121,17 @@ export function drawCrack(ctx: Ctx, x: number, y: number, w: number, level: numb
     ctx.closePath();
   };
   ctx.lineJoin = 'round';
-  edge(1, 5); ctx.fillStyle = p.snow; ctx.fill(); ctx.strokeStyle = p.shade; ctx.lineWidth = 2; ctx.stroke();
+  edge(1, 5); ctx.fillStyle = p.snow; ctx.fill();
   edge(0, 0); ctx.fillStyle = p.deep[0]; ctx.fill();
-  ctx.save(); ctx.clip();
-  // paroi du fond éclairée, puis l'eau
-  edge(9, 0); ctx.fillStyle = p.deep[1]; ctx.fill();
+  // paroi du fond éclairée, puis l'eau (sans clip, trop coûteux par image)
+  ctx.beginPath();
+  for (let i = 1; i < n; i++) ctx.lineTo(x + (w * i) / n, y + 3 - (i % 2) * 4 - hash(seed + i) * 5);
+  for (let i = n - 1; i > 0; i--) ctx.lineTo(x + (w * i) / n, y + 5 + (i % 2) * 4 + hash(seed + i * 3) * 5);
+  ctx.closePath(); ctx.fillStyle = p.deep[1]; ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
   ctx.beginPath();
-  for (let i = 0; i < 4; i++) { const wx = x + w * (0.16 + i * 0.21) + Math.sin(time * 2 + i) * 4; ctx.moveTo(wx, y + 5); ctx.quadraticCurveTo(wx + 6, y + 2, wx + 13, y + 5); }
+  for (let i = 0; i < 4; i++) { const wx = x + w * (0.16 + i * 0.19); ctx.moveTo(wx, y + 5); ctx.quadraticCurveTo(wx + 6, y + 2, wx + 13, y + 5); }
   ctx.stroke();
-  ctx.restore();
   edge(0, 0); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
 }
 
