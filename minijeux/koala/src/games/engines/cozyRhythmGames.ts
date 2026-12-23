@@ -1,4 +1,4 @@
-import { levelNow } from '../levels';
+import { bonusPills, levelNow } from '../levels';
 import { ARCADE_H, ARCADE_W, type ArcadeGameEngine } from '../types';
 import {
   drawFloatingPopups,
@@ -284,7 +284,6 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
     banner: `Mélodie : ${PONEY_SONGS[choice?.song ?? 0].title}`,
     metrics: [
       { label: 'Série', value: '0' },
-      { label: 'Mélodie', value: 'Niv. 1' },
     ],
   }),
   step: (rt, input, dt, fx) => {
@@ -652,15 +651,9 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
       }
     }
 
-    const passives: string[] = [];
-    if (s.feverTimer > 0) passives.push(`Fièvre ${Math.ceil(s.feverTimer)}s`);
-    if (s.shield > 0) passives.push(`Boucl×${s.shield}`);
-    const songTitle = PONEY_SONGS[s.songIdx % PONEY_SONGS.length].title;
-
     rt.metrics = [
       { label: 'Série', value: `${s.streak}`, tone: s.streak >= 5 ? 'good' : 'normal' },
-      { label: 'Air', value: songTitle.split(' ').slice(0, 2).join(' ') },
-      ...(passives.length > 0 ? [{ label: 'Bonus', value: passives.join(' · '), tone: 'good' as const }] : []),
+      ...bonusPills({ 'Arc-en-ciel': s.feverTimer }, s.shield),
     ];
   },
   draw: (ctx, rt) => {
@@ -1120,15 +1113,11 @@ export const capybaraEngine: ArcadeGameEngine<CapybaraState> = {
     }
 
     const stability = Math.max(0, Math.round((1 - Math.abs(s.tiltAngle) / 0.68) * 100));
-    const passives: string[] = [];
-    if (s.duckTimer > 0) passives.push(`Canard ${Math.ceil(s.duckTimer)}s`);
-    if (s.teaStacks > 0) passives.push(`Thé+${s.teaStacks}`);
-    if (s.towelStacks > 0) passives.push(`Glis+${s.towelStacks}`);
 
     rt.metrics = [
       { label: 'Pile', value: `${s.stack.length}`, tone: 'good' },
       { label: 'Équilibre', value: `${stability}%`, tone: stability < 35 ? 'warn' : 'normal' },
-      ...(passives.length > 0 ? [{ label: 'Bonus', value: passives.join(' · '), tone: 'good' as const }] : []),
+      ...bonusPills({ Canard: s.duckTimer }),
     ];
   },
   draw: (ctx, rt) => {
@@ -1425,7 +1414,6 @@ export const perroquetEngine: ArcadeGameEngine<PerroquetState> = {
       banner: `Écoute bien : ${PERROQUET_SONGS[songIdx].title}`,
       metrics: [
         { label: 'Notes', value: '2' },
-        { label: 'Phase', value: 'Écoute' },
       ],
     };
   },
@@ -1773,15 +1761,9 @@ export const perroquetEngine: ArcadeGameEngine<PerroquetState> = {
       }
     }
 
-    const songTitle = PERROQUET_SONGS[s.songIdx % PERROQUET_SONGS.length].title;
     rt.metrics = [
-      { label: 'Notes', value: `${s.sequence.length} · ×${s.streak}`, tone: 'good' },
-      {
-        label: 'Phase',
-        value: s.phase === 'repeat' ? 'À toi !' : songTitle.split(' ')[0],
-        tone: s.phase === 'repeat' ? 'good' : 'normal',
-      },
-      ...(s.shield > 0 ? [{ label: 'Bouclier', value: `Plume×${s.shield}`, tone: 'good' as const }] : []),
+      { label: 'Notes', value: `${s.sequence.length}`, tone: 'good' },
+      ...bonusPills({}, s.shield),
     ];
   },
   draw: (ctx, rt) => {

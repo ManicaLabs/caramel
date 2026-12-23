@@ -1,7 +1,7 @@
 import type { NonKoalaAnimalId } from './engineMap';
 import { byId } from './more';
 import { counted, seconds } from './more/kit';
-import type { ArcadeGameEngine, ArcadeInput, ArcadeRuntime, AudioFxBridge } from './types';
+import type { ArcadeGameEngine, ArcadeInput, ArcadeRuntime, AudioFxBridge, HudMetric } from './types';
 
 // Chaque jeu a 6 niveaux, le dragon 20 ; un niveau a un but, donc une fin.
 
@@ -244,6 +244,11 @@ export const GAME_LEVELS: Record<NonKoalaAnimalId, GameLevels> = {
   ...byId((g) => g.levels),
 };
 
+/** Bonus en cours, en mots entiers : « Aimant 8 s », « Bouclier ×2 ». Les améliorations durables se voient dans le jeu. */
+export const bonusPills = (timers: Record<string, number>, shield = 0): HudMetric[] => [
+  ...Object.entries(timers).filter(([, t]) => t > 0).map(([label, t]) => ({ label, value: `${Math.ceil(t)} s`, tone: 'good' as const })),
+  ...(shield > 0 ? [{ label: 'Bouclier', value: `×${shield}`, tone: 'good' as const }] : []),
+];
 /** Niveau choisi : il ne bouge plus. Partie sans but (tests des moteurs) : il monte avec les progrès. */
 export const levelNow = (rt: Rt, reached: number): number => (rt.goal ? rt.level : Math.max(1, reached));
 

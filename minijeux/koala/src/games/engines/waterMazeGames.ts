@@ -5,7 +5,7 @@ import {
   drawAngler, drawKrill, drawLantern, drawMine, drawSea, drawSonar, drawSquid, drawWhale, moodOf, whalePose,
 } from '../decor/baleine';
 import { drawTurtle, drawWhirl } from '../decor/eau';
-import { bossTime, levelNow } from '../levels';
+import { bonusPills, bossTime, levelNow } from '../levels';
 import { ARCADE_H, ARCADE_W, type ArcadeGameEngine } from '../types';
 import {
   drawBossHealthBar,
@@ -146,7 +146,7 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
     level: 1,
     status: 'playing',
     statusText: '',
-    banner: 'Frappez les saumons et les orbes bonus quand ils bondissent !',
+    banner: 'Tape les saumons quand ils sautent !',
     metrics: [
       { label: 'Hiver', value: '0%' },
     ],
@@ -180,12 +180,12 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
         s.bossesSpawned = 1;
         s.boss = { rockIdx: 1, hp: 3, maxHp: 3, timer: 2.2, state: 'wait', invuln: 0, snapHitDone: false };
         fx.warn();
-        rt.banner = 'BOSS : Roi Crabe surgit sur le torrent ! Frappez-le avec Coup de patte !';
+        rt.banner = 'Le Roi Crabe ! Donne-lui des coups de patte.';
       } else if (!rt.goal && s.winterProgress >= 80 && s.bossesSpawned === 1) {
         s.bossesSpawned = 2;
         s.boss = { rockIdx: 2, hp: 3, maxHp: 3, timer: 2.0, state: 'wait', invuln: 0, snapHitDone: false };
         fx.warn();
-        rt.banner = 'BOSS FINAL : Roi Crabe revient défier l’ours !';
+        rt.banner = 'Le Roi Crabe est de retour !';
       }
     }
     if (s.winterProgress >= 100) {
@@ -241,12 +241,12 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
           fx.bonus();
           if (bn.kind === 'frenzy') {
             s.frenzyTimer = Math.min(20, s.frenzyTimer + 10);
-            rt.banner = 'Patte Éclair (10s) : frappe sur 3 rochers & brise les crabes !';
-            s.popups.push({ x: ROCK_X[bn.rockIdx], y: bn.y - 20, text: 'Patte Éclair!', color: '#fde047', life: 1.1 });
+            rt.banner = 'Patte éclair : tu tapes partout !';
+            s.popups.push({ x: ROCK_X[bn.rockIdx], y: bn.y - 20, text: 'Patte Éclair !', color: '#fde047', life: 1.1 });
           } else if (bn.kind === 'reflex') {
             if (s.reflexStacks < 3) {
               s.reflexStacks += 1;
-              rt.banner = `Bottes Torrent ×${s.reflexStacks} : coup de patte ultra rapide !`;
+              rt.banner = 'Bottes : ta patte est plus rapide !';
               s.popups.push({ x: ROCK_X[bn.rockIdx], y: bn.y - 20, text: `Réflexe+${s.reflexStacks}`, color: '#4ade80', life: 1.1 });
             } else {
               rt.score += 120;
@@ -254,8 +254,8 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
           } else if (bn.kind === 'shield') {
             if (s.shield < 2) {
               s.shield += 1;
-              rt.banner = `Écorce Bouclier ×${s.shield} : protège des crabes !`;
-              s.popups.push({ x: ROCK_X[bn.rockIdx], y: bn.y - 20, text: 'Écorce!', color: '#38bdf8', life: 1.1 });
+              rt.banner = 'Écorce : elle arrête un crabe !';
+              s.popups.push({ x: ROCK_X[bn.rockIdx], y: bn.y - 20, text: 'Écorce !', color: '#38bdf8', life: 1.1 });
             } else {
               rt.score += 120;
             }
@@ -263,8 +263,8 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
             s.winterProgress = Math.max(0, s.winterProgress - 12);
             if (rt.lives < rt.maxLives) rt.lives = Math.min(rt.maxLives, rt.lives + 1);
             rt.score += 75;
-            rt.banner = 'Miel Doré : +1 vie et répit sur l’hiver (-12%) !';
-            s.popups.push({ x: ROCK_X[bn.rockIdx], y: bn.y - 20, text: 'Miel +1 Vie!', color: '#fb923c', life: 1.1 });
+            rt.banner = 'Miel doré : une vie de plus !';
+            s.popups.push({ x: ROCK_X[bn.rockIdx], y: bn.y - 20, text: 'Miel +1 Vie !', color: '#fb923c', life: 1.1 });
           }
         }
       }
@@ -277,21 +277,21 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
             if (s.frenzyTimer > 0) {
               rt.score += 120;
               fx.good();
-              s.popups.push({ x: ROCK_X[sm.rockIdx], y: sm.y - 16, text: 'Crabe KO +120!', color: '#fde047', life: 1.0 });
+              s.popups.push({ x: ROCK_X[sm.rockIdx], y: sm.y - 16, text: 'Crabe KO +120 !', color: '#fde047', life: 1.0 });
             } else if (s.shield > 0) {
               s.shield -= 1;
               if (fx.shield) fx.shield();
               else fx.warn();
-              s.popups.push({ x: ROCK_X[sm.rockIdx], y: sm.y - 16, text: 'Écorce!', color: '#38bdf8', life: 1.0 });
-              rt.banner = 'Écorce Bouclier a bloqué la pince du crabe !';
+              s.popups.push({ x: ROCK_X[sm.rockIdx], y: sm.y - 16, text: 'Écorce !', color: '#38bdf8', life: 1.0 });
+              rt.banner = 'L’écorce a arrêté la pince !';
             } else {
               s.combo = 1;
               rt.lives -= 1;
               fx.hit();
-              rt.banner = 'Aïe ! Un crabe pincé !';
+              rt.banner = 'Aïe, un crabe !';
               if (rt.lives <= 0) {
                 rt.status = 'gameover';
-                rt.statusText = 'Trop de pinces de crabes dans le torrent !';
+                rt.statusText = 'Trop de pinces ! Laisse les crabes tranquilles.';
                 return;
               }
             }
@@ -303,8 +303,8 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
             s.combo = Math.min(5, s.combo + 1);
             if (streak > 1 && fx.combo) fx.combo(streak);
             else fx.bonus();
-            s.popups.push({ x: ROCK_X[sm.rockIdx], y: sm.y - 18, text: `+${pts}!`, color: sm.kind === 'golden' ? '#fde047' : '#ffffff', life: 1.0 });
-            rt.banner = sm.kind === 'golden' ? `Saumon royal ! +${pts} (×${s.combo - 1})` : `Belle prise ! +${pts}`;
+            s.popups.push({ x: ROCK_X[sm.rockIdx], y: sm.y - 18, text: `+${pts} !`, color: sm.kind === 'golden' ? '#fde047' : '#ffffff', life: 1.0 });
+            rt.banner = sm.kind === 'golden' ? `Saumon royal ! +${pts}` : `Belle prise ! +${pts}`;
 
             if (s.bonuses.length < 2 && Math.random() < 0.28) {
               const pool: OursBonusKind[] = ['frenzy', 'honey'];
@@ -328,7 +328,7 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
           hit = true;
           rt.score += 140 * s.combo;
           fx.good();
-          s.popups.push({ x: ROCK_X[pk.rockIdx], y: pk.y - 18, text: 'Brochet KO!', color: '#fde047', life: 1.0 });
+          s.popups.push({ x: ROCK_X[pk.rockIdx], y: pk.y - 18, text: 'Brochet KO !', color: '#fde047', life: 1.0 });
         }
       }
 
@@ -339,7 +339,7 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
           hit = true;
           rt.score += 90;
           fx.good();
-          s.popups.push({ x: ROCK_X[lg.rockIdx], y: lg.y - 18, text: 'Tronc brisé +90!', color: '#fde047', life: 1.0 });
+          s.popups.push({ x: ROCK_X[lg.rockIdx], y: lg.y - 18, text: 'Tronc brisé +90 !', color: '#fde047', life: 1.0 });
         }
       }
 
@@ -358,16 +358,16 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
           const rx = ROCK_X[s.boss.rockIdx];
           rt.score += 600;
           fx.win();
-          s.popups.push({ x: rx, y: 350, text: 'ROI CRABE KO +600!', color: '#fde047', life: 1.4 });
-          rt.banner = 'Roi Crabe renversé (+600 pts) !';
+          s.popups.push({ x: rx, y: 350, text: 'ROI CRABE KO +600 !', color: '#fde047', life: 1.4 });
+          rt.banner = 'Roi Crabe vaincu ! +600';
           s.bonuses.push({ rockIdx: s.boss.rockIdx, y: 420, vy: -390, kind: 'honey', caught: false });
           s.boss = null;
         } else {
           rt.score += 200;
           if (fx.bossHit) fx.bossHit();
           else fx.good();
-          s.popups.push({ x: ROCK_X[s.boss.rockIdx], y: 360, text: `Frappe! (${s.boss.hp} PV)`, color: '#fb923c', life: 1.0 });
-          rt.banner = `Roi Crabe touché ! Encore ${s.boss.hp} coup(s) !`;
+          s.popups.push({ x: ROCK_X[s.boss.rockIdx], y: 360, text: `Frappe ! Encore ${s.boss.hp}`, color: '#fb923c', life: 1.0 });
+          rt.banner = `Bien tapé ! Encore ${s.boss.hp} fois.`;
         }
       }
 
@@ -401,13 +401,13 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
         if (s.shield > 0) {
           s.shield -= 1;
           fx.warn();
-          s.popups.push({ x: ROCK_X[s.rockIdx], y: 410, text: 'Écorce!', color: '#38bdf8', life: 1.0 });
-          rt.banner = 'Écorce a bloqué la pince du Roi Crabe !';
+          s.popups.push({ x: ROCK_X[s.rockIdx], y: 410, text: 'Écorce !', color: '#38bdf8', life: 1.0 });
+          rt.banner = 'L’écorce a arrêté sa pince !';
         } else {
           rt.lives -= 1;
           s.combo = 1;
           fx.hit();
-          rt.banner = 'Roi Crabe a claqué des pinces ! Sautez sur un autre rocher quand il tremble !';
+          rt.banner = 'Aïe ! Change de rocher quand il tremble.';
           if (rt.lives <= 0) {
             rt.status = 'gameover';
             rt.statusText = 'Le Roi Crabe défend son torrent !';
@@ -476,7 +476,7 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
           rt.score += helperTarget.kind === 'golden' ? 160 : 95;
           fx.bonus();
           spawnParticles(s.particles, tx, helperTarget.y, 7, { color: '#fde68a', kind: 'bubble', speed: 100 });
-          s.popups.push({ x: tx, y: helperTarget.y - 14, text: 'Ourson +95!', color: '#fde68a', life: 1.0 });
+          s.popups.push({ x: tx, y: helperTarget.y - 14, text: 'Ourson +95 !', color: '#fde68a', life: 1.0 });
         }
       }
       if (s.cubLogCooldown <= 0) {
@@ -491,7 +491,7 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
           rt.score += 90;
           fx.good();
           spawnParticles(s.particles, lx, nearLog.y, 7, { color: '#fde047', kind: 'spark', speed: 105 });
-          s.popups.push({ x: lx, y: nearLog.y - 14, text: 'Ourson Tronc +90!', color: '#fde047', life: 1.0 });
+          s.popups.push({ x: lx, y: nearLog.y - 14, text: 'Ourson Tronc +90 !', color: '#fde047', life: 1.0 });
         }
       }
     }
@@ -515,7 +515,7 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
           if (s.swipeTimer > 0 || s.frenzyTimer > 0) {
             rt.score += 90;
             fx.good();
-            s.popups.push({ x: ROCK_X[lg.rockIdx], y: 420, text: 'Tronc +90!', color: '#fde047', life: 1.0 });
+            s.popups.push({ x: ROCK_X[lg.rockIdx], y: 420, text: 'Tronc +90 !', color: '#fde047', life: 1.0 });
           } else if (s.shield > 0) {
             s.shield -= 1;
             if (fx.shield) fx.shield();
@@ -524,10 +524,10 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
             rt.lives -= 1;
             s.combo = 1;
             fx.hit();
-            rt.banner = 'Tronc dérivant ! Sautez sur un autre rocher ou frappez-le !';
+            rt.banner = 'Un tronc ! Tape-le ou change de rocher.';
             if (rt.lives <= 0) {
               rt.status = 'gameover';
-              rt.statusText = 'Un tronc dérivant vous a fait chuter du rocher !';
+              rt.statusText = 'Un tronc t’a fait tomber à l’eau !';
               return;
             }
           }
@@ -567,10 +567,10 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
           rt.lives -= 1;
           s.combo = 1;
           fx.hit();
-          rt.banner = 'Brochet bondissant ! Frappez-le en vol !';
+          rt.banner = 'Un brochet ! Tape-le.';
           if (rt.lives <= 0) {
             rt.status = 'gameover';
-            rt.statusText = 'Les brochets du torrent ont surpris l’ours !';
+            rt.statusText = 'Les brochets ont surpris ton ours !';
             return;
           }
         }
@@ -582,23 +582,18 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
     if (rt.level > s.discoveredLevel) {
       s.discoveredLevel = rt.level;
       if (rt.level === 2) {
-        rt.banner = 'Niveau 2 : Bébé Ourson allié & Troncs Dérivants débloqués !';
-        s.popups.push({ x: ROCK_X[cubRockIdx], y: 440, text: 'Bébé Ourson!', color: '#fde68a', life: 1.4 });
+        rt.banner = 'Un ourson vient t’aider !';
+        s.popups.push({ x: ROCK_X[cubRockIdx], y: 440, text: 'Bébé Ourson !', color: '#fde68a', life: 1.4 });
       } else if (rt.level === 3) {
-        rt.banner = 'Niveau 3 : Brochet Bondissant surgit du torrent !';
+        rt.banner = 'Attention aux brochets !';
       } else if (rt.level >= 4) {
-        rt.banner = 'Niveau 4 : Double Troncs & Brochets dans les rapides !';
+        rt.banner = 'Attention aux troncs et aux brochets !';
       }
     }
-    const passives: string[] = [];
-    if (s.frenzyTimer > 0) passives.push(`Écl ${Math.ceil(s.frenzyTimer)}s`);
-    if (s.reflexStacks > 0) passives.push(`Réf+${s.reflexStacks}`);
-    if (s.shield > 0) passives.push(`Éc×${s.shield}`);
 
     rt.metrics = [
       { label: 'Hiver', value: `${Math.round(s.winterProgress)}%`, tone: s.winterProgress > 75 ? 'warn' : 'normal' },
-      { label: 'Combo', value: `×${s.combo}`, tone: s.combo > 1 ? 'good' : 'normal' },
-      ...(passives.length > 0 ? [{ label: 'Bonus', value: passives.join(' · '), tone: 'good' as const }] : []),
+      ...bonusPills({ 'Patte éclair': s.frenzyTimer }, s.shield),
     ];
   },
   draw: (ctx, rt) => {
@@ -775,10 +770,9 @@ export const baleineEngine: ArcadeGameEngine<BaleineState> = {
     level: 1,
     status: 'playing',
     statusText: '',
-    banner: 'Appuyez sur Sonar pour révéler baleineaux et orbes abyssaux !',
+    banner: 'Trouve les bébés avec le sonar !',
     metrics: [
       { label: 'Sauvés', value: '0/2' },
-      { label: 'Profondeur', value: '120m' },
     ],
   }),
   step: (rt, input, dt, fx) => {
@@ -861,7 +855,7 @@ export const baleineEngine: ArcadeGameEngine<BaleineState> = {
           s.turtleBeam = { x: nearAngler.x, y: nearAngler.y, life: 0.42 };
           rt.score += 90;
           fx.sonar();
-          s.popups.push({ x: nearAngler.x, y: nearAngler.y - 16, text: 'Écho Tortue +90!', color: '#86efac', life: 1.0 });
+          s.popups.push({ x: nearAngler.x, y: nearAngler.y - 16, text: 'Écho Tortue +90 !', color: '#86efac', life: 1.0 });
         } else if (lostCalf) {
           s.turtleBeam = { x: lostCalf.x, y: lostCalf.y, life: 0.42 };
         }
@@ -890,7 +884,7 @@ export const baleineEngine: ArcadeGameEngine<BaleineState> = {
           ang.stunTimer = 4.5;
           rt.score += 150;
           fx.good();
-          s.popups.push({ x: ang.x, y: ang.y - 20, text: 'Baudroie étourdie +150!', color: '#67e8f9', life: 1.1 });
+          s.popups.push({ x: ang.x, y: ang.y - 20, text: 'Baudroie étourdie +150 !', color: '#67e8f9', life: 1.1 });
         }
       }
       if (s.boss && s.boss.hp > 0) {
@@ -901,16 +895,16 @@ export const baleineEngine: ArcadeGameEngine<BaleineState> = {
           if (s.boss.hp <= 0) {
             rt.score += 750;
             fx.win();
-            s.popups.push({ x: s.boss.x, y: s.boss.y - 30, text: 'CALMAR KO +750!', color: '#fde047', life: 1.4 });
-            rt.banner = 'Calmar Géant repoussé dans les abysses (+750 pts) !';
+            s.popups.push({ x: s.boss.x, y: s.boss.y - 30, text: 'CALMAR KO +750 !', color: '#fde047', life: 1.4 });
+            rt.banner = 'Le Calmar Géant s’en va ! +750';
             s.bonuses.push({ x: s.boss.x, y: s.boss.y, revealed: 6, kind: 'lantern' });
             s.boss = null;
           } else {
             rt.score += 180;
             if (fx.bossHit) fx.bossHit();
             else fx.good();
-            s.popups.push({ x: s.boss.x, y: s.boss.y - 30, text: `Sonar! (${s.boss.hp} PV)`, color: '#67e8f9', life: 1.0 });
-            rt.banner = `Onde Sonar sur le Calmar Géant ! Encore ${s.boss.hp} onde(s) !`;
+            s.popups.push({ x: s.boss.x, y: s.boss.y - 30, text: `Sonar ! Encore ${s.boss.hp}`, color: '#67e8f9', life: 1.0 });
+            rt.banner = `Le Calmar recule ! Encore ${s.boss.hp} fois.`;
           }
         }
       }
@@ -927,7 +921,7 @@ export const baleineEngine: ArcadeGameEngine<BaleineState> = {
         if (bn.kind === 'megasonar') {
           if (s.megasonarStacks < 3) {
             s.megasonarStacks += 1;
-            rt.banner = `Écho Titan ×${s.megasonarStacks} : sonar plus rapide et durable !`;
+            rt.banner = 'Grand écho : ton sonar porte mieux !';
             s.popups.push({ x: s.x, y: s.y - 28, text: `Écho+${s.megasonarStacks}`, color: '#38bdf8', life: 1.1 });
           } else {
             rt.score += 120;
@@ -935,7 +929,7 @@ export const baleineEngine: ArcadeGameEngine<BaleineState> = {
         } else if (bn.kind === 'current') {
           if (s.currentStacks < 3) {
             s.currentStacks += 1;
-            rt.banner = `Courant Marin ×${s.currentStacks} : nage +${s.currentStacks * 18}% !`;
+            rt.banner = 'Courant marin : tu nages plus vite !';
             s.popups.push({ x: s.x, y: s.y - 28, text: `Nage+${s.currentStacks}`, color: '#4ade80', life: 1.1 });
           } else {
             rt.score += 120;
@@ -943,16 +937,16 @@ export const baleineEngine: ArcadeGameEngine<BaleineState> = {
         } else if (bn.kind === 'shell') {
           if (s.shell < 2) {
             s.shell += 1;
-            rt.banner = `Carapace Corail ×${s.shell} : détruit une mine au contact !`;
-            s.popups.push({ x: s.x, y: s.y - 28, text: 'Corail!', color: '#f472b6', life: 1.1 });
+            rt.banner = 'Carapace de corail : elle arrête une mine !';
+            s.popups.push({ x: s.x, y: s.y - 28, text: 'Corail !', color: '#f472b6', life: 1.1 });
           } else {
             rt.score += 120;
           }
         } else {
           if (s.lanternOrbs < 2) {
             s.lanternOrbs += 1;
-            rt.banner = `Méduse Lanterne ×${s.lanternOrbs} : éclaire & désarme les mines !`;
-            s.popups.push({ x: s.x, y: s.y - 28, text: 'Lanterne!', color: '#fde047', life: 1.1 });
+            rt.banner = 'Méduse lanterne : elle éclaire le chemin !';
+            s.popups.push({ x: s.x, y: s.y - 28, text: 'Lanterne !', color: '#fde047', life: 1.1 });
           } else {
             rt.score += 120;
           }
@@ -970,7 +964,7 @@ export const baleineEngine: ArcadeGameEngine<BaleineState> = {
           if (Math.hypot(s.mines[i].x - ox, s.mines[i].y - oy) < 30) {
             rt.score += 120;
             fx.good();
-            s.popups.push({ x: s.mines[i].x, y: s.mines[i].y - 16, text: 'Mine désarmée +120!', color: '#fde047', life: 1.0 });
+            s.popups.push({ x: s.mines[i].x, y: s.mines[i].y - 16, text: 'Mine désarmée +120 !', color: '#fde047', life: 1.0 });
             s.mines.splice(i, 1);
           }
         }
@@ -984,7 +978,7 @@ export const baleineEngine: ArcadeGameEngine<BaleineState> = {
       if (!c.following && Math.hypot(c.x - s.x, c.y - s.y) < 48) {
         c.following = true;
         fx.good();
-        rt.banner = 'Baleineau trouvé ! Remontez vers la surface lumineuse.';
+        rt.banner = 'Un bébé ! Remonte-le à la surface.';
       }
       if (c.following) {
         c.x += (s.x - 42 - c.x) * 4 * dt;
@@ -997,8 +991,8 @@ export const baleineEngine: ArcadeGameEngine<BaleineState> = {
           const pts = 250 * escortBatch;
           rt.score += pts;
           fx.win();
-          s.popups.push({ x: s.x, y: s.y + 10, text: `Sauvé +${pts}!`, color: '#a7f3d0', life: 1.2 });
-          rt.banner = escortBatch > 1 ? `Double sauvetage (+${pts} pts) !` : `Baleineau sauvé à la surface (+${pts} pts) !`;
+          s.popups.push({ x: s.x, y: s.y + 10, text: `Sauvé +${pts} !`, color: '#a7f3d0', life: 1.2 });
+          rt.banner = escortBatch > 1 ? `${escortBatch} bébés sauvés ! +${pts}` : `Bébé sauvé ! +${pts}`;
         }
       }
     }
@@ -1009,7 +1003,7 @@ export const baleineEngine: ArcadeGameEngine<BaleineState> = {
         k.taken = true;
         rt.score += 90;
         fx.bonus();
-        s.popups.push({ x: k.x, y: k.y - 14, text: '+90!', color: '#fda4af', life: 0.9 });
+        s.popups.push({ x: k.x, y: k.y - 14, text: '+90 !', color: '#fda4af', life: 0.9 });
       }
     }
 
@@ -1026,16 +1020,16 @@ export const baleineEngine: ArcadeGameEngine<BaleineState> = {
           s.mines.splice(i, 1);
           if (fx.shield) fx.shield();
           else fx.warn();
-          s.popups.push({ x: s.x, y: s.y - 24, text: 'Corail!', color: '#f472b6', life: 1.0 });
-          rt.banner = 'Carapace Corail a détruit la mine !';
+          s.popups.push({ x: s.x, y: s.y - 24, text: 'Corail !', color: '#f472b6', life: 1.0 });
+          rt.banner = 'Le corail a arrêté la mine !';
         } else {
           s.invuln = 2.0;
           rt.lives -= 1;
           fx.hit();
-          rt.banner = 'Mine heurtée dans les abysses !';
+          rt.banner = 'Aïe, une mine !';
           if (rt.lives <= 0) {
             rt.status = 'gameover';
-            rt.statusText = 'Votre baleine a été blessée dans les grands fonds.';
+            rt.statusText = 'Trop de chocs ! Ta baleine se repose.';
             return;
           }
         }
@@ -1056,12 +1050,12 @@ export const baleineEngine: ArcadeGameEngine<BaleineState> = {
           s.invuln = 1.6;
           if (fx.shield) fx.shield();
           else fx.warn();
-          rt.banner = 'Carapace Corail protège contre le Calmar Géant ! Utilisez Sonar !';
+          rt.banner = 'Le corail te protège. Sonar !';
         } else {
           s.invuln = 2.0;
           rt.lives -= 1;
           fx.hit();
-          rt.banner = 'Repoussé par le Calmar Géant ! Frappez-le avec Sonar !';
+          rt.banner = 'Aïe, le Calmar ! Utilise le sonar.';
           if (rt.lives <= 0) {
             rt.status = 'gameover';
             rt.statusText = 'Le Calmar Géant règne sur la fosse !';
@@ -1072,7 +1066,7 @@ export const baleineEngine: ArcadeGameEngine<BaleineState> = {
     }
 
     if (s.calves.every((c) => c.rescued) && s.boss && s.boss.hp > 0) {
-      rt.banner = `Boss : chassez le Calmar Géant avec Sonar (${s.boss.hp} PV) !`;
+      rt.banner = `Le Calmar Géant ! Sonar, ${s.boss.hp} fois.`;
     }
 
     // Level 2+: Abyssal Whirlpools swirl gently
@@ -1105,16 +1099,16 @@ export const baleineEngine: ArcadeGameEngine<BaleineState> = {
           ang.stunTimer = 3.0;
           if (fx.shield) fx.shield();
           else fx.warn();
-          rt.banner = 'Carapace Corail repousse la Baudroie !';
+          rt.banner = 'Le corail te protège !';
         } else {
           s.invuln = 2.0;
           rt.lives -= 1;
           ang.stunTimer = 2.5;
           fx.hit();
-          rt.banner = 'Baudroie Abyssale ! Utilisez Sonar pour l’étourdir !';
+          rt.banner = 'Un poisson des abysses ! Sonar !';
           if (rt.lives <= 0) {
             rt.status = 'gameover';
-            rt.statusText = 'Les baudroies des grands fonds ont épuisé votre baleine.';
+            rt.statusText = 'Trop de poissons des abysses ! Ta baleine se repose.';
             return;
           }
         }
@@ -1180,23 +1174,17 @@ export const baleineEngine: ArcadeGameEngine<BaleineState> = {
             }
           : null;
       rt.banner = s.boss
-        ? `Fosse ${rt.level} (+300) · BOSS Calmar Géant apparaît !`
+        ? 'Le Calmar Géant arrive !'
         : rt.level === 3
-          ? `Fosse 3 (+300) · Baudroie Abyssale rôde : étourdissez-la au Sonar !`
-          : `Fosse ${rt.level} (+300) · Tortue Lumineuse & Tourbillons actifs !`;
+          ? 'Un poisson des abysses rôde : sonar !'
+          : 'Une tortue vient t’aider !';
     }
 
     const saved = s.calves.filter((c) => c.rescued).length;
-    const passives: string[] = [];
-    if (s.megasonarStacks > 0) passives.push(`Éch+${s.megasonarStacks}`);
-    if (s.currentStacks > 0) passives.push(`Nag+${s.currentStacks}`);
-    if (s.lanternOrbs > 0) passives.push(`Lant×${s.lanternOrbs}`);
-    if (s.shell > 0) passives.push(`Cor×${s.shell}`);
 
     rt.metrics = [
       { label: 'Sauvés', value: `${saved}/${s.calves.length}`, tone: 'good' },
-      { label: 'Profondeur', value: `${Math.round(s.y)}m` },
-      ...(passives.length > 0 ? [{ label: 'Passifs', value: passives.join(' · '), tone: 'good' as const }] : []),
+      ...bonusPills({}, s.shell),
     ];
   },
   draw: (ctx, rt) => {
@@ -1541,10 +1529,9 @@ export const poussinEngine: ArcadeGameEngine<PoussinState> = {
     level: 1,
     status: 'playing',
     statusText: '',
-    banner: 'Picorez les graines, attrapez les bonus et rejoignez Maman Poule !',
+    banner: 'Picore les graines, puis rejoins Maman Poule !',
     metrics: [
       { label: 'Graines', value: '0/4' },
-      { label: 'Coups', value: '0' },
     ],
   }),
   step: (rt, input, dt, fx) => {
@@ -1642,15 +1629,15 @@ export const poussinEngine: ArcadeGameEngine<PoussinState> = {
             if (s.bossFox.hp <= 0) {
               rt.score += 450;
               fx.win();
-              s.popups.push({ x: bpx, y: bpy, text: 'RENARD KO +450!', color: '#fde047', life: 1.3 });
-              rt.banner = 'Chef Renard Blindé vaincu par la paille (+450 pts) !';
+              s.popups.push({ x: bpx, y: bpy, text: 'RENARD KO +450 !', color: '#fde047', life: 1.3 });
+              rt.banner = 'Chef Renard vaincu ! +450';
               s.bossFox = null;
             } else {
               rt.score += 180;
               if (fx.bossHit) fx.bossHit();
               else fx.good();
-              s.popups.push({ x: bpx, y: bpy, text: `Botte! (${s.bossFox.hp} PV)`, color: '#fb923c', life: 1.0 });
-              rt.banner = 'Bien joué ! Encore 1 botte de paille sur le Chef Renard !';
+              s.popups.push({ x: bpx, y: bpy, text: `Botte ! Encore ${s.bossFox.hp}`, color: '#fb923c', life: 1.0 });
+              rt.banner = 'Bien joué ! Encore une botte de paille.';
             }
           } else {
             const blocked =
@@ -1676,14 +1663,14 @@ export const poussinEngine: ArcadeGameEngine<PoussinState> = {
               s.py = ny;
               if (fx.shield) fx.shield();
               else fx.warn();
-              rt.banner = 'Plume Bouclier a dégagé les ronces !';
+              rt.banner = 'La plume a écarté les ronces !';
             } else {
               rt.lives -= 1;
               fx.hit();
-              rt.banner = 'Ronces épineuses ! Contournez les buissons rouges !';
+              rt.banner = 'Des ronces ! Fais le tour.';
               if (rt.lives <= 0) {
                 rt.status = 'gameover';
-                rt.statusText = 'Les ronces gardent la basse-cour !';
+                rt.statusText = 'Trop de ronces ! Fais le tour des buissons.';
                 return;
               }
             }
@@ -1708,7 +1695,7 @@ export const poussinEngine: ArcadeGameEngine<PoussinState> = {
         sd.taken = true;
         rt.score += 100;
         fx.bonus();
-        s.popups.push({ x: ox + sd.x * tile + tile / 2, y: oy + sd.y * tile, text: '+100!', color: '#fde047', life: 0.9 });
+        s.popups.push({ x: ox + sd.x * tile + tile / 2, y: oy + sd.y * tile, text: '+100 !', color: '#fde047', life: 0.9 });
       }
     }
 
@@ -1724,17 +1711,17 @@ export const poussinEngine: ArcadeGameEngine<PoussinState> = {
           s.fox.stunTimer = 6;
           if (s.weasel) s.weasel.stunTimer = 6;
           rt.score += 120;
-          rt.banner = 'Graine Piment ! Prédateurs figés 6s & super vitesse !';
-          s.popups.push({ x: bx, y: by, text: 'Piment 6s!', color: '#fb923c', life: 1.1 });
+          rt.banner = 'Piment : les renards ne bougent plus !';
+          s.popups.push({ x: bx, y: by, text: 'Piment 6s !', color: '#fb923c', life: 1.1 });
         } else if (bn.kind === 'feather') {
           s.featherShield = Math.min(2, s.featherShield + 1);
           rt.score += 100;
-          rt.banner = 'Plume Bouclier ramassée : protège du renard !';
-          s.popups.push({ x: bx, y: by, text: 'Plume!', color: '#38bdf8', life: 1.1 });
+          rt.banner = 'Plume : elle te protège du renard !';
+          s.popups.push({ x: bx, y: by, text: 'Plume !', color: '#38bdf8', life: 1.1 });
         } else {
           rt.score += 250;
-          rt.banner = 'Épi Doré récolté (+250 pts) !';
-          s.popups.push({ x: bx, y: by, text: '+250!', color: '#fde047', life: 1.1 });
+          rt.banner = 'Épi doré ! +250';
+          s.popups.push({ x: bx, y: by, text: '+250 !', color: '#fde047', life: 1.1 });
         }
       }
     }
@@ -1765,8 +1752,8 @@ export const poussinEngine: ArcadeGameEngine<PoussinState> = {
         s.fox.stunTimer = 3.5;
         if (fx.shield) fx.shield();
         else fx.warn();
-        rt.banner = 'Plume Bouclier ! Le renard est étourdi 3,5s !';
-        s.popups.push({ x: ox + s.px * tile + tile / 2, y: oy + s.py * tile, text: 'Plume!', color: '#38bdf8', life: 1.1 });
+        rt.banner = 'Ta plume a étourdi le renard !';
+        s.popups.push({ x: ox + s.px * tile + tile / 2, y: oy + s.py * tile, text: 'Plume !', color: '#38bdf8', life: 1.1 });
       } else if (rt.level >= 2 && s.roosterSaveCooldown <= 0) {
         s.roosterSaveCooldown = 14.0;
         s.fox.stunTimer = 3.2;
@@ -1775,8 +1762,8 @@ export const poussinEngine: ArcadeGameEngine<PoussinState> = {
         s.roosterBeam = { x: cx, y: cy, life: 0.45 };
         spawnParticles(s.particles, cx, cy, 8, { color: '#fde047', kind: 'feather', speed: 105 });
         fx.bonus();
-        rt.banner = 'Coq Protecteur s’interpose et étourdit le renard !';
-        s.popups.push({ x: cx, y: cy - 16, text: 'Coq Sauveur!', color: '#fde047', life: 1.2 });
+        rt.banner = 'Le coq te défend !';
+        s.popups.push({ x: cx, y: cy - 16, text: 'Coq Sauveur !', color: '#fde047', life: 1.2 });
       } else {
         rt.lives -= 1;
         s.px = 1;
@@ -1784,7 +1771,7 @@ export const poussinEngine: ArcadeGameEngine<PoussinState> = {
         s.visX = 1;
         s.visY = 7;
         fx.hit();
-        rt.banner = 'Le renard vous a surpris ! Retour au départ.';
+        rt.banner = 'Le renard ! Retour au départ.';
         if (rt.lives <= 0) {
           rt.status = 'gameover';
           rt.statusText = 'Le renard garde la basse-cour !';
@@ -1821,14 +1808,14 @@ export const poussinEngine: ArcadeGameEngine<PoussinState> = {
           if (bf.hp <= 0) {
             rt.score += 450;
             fx.win();
-            s.popups.push({ x: ox + bf.x * tile + tile / 2, y: oy + bf.y * tile, text: 'RENARD KO +450!', color: '#fde047', life: 1.3 });
-            rt.banner = 'Chef Renard Blindé vaincu grâce au Piment (+450 pts) !';
+            s.popups.push({ x: ox + bf.x * tile + tile / 2, y: oy + bf.y * tile, text: 'RENARD KO +450 !', color: '#fde047', life: 1.3 });
+            rt.banner = 'Chef Renard vaincu ! +450';
             s.bossFox = null;
           } else {
             rt.score += 180;
             if (fx.bossHit) fx.bossHit();
             else fx.good();
-            s.popups.push({ x: ox + bf.x * tile + tile / 2, y: oy + bf.y * tile, text: `Piment! (${bf.hp} PV)`, color: '#fb923c', life: 1.0 });
+            s.popups.push({ x: ox + bf.x * tile + tile / 2, y: oy + bf.y * tile, text: `Piment ! Encore ${bf.hp}`, color: '#fb923c', life: 1.0 });
           }
         } else if (bf.stunTimer <= 0) {
           if (s.featherShield > 0) {
@@ -1836,7 +1823,7 @@ export const poussinEngine: ArcadeGameEngine<PoussinState> = {
             bf.stunTimer = 3.2;
             if (fx.shield) fx.shield();
             else fx.warn();
-            rt.banner = 'Plume Bouclier repousse le Chef Renard !';
+            rt.banner = 'Ta plume repousse le Chef Renard !';
           } else {
             rt.lives -= 1;
             s.px = 1;
@@ -1844,10 +1831,10 @@ export const poussinEngine: ArcadeGameEngine<PoussinState> = {
             s.visX = 1;
             s.visY = 7;
             fx.hit();
-            rt.banner = 'Chef Renard Blindé vous a bloqué ! Poussez-lui une botte ou prenez le Piment !';
+            rt.banner = 'Le Chef Renard ! Pousse-lui une botte de paille.';
             if (rt.lives <= 0) {
               rt.status = 'gameover';
-              rt.statusText = 'Le Chef Renard Blindé protège la basse-cour !';
+              rt.statusText = 'Le Chef Renard garde la basse-cour !';
               return;
             }
           }
@@ -1877,11 +1864,11 @@ export const poussinEngine: ArcadeGameEngine<PoussinState> = {
         s.popups.push({
           x: rx,
           y: ry - 14,
-          text: 'Cocorico!',
+          text: 'Cocorico !',
           color: '#fde047',
           life: 1.2,
         });
-        rt.banner = 'Coq Protecteur : Cocorico ! Prédateurs étourdis !';
+        rt.banner = 'Cocorico ! Le coq te défend.';
       }
     }
 
@@ -1911,7 +1898,7 @@ export const poussinEngine: ArcadeGameEngine<PoussinState> = {
           ws.stunTimer = 3.5;
           if (fx.shield) fx.shield();
           else fx.warn();
-          rt.banner = 'Plume Bouclier étourdit la belette agile !';
+          rt.banner = 'Ta plume étourdit la belette !';
         } else if (rt.level >= 2 && s.roosterSaveCooldown <= 0) {
           s.roosterSaveCooldown = 14.0;
           ws.stunTimer = 3.2;
@@ -1920,7 +1907,7 @@ export const poussinEngine: ArcadeGameEngine<PoussinState> = {
           s.roosterBeam = { x: cx, y: cy, life: 0.45 };
           spawnParticles(s.particles, cx, cy, 8, { color: '#fde047', kind: 'feather', speed: 105 });
           fx.bonus();
-          rt.banner = 'Coq Protecteur repousse la belette agile !';
+          rt.banner = 'Le coq repousse la belette !';
         } else {
           rt.lives -= 1;
           s.px = 1;
@@ -1928,10 +1915,10 @@ export const poussinEngine: ArcadeGameEngine<PoussinState> = {
           s.visX = 1;
           s.visY = 7;
           fx.hit();
-          rt.banner = 'La belette agile vous a coupé la route !';
+          rt.banner = 'La belette ! Retour au départ.';
           if (rt.lives <= 0) {
             rt.status = 'gameover';
-            rt.statusText = 'La belette & le renard gardent la basse-cour !';
+            rt.statusText = 'La belette et le renard gardent la basse-cour !';
             return;
           }
         }
@@ -1968,12 +1955,12 @@ export const poussinEngine: ArcadeGameEngine<PoussinState> = {
       s.roosterBeam = null;
       fx.win();
       rt.banner = s.bossFox
-        ? `Basse-cour ${rt.level} · BOSS Chef Renard Blindé & nouveaux obstacles !`
+        ? 'Le Chef Renard arrive !'
         : rt.level === 3
-          ? `Basse-cour 3 (+${allSeeds ? 550 : 300}) · Belette Agile patrouille !`
+          ? 'Attention à la belette !'
           : allSeeds
-            ? `Récolte Parfaite (+550) ! Basse-cour ${rt.level}`
-            : `Maman Poule retrouvée (+300) ! Basse-cour ${rt.level}`;
+            ? 'Toutes les graines ! +550'
+            : 'Maman Poule est là ! +300';
     }
 
     // Smooth visual tile glide for Chick while keeping grid logic deterministic
@@ -1982,14 +1969,10 @@ export const poussinEngine: ArcadeGameEngine<PoussinState> = {
     s.visY += (s.py - s.visY) * glide;
 
     const eaten = s.seeds.filter((sd) => sd.taken).length;
-    const passives: string[] = [];
-    if (s.chiliTimer > 0) passives.push(`Piment ${Math.ceil(s.chiliTimer)}s`);
-    if (s.featherShield > 0) passives.push(`Plume×${s.featherShield}`);
 
     rt.metrics = [
       { label: 'Graines', value: `${eaten}/${s.seeds.length}`, tone: 'good' },
-      { label: 'Coups', value: `${s.moves}` },
-      ...(passives.length > 0 ? [{ label: 'Bonus', value: passives.join(' · '), tone: 'good' as const }] : []),
+      ...bonusPills({ Piment: s.chiliTimer }, s.featherShield),
     ];
   },
   draw: (ctx, rt) => {

@@ -1,4 +1,4 @@
-import { bossTime, DRAGON_BOSSES, levelNow, type DragonBossKind } from '../levels';
+import { bonusPills, bossTime, DRAGON_BOSSES, levelNow, type DragonBossKind } from '../levels';
 import { ARCADE_H, ARCADE_W, type ArcadeGameEngine } from '../types';
 import {
   drawBossHealthBar,
@@ -1114,33 +1114,15 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
       rt.banner = 'Boss : le Roi Magma entre dans la caverne !';
     }
 
-    const passiveParts: string[] = [];
-    if (powerStacks > 0) passiveParts.push(`Puiss+${powerStacks}`);
-    if (s.speedStacks > 0) passiveParts.push(`Vit+${s.speedStacks}`);
-    if (s.fireRateStacks > 0) passiveParts.push(`Cad+${s.fireRateStacks}`);
-    if (s.orbCount > 0) passiveParts.push(`Orbe×${s.orbCount}`);
-    if (s.shield > 0) passiveParts.push(`Boucl×${s.shield}`);
-
-    const extraTag =
-      s.extraWeapons && s.extraWeapons.length > 0
-        ? `+${s.extraWeapons.map((w) => WEAPON_LABELS[w].slice(0, 3)).join('+')}`
-        : '';
 
     rt.metrics = [
       { label: 'Œufs', value: `${s.eggsRemaining}/5`, tone: s.eggsRemaining <= 2 ? 'warn' : 'good' },
       {
         label: 'Tir',
-        value:
-          s.weaponMode === 'normal'
-            ? powerStacks >= 3
-              ? 'Normal+'
-              : WEAPON_LABELS.normal
-            : `${WEAPON_LABELS[s.weaponMode]}${extraTag} N${s.weaponLevel} ${Math.ceil(s.weaponTimer)}s`,
-        tone: s.weaponMode !== 'normal' || powerStacks >= 3 ? 'good' : 'normal',
+        value: s.weaponMode === 'normal' ? WEAPON_LABELS.normal : `${WEAPON_LABELS[s.weaponMode]} ${Math.ceil(s.weaponTimer)} s`,
+        tone: s.weaponMode === 'normal' ? 'normal' : 'good',
       },
-      ...(passiveParts.length > 0
-        ? [{ label: 'Bonus', value: passiveParts.join(' · '), tone: 'good' as const }]
-        : []),
+      ...bonusPills({}, s.shield),
     ];
   },
   draw: (ctx, rt) => {
@@ -1375,7 +1357,6 @@ export const licorneEngine: ArcadeGameEngine<LicorneState> = {
     banner: 'Tisse des ponts et attrape les étoiles !',
     metrics: [
       { label: 'Magie', value: '100%' },
-      { label: 'Étoiles', value: '0' },
     ],
   }),
   step: (rt, input, dt, fx) => {
@@ -1777,18 +1758,10 @@ export const licorneEngine: ArcadeGameEngine<LicorneState> = {
       rt.banner = 'Le Roi Tempête ! Attrape 3 étoiles.';
     }
 
-    const passives: string[] = [];
-    if (s.prismTimer > 0) passives.push(`Prisme ${Math.ceil(s.prismTimer)}s`);
-    if (s.cometTimer > 0) passives.push(`Comète ${Math.ceil(s.cometTimer)}s`);
-    if (s.wingsStacks > 0) passives.push(`Ail+${s.wingsStacks}`);
-    if (s.shield > 0) passives.push(`Aur×${s.shield}`);
 
     rt.metrics = [
       { label: 'Magie', value: s.prismTimer > 0 ? '∞' : `${Math.round(s.magic)}%`, tone: s.magic < 25 ? 'warn' : 'good' },
-      { label: 'Combo', value: `×${s.combo}`, tone: s.combo > 1 ? 'good' : 'normal' },
-      passives.length > 0
-        ? { label: 'Bonus', value: passives.join(' · '), tone: 'good' }
-        : { label: 'Ciel', value: grounded ? 'Porté' : 'Vol' },
+      ...bonusPills({ Prisme: s.prismTimer, Comète: s.cometTimer }, s.shield),
     ];
   },
   draw: (ctx, rt) => {
@@ -1946,7 +1919,7 @@ export const chouetteEngine: ArcadeGameEngine<ChouetteState> = {
     banner: 'Pique vers le sol quand ça bouge !',
     metrics: [
       { label: 'Prises', value: '0' },
-      { label: 'Nuit', value: '62s' },
+      { label: 'Nuit', value: '62 s' },
     ],
   }),
   step: (rt, input, dt, fx) => {
@@ -2274,15 +2247,11 @@ export const chouetteEngine: ArcadeGameEngine<ChouetteState> = {
         s.brambles.push({ x: 240, y: 325, r: 22 });
       }
     }
-    const passives: string[] = [];
-    if (s.moonlightTimer > 0) passives.push(`Lune ${Math.ceil(s.moonlightTimer)}s`);
-    if (s.featherStacks > 0) passives.push(`Plm+${s.featherStacks}`);
-    if (s.shield > 0) passives.push(`Mant×${s.shield}`);
 
     rt.metrics = [
-      { label: 'Prises', value: `${s.catches} · ×${s.combo}`, tone: 'good' },
-      { label: 'Nuit', value: `${Math.ceil(s.timer)}s`, tone: s.timer < 12 ? 'warn' : 'normal' },
-      ...(passives.length > 0 ? [{ label: 'Bonus', value: passives.join(' · '), tone: 'good' as const }] : []),
+      { label: 'Prises', value: `${s.catches}`, tone: 'good' },
+      { label: 'Nuit', value: `${Math.ceil(s.timer)} s`, tone: s.timer < 12 ? 'warn' : 'normal' },
+      ...bonusPills({ Lune: s.moonlightTimer }, s.shield),
     ];
   },
   draw: (ctx, rt) => {

@@ -7,7 +7,7 @@ import type { ArcadeInput, AudioFxBridge } from './types';
 import { stickKeys, type StickKey } from './stick';
 import { backdrop, strip } from './decor/pinceaux';
 import { computeView, UNDER_CONTROLS } from './view';
-import { DRAGON_BOSSES, GAME_LEVELS, levelDone, startLevel, victoryStars } from './levels';
+import { bonusPills, DRAGON_BOSSES, GAME_LEVELS, levelDone, startLevel, victoryStars } from './levels';
 
 function emptyInput(): ArcadeInput {
   return {
@@ -85,7 +85,6 @@ test('all 15 arcade engines initialize cleanly and survive 2.5s without input', 
     const rt = engine.createInitial();
     assert.equal(rt.status, 'playing', `${id} should start in playing state`);
     assert.ok(Number.isFinite(rt.score), `${id} initial score must be finite`);
-    assert.ok(rt.metrics.length >= 1, `${id} should expose HUD metrics`);
 
     for (let i = 0; i < 150; i++) {
       engine.step(rt, neutral, 1 / 60, fx);
@@ -100,6 +99,7 @@ test('all 15 arcade engines initialize cleanly and survive 2.5s without input', 
       Number.isFinite(rt.score),
       `${id} score must stay finite after stepping`,
     );
+    for (const m of rt.metrics) assert.doesNotMatch(`${m.label} ${m.value}`, /[a-zé]\+\d| · /, `${id} : des mots entiers`);
   }
 });
 
@@ -1985,4 +1985,13 @@ test('décors : peints une seule fois, sans trou au raccord, et les plus anciens
   strip(ctx, 'plan', 720, 0, 100, 0, () => { painted += 1; });
   assert.equal(painted, 2, 'repeint après avoir été oublié');
   page.document = before;
+});
+
+test('étiquettes : mots entiers, et la barre d’étape du cheval reste là quand un bonus est actif', () => {
+  assert.deepEqual(bonusPills({ Aimant: 7.2, Cape: 0 }, 2).map((m) => `${m.label} ${m.value}`), ['Aimant 8 s', 'Bouclier ×2']);
+  const rt = ARCADE_ENGINES.cheval.createInitial();
+  rt.state.shield = 1;
+  rt.state.wingsTimer = 5;
+  ARCADE_ENGINES.cheval.step(rt, emptyInput(), 1 / 60, stubFx());
+  assert.deepEqual(rt.metrics.map((m) => m.label), ['Étape', 'Énergie', 'Ailes', 'Bouclier']);
 });

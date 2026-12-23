@@ -1,4 +1,4 @@
-import { bossTime, levelNow } from '../levels';
+import { bonusPills, bossTime, levelNow } from '../levels';
 import { ARCADE_H, ARCADE_W, type ArcadeGameEngine } from '../types';
 import {
   drawBossHealthBar,
@@ -193,7 +193,7 @@ export const chatEngine: ArcadeGameEngine<ChatState> = {
       level: 1,
       status: 'playing',
       statusText: '',
-      banner: 'Nuit 1 · Attrapez les orbes et enchaînez les souris !',
+      banner: 'Attrape toutes les souris !',
       metrics: [
         { label: 'Souris', value: '0/5' },
         { label: 'Alerte', value: '0%' },
@@ -275,7 +275,7 @@ export const chatEngine: ArcadeGameEngine<ChatState> = {
       fx.hit();
       if (rt.lives <= 0) {
         rt.status = 'gameover';
-        rt.statusText = 'Vous avez glissé du toit !';
+        rt.statusText = 'Tu as glissé du toit !';
         return;
       }
     }
@@ -290,30 +290,30 @@ export const chatEngine: ArcadeGameEngine<ChatState> = {
         if (bn.kind === 'cape') {
           s.capeTimer = Math.min(20, s.capeTimer + 10);
           s.suspicion = 0;
-          rt.banner = 'Cape d’Ombre activée : invisible aux projecteurs (10s) !';
-          s.popups.push({ x: s.x, y: s.y - 34, text: 'Cape Ombre!', color: '#d8b4fe', life: 1.1 });
+          rt.banner = 'Cape d’ombre : les lumières ne te voient plus !';
+          s.popups.push({ x: s.x, y: s.y - 34, text: 'Cape Ombre !', color: '#d8b4fe', life: 1.1 });
         } else if (bn.kind === 'boots') {
           if (s.bootsStacks < 3) {
             s.bootsStacks += 1;
-            rt.banner = `Agilité Féline ×${s.bootsStacks} : course et saut boostés !`;
+            rt.banner = 'Bottes de chat : tu cours et sautes mieux !';
             s.popups.push({ x: s.x, y: s.y - 34, text: `Agilité+${s.bootsStacks}`, color: '#4ade80', life: 1.1 });
           } else {
             rt.score += 120;
-            s.popups.push({ x: s.x, y: s.y - 34, text: '+195!', color: '#4ade80', life: 1.0 });
+            s.popups.push({ x: s.x, y: s.y - 34, text: '+195 !', color: '#4ade80', life: 1.0 });
           }
         } else if (bn.kind === 'magnet') {
           s.magnetTimer = Math.min(22, s.magnetTimer + 12);
-          rt.banner = 'Aimant à Souris activé (12s) : portée + score doublés !';
-          s.popups.push({ x: s.x, y: s.y - 34, text: 'Aimant!', color: '#fde047', life: 1.1 });
+          rt.banner = 'Aimant à souris : points doublés !';
+          s.popups.push({ x: s.x, y: s.y - 34, text: 'Aimant !', color: '#fde047', life: 1.1 });
         } else {
           if (rt.lives < rt.maxLives) {
             rt.lives = Math.min(rt.maxLives, rt.lives + 1);
-            rt.banner = 'Lait Doré : +1 vie et +75 pts !';
-            s.popups.push({ x: s.x, y: s.y - 34, text: '+1 Vie!', color: '#fda4af', life: 1.1 });
+            rt.banner = 'Lait doré : une vie de plus !';
+            s.popups.push({ x: s.x, y: s.y - 34, text: '+1 Vie !', color: '#fda4af', life: 1.1 });
           } else {
             rt.score += 125;
-            rt.banner = 'Lait Doré : +200 pts !';
-            s.popups.push({ x: s.x, y: s.y - 34, text: '+200!', color: '#fda4af', life: 1.1 });
+            rt.banner = 'Lait doré : +200 points !';
+            s.popups.push({ x: s.x, y: s.y - 34, text: '+200 !', color: '#fda4af', life: 1.1 });
           }
         }
       }
@@ -353,10 +353,10 @@ export const chatEngine: ArcadeGameEngine<ChatState> = {
         s.invuln = 2.2;
         rt.lives -= 1;
         fx.hit();
-        rt.banner = 'Oups, repéré par la lumière ! Cache-toi près des cheminées.';
+        rt.banner = 'Aïe, la lumière ! Cache-toi près des cheminées.';
         if (rt.lives <= 0) {
           rt.status = 'gameover';
-          rt.statusText = 'Les gardiens des toits t’ont repéré !';
+          rt.statusText = 'Les gardiens des toits ont vu ton chat !';
           return;
         }
       }
@@ -425,10 +425,10 @@ export const chatEngine: ArcadeGameEngine<ChatState> = {
           life: 1.0,
         });
         rt.banner = m.golden
-          ? `Souris dorée ! +${pts} pts (Combo ×${s.combo - 1})`
+          ? `Souris dorée ! +${pts}`
           : caughtByKitten
-            ? `Chaton allié a bondi sur une souris (+${pts} pts) !`
-            : `Chasse silencieuse +${pts} pts !`;
+            ? `Le chaton attrape une souris ! +${pts}`
+            : `Souris attrapée ! +${pts}`;
 
         // Chance to drop extra rooftop bonus
         if (s.bonuses.length < 3 && Math.random() < 0.45) {
@@ -457,13 +457,13 @@ export const chatEngine: ArcadeGameEngine<ChatState> = {
           s.vy = -460;
           rt.score += 150;
           fx.good();
-          s.popups.push({ x: s.crow.x, y: s.crow.y - 18, text: 'Corbeau +150!', color: '#fde047', life: 1.0 });
+          s.popups.push({ x: s.crow.x, y: s.crow.y - 18, text: 'Corbeau +150 !', color: '#fde047', life: 1.0 });
         } else if (distCrow < 26 && !s.hiddenInShadow && s.invuln <= 0) {
           s.invuln = 1.6;
           s.suspicion = Math.min(100, s.suspicion + 40);
           fx.warn();
-          s.popups.push({ x: s.x, y: s.y - 28, text: 'Croa!', color: '#f87171', life: 0.9 });
-          rt.banner = 'Corbeau alerteur ! Sautez-lui dessus ou accroupissez-vous !';
+          s.popups.push({ x: s.x, y: s.y - 28, text: 'Croa !', color: '#f87171', life: 0.9 });
+          rt.banner = 'Un corbeau ! Saute-lui dessus ou baisse-toi.';
         }
       }
     }
@@ -479,11 +479,11 @@ export const chatEngine: ArcadeGameEngine<ChatState> = {
           s.combo = 1;
           rt.lives -= 1;
           fx.hit();
-          s.popups.push({ x: s.x, y: s.y - 26, text: 'Zzzap!', color: '#f87171', life: 1.0 });
-          rt.banner = 'Fil électrique ! Attendez qu’il soit éteint pour passer !';
+          s.popups.push({ x: s.x, y: s.y - 26, text: 'Zzzap !', color: '#f87171', life: 1.0 });
+          rt.banner = 'Fil électrique : attends qu’il s’éteigne.';
           if (rt.lives <= 0) {
             rt.status = 'gameover';
-            rt.statusText = 'Touché par un câble sous tension sur les toits !';
+            rt.statusText = 'Aïe, le fil électrique !';
             return;
           }
           break;
@@ -514,16 +514,16 @@ export const chatEngine: ArcadeGameEngine<ChatState> = {
         if (b.hp <= 0) {
           rt.score += 600;
           fx.win();
-          s.popups.push({ x: b.x, y: b.y - 45, text: 'BOSS KO +600!', color: '#fde047', life: 1.4 });
-          rt.banner = 'Gros Matou Vigile vaincu (+600 pts) !';
+          s.popups.push({ x: b.x, y: b.y - 45, text: 'BOSS KO +600 !', color: '#fde047', life: 1.4 });
+          rt.banner = 'Gros Matou vaincu ! +600';
           s.bonuses.push({ x: b.x, y: b.y - 30, kind: 'cape' });
           s.boss = null;
         } else {
           rt.score += 200;
           if (fx.bossHit) fx.bossHit();
           else fx.good();
-          s.popups.push({ x: b.x, y: b.y - 45, text: `Touché! (${b.hp} PV)`, color: '#fb923c', life: 1.0 });
-          rt.banner = `Bon saut sur Gros Matou ! Encore ${b.hp} coup(s) !`;
+          s.popups.push({ x: b.x, y: b.y - 45, text: `Touché ! Encore ${b.hp}`, color: '#fb923c', life: 1.0 });
+          rt.banner = `Bien sauté ! Encore ${b.hp} fois.`;
         }
       } else if (
         b.invuln <= 0 &&
@@ -535,17 +535,17 @@ export const chatEngine: ArcadeGameEngine<ChatState> = {
         s.combo = 1;
         rt.lives -= 1;
         fx.hit();
-        rt.banner = 'Gros Matou vous a attrapé ! Sautez sur sa tête !';
+        rt.banner = 'Aïe, le Gros Matou ! Saute sur sa tête.';
         if (rt.lives <= 0) {
           rt.status = 'gameover';
-          rt.statusText = 'Le Gros Matou Vigile garde les toits !';
+          rt.statusText = 'Le Gros Matou garde les toits !';
           return;
         }
       }
     }
 
     if (remaining === 0 && s.boss && s.boss.hp > 0) {
-      rt.banner = `Boss de fin de nuit : sautez sur le Gros Matou (${s.boss.hp} PV) !`;
+      rt.banner = `Voici le Gros Matou : saute ${s.boss.hp} fois sur sa tête !`;
     }
 
     if (remaining === 0 && (!s.boss || s.boss.hp <= 0)) {
@@ -565,31 +565,21 @@ export const chatEngine: ArcadeGameEngine<ChatState> = {
       s.suspicion = 0;
       fx.win();
       if (rt.level === 2) {
-        rt.banner = 'Nuit 2 (+300) · Chaton compagnon, Corbeau & BOSS Gros Matou !';
+        rt.banner = 'Un chaton vient t’aider !';
       } else if (rt.level === 3) {
-        rt.banner = 'Nuit 3 (+300) · Attention aux fils électriques et au 3e projecteur !';
+        rt.banner = 'Attention aux fils électriques !';
       } else {
         rt.banner = s.boss
-          ? `Nuit ${rt.level} (+300) · BOSS Gros Matou Vigile en patrouille !`
-          : `Toits nettoyés (+300) ! Nuit ${rt.level}`;
+          ? 'Le Gros Matou est de retour !'
+          : 'Toutes les souris sont attrapées !';
       }
     }
 
-    const activeEffects: string[] = [];
-    if (s.capeTimer > 0) activeEffects.push(`Cape ${Math.ceil(s.capeTimer)}s`);
-    if (s.magnetTimer > 0) activeEffects.push(`Aimant ${Math.ceil(s.magnetTimer)}s`);
-    if (s.bootsStacks > 0) activeEffects.push(`Agil+${s.bootsStacks}`);
 
     rt.metrics = [
       { label: 'Souris', value: `${5 - remaining}/5`, tone: 'good' },
-      { label: 'Combo', value: `×${s.combo}`, tone: s.combo > 1 ? 'good' : 'normal' },
-      activeEffects.length > 0
-        ? { label: 'Bonus', value: activeEffects.join(' · '), tone: 'good' }
-        : {
-            label: 'Alerte',
-            value: `${Math.round(s.suspicion)}%`,
-            tone: s.suspicion > 55 ? 'warn' : 'normal',
-          },
+      { label: 'Alerte', value: `${Math.round(s.suspicion)}%`, tone: s.suspicion > 55 ? 'warn' : 'normal' },
+      ...bonusPills({ Cape: s.capeTimer, Aimant: s.magnetTimer }),
     ];
   },
   draw: (ctx, rt) => {
@@ -836,10 +826,10 @@ export const chienEngine: ArcadeGameEngine<ChienState> = {
     level: 1,
     status: 'playing',
     statusText: '',
-    banner: 'Appuyez sur Flairer pour détecter les os et attrapez les bonus !',
+    banner: 'Flaire pour trouver les os !',
     metrics: [
       { label: 'Os', value: '0/5' },
-      { label: 'Temps', value: '58s' },
+      { label: 'Temps', value: '58 s' },
     ],
   }),
   step: (rt, input, dt, fx) => {
@@ -861,7 +851,7 @@ export const chienEngine: ArcadeGameEngine<ChienState> = {
 
     if (s.timer <= 0) {
       rt.status = 'gameover';
-      rt.statusText = `Fin du temps ! Tu as déterré ${s.dugCount} os dans le jardin.`;
+      rt.statusText = `Fin du temps ! Tu as trouvé ${s.dugCount} os.`;
       return;
     }
 
@@ -919,7 +909,7 @@ export const chienEngine: ArcadeGameEngine<ChienState> = {
         if (bn.kind === 'turbo') {
           if (s.turboStacks < 4) {
             s.turboStacks += 1;
-            rt.banner = `Pattes Turbo ×${s.turboStacks} : course +${s.turboStacks * 16}% !`;
+            rt.banner = 'Pattes turbo : tu cours plus vite !';
             s.popups.push({ x: s.x, y: s.y - 24, text: `Turbo+${s.turboStacks}`, color: '#4ade80', life: 1.1 });
           } else {
             rt.score += 120;
@@ -927,20 +917,20 @@ export const chienEngine: ArcadeGameEngine<ChienState> = {
         } else if (bn.kind === 'radar') {
           if (s.radarStacks < 3) {
             s.radarStacks += 1;
-            rt.banner = `Super Flair ×${s.radarStacks} : portée radar augmentée !`;
+            rt.banner = 'Super flair : tu sens de plus loin !';
             s.popups.push({ x: s.x, y: s.y - 24, text: `Flair+${s.radarStacks}`, color: '#38bdf8', life: 1.1 });
           } else {
             rt.score += 120;
           }
         } else if (bn.kind === 'magnet') {
           s.magnetTimer = Math.min(24, s.magnetTimer + 12);
-          rt.banner = 'Aimant à Os activé (12s) : attire et déterre automatiquement !';
-          s.popups.push({ x: s.x, y: s.y - 24, text: 'Aimant Os!', color: '#fde047', life: 1.1 });
+          rt.banner = 'Aimant à os : ils viennent tout seuls !';
+          s.popups.push({ x: s.x, y: s.y - 24, text: 'Aimant Os !', color: '#fde047', life: 1.1 });
         } else {
           s.timer = Math.min(72, s.timer + 5);
           rt.score += 75;
-          rt.banner = 'Croquette Chrono : +5s et +150 pts !';
-          s.popups.push({ x: s.x, y: s.y - 24, text: '+5s!', color: '#fda4af', life: 1.1 });
+          rt.banner = 'Croquette : 5 secondes de plus !';
+          s.popups.push({ x: s.x, y: s.y - 24, text: '+5s !', color: '#fda4af', life: 1.1 });
         }
       }
     }
@@ -962,10 +952,10 @@ export const chienEngine: ArcadeGameEngine<ChienState> = {
         size: 4.5,
         life: 0.55,
       });
-      s.popups.push({ x: b.x, y: b.y - 14, text: `+${pts}!`, color: b.golden ? '#fde047' : '#ffffff', life: 1.0 });
+      s.popups.push({ x: b.x, y: b.y - 14, text: `+${pts} !`, color: b.golden ? '#fde047' : '#ffffff', life: 1.0 });
       rt.banner = b.golden
-        ? `Os en or déterré (+${pts}, Combo ×${s.combo - 1}) !`
-        : `Wouf ! Os trouvé (+${pts})`;
+        ? `Un os en or ! +${pts}`
+        : `Wouf, un os ! +${pts}`;
       if (s.bonuses.length < 3 && (b.golden || Math.random() < 0.35)) {
         const pool: ChienBonusKind[] = ['turbo', 'radar', 'magnet', 'treat'];
         s.bonuses.push({
@@ -1020,7 +1010,7 @@ export const chienEngine: ArcadeGameEngine<ChienState> = {
           if (hg.curledTimer <= 0 && Math.hypot(hg.x - s.x, hg.y - s.y) < 155) {
             hg.curledTimer = 4.0;
             rt.score += 90;
-            s.popups.push({ x: hg.x, y: hg.y - 16, text: 'Hérisson +90!', color: '#fde047', life: 1.0 });
+            s.popups.push({ x: hg.x, y: hg.y - 16, text: 'Hérisson +90 !', color: '#fde047', life: 1.0 });
           }
         }
       }
@@ -1039,7 +1029,7 @@ export const chienEngine: ArcadeGameEngine<ChienState> = {
         s.frisbee.y = 120 + Math.random() * (ARCADE_H - 240);
         s.frisbee.vx = 185 + rt.level * 15;
         s.frisbee.vy = (Math.random() - 0.5) * 90;
-        rt.banner = 'Frisbee lancé ! Attrapez-le pour gagner un bonus !';
+        rt.banner = 'Un frisbee ! Attrape-le.';
       }
     } else {
       s.frisbee.x += s.frisbee.vx * dt;
@@ -1051,8 +1041,8 @@ export const chienEngine: ArcadeGameEngine<ChienState> = {
         rt.score += pts;
         s.timer = Math.min(72, s.timer + 4);
         fx.win();
-        s.popups.push({ x: s.x, y: s.y - 24, text: `Frisbee +${pts}!`, color: '#38bdf8', life: 1.2 });
-        rt.banner = `Super prise de frisbee (+${pts} pts, +4s) !`;
+        s.popups.push({ x: s.x, y: s.y - 24, text: `Frisbee +${pts} !`, color: '#38bdf8', life: 1.2 });
+        rt.banner = `Frisbee attrapé ! +${pts}`;
         const pool: ChienBonusKind[] = ['turbo', 'radar', 'magnet', 'treat'];
         s.bonuses.push({
           x: Math.max(80, Math.min(ARCADE_W - 80, s.x)),
@@ -1120,16 +1110,16 @@ export const chienEngine: ArcadeGameEngine<ChienState> = {
           rt.score += 600;
           s.timer = Math.min(72, s.timer + 6);
           fx.win();
-          s.popups.push({ x: b.x, y: b.y - 26, text: 'TAUPE KO +600!', color: '#fde047', life: 1.3 });
-          rt.banner = 'Méga-Taupe chassée du jardin (+600 pts, +6s) !';
+          s.popups.push({ x: b.x, y: b.y - 26, text: 'TAUPE KO +600 !', color: '#fde047', life: 1.3 });
+          rt.banner = 'La Méga-Taupe s’en va ! +600';
           s.bonuses.push({ x: b.x, y: b.y, kind: 'turbo' });
           s.boss = null;
         } else {
           rt.score += 180;
           if (fx.bossHit) fx.bossHit();
           else fx.good();
-          s.popups.push({ x: b.x, y: b.y - 26, text: `Flair! (${b.hp} PV)`, color: '#fb923c', life: 1.0 });
-          rt.banner = `Méga-Taupe touchée ! Encore ${b.hp} coup(s) !`;
+          s.popups.push({ x: b.x, y: b.y - 26, text: `Flair ! Encore ${b.hp}`, color: '#fb923c', life: 1.0 });
+          rt.banner = `Bien joué ! Encore ${b.hp} fois.`;
         }
       }
     }
@@ -1152,7 +1142,7 @@ export const chienEngine: ArcadeGameEngine<ChienState> = {
           hidden.revealedTimer = 7.0;
           pup.assist = { x: hidden.x, y: hidden.y, timer: 0.55 };
           fx.sonar();
-          s.popups.push({ x: pup.x, y: pup.y - 18, text: 'Ouaf! Flair!', color: '#fde047', life: 1.0 });
+          s.popups.push({ x: pup.x, y: pup.y - 18, text: 'Ouaf ! Flair !', color: '#fde047', life: 1.0 });
         }
       }
       if (pup.digCooldown <= 0) {
@@ -1161,7 +1151,7 @@ export const chienEngine: ArcadeGameEngine<ChienState> = {
           pup.digCooldown = 5.2;
           pup.assist = { x: digTarget.x, y: digTarget.y, timer: 0.5 };
           digBone(digTarget);
-          rt.banner = 'Chiot Éclaireur a déterré un os pour toi !';
+          rt.banner = 'Le chiot a trouvé un os pour toi !';
         }
       }
     }
@@ -1182,15 +1172,15 @@ export const chienEngine: ArcadeGameEngine<ChienState> = {
           hg.curledTimer = 1.6;
           s.timer = Math.max(1, s.timer - 3);
           fx.warn();
-          s.popups.push({ x: hg.x, y: hg.y - 18, text: 'Pique! -3s', color: '#f87171', life: 0.9 });
-          rt.banner = 'Hérisson grognon ! Utilisez Flairer pour l’effrayer !';
+          s.popups.push({ x: hg.x, y: hg.y - 18, text: 'Pique ! -3s', color: '#f87171', life: 0.9 });
+          rt.banner = 'Un hérisson ! Flaire pour le faire partir.';
         }
       }
     }
 
     const leftBones = s.bones.filter((b) => !b.dug).length;
     if (leftBones === 0 && s.boss && s.boss.hp > 0) {
-      rt.banner = `Boss : approchez la Méga-Taupe et appuyez sur Flairer (${s.boss.hp} PV) !`;
+      rt.banner = `La Méga-Taupe ! Approche et flaire ${s.boss.hp} fois.`;
     }
     if (leftBones === 0 && (!s.boss || s.boss.hp <= 0)) {
       if (!rt.goal) rt.level += 1;
@@ -1236,29 +1226,23 @@ export const chienEngine: ArcadeGameEngine<ChienState> = {
       if (rt.goal) {
         rt.banner = s.boss ? 'La Méga-Taupe sort de terre !' : 'Encore des os un peu plus loin !';
       } else if (rt.level === 2) {
-        rt.banner = 'Secteur 2 (+8s) · Chiot allié, Flaques de boue & BOSS Méga-Taupe !';
+        rt.banner = 'Un chiot vient t’aider !';
       } else if (rt.level === 3) {
-        rt.banner = 'Secteur 3 (+8s) · Hérisson grognon dans la pelouse !';
+        rt.banner = 'Attention au hérisson !';
       } else if (rt.level === 4) {
-        rt.banner = 'Secteur 4 (+8s) · Buissons de ronces & 2e Hérisson !';
+        rt.banner = 'Attention aux ronces !';
       } else {
         rt.banner = s.boss
-          ? `Secteur ${rt.level} (+8s) · BOSS Méga-Taupe sort de terre !`
-          : `Nouveau secteur du parc (Niv. ${rt.level}, +8s) !`;
+          ? 'La Méga-Taupe est de retour !'
+          : 'Un nouveau coin du jardin !';
       }
     }
 
-    const passives: string[] = [];
-    if (s.turboStacks > 0) passives.push(`Tur+${s.turboStacks}`);
-    if (s.radarStacks > 0) passives.push(`Flr+${s.radarStacks}`);
-    if (s.magnetTimer > 0) passives.push(`Aim ${Math.ceil(s.magnetTimer)}s`);
 
     rt.metrics = [
       { label: 'Os', value: `${s.bones.length - leftBones}/${s.bones.length}`, tone: 'good' },
-      { label: 'Temps', value: `${Math.ceil(s.timer)}s`, tone: s.timer < 12 ? 'warn' : 'normal' },
-      passives.length > 0
-        ? { label: 'Passifs', value: passives.join(' · '), tone: 'good' }
-        : { label: 'Combo', value: `×${s.combo}`, tone: s.combo > 1 ? 'good' : 'normal' },
+      { label: 'Temps', value: `${Math.ceil(s.timer)} s`, tone: s.timer < 12 ? 'warn' : 'normal' },
+      ...bonusPills({ Aimant: s.magnetTimer }),
     ];
   },
   draw: (ctx, rt) => {
@@ -1469,10 +1453,9 @@ export const lionEngine: ArcadeGameEngine<LionState> = {
     level: 1,
     status: 'playing',
     statusText: '',
-    banner: 'Approchez ou rugissez sur les hyènes et ramassez les bonus royaux !',
+    banner: 'Rugis pour faire fuir les hyènes !',
     metrics: [
       { label: 'Lionceaux', value: '100%' },
-      { label: 'Hyènes', value: '2' },
     ],
   }),
   step: (rt, input, dt, fx) => {
@@ -1571,8 +1554,8 @@ export const lionEngine: ArcadeGameEngine<LionState> = {
       h.vx = Math.cos(a) * 320;
       h.vy = Math.sin(a) * 320;
       rt.score += 120;
-      s.popups.push({ x: h.x, y: h.y - 18, text: '+120!', color: '#fde047', life: 1.0 });
-      rt.banner = 'Rugissement ! Hyène mise en fuite (+120)';
+      s.popups.push({ x: h.x, y: h.y - 18, text: '+120 !', color: '#fde047', life: 1.0 });
+      rt.banner = 'La hyène s’enfuit ! +120';
       maybeDropBonus(h.x, h.y);
     };
 
@@ -1595,16 +1578,16 @@ export const lionEngine: ArcadeGameEngine<LionState> = {
         rt.score += 600;
         s.lastBossLevel = Math.max(s.lastBossLevel, Math.floor(rt.score / 500) + 1);
         fx.win();
-        s.popups.push({ x: b.x, y: b.y - 24, text: 'ALPHA KO +600!', color: '#fde047', life: 1.4 });
-        rt.banner = 'Hyène Alpha vaincue (+600 pts) !';
+        s.popups.push({ x: b.x, y: b.y - 24, text: 'ALPHA KO +600 !', color: '#fde047', life: 1.4 });
+        rt.banner = 'Hyène Alpha vaincue ! +600';
         s.bonuses.push({ x: b.x, y: b.y, kind: 'megaroar' });
         s.boss = null;
       } else {
         rt.score += 200;
         if (fx.bossHit) fx.bossHit();
         else fx.good();
-        s.popups.push({ x: b.x, y: b.y - 24, text: `Repoussée! (${b.hp} PV)`, color: '#fb923c', life: 1.0 });
-        rt.banner = `Hyène Alpha repoussée ! Encore ${b.hp} rugissement(s) !`;
+        s.popups.push({ x: b.x, y: b.y - 24, text: `Repoussée ! Encore ${b.hp}`, color: '#fb923c', life: 1.0 });
+        rt.banner = `Bien rugi ! Encore ${b.hp} fois.`;
       }
     };
 
@@ -1628,7 +1611,7 @@ export const lionEngine: ArcadeGameEngine<LionState> = {
         s.vulture.stunned = 5.5;
         rt.score += 160;
         fx.good();
-        s.popups.push({ x: s.vulture.x, y: s.vulture.y - 18, text: 'Vautour +160!', color: '#fde047', life: 1.0 });
+        s.popups.push({ x: s.vulture.x, y: s.vulture.y - 18, text: 'Vautour +160 !', color: '#fde047', life: 1.0 });
       }
     }
 
@@ -1653,12 +1636,12 @@ export const lionEngine: ArcadeGameEngine<LionState> = {
         fx.bonus();
         if (bn.kind === 'megaroar') {
           s.megaroarTimer = Math.min(24, s.megaroarTimer + 12);
-          rt.banner = 'Méga Rugissement activé (12s) : onde dorée géante !';
-          s.popups.push({ x: s.x, y: s.y - 26, text: 'MégaRugi!', color: '#fde047', life: 1.1 });
+          rt.banner = 'Méga rugissement !';
+          s.popups.push({ x: s.x, y: s.y - 26, text: 'Grrrr !', color: '#fde047', life: 1.1 });
         } else if (bn.kind === 'swift') {
           if (s.swiftStacks < 4) {
             s.swiftStacks += 1;
-            rt.banner = `Foulée Royale ×${s.swiftStacks} : vitesse +${s.swiftStacks * 16}% !`;
+            rt.banner = 'Foulée royale : tu cours plus vite !';
             s.popups.push({ x: s.x, y: s.y - 26, text: `Foulée+${s.swiftStacks}`, color: '#4ade80', life: 1.1 });
           } else {
             rt.score += 120;
@@ -1666,7 +1649,7 @@ export const lionEngine: ArcadeGameEngine<LionState> = {
         } else if (bn.kind === 'mane') {
           if (s.maneOrbs < 2) {
             s.maneOrbs += 1;
-            rt.banner = `Esprit Gardien ×${s.maneOrbs} : repousse les hyènes automatiquement !`;
+            rt.banner = 'Esprit gardien : il repousse les hyènes !';
             s.popups.push({ x: s.x, y: s.y - 26, text: `Esprit×${s.maneOrbs}`, color: '#fb923c', life: 1.1 });
           } else {
             rt.score += 120;
@@ -1674,8 +1657,8 @@ export const lionEngine: ArcadeGameEngine<LionState> = {
         } else {
           s.cubSafety = Math.min(100, s.cubSafety + 25);
           rt.score += 80;
-          rt.banner = 'Soin Royal : +25% protection des lionceaux !';
-          s.popups.push({ x: s.x, y: s.y - 26, text: '+25% Lionceaux!', color: '#fda4af', life: 1.1 });
+          rt.banner = 'Les lionceaux vont mieux !';
+          s.popups.push({ x: s.x, y: s.y - 26, text: 'Lionceaux soignés !', color: '#fda4af', life: 1.1 });
         }
       }
     }
@@ -1719,8 +1702,8 @@ export const lionEngine: ArcadeGameEngine<LionState> = {
         s.comboTimer = 6.5;
         if (streak > 1 && fx.combo) fx.combo(streak);
         else fx.good();
-        s.popups.push({ x: gz.x, y: gz.y - 16, text: `+${pts}!`, color: '#a7f3d0', life: 1.1 });
-        rt.banner = `Embuscade réussie (+${pts}, Combo ×${s.combo - 1}) !`;
+        s.popups.push({ x: gz.x, y: gz.y - 16, text: `+${pts} !`, color: '#a7f3d0', life: 1.1 });
+        rt.banner = `Belle surprise ! +${pts}`;
         maybeDropBonus(gz.x, gz.y);
         gz.x = Math.random() < 0.5 ? 65 : ARCADE_W - 65;
         gz.y = 95 + Math.random() * (ARCADE_H - 180);
@@ -1792,7 +1775,7 @@ export const lionEngine: ArcadeGameEngine<LionState> = {
             if (s.cubSafety <= 0) {
               rt.lives = 0;
               rt.status = 'gameover';
-              rt.statusText = 'L’Hyène Alpha a pris le rocher des lionceaux.';
+              rt.statusText = 'La Hyène Alpha a pris le rocher des lionceaux.';
               return;
             }
           }
@@ -1826,7 +1809,7 @@ export const lionEngine: ArcadeGameEngine<LionState> = {
           spawnParticles(s.particles!, h.x, h.y, 8, { color: '#fde047', kind: 'spark', speed: 120, size: 4.5, life: 0.55 });
           scareHyena(h);
           fx.roar();
-          rt.banner = 'Lionne Gardienne a repoussé une hyène !';
+          rt.banner = 'La lionne a chassé une hyène !';
           break;
         }
       }
@@ -1836,7 +1819,7 @@ export const lionEngine: ArcadeGameEngine<LionState> = {
         rt.score += 140;
         fx.good();
         spawnParticles(s.particles!, s.vulture.x, s.vulture.y, 8, { color: '#fde047', kind: 'feather', speed: 110, size: 4, life: 0.55 });
-        s.popups.push({ x: s.vulture.x, y: s.vulture.y - 18, text: 'Lionne +140!', color: '#fde047', life: 1.0 });
+        s.popups.push({ x: s.vulture.x, y: s.vulture.y - 18, text: 'Lionne +140 !', color: '#fde047', life: 1.0 });
       }
     }
 
@@ -1872,16 +1855,16 @@ export const lionEngine: ArcadeGameEngine<LionState> = {
         s.brambles = [...(s.brambles ?? []), { x: 360, y: 165, r: 22 }];
       }
       if (rt.level === 3) {
-        rt.banner = 'Niv.3 : Vautour Piqueur rôde ! Rugissez pour le faire fuir !';
+        rt.banner = 'Un vautour ! Rugis pour le faire fuir.';
       } else if (rt.level === 4) {
-        rt.banner = 'Niv.4 : Ronces épaisses et meute de 4 hyènes !';
+        rt.banner = 'Attention : quatre hyènes et des ronces !';
       }
     }
     if (rt.level >= 2 && rt.level % 2 === 0 && s.lastBossLevel < rt.level && !s.boss && bossTime(rt, s.time)) {
       s.lastBossLevel = rt.level;
       s.boss = { x: ARCADE_W - 45, y: 110, hp: 4, maxHp: 4, invuln: 0, stunned: 0 };
       fx.warn();
-      rt.banner = 'BOSS Hyène Alpha + Lionne alliée & buissons de ronces !';
+      rt.banner = 'La Hyène Alpha ! Une lionne vient t’aider.';
     }
     while (s.hyenas.length < Math.min(4, Math.max(2, rt.level))) {
       s.hyenas.push({
@@ -1894,17 +1877,10 @@ export const lionEngine: ArcadeGameEngine<LionState> = {
       });
     }
 
-    const passives: string[] = [];
-    if (s.megaroarTimer > 0) passives.push(`Méga ${Math.ceil(s.megaroarTimer)}s`);
-    if (s.swiftStacks > 0) passives.push(`Foul+${s.swiftStacks}`);
-    if (s.maneOrbs > 0) passives.push(`Espr×${s.maneOrbs}`);
 
     rt.metrics = [
       { label: 'Lionceaux', value: `${Math.round(s.cubSafety)}%`, tone: s.cubSafety < 45 ? 'warn' : 'good' },
-      { label: 'Combo', value: `×${s.combo}`, tone: s.combo > 1 ? 'good' : 'normal' },
-      passives.length > 0
-        ? { label: 'Bonus', value: passives.join(' · '), tone: 'good' }
-        : { label: 'Hyènes', value: `${s.hyenas.length}` },
+      ...bonusPills({ 'Méga rugissement': s.megaroarTimer }),
     ];
   },
   draw: (ctx, rt) => {

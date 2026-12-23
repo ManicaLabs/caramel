@@ -7,7 +7,7 @@ import { drawTurtle, drawWhirl } from '../decor/eau';
 import {
   drawBoulder, drawCrack, drawGull, drawIce, drawPenguin, drawSardine, drawSeal, drawSnow, drawSnowball, drawTracks, drawWalrus,
 } from '../decor/pingouin';
-import { bossTime, levelNow } from '../levels';
+import { bonusPills, bossTime, levelNow } from '../levels';
 import { ARCADE_H, ARCADE_W, type ArcadeGameEngine } from '../types';
 import {
   drawBossHealthBar,
@@ -125,9 +125,9 @@ export const chevalEngine: ArcadeGameEngine<ChevalState> = {
     level: choice?.level ?? 1,
     status: 'playing',
     statusText: '',
-    banner: 'Sautez les haies en rythme et attrapez les orbes de Pégase !',
+    banner: 'Saute les haies !',
     metrics: [
-      { label: 'Endurance', value: '100%' },
+      { label: 'Énergie', value: '100%' },
       { label: 'Étape', value: '0/1000m' },
     ],
   }),
@@ -160,7 +160,7 @@ export const chevalEngine: ArcadeGameEngine<ChevalState> = {
     if (s.stamina <= 0 && s.gait > 1) {
       s.gait = 1;
       fx.warn();
-      rt.banner = 'Cheval fatigué — passage au Trot !';
+      rt.banner = 'Ton cheval fatigue : il repasse au trot.';
     }
 
     s.distance += speed * 0.14 * dt;
@@ -253,7 +253,7 @@ export const chevalEngine: ArcadeGameEngine<ChevalState> = {
         if (bn.kind === 'horseshoe') {
           if (s.horseshoeStacks < 4) {
             s.horseshoeStacks += 1;
-            rt.banner = `Fer Doré ×${s.horseshoeStacks} : vitesse et endurance renforcées !`;
+            rt.banner = 'Fer doré : plus vite, plus longtemps !';
             s.popups.push({ x: 160, y: s.y - 52, text: `Fer+${s.horseshoeStacks}`, color: '#4ade80', life: 1.1 });
           } else {
             rt.score += 120;
@@ -261,13 +261,13 @@ export const chevalEngine: ArcadeGameEngine<ChevalState> = {
         } else if (bn.kind === 'wings') {
           s.wingsTimer = Math.min(20, s.wingsTimer + 10);
           s.airJumpsLeft = 1;
-          rt.banner = 'Ailes de Pégase (10s) : double saut céleste activé !';
-          s.popups.push({ x: 160, y: s.y - 52, text: 'Pégase!', color: '#fde047', life: 1.1 });
+          rt.banner = 'Ailes de Pégase : saute deux fois !';
+          s.popups.push({ x: 160, y: s.y - 52, text: 'Pégase !', color: '#fde047', life: 1.1 });
         } else if (bn.kind === 'shield') {
           if (s.shield < 2) {
             s.shield += 1;
-            rt.banner = `Armure de Prairie ×${s.shield} activée !`;
-            s.popups.push({ x: 160, y: s.y - 52, text: 'Armure!', color: '#34d399', life: 1.1 });
+            rt.banner = 'Armure : elle arrête un choc !';
+            s.popups.push({ x: 160, y: s.y - 52, text: 'Armure !', color: '#34d399', life: 1.1 });
           } else {
             rt.score += 120;
           }
@@ -275,8 +275,8 @@ export const chevalEngine: ArcadeGameEngine<ChevalState> = {
           s.stamina = 100;
           if (rt.lives < rt.maxLives) rt.lives = Math.min(rt.maxLives, rt.lives + 1);
           rt.score += 100;
-          rt.banner = 'Carotte Royale : +1 vie et endurance à 100% !';
-          s.popups.push({ x: 160, y: s.y - 52, text: 'Carotte!', color: '#fda4af', life: 1.1 });
+          rt.banner = 'Carotte royale : une vie de plus !';
+          s.popups.push({ x: 160, y: s.y - 52, text: 'Carotte !', color: '#fda4af', life: 1.1 });
         }
       } else if (bn.x < -50) {
         s.bonuses.splice(i, 1);
@@ -291,8 +291,8 @@ export const chevalEngine: ArcadeGameEngine<ChevalState> = {
           ob.hit = true;
           s.stamina = Math.min(100, s.stamina + 40);
           fx.splash();
-          s.popups.push({ x: 160, y: s.y - 45, text: '+40% Endur!', color: '#38bdf8', life: 0.9 });
-          rt.banner = 'Abreuvoir ! +40% endurance';
+          s.popups.push({ x: 160, y: s.y - 45, text: '+ Énergie !', color: '#38bdf8', life: 0.9 });
+          rt.banner = 'De l’eau : ton énergie remonte !';
         } else if (ob.kind === 'mud' && s.y >= 452) {
           ob.hit = true;
           if (rt.level >= 2 && (s.foalMudCooldown ?? 0) <= 0) {
@@ -300,12 +300,12 @@ export const chevalEngine: ArcadeGameEngine<ChevalState> = {
             s.foalAssist = { x: ob.x, y: 468, timer: 0.45 };
             fx.good();
             spawnParticles(s.particles!, ob.x, 464, 7, { color: '#fde047', kind: 'spark', speed: 85, size: 4, life: 0.45 });
-            s.popups.push({ x: 140, y: s.y - 38, text: 'Poulain esquive Boue!', color: '#fde047', life: 0.9 });
+            s.popups.push({ x: 140, y: s.y - 38, text: 'Poulain esquive Boue !', color: '#fde047', life: 0.9 });
           } else {
             s.stamina = Math.max(0, s.stamina - 16);
             fx.splash();
-            s.popups.push({ x: 160, y: s.y - 35, text: 'Boue -16%', color: '#a16207', life: 0.9 });
-            rt.banner = 'Flaque de boue ! Sautez par-dessus pour garder votre élan !';
+            s.popups.push({ x: 160, y: s.y - 35, text: 'Boue !', color: '#a16207', life: 0.9 });
+            rt.banner = 'De la boue ! Saute par-dessus.';
           }
         } else if (ob.kind === 'apple' && (s.y <= 440 || rt.level >= 2)) {
           ob.hit = true;
@@ -318,7 +318,7 @@ export const chevalEngine: ArcadeGameEngine<ChevalState> = {
           fx.bonus();
           spawnParticles(s.particles!, ob.x, 385, 6, { color: '#fca5a5', kind: 'spark', speed: 95, size: 4, life: 0.45 });
           s.popups.push({ x: 160, y: s.y - 45, text: rt.level >= 2 ? `Poulain +${pts}!` : `+${pts}!`, color: '#fca5a5', life: 0.9 });
-          rt.banner = `Pomme croquante (+${pts} pts) !`;
+          rt.banner = `Une pomme ! +${pts}`;
         } else if ((ob.kind === 'fence' || ob.kind === 'wall' || ob.kind === 'bramble') && s.y > 426 && s.invuln <= 0) {
           ob.hit = true;
           if (s.shield > 0) {
@@ -326,8 +326,8 @@ export const chevalEngine: ArcadeGameEngine<ChevalState> = {
             s.invuln = 1.4;
             if (fx.shield) fx.shield();
             else fx.warn();
-            s.popups.push({ x: 160, y: s.y - 50, text: 'Armure!', color: '#34d399', life: 1.0 });
-            rt.banner = 'Armure de Prairie a absorbé l’obstacle !';
+            s.popups.push({ x: 160, y: s.y - 50, text: 'Armure !', color: '#34d399', life: 1.0 });
+            rt.banner = 'L’armure a pris le choc !';
           } else {
             s.invuln = 2.0;
             s.combo = 1;
@@ -335,7 +335,7 @@ export const chevalEngine: ArcadeGameEngine<ChevalState> = {
             fx.hit();
             if (rt.lives <= 0) {
               rt.status = 'gameover';
-              rt.statusText = `Course arrêtée à ${Math.round(s.distance)}m !`;
+              rt.statusText = `Tu as couru ${Math.round(s.distance)} mètres.`;
               return;
             }
           }
@@ -361,15 +361,15 @@ export const chevalEngine: ArcadeGameEngine<ChevalState> = {
           s.shield -= 1;
           s.invuln = 1.2;
           fx.shield?.();
-          s.popups.push({ x: 160, y: s.y - 50, text: 'Armure!', color: '#34d399', life: 0.9 });
+          s.popups.push({ x: 160, y: s.y - 50, text: 'Armure !', color: '#34d399', life: 0.9 });
         } else {
           s.invuln = 1.6;
           rt.lives -= 1;
           fx.hit();
-          rt.banner = 'Corbeau rase-motte ! Restez au sol pour passer dessous !';
+          rt.banner = 'Un corbeau ! Reste au sol, passe dessous.';
           if (rt.lives <= 0) {
             rt.status = 'gameover';
-            rt.statusText = `Stoppé par un corbeau à ${Math.round(s.distance)}m !`;
+            rt.statusText = `Aïe, un corbeau ! Tu as couru ${Math.round(s.distance)} mètres.`;
             return;
           }
         }
@@ -391,7 +391,7 @@ export const chevalEngine: ArcadeGameEngine<ChevalState> = {
         invuln: 0,
       };
       fx.warn();
-      rt.banner = 'BOSS DE FIN D’ÉTAPE : Roi Bison ! Sautez ses 3 ondes de choc !';
+      rt.banner = 'Le Roi Bison ! Saute ses trois ondes.';
     }
 
     if (s.boss && s.boss.hp > 0) {
@@ -414,17 +414,17 @@ export const chevalEngine: ArcadeGameEngine<ChevalState> = {
             s.invuln = 1.4;
             if (fx.shield) fx.shield();
             else fx.warn();
-            s.popups.push({ x: 160, y: s.y - 45, text: 'Armure!', color: '#34d399', life: 1.0 });
-            rt.banner = 'Armure a bloqué l’onde du Roi Bison !';
+            s.popups.push({ x: 160, y: s.y - 45, text: 'Armure !', color: '#34d399', life: 1.0 });
+            rt.banner = 'L’armure a arrêté l’onde !';
           } else {
             s.invuln = 1.8;
             s.combo = 1;
             rt.lives -= 1;
             fx.hit();
-            rt.banner = 'Touché par l’onde ! Sautez par-dessus !';
+            rt.banner = 'Aïe, l’onde ! Saute par-dessus.';
             if (rt.lives <= 0) {
               rt.status = 'gameover';
-              rt.statusText = `Le Roi Bison a arrêté votre galop à ${Math.round(s.distance)}m !`;
+              rt.statusText = `Le Roi Bison barre la route ! Tu as couru ${Math.round(s.distance)} mètres.`;
               return;
             }
           }
@@ -437,16 +437,16 @@ export const chevalEngine: ArcadeGameEngine<ChevalState> = {
             s.targetDist += 1600;
             rt.score += 700;
             fx.win();
-            s.popups.push({ x: b.x, y: 390, text: 'BISON KO +700!', color: '#fde047', life: 1.4 });
-            rt.banner = `Roi Bison vaincu (+700 pts) ! En route pour l’étape ${rt.level} !`;
+            s.popups.push({ x: b.x, y: 390, text: 'BISON KO +700 !', color: '#fde047', life: 1.4 });
+            rt.banner = 'Roi Bison vaincu ! +700';
             s.bonuses.push({ x: 580, y: 365, kind: 'carrot' });
             s.boss = null;
           } else {
             rt.score += 220;
             if (fx.bossHit) fx.bossHit();
             else fx.good();
-            s.popups.push({ x: b.x, y: 390, text: `Esquivé! (${b.hp} PV)`, color: '#fb923c', life: 1.0 });
-            rt.banner = `Onde esquivée ! Roi Bison vacille (${b.hp} PV) !`;
+            s.popups.push({ x: b.x, y: 390, text: `Esquivé ! Encore ${b.hp}`, color: '#fb923c', life: 1.0 });
+            rt.banner = `Bien sauté ! Encore ${b.hp} fois.`;
           }
         } else if (b.waveX < -40) {
           b.waveX = null;
@@ -454,18 +454,11 @@ export const chevalEngine: ArcadeGameEngine<ChevalState> = {
       }
     }
 
-    const gaitLabel = s.gait === 1 ? 'Trot' : s.gait === 2 ? 'Galop' : 'Sprint';
-    const passives: string[] = [];
-    if (s.wingsTimer > 0) passives.push(`Pégase ${Math.ceil(s.wingsTimer)}s`);
-    if (s.horseshoeStacks > 0) passives.push(`Fer+${s.horseshoeStacks}`);
-    if (s.shield > 0) passives.push(`Arm×${s.shield}`);
 
     rt.metrics = [
-      { label: 'Allure', value: `${gaitLabel} ×${s.combo}`, tone: s.combo >= 3 || s.gait === 3 ? 'good' : 'normal' },
-      { label: 'Endur.', value: `${Math.round(s.stamina)}%`, tone: s.stamina < 25 ? 'warn' : 'good' },
-      passives.length > 0
-        ? { label: 'Bonus', value: passives.join(' · '), tone: 'good' }
-        : { label: 'Étape', value: `${Math.round(s.distance)}/${s.targetDist}m` },
+      { label: 'Étape', value: `${Math.round(s.distance)}/${s.targetDist}m` },
+      { label: 'Énergie', value: `${Math.round(s.stamina)}%`, tone: s.stamina < 25 ? 'warn' : 'good' },
+      ...bonusPills({ Ailes: s.wingsTimer }, s.shield),
     ];
   },
   draw: (ctx, rt) => {
@@ -619,11 +612,8 @@ export const dauphinEngine: ArcadeGameEngine<DauphinState> = {
     level: 1,
     status: 'playing',
     statusText: '',
-    banner: 'Plongez (Bas) puis relâchez pour bondir dans les anneaux !',
-    metrics: [
-      { label: 'Combo', value: 'x1' },
-      { label: 'Zone', value: 'Océan' },
-    ],
+    banner: 'Plonge, puis relâche pour bondir !',
+    metrics: [],
   }),
   step: (rt, input, dt, fx) => {
     const s = rt.state;
@@ -657,7 +647,7 @@ export const dauphinEngine: ArcadeGameEngine<DauphinState> = {
         fx.bonus();
         spawnParticles(s.particles, s.x, s.y, 9, { color: '#fde047', kind: 'bubble', speed: 120, size: 5, life: 0.7 });
         s.popups.push({ x: s.x, y: s.y - 30, text: `Vrille ×${flips} +${pts}`, color: '#fde047', life: 1.2 });
-        rt.banner = `Vrille ×${flips} ! +${pts} pts`;
+        rt.banner = `Vrille ×${flips} ! +${pts}`;
       } else if (s.vy > 140 && s.y - s.vy * dt <= surfaceY) {
         spawnParticles(s.particles, s.x, surfaceY, 8, { color: '#e0f2fe', kind: 'bubble', speed: 110, size: 4.5, life: 0.6 });
         fx.splash();
@@ -715,7 +705,7 @@ export const dauphinEngine: ArcadeGameEngine<DauphinState> = {
         if (bn.kind === 'turbofin') {
           if (s.turboStacks < 3) {
             s.turboStacks += 1;
-            rt.banner = `Nageoire Turbo ×${s.turboStacks} : sauts et vrilles boostés !`;
+            rt.banner = 'Nageoire turbo : tu sautes plus haut !';
             s.popups.push({ x: s.x, y: s.y - 26, text: `Turbo+${s.turboStacks}`, color: '#4ade80', life: 1.1 });
           } else {
             rt.score += 120;
@@ -723,20 +713,20 @@ export const dauphinEngine: ArcadeGameEngine<DauphinState> = {
         } else if (bn.kind === 'bubble') {
           if (s.shield < 2) {
             s.shield += 1;
-            rt.banner = `Bulle Bouclier ×${s.shield} : protège des méduses !`;
-            s.popups.push({ x: s.x, y: s.y - 26, text: 'Bulle!', color: '#38bdf8', life: 1.1 });
+            rt.banner = 'Bulle bouclier : elle arrête une méduse !';
+            s.popups.push({ x: s.x, y: s.y - 26, text: 'Bulle !', color: '#38bdf8', life: 1.1 });
           } else {
             rt.score += 120;
           }
         } else if (bn.kind === 'pearl') {
           s.pearlTimer = Math.min(24, s.pearlTimer + 12);
-          rt.banner = 'Perle Aimant activée (12s) : attire perles & élargit les anneaux !';
-          s.popups.push({ x: s.x, y: s.y - 26, text: 'Aimant!', color: '#fde047', life: 1.1 });
+          rt.banner = 'Perle aimant : les anneaux sont plus grands !';
+          s.popups.push({ x: s.x, y: s.y - 26, text: 'Aimant !', color: '#fde047', life: 1.1 });
         } else {
           if (rt.lives < rt.maxLives) rt.lives = Math.min(rt.maxLives, rt.lives + 1);
           rt.score += 125;
-          rt.banner = 'Étoile de Mer : +1 vie et +200 pts !';
-          s.popups.push({ x: s.x, y: s.y - 26, text: '+1 Vie!', color: '#fda4af', life: 1.1 });
+          rt.banner = 'Étoile de mer : une vie de plus !';
+          s.popups.push({ x: s.x, y: s.y - 26, text: '+1 Vie !', color: '#fda4af', life: 1.1 });
         }
       } else if (bn.x < -50) {
         s.bonuses.splice(i, 1);
@@ -793,8 +783,8 @@ export const dauphinEngine: ArcadeGameEngine<DauphinState> = {
         s.combo = Math.min(5, s.combo + 1);
         if (streak > 1 && fx.combo) fx.combo(streak);
         else fx.good();
-        s.popups.push({ x: h.x, y: h.y - 24, text: `+${pts}!`, color: '#86efac', life: 1.1 });
-        rt.banner = `Anneau traversé (+${pts}) ! Combo ×${s.combo}`;
+        s.popups.push({ x: h.x, y: h.y - 24, text: `+${pts} !`, color: '#86efac', life: 1.1 });
+        rt.banner = `Dans l’anneau ! +${pts}`;
 
         if (s.boss && s.boss.hp > 0 && s.boss.invuln <= 0) {
           s.boss.hp -= 1;
@@ -803,16 +793,16 @@ export const dauphinEngine: ArcadeGameEngine<DauphinState> = {
             rt.score += 700;
             s.lastBossLevel = Math.max(s.lastBossLevel, Math.floor(rt.score / 700) + 1);
             fx.win();
-            s.popups.push({ x: s.boss.x, y: s.boss.y - 30, text: 'PIEUVRE KO +700!', color: '#fde047', life: 1.4 });
-            rt.banner = 'Méga-Pieuvre chassée (+700 pts) !';
+            s.popups.push({ x: s.boss.x, y: s.boss.y - 30, text: 'PIEUVRE KO +700 !', color: '#fde047', life: 1.4 });
+            rt.banner = 'La Méga-Pieuvre s’en va ! +700';
             s.bonuses.push({ x: ARCADE_W - 80, y: 260, kind: 'pearl' });
             s.boss = null;
             s.inkBubbles = [];
           } else {
             rt.score += 200;
             fx.bossHit?.();
-            s.popups.push({ x: s.boss.x, y: s.boss.y - 30, text: `Vague! (${s.boss.hp} PV)`, color: '#67e8f9', life: 1.0 });
-            rt.banner = `Anneau propulse une vague sur Méga-Pieuvre (${s.boss.hp} PV) !`;
+            s.popups.push({ x: s.boss.x, y: s.boss.y - 30, text: `Vague ! Encore ${s.boss.hp}`, color: '#67e8f9', life: 1.0 });
+            rt.banner = `La Méga-Pieuvre recule ! Encore ${s.boss.hp} fois.`;
           }
         }
 
@@ -856,7 +846,7 @@ export const dauphinEngine: ArcadeGameEngine<DauphinState> = {
           s.invuln = 1.4;
           if (fx.shield) fx.shield();
           else fx.warn();
-          s.popups.push({ x: s.x, y: s.y - 24, text: 'Bulle!', color: '#38bdf8', life: 1.0 });
+          s.popups.push({ x: s.x, y: s.y - 24, text: 'Bulle !', color: '#38bdf8', life: 1.0 });
         } else {
           s.invuln = 1.8;
           s.combo = 1;
@@ -864,7 +854,7 @@ export const dauphinEngine: ArcadeGameEngine<DauphinState> = {
           fx.hit();
           if (rt.lives <= 0) {
             rt.status = 'gameover';
-            rt.statusText = 'La Méga-Pieuvre a encré les vagues !';
+            rt.statusText = 'La Méga-Pieuvre a noirci toute la mer !';
             return;
           }
         }
@@ -882,8 +872,8 @@ export const dauphinEngine: ArcadeGameEngine<DauphinState> = {
           j.x = ARCADE_W + 120;
           if (fx.shield) fx.shield();
           else fx.warn();
-          s.popups.push({ x: s.x, y: s.y - 26, text: 'Bulle!', color: '#38bdf8', life: 1.0 });
-          rt.banner = 'Bulle Bouclier a protégé votre dauphin !';
+          s.popups.push({ x: s.x, y: s.y - 26, text: 'Bulle !', color: '#38bdf8', life: 1.0 });
+          rt.banner = 'La bulle a pris le choc !';
         } else if (rt.level >= 2 && (s.turtleShieldCooldown ?? 0) <= 0) {
           s.turtleShieldCooldown = 9.0;
           s.invuln = 1.5;
@@ -891,8 +881,8 @@ export const dauphinEngine: ArcadeGameEngine<DauphinState> = {
           j.x = ARCADE_W + 140;
           fx.shield?.();
           spawnParticles(s.particles!, s.x, s.y, 9, { color: '#86efac', kind: 'bubble', speed: 120, size: 5, life: 0.65 });
-          s.popups.push({ x: s.x, y: s.y - 26, text: 'Carapace Tortue!', color: '#86efac', life: 1.0 });
-          rt.banner = 'La Tortue marine vous protège d’une méduse !';
+          s.popups.push({ x: s.x, y: s.y - 26, text: 'Carapace Tortue !', color: '#86efac', life: 1.0 });
+          rt.banner = 'La tortue arrête une méduse !';
         } else {
           s.invuln = 2.0;
           s.combo = 1;
@@ -900,7 +890,7 @@ export const dauphinEngine: ArcadeGameEngine<DauphinState> = {
           fx.hit();
           if (rt.lives <= 0) {
             rt.status = 'gameover';
-            rt.statusText = 'Les méduses ont épuisé votre dauphin !';
+            rt.statusText = 'Trop de méduses ! Ton dauphin se repose.';
             return;
           }
         }
@@ -933,16 +923,16 @@ export const dauphinEngine: ArcadeGameEngine<DauphinState> = {
           s.shield -= 1;
           s.invuln = 1.4;
           fx.shield?.();
-          s.popups.push({ x: s.x, y: s.y - 24, text: 'Bulle!', color: '#38bdf8', life: 0.9 });
+          s.popups.push({ x: s.x, y: s.y - 24, text: 'Bulle !', color: '#38bdf8', life: 0.9 });
         } else {
           s.invuln = 1.8;
           s.combo = 1;
           rt.lives -= 1;
           fx.hit();
-          rt.banner = 'Poisson-globe gonflé ! Passez quand il se dégonfle !';
+          rt.banner = 'Poisson-globe : passe quand il dégonfle.';
           if (rt.lives <= 0) {
             rt.status = 'gameover';
-            rt.statusText = 'Piqué par un poisson-globe !';
+            rt.statusText = 'Aïe, le poisson-globe !';
             return;
           }
         }
@@ -962,7 +952,7 @@ export const dauphinEngine: ArcadeGameEngine<DauphinState> = {
       }
       if (rt.level >= 3 && (!s.puffers || s.puffers.length === 0)) {
         s.puffers = [{ x: ARCADE_W + 140, y: WATER_Y + 95, phase: 0 }];
-        rt.banner = 'Niv.3 : Poisson-globe épineux aperçu dans les profondeurs !';
+        rt.banner = 'Attention au poisson-globe !';
       }
       if (rt.level >= 4 && s.jellies.length < 2) {
         s.jellies.push({ x: ARCADE_W + 220, y: WATER_Y + 150 });
@@ -972,17 +962,11 @@ export const dauphinEngine: ArcadeGameEngine<DauphinState> = {
       s.lastBossLevel = rt.level;
       s.boss = { x: 615, y: 310, hp: 3, maxHp: 3, invuln: 0, inkTimer: 1.3 };
       fx.warn();
-      rt.banner = 'BOSS Méga-Pieuvre + Tortue alliée & Tourbillons marins !';
+      rt.banner = 'La Méga-Pieuvre ! Une tortue vient t’aider.';
     }
-    const passives: string[] = [];
-    if (s.pearlTimer > 0) passives.push(`Aim ${Math.ceil(s.pearlTimer)}s`);
-    if (s.turboStacks > 0) passives.push(`Turb+${s.turboStacks}`);
-    if (s.shield > 0) passives.push(`Bul×${s.shield}`);
 
     rt.metrics = [
-      { label: 'Combo', value: `x${s.combo}`, tone: 'good' },
-      { label: 'Milieu', value: inWater ? 'Plongée' : 'En vol' },
-      ...(passives.length > 0 ? [{ label: 'Bonus', value: passives.join(' · '), tone: 'good' as const }] : []),
+      ...bonusPills({ Perle: s.pearlTimer }, s.shield),
     ];
   },
   draw: (ctx, rt) => {
@@ -1156,9 +1140,8 @@ export const pingouinEngine: ArcadeGameEngine<PingouinState> = {
     level: 1,
     status: 'playing',
     statusText: '',
-    banner: 'Attention à l’inertie de la glace — attrapez les bonus !',
+    banner: 'Ça glisse ! Attrape les sardines.',
     metrics: [
-      { label: 'Vitesse', value: '140' },
       { label: 'Sardines', value: '0' },
     ],
   }),
@@ -1251,25 +1234,25 @@ export const pingouinEngine: ArcadeGameEngine<PingouinState> = {
         fx.bonus();
         if (bn.kind === 'rocket') {
           s.rocketTimer = Math.min(20, s.rocketTimer + 9);
-          rt.banner = 'Fusée Neige (9s) : glisse invincible + points ×2 !';
-          s.popups.push({ x: s.x, y: s.y - 26, text: 'Fusée!', color: '#fb923c', life: 1.1 });
+          rt.banner = 'Fusée de neige : rien ne t’arrête !';
+          s.popups.push({ x: s.x, y: s.y - 26, text: 'Fusée !', color: '#fb923c', life: 1.1 });
         } else if (bn.kind === 'skates') {
           if (s.skatesStacks < 3) {
             s.skatesStacks += 1;
-            rt.banner = `Patins Vifs ×${s.skatesStacks} : virages précis & vitesse+ !`;
+            rt.banner = 'Patins : tu tournes mieux !';
             s.popups.push({ x: s.x, y: s.y - 26, text: `Patins+${s.skatesStacks}`, color: '#4ade80', life: 1.1 });
           } else {
             rt.score += 120;
           }
         } else if (bn.kind === 'magnet') {
           s.magnetTimer = Math.min(24, s.magnetTimer + 12);
-          rt.banner = 'Aimant à Poissons activé (12s) !';
-          s.popups.push({ x: s.x, y: s.y - 26, text: 'Aimant!', color: '#fde047', life: 1.1 });
+          rt.banner = 'Aimant à poissons !';
+          s.popups.push({ x: s.x, y: s.y - 26, text: 'Aimant !', color: '#fde047', life: 1.1 });
         } else {
           if (s.shield < 2) {
             s.shield += 1;
-            rt.banner = `Bouclier Givre ×${s.shield} activé !`;
-            s.popups.push({ x: s.x, y: s.y - 26, text: 'Givre!', color: '#38bdf8', life: 1.1 });
+            rt.banner = 'Bouclier de givre !';
+            s.popups.push({ x: s.x, y: s.y - 26, text: 'Givre !', color: '#38bdf8', life: 1.1 });
           } else {
             rt.score += 120;
           }
@@ -1347,17 +1330,17 @@ export const pingouinEngine: ArcadeGameEngine<PingouinState> = {
           s.invuln = 1.4;
           if (fx.shield) fx.shield();
           else fx.warn();
-          s.popups.push({ x: s.x, y: s.y - 24, text: 'Bouclier Givre!', color: '#38bdf8', life: 1.0 });
-          rt.banner = 'Bouclier Givre vous protège de la fissure !';
+          s.popups.push({ x: s.x, y: s.y - 24, text: 'Bouclier Givre !', color: '#38bdf8', life: 1.0 });
+          rt.banner = 'Le bouclier te sauve de la fissure !';
         } else {
           s.invuln = 2.0;
           s.combo = 1;
           rt.lives -= 1;
           fx.hit();
-          rt.banner = 'Plouf dans la fissure glacée !';
+          rt.banner = 'Plouf dans la fissure !';
           if (rt.lives <= 0) {
             rt.status = 'gameover';
-            rt.statusText = 'La banquise a eu raison de votre glissade !';
+            rt.statusText = 'Trop de plongeons ! Ton pingouin se sèche.';
             return;
           }
         }
@@ -1392,15 +1375,15 @@ export const pingouinEngine: ArcadeGameEngine<PingouinState> = {
           rt.score += 650;
           s.lastBossLevel = Math.max(s.lastBossLevel, Math.floor(rt.score / 500) + 1);
           fx.win();
-          s.popups.push({ x: s.boss.x, y: s.boss.y + 10, text: 'MORSE KO +650!', color: '#fde047', life: 1.4 });
-          rt.banner = 'Roi Morse Polaire vaincu (+650 pts) !';
+          s.popups.push({ x: s.boss.x, y: s.boss.y + 10, text: 'MORSE KO +650 !', color: '#fde047', life: 1.4 });
+          rt.banner = 'Roi Morse vaincu ! +650';
           s.bonuses.push({ x: s.boss.x, y: 120, kind: 'rocket' });
           s.boss = null;
         } else {
           rt.score += 180;
           if (fx.bossHit) fx.bossHit();
           else fx.good();
-          s.popups.push({ x: s.boss.x, y: s.boss.y + 10, text: `Touché! (${s.boss.hp} PV)`, color: '#38bdf8', life: 1.0 });
+          s.popups.push({ x: s.boss.x, y: s.boss.y + 10, text: `Touché ! Encore ${s.boss.hp}`, color: '#38bdf8', life: 1.0 });
         }
       } else if (sb.y < -30) {
         s.snowballs.splice(i, 1);
@@ -1418,8 +1401,8 @@ export const pingouinEngine: ArcadeGameEngine<PingouinState> = {
         bd.x = 85 + Math.random() * (ARCADE_W - 170);
         rt.score += 110;
         fx.good();
-        s.popups.push({ x: sealX, y: s.y - 16, text: 'Phoque Brise +110!', color: '#bae6fd', life: 1.0 });
-        rt.banner = 'Bébé Phoque a brisé un rocher de glace !';
+        s.popups.push({ x: sealX, y: s.y - 16, text: 'Phoque Brise +110 !', color: '#bae6fd', life: 1.0 });
+        rt.banner = 'Le bébé phoque casse un rocher !';
         continue;
       }
       if (s.rocketTimer <= 0 && s.zJump < 20 && s.invuln <= 0 && Math.hypot(bd.x - s.x, bd.y - s.y) < bd.r + 18) {
@@ -1428,16 +1411,16 @@ export const pingouinEngine: ArcadeGameEngine<PingouinState> = {
           s.invuln = 1.4;
           bd.y = -50;
           fx.shield?.();
-          s.popups.push({ x: s.x, y: s.y - 24, text: 'Givre!', color: '#38bdf8', life: 0.9 });
+          s.popups.push({ x: s.x, y: s.y - 24, text: 'Givre !', color: '#38bdf8', life: 0.9 });
         } else {
           s.invuln = 1.8;
           s.combo = 1;
           rt.lives -= 1;
           fx.hit();
-          rt.banner = 'Rocher de glace ! Contournez-le ou sautez par-dessus !';
+          rt.banner = 'Un rocher ! Saute ou contourne-le.';
           if (rt.lives <= 0) {
             rt.status = 'gameover';
-            rt.statusText = 'Collision avec un rocher de glace !';
+            rt.statusText = 'Boum, un rocher de glace !';
             return;
           }
         }
@@ -1457,16 +1440,16 @@ export const pingouinEngine: ArcadeGameEngine<PingouinState> = {
           s.shield -= 1;
           s.invuln = 1.3;
           fx.shield?.();
-          s.popups.push({ x: s.x, y: s.y - 24, text: 'Givre!', color: '#38bdf8', life: 0.9 });
+          s.popups.push({ x: s.x, y: s.y - 24, text: 'Givre !', color: '#38bdf8', life: 0.9 });
         } else {
           s.invuln = 1.6;
           s.combo = 1;
           rt.lives -= 1;
           fx.hit();
-          rt.banner = 'Mouette voleuse ! Esquivez sa trajectoire !';
+          rt.banner = 'Une mouette ! Évite-la.';
           if (rt.lives <= 0) {
             rt.status = 'gameover';
-            rt.statusText = 'Intercepté par les mouettes de la banquise !';
+            rt.statusText = 'Les mouettes ont tout pris !';
             return;
           }
         }
@@ -1482,7 +1465,7 @@ export const pingouinEngine: ArcadeGameEngine<PingouinState> = {
       }
       if (rt.level >= 3 && (!s.seagulls || s.seagulls.length === 0)) {
         s.seagulls = [{ x: 100, y: 425, vx: 155 }];
-        rt.banner = 'Niv.3 : Mouettes voleuses sur la banquise !';
+        rt.banner = 'Attention aux mouettes !';
       }
       if (rt.level >= 4 && (s.boulders?.length ?? 0) < 2) {
         s.boulders = [...(s.boulders ?? []), { x: 495, y: -120, r: 24 }];
@@ -1492,19 +1475,12 @@ export const pingouinEngine: ArcadeGameEngine<PingouinState> = {
       s.lastBossLevel = rt.level;
       s.boss = { x: 360, y: 112, vx: 120 + rt.level * 10, hp: 3, maxHp: 3, invuln: 0, dropTimer: 1.6 };
       fx.warn();
-      rt.banner = 'BOSS Roi Morse + Bébé Phoque allié & Rochers de glace !';
+      rt.banner = 'Le Roi Morse ! Un bébé phoque vient t’aider.';
     }
-    const passives: string[] = [];
-    if (s.rocketTimer > 0) passives.push(`Fusée ${Math.ceil(s.rocketTimer)}s`);
-    if (s.magnetTimer > 0) passives.push(`Aim ${Math.ceil(s.magnetTimer)}s`);
-    if (s.skatesStacks > 0) passives.push(`Pat+${s.skatesStacks}`);
-    if (s.shield > 0) passives.push(`Giv×${s.shield}`);
 
     rt.metrics = [
-      { label: 'Sardines', value: `${s.sardinesCaught} · ×${s.combo}`, tone: 'good' },
-      passives.length > 0
-        ? { label: 'Bonus', value: passives.join(' · '), tone: 'good' }
-        : { label: 'Vitesse', value: `${Math.round(s.vy)}` },
+      { label: 'Sardines', value: `${s.sardinesCaught}`, tone: 'good' },
+      ...bonusPills({ Fusée: s.rocketTimer, Aimant: s.magnetTimer }, s.shield),
     ];
   },
   draw: (ctx, rt) => {
