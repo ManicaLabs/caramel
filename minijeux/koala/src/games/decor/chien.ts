@@ -83,6 +83,10 @@ function paintGarden(ctx: Ctx, level: number) {
     shape(ctx, `M${x + 13},75V31Q${x + 15},28 ${x + 17},31V75Z`, '#e2d8c6');
   }
   // niche, sur le côté droit du fond
+  ctx.save();
+  ctx.translate(566, 84);
+  ctx.scale(0.8, 0.8); // plus petite, son toit ne touche pas le bord : il s'y étirerait en traînée rouge
+  ctx.translate(-566, -84);
   oval(ctx, 566, 84, 62, 10, 'rgba(40,96,48,0.32)');
   shape(ctx, 'M516,84V40L566,10L616,40V84Z', '#e8a657', 3);
   shape(ctx, 'M519,54H613M519,68H613', null, 2, 'rgba(150,86,40,0.45)');
@@ -91,6 +95,7 @@ function paintGarden(ctx: Ctx, level: number) {
   shape(ctx, 'M500,44L561,2Q566,-2 571,2L632,44Q635,50 628,52L566,14L504,52Q497,50 500,44Z', '#e25b52', 3);
   shape(ctx, 'M508,42L562,6', null, 2.4, 'rgba(255,255,255,0.45)');
   oval(ctx, 566, 31, 5, 4, '#fff6e4', 1.6);
+  ctx.restore();
   // gamelle, arrosoir et pots
   shape(ctx, 'M640,84L645,70H677L682,84Z', '#58a9e0', 2.6);
   oval(ctx, 661, 70, 16, 4.6, '#a8683c', 2.4);

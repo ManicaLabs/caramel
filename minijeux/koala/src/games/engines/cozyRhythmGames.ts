@@ -491,7 +491,7 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
         if (s.streak > 0 && s.streak % 5 === 0) {
           s.feverTimer = Math.max(s.feverTimer, 9);
           rt.banner = 'Arc-en-ciel : points doublés !';
-          s.popups.push({ x: 360, y: 155, text: 'FIÈVRE ×2 !', color: '#f472b6', life: 1.2 });
+          s.popups.push({ x: 360, y: 155, text: 'Points ×2 !', color: '#f472b6', life: 1.2 });
         }
         const mult = (s.feverTimer > 0 ? 2 : 1) * (candidate.kind === 'golden' ? 2 : 1);
 
@@ -574,7 +574,7 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
             rt.score += bonusPts;
             s.lastJudgement = `Tenue Parfaite ! +${bonusPts}`;
             fx.good();
-            s.popups.push({ x: LANE_X[c.lane], y: STRIKE_Y - 28, text: `Tenue +${bonusPts} !`, color: '#a3e635', life: 1.0 });
+            s.popups.push({ x: LANE_X[c.lane], y: STRIKE_Y - 28, text: `Bien tenu +${bonusPts} !`, color: '#a3e635', life: 1.0 });
           }
         } else {
           c.holding = false;
@@ -710,7 +710,7 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
         drawCompanionAssistBeam(ctx, fxPos, 86, s.foalAssist.x, s.foalAssist.y, '#fde047', s.foalAssist.timer / 0.52);
       }
       drawFoal(ctx, fxPos, 92, s.ponyBob, s.foalFacing ?? 1, s.foalAssist ? 'happy' : 'open');
-      drawCompanionTag(ctx, fxPos, 62, (s.foalCooldown ?? 0) <= 0 ? 'Poulain Prêt' : 'Poulain', '#fde047');
+      drawCompanionTag(ctx, fxPos, 62, (s.foalCooldown ?? 0) <= 0 ? 'Poulain prêt' : 'Poulain', '#fde047');
     }
     if (diff >= 3) {
       drawMagpie(ctx, s.crowX ?? 110, 62, s.crowVx ?? 95, s.ponyBob * 0.14);
@@ -726,8 +726,8 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
 export type CapyBonusKind = 'tea' | 'towel' | 'duck' | 'peach';
 
 const CAPY_BONUS_VIS: Record<CapyBonusKind, { color: string; symbol: string; tag: string }> = {
-  tea: { color: '#4ade80', symbol: '✦', tag: 'Thé Zen+' },
-  towel: { color: '#38bdf8', symbol: '»', tag: 'Glisse+' },
+  tea: { color: '#4ade80', symbol: '✦', tag: 'Thé' },
+  towel: { color: '#38bdf8', symbol: '»', tag: 'Glisse' },
   duck: { color: '#facc15', symbol: '✧', tag: 'Canard' },
   peach: { color: '#fb7185', symbol: '♥', tag: 'Pêche' },
 };
@@ -764,7 +764,7 @@ export interface CapybaraState {
 export const capybaraEngine: ArcadeGameEngine<CapybaraState> = {
   id: 'capybara',
   controlScheme: 'lr-action',
-  actionLabel: 'Plouf Zen',
+  actionLabel: 'Plouf !',
   backdropColors: ['#a9cfe6', '#3f95b0'],
   instructions:
     'Bouge pour attraper les fruits sur ta tête. « Plouf » remet la tour droite.',
@@ -806,7 +806,7 @@ export const capybaraEngine: ArcadeGameEngine<CapybaraState> = {
     banner: 'Attrape les fruits et garde l’équilibre !',
     metrics: [
       { label: 'Pile', value: '1' },
-      { label: 'Équilibre', value: '100%' },
+      { label: 'Équilibre', value: '100 %' },
     ],
   }),
   step: (rt, input, dt, fx) => {
@@ -986,7 +986,7 @@ export const capybaraEngine: ArcadeGameEngine<CapybaraState> = {
           s.tiltVel += (ice.x >= s.x ? -1 : 1) * 0.85;
           rt.lives -= 1;
           fx.hit();
-          s.popups.push({ x: ice.x, y: ice.y - 12, text: 'Brrr Glaçon !', color: '#7dd3fc', life: 1.0 });
+          s.popups.push({ x: ice.x, y: ice.y - 12, text: 'Brrr ! Un glaçon !', color: '#7dd3fc', life: 1.0 });
           rt.banner = 'Un glaçon ! Évite-le.';
           if (rt.lives <= 0) {
             rt.status = 'gameover';
@@ -1014,7 +1014,7 @@ export const capybaraEngine: ArcadeGameEngine<CapybaraState> = {
           if (s.teaStacks < 3) {
             s.teaStacks += 1;
             rt.banner = 'Thé vert : la tour tient mieux !';
-            s.popups.push({ x: s.x, y: headY - 24, text: `Thé+${s.teaStacks}`, color: '#4ade80', life: 1.1 });
+            s.popups.push({ x: s.x, y: headY - 24, text: 'Ça tient mieux !', color: '#4ade80', life: 1.1 });
           } else {
             rt.score += 120;
           }
@@ -1022,7 +1022,7 @@ export const capybaraEngine: ArcadeGameEngine<CapybaraState> = {
           if (s.towelStacks < 3) {
             s.towelStacks += 1;
             rt.banner = 'Serviette : tu glisses plus vite !';
-            s.popups.push({ x: s.x, y: headY - 24, text: `Glisse+${s.towelStacks}`, color: '#38bdf8', life: 1.1 });
+            s.popups.push({ x: s.x, y: headY - 24, text: 'Plus vite !', color: '#38bdf8', life: 1.1 });
           } else {
             rt.score += 120;
           }
@@ -1037,7 +1037,7 @@ export const capybaraEngine: ArcadeGameEngine<CapybaraState> = {
           if (rt.lives < rt.maxLives) rt.lives = Math.min(rt.maxLives, rt.lives + 1);
           rt.score += 105;
           rt.banner = 'Pêche dorée : une vie de plus !';
-          s.popups.push({ x: s.x, y: headY - 24, text: '+1 Vie !', color: '#fda4af', life: 1.1 });
+          s.popups.push({ x: s.x, y: headY - 24, text: '+1 cœur !', color: '#fda4af', life: 1.1 });
         }
       } else if (bn.y > 520) {
         s.bonuses.splice(i, 1);
@@ -1106,7 +1106,7 @@ export const capybaraEngine: ArcadeGameEngine<CapybaraState> = {
 
     rt.metrics = [
       { label: 'Pile', value: `${s.stack.length}`, tone: 'good' },
-      { label: 'Équilibre', value: `${stability}%`, tone: stability < 35 ? 'warn' : 'normal' },
+      { label: 'Équilibre', value: `${stability} %`, tone: stability < 35 ? 'warn' : 'normal' },
       ...bonusPills({ Canard: s.duckTimer }),
     ];
   },
@@ -1117,7 +1117,7 @@ export const capybaraEngine: ArcadeGameEngine<CapybaraState> = {
     drawSteam(ctx, s);
     if (rt.level >= 3) {
       drawIceMonkey(ctx, s.monkeyX ?? 160, s.monkeyDir ?? 1, s.monkeyThrowTimer ?? 3.4, time);
-      drawCompanionTag(ctx, s.monkeyX ?? 160, 85, 'Singe Taquin', '#fb923c');
+      drawCompanionTag(ctx, s.monkeyX ?? 160, 85, 'Singe taquin', '#fb923c');
     }
     for (const f of s.falling) drawFalling(ctx, f.x, f.y, f.kind, time);
     for (const ice of s.iceCubes ?? []) drawIce(ctx, ice.x, ice.y, time);
@@ -1676,7 +1676,7 @@ export const perroquetEngine: ArcadeGameEngine<PerroquetState> = {
           } else if (rt.level >= 2 && s.toucanHelpReady) {
             s.toucanHelpReady = false;
             fx.warn();
-            s.popups.push({ x: ARCADE_W / 2, y: 120, text: 'Toucan Aide !', color: '#fde047', life: 1.0 });
+            s.popups.push({ x: ARCADE_W / 2, y: 120, text: 'Merci, toucan !', color: '#fde047', life: 1.0 });
             s.phase = 'pause';
             s.timer = 0.9;
             rt.banner = 'Le toucan rejoue la mélodie pour toi !';
@@ -1718,7 +1718,7 @@ export const perroquetEngine: ArcadeGameEngine<PerroquetState> = {
         ctx,
         tx,
         ty - 42,
-        s.toucanHelpReady ? 'Toucan Aide' : 'Toucan',
+        s.toucanHelpReady ? 'Toucan prêt' : 'Toucan',
         s.toucanHelpReady ? '#fde047' : '#cbd5e1',
       );
       if (s.phase === 'repeat' && s.melodySteps[s.playerIndex]) {

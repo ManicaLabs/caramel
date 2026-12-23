@@ -156,6 +156,9 @@ const WEAPON_LABELS: Record<DragonWeaponKind, string> = {
   lightning: 'Éclair',
   vortex: 'Vortex',
 };
+const WEAPON_NAMES: Record<Exclude<DragonWeaponKind, 'normal'>, string> = {
+  triple: 'Triple flamme', phoenix: 'Flammes du phénix', plasma: 'Méga boule', meteor: 'Pluie de météores', lightning: 'Éclair du dragon', vortex: 'Tourbillon de feu',
+};
 
 const BONUS_VISUALS: Record<
   DragonBonusKind,
@@ -167,8 +170,8 @@ const BONUS_VISUALS: Record<
   meteor: { color: '#f97316', symbol: '☄', tag: 'Météore' },
   lightning: { color: '#a855f7', symbol: '⚡', tag: 'Éclair' },
   vortex: { color: '#2dd4bf', symbol: '🌀', tag: 'Vortex' },
-  speed: { color: '#4ade80', symbol: '»', tag: 'Vit+' },
-  firerate: { color: '#f43f5e', symbol: '✦', tag: 'Cad+' },
+  speed: { color: '#4ade80', symbol: '»', tag: 'Vitesse' },
+  firerate: { color: '#f43f5e', symbol: '✦', tag: 'Tir rapide' },
   orb: { color: '#fbbf24', symbol: '✧', tag: 'Orbe' },
   shield: { color: '#34d399', symbol: '🛡', tag: 'Bouclier' },
   heal: { color: '#fb7185', symbol: '♥', tag: 'Soin' },
@@ -606,8 +609,7 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
           if (s.weaponMode === bn.kind) {
             s.weaponLevel = Math.min(DRAGON_CAP.weapon, s.weaponLevel + 1);
             s.weaponTimer = Math.min(48, s.weaponTimer + 18);
-            const lvlTag = s.weaponLevel >= DRAGON_CAP.weapon ? 'MAX' : `Niv.${s.weaponLevel}`;
-            rt.banner = `${WEAPON_LABELS[bn.kind]} amélioré ${lvlTag} (${Math.ceil(s.weaponTimer)}s) !`;
+            rt.banner = `${WEAPON_NAMES[bn.kind]} : encore plus fort !`;
           } else {
             const carriedLevel = s.weaponMode !== 'normal' && s.weaponTimer > 0 ? Math.max(1, s.weaponLevel) : 1;
             if (s.weaponMode !== 'normal' && s.weaponTimer > 0) {
@@ -622,15 +624,7 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
             const comboStr = s.extraWeapons && s.extraWeapons.length > 0
               ? ` + ${s.extraWeapons.map((w) => WEAPON_LABELS[w]).join(' + ')}`
               : '';
-            const labelMap: Record<Exclude<DragonWeaponKind, 'normal'>, string> = {
-              triple: 'Triple Flamme',
-              phoenix: 'Rafale Phénix',
-              plasma: 'Méga Boule',
-              meteor: 'Météores',
-              lightning: 'Éclair Dragon',
-              vortex: 'Vortex Draconique',
-            };
-            rt.banner = `${labelMap[bn.kind]}${comboStr} cumulés (Niv.${carriedLevel}, ${Math.ceil(s.weaponTimer)}s) !`;
+            rt.banner = `${WEAPON_NAMES[bn.kind]}${comboStr} !`;
           }
         }
       } else if (bn.y > ARCADE_H - 35) {
@@ -952,7 +946,7 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
         rt.score += 800;
         s.lastBossLevel = Math.max(s.lastBossLevel, Math.floor(rt.score / 600) + 1);
         fx.win();
-        s.popups.push({ x: b.x, y: b.y + 10, text: `${BOSS_NAME[kind].toUpperCase()} KO +800 !`, color: '#fde047', life: 1.5 });
+        s.popups.push({ x: b.x, y: b.y + 10, text: 'Bravo +800 !', color: '#fde047', life: 1.5 });
         rt.banner = `${BOSS_NAME[kind]} : vaincu ! Attrape les bonus !`;
         s.bonuses.push({ x: Math.max(DRAGON_MIN_X + 24, b.x - 32), y: b.y + 16, vy: 72, kind: 'phoenix' });
         s.bonuses.push({ x: Math.min(DRAGON_MAX_X - 24, b.x + 32), y: b.y + 16, vy: 72, kind: 'speed' });
@@ -979,7 +973,7 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
           rt.score += 40;
           fx.good();
           spawnParticles(s.particles, em.x, em.y, 6, { color: '#fde047', kind: 'spark', speed: 95 });
-          s.popups.push({ x: em.x, y: em.y - 12, text: 'Intercepté +40 !', color: '#fde047', life: 0.8 });
+          s.popups.push({ x: em.x, y: em.y - 12, text: 'Arrêté +40 !', color: '#fde047', life: 0.8 });
           break;
         }
       }
@@ -1088,10 +1082,10 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
       s.discoveredLevel = rt.level;
       if (rt.level === 2) {
         rt.banner = 'Niveau 2 : Bébé Dragon vient t’aider !';
-        s.popups.push({ x: s.x, y: s.y - 36, text: 'Bébé Dragon !', color: '#fde047', life: 1.4 });
+        s.popups.push({ x: s.x, y: s.y - 36, text: 'Bébé dragon !', color: '#fde047', life: 1.4 });
       } else if (rt.level === 3) {
         rt.banner = 'Niveau 3 : un diablotin de feu arrive !';
-        s.popups.push({ x: ARCADE_W / 2, y: 120, text: 'Diablotin de Feu !', color: '#fb923c', life: 1.4 });
+        s.popups.push({ x: ARCADE_W / 2, y: 120, text: 'Diablotin de feu !', color: '#fb923c', life: 1.4 });
       } else if (rt.level === 4) {
         rt.banner = 'Niveau 4 : un 2e Diablotin arrive !';
       }
@@ -1237,7 +1231,7 @@ export const dragonEngine: ArcadeGameEngine<DragonState> = {
         drawCompanionAssistBeam(ctx, bx, by, s.babyBeam.x, s.babyBeam.y, '#fde047', s.babyBeam.life / 0.32);
       }
       drawBabyDragon(ctx, bx, by, s.time, (s.babyCooldown ?? 0) > 0.55);
-      drawCompanionTag(ctx, bx, by - 27, 'Bébé Dragon', '#fde047');
+      drawCompanionTag(ctx, bx, by - 27, 'Bébé dragon', '#fde047');
     }
 
     drawMotionTrail(
@@ -1263,7 +1257,7 @@ export type LicorneBonusKind = 'prism' | 'wings' | 'aura' | 'comet';
 
 const LICORNE_BONUS_VIS: Record<LicorneBonusKind, { color: string; symbol: string; tag: string }> = {
   prism: { color: '#f472b6', symbol: '✦', tag: 'Prisme' },
-  wings: { color: '#4ade80', symbol: '»', tag: 'Ailes+' },
+  wings: { color: '#4ade80', symbol: '»', tag: 'Ailes' },
   aura: { color: '#38bdf8', symbol: '🛡', tag: 'Aura' },
   comet: { color: '#facc15', symbol: '◎', tag: 'Comète' },
 };
@@ -1304,7 +1298,7 @@ export interface LicorneState {
 export const licorneEngine: ArcadeGameEngine<LicorneState> = {
   id: 'licorne',
   controlScheme: 'dpad-action',
-  actionLabel: 'Tisser Pont',
+  actionLabel: 'Arc-en-ciel',
   backdropColors: ['#5b4aa8', '#e3a5cc'],
   instructions:
     'Garde le doigt posé pour tisser un pont arc-en-ciel. Attrape les étoiles.',
@@ -1356,7 +1350,7 @@ export const licorneEngine: ArcadeGameEngine<LicorneState> = {
     statusText: '',
     banner: 'Tisse des ponts et attrape les étoiles !',
     metrics: [
-      { label: 'Magie', value: '100%' },
+      { label: 'Magie', value: '100 %' },
     ],
   }),
   step: (rt, input, dt, fx) => {
@@ -1410,7 +1404,7 @@ export const licorneEngine: ArcadeGameEngine<LicorneState> = {
           spawnParticles(s.particles, cx, threatCloud.y, 7, { color: '#fde047', kind: 'spark', speed: 110 });
           rt.score += 150;
           fx.magic();
-          s.popups.push({ x: cx, y: threatCloud.y - 16, text: 'Purifié +150 !', color: '#f9a8d4', life: 1.0 });
+          s.popups.push({ x: cx, y: threatCloud.y - 16, text: 'Nuage chassé +150 !', color: '#f9a8d4', life: 1.0 });
         }
       }
     }
@@ -1520,7 +1514,7 @@ export const licorneEngine: ArcadeGameEngine<LicorneState> = {
           if (s.wingsStacks < 3) {
             s.wingsStacks += 1;
             rt.banner = 'Ailes d’étoiles : tu voles mieux !';
-            s.popups.push({ x: 155, y: s.y - 30, text: `Ailes+${s.wingsStacks}`, color: '#4ade80', life: 1.1 });
+            s.popups.push({ x: 155, y: s.y - 30, text: 'Plus vite !', color: '#4ade80', life: 1.1 });
           } else {
             rt.score += 120;
           }
@@ -1555,7 +1549,7 @@ export const licorneEngine: ArcadeGameEngine<LicorneState> = {
           c.storm = false;
           rt.score += 150;
           fx.magic();
-          s.popups.push({ x: c.x + c.w / 2, y: c.y - 16, text: 'Purifié +150 !', color: '#f9a8d4', life: 1.0 });
+          s.popups.push({ x: c.x + c.w / 2, y: c.y - 16, text: 'Nuage chassé +150 !', color: '#f9a8d4', life: 1.0 });
         } else if (s.shield > 0) {
           s.shield -= 1;
           s.invuln = 1.5;
@@ -1606,7 +1600,7 @@ export const licorneEngine: ArcadeGameEngine<LicorneState> = {
           s.magic = Math.min(100, s.magic + 25);
           fx.bonus();
           spawnParticles(s.particles, st.x, st.y, 7, { color: fairyGrab ? '#f9a8d4' : '#fde047', kind: 'spark', speed: 105 });
-          s.popups.push({ x: st.x, y: st.y - 16, text: fairyGrab ? `Fée +${pts}!` : `+${pts}!`, color: '#fde047', life: 0.9 });
+          s.popups.push({ x: st.x, y: st.y - 16, text: fairyGrab ? `Fée +${pts} !` : `+${pts} !`, color: '#fde047', life: 0.9 });
 
           if (s.boss && s.boss.hp > 0) {
             const dxB = s.boss.x - 155;
@@ -1661,7 +1655,7 @@ export const licorneEngine: ArcadeGameEngine<LicorneState> = {
           rt.score += 700;
           s.lastBossLevel = Math.max(s.lastBossLevel, Math.floor(rt.score / 600) + 1);
           fx.win();
-          s.popups.push({ x: s.boss.x, y: s.boss.y - 30, text: 'TEMPÊTE KO +700 !', color: '#fde047', life: 1.4 });
+          s.popups.push({ x: s.boss.x, y: s.boss.y - 30, text: 'Bravo +700 !', color: '#fde047', life: 1.4 });
           rt.banner = 'Roi Tempête vaincu ! +700';
           s.bonuses.push({ x: ARCADE_W - 70, y: 240, kind: 'prism' });
           s.boss = null;
@@ -1709,7 +1703,7 @@ export const licorneEngine: ArcadeGameEngine<LicorneState> = {
           cr.x = ARCADE_W + 140;
           rt.score += 140;
           fx.magic();
-          s.popups.push({ x: 155, y: s.y - 26, text: 'Purifié +140 !', color: '#f9a8d4', life: 1.0 });
+          s.popups.push({ x: 155, y: s.y - 26, text: 'Corbeau chassé +140 !', color: '#f9a8d4', life: 1.0 });
         } else if (s.invuln <= 0) {
           if (s.shield > 0) {
             s.shield -= 1;
@@ -1743,7 +1737,7 @@ export const licorneEngine: ArcadeGameEngine<LicorneState> = {
       s.discoveredLevel = rt.level;
       if (rt.level === 2) {
         rt.banner = 'Une fée vient t’aider !';
-        s.popups.push({ x: 155, y: s.y - 36, text: 'Fée Papillon !', color: '#f9a8d4', life: 1.4 });
+        s.popups.push({ x: 155, y: s.y - 36, text: 'Fée papillon !', color: '#f9a8d4', life: 1.4 });
       } else if (rt.level === 3) {
         rt.banner = 'Attention au corbeau !';
       } else if (rt.level === 4 && s.whirlpools.length < 2) {
@@ -1760,7 +1754,7 @@ export const licorneEngine: ArcadeGameEngine<LicorneState> = {
 
 
     rt.metrics = [
-      { label: 'Magie', value: s.prismTimer > 0 ? '∞' : `${Math.round(s.magic)}%`, tone: s.magic < 25 ? 'warn' : 'good' },
+      { label: 'Magie', value: s.prismTimer > 0 ? '∞' : `${Math.round(s.magic)} %`, tone: s.magic < 25 ? 'warn' : 'good' },
       ...bonusPills({ Prisme: s.prismTimer, Comète: s.cometTimer }, s.shield),
     ];
   },
@@ -1816,7 +1810,7 @@ export const licorneEngine: ArcadeGameEngine<LicorneState> = {
         drawCompanionAssistBeam(ctx, fxX, fxY, s.fairyBeam.x, s.fairyBeam.y, '#f9a8d4', s.fairyBeam.life / 0.42);
       }
       drawFairy(ctx, fxX, fxY, s.time, !!s.fairyBeam);
-      drawCompanionTag(ctx, fxX, fxY - 27, 'Fée Papillon', '#f9a8d4');
+      drawCompanionTag(ctx, fxX, fxY - 27, 'Fée papillon', '#f9a8d4');
     }
 
     drawMotionTrail(ctx, s.trail ?? [], s.prismTimer > 0 ? '#fde047' : '#f472b6', 6);
@@ -1834,10 +1828,10 @@ export const licorneEngine: ArcadeGameEngine<LicorneState> = {
 export type ChouetteBonusKind = 'feather' | 'moonlight' | 'shield' | 'hourglass';
 
 const CHOUETTE_BONUS_VIS: Record<ChouetteBonusKind, { color: string; symbol: string; tag: string }> = {
-  feather: { color: '#4ade80', symbol: '»', tag: 'Plume+' },
+  feather: { color: '#4ade80', symbol: '»', tag: 'Plume' },
   moonlight: { color: '#facc15', symbol: '☾', tag: 'Lune' },
   shield: { color: '#38bdf8', symbol: '🛡', tag: 'Manteau' },
-  hourglass: { color: '#fb7185', symbol: '⏱', tag: '+7s' },
+  hourglass: { color: '#fb7185', symbol: '⏱', tag: '+7 s' },
 };
 
 export interface ChouetteState {
@@ -2005,7 +1999,7 @@ export const chouetteEngine: ArcadeGameEngine<ChouetteState> = {
           rt.score += 120;
           fx.bonus();
           spawnParticles(s.particles, nearHawk.x, nearHawk.y, 7, { color: '#fde047', kind: 'spark', speed: 105 });
-          s.popups.push({ x: nearHawk.x, y: nearHawk.y - 18, text: 'Flash Luciole +120 !', color: '#fde047', life: 1.0 });
+          s.popups.push({ x: nearHawk.x, y: nearHawk.y - 18, text: 'Luciole +120 !', color: '#fde047', life: 1.0 });
         }
       }
     }
@@ -2034,7 +2028,7 @@ export const chouetteEngine: ArcadeGameEngine<ChouetteState> = {
           if (s.featherStacks < 3) {
             s.featherStacks += 1;
             rt.banner = 'Plume : tu voles plus vite !';
-            s.popups.push({ x: s.x, y: s.y - 26, text: `Plume+${s.featherStacks}`, color: '#4ade80', life: 1.1 });
+            s.popups.push({ x: s.x, y: s.y - 26, text: 'Plus vite !', color: '#4ade80', life: 1.1 });
           } else {
             rt.score += 120;
           }
@@ -2042,7 +2036,7 @@ export const chouetteEngine: ArcadeGameEngine<ChouetteState> = {
           s.moonlightTimer = Math.min(22, s.moonlightTimer + 12);
           for (const pr of s.preys) pr.golden = true;
           rt.banner = 'Clair de lune : tu attrapes de plus loin !';
-          s.popups.push({ x: s.x, y: s.y - 26, text: 'Clair de Lune !', color: '#fde047', life: 1.1 });
+          s.popups.push({ x: s.x, y: s.y - 26, text: 'Clair de lune !', color: '#fde047', life: 1.1 });
         } else if (bn.kind === 'shield') {
           if (s.shield < 2) {
             s.shield += 1;
@@ -2055,7 +2049,7 @@ export const chouetteEngine: ArcadeGameEngine<ChouetteState> = {
           s.timer = Math.min(78, s.timer + 7);
           rt.score += 60;
           rt.banner = 'Sablier : 7 secondes de plus !';
-          s.popups.push({ x: s.x, y: s.y - 26, text: '+7s !', color: '#fda4af', life: 1.1 });
+          s.popups.push({ x: s.x, y: s.y - 26, text: '+7 s !', color: '#fda4af', life: 1.1 });
         }
       }
     }
@@ -2091,7 +2085,7 @@ export const chouetteEngine: ArcadeGameEngine<ChouetteState> = {
         s.combo = 1;
         s.timer = Math.max(0, s.timer - 2);
         fx.warn();
-        s.popups.push({ x: s.x, y: 515, text: 'Raté -2s', color: '#f87171', life: 0.9 });
+        s.popups.push({ x: s.x, y: 515, text: 'Raté ! −2 s', color: '#f87171', life: 0.9 });
         rt.banner = 'Raté ! Vise les ronds au sol.';
       }
       s.y = 540;
@@ -2117,7 +2111,7 @@ export const chouetteEngine: ArcadeGameEngine<ChouetteState> = {
           const pts = 160 * s.combo;
           rt.score += pts;
           fx.bonus();
-          s.popups.push({ x: hk.x, y: hk.y - 20, text: `Rapace KO +${pts} !`, color: '#fde047', life: 1.1 });
+          s.popups.push({ x: hk.x, y: hk.y - 20, text: `Rapace chassé +${pts} !`, color: '#fde047', life: 1.1 });
           rt.banner = `Rapace étourdi ! +${pts}`;
           maybeSpawnBonus(hk.x, hk.y - 40);
         } else if (s.invuln <= 0) {
@@ -2167,7 +2161,7 @@ export const chouetteEngine: ArcadeGameEngine<ChouetteState> = {
             rt.score += 600;
             s.timer = Math.min(78, s.timer + 8);
             fx.win();
-            s.popups.push({ x: b.x, y: b.y - 24, text: 'AIGLE KO +600 !', color: '#fde047', life: 1.4 });
+            s.popups.push({ x: b.x, y: b.y - 24, text: 'Bravo +600 !', color: '#fde047', life: 1.4 });
             rt.banner = 'Aigle Royal vaincu ! +600';
             s.bonuses.push({ x: b.x, y: b.y, kind: 'moonlight' });
             s.boss = null;
@@ -2239,7 +2233,7 @@ export const chouetteEngine: ArcadeGameEngine<ChouetteState> = {
       s.discoveredLevel = rt.level;
       if (rt.level === 2) {
         rt.banner = 'Une luciole vient t’aider !';
-        s.popups.push({ x: s.x, y: s.y - 32, text: 'Luciole Guide !', color: '#fde047', life: 1.4 });
+        s.popups.push({ x: s.x, y: s.y - 32, text: 'Suis la luciole !', color: '#fde047', life: 1.4 });
       } else if (rt.level === 3 && s.hawks.length < 2) {
         s.hawks.push({ x: 600, y: 215, vx: -145, stunTimer: 0 });
         rt.banner = 'Attention : deux rapaces !';

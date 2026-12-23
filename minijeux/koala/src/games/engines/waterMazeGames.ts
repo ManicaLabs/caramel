@@ -32,7 +32,7 @@ export type OursBonusKind = 'frenzy' | 'reflex' | 'shield' | 'honey';
 
 const OURS_BONUS_VIS: Record<OursBonusKind, { color: string; symbol: string; tag: string }> = {
   frenzy: { color: '#facc15', symbol: '⚡', tag: 'Éclair' },
-  reflex: { color: '#4ade80', symbol: '»', tag: 'Réflexe+' },
+  reflex: { color: '#4ade80', symbol: '»', tag: 'Réflexe' },
   shield: { color: '#38bdf8', symbol: '🛡', tag: 'Écorce' },
   honey: { color: '#fb923c', symbol: '♥', tag: 'Miel' },
 };
@@ -227,12 +227,12 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
           if (bn.kind === 'frenzy') {
             s.frenzyTimer = Math.min(20, s.frenzyTimer + 10);
             rt.banner = 'Patte éclair : tu tapes partout !';
-            s.popups.push({ x: ROCK_X[bn.rockIdx], y: bn.y - 20, text: 'Patte Éclair !', color: '#fde047', life: 1.1 });
+            s.popups.push({ x: ROCK_X[bn.rockIdx], y: bn.y - 20, text: 'Patte éclair !', color: '#fde047', life: 1.1 });
           } else if (bn.kind === 'reflex') {
             if (s.reflexStacks < 3) {
               s.reflexStacks += 1;
               rt.banner = 'Bottes : ta patte est plus rapide !';
-              s.popups.push({ x: ROCK_X[bn.rockIdx], y: bn.y - 20, text: `Réflexe+${s.reflexStacks}`, color: '#4ade80', life: 1.1 });
+              s.popups.push({ x: ROCK_X[bn.rockIdx], y: bn.y - 20, text: 'Pattes plus longues !', color: '#4ade80', life: 1.1 });
             } else {
               rt.score += 120;
             }
@@ -249,7 +249,7 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
             if (rt.lives < rt.maxLives) rt.lives = Math.min(rt.maxLives, rt.lives + 1);
             rt.score += 75;
             rt.banner = 'Miel doré : une vie de plus !';
-            s.popups.push({ x: ROCK_X[bn.rockIdx], y: bn.y - 20, text: 'Miel +1 Vie !', color: '#fb923c', life: 1.1 });
+            s.popups.push({ x: ROCK_X[bn.rockIdx], y: bn.y - 20, text: 'Miel : +1 cœur !', color: '#fb923c', life: 1.1 });
           }
         }
       }
@@ -262,7 +262,7 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
             if (s.frenzyTimer > 0) {
               rt.score += 120;
               fx.good();
-              s.popups.push({ x: ROCK_X[sm.rockIdx], y: sm.y - 16, text: 'Crabe KO +120 !', color: '#fde047', life: 1.0 });
+              s.popups.push({ x: ROCK_X[sm.rockIdx], y: sm.y - 16, text: 'Crabe chassé +120 !', color: '#fde047', life: 1.0 });
             } else if (s.shield > 0) {
               s.shield -= 1;
               if (fx.shield) fx.shield();
@@ -313,7 +313,7 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
           hit = true;
           rt.score += 140 * s.combo;
           fx.good();
-          s.popups.push({ x: ROCK_X[pk.rockIdx], y: pk.y - 18, text: 'Brochet KO !', color: '#fde047', life: 1.0 });
+          s.popups.push({ x: ROCK_X[pk.rockIdx], y: pk.y - 18, text: 'Brochet chassé !', color: '#fde047', life: 1.0 });
         }
       }
 
@@ -343,7 +343,7 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
           const rx = ROCK_X[s.boss.rockIdx];
           rt.score += 600;
           fx.win();
-          s.popups.push({ x: rx, y: 350, text: 'ROI CRABE KO +600 !', color: '#fde047', life: 1.4 });
+          s.popups.push({ x: rx, y: 350, text: 'Bravo +600 !', color: '#fde047', life: 1.4 });
           rt.banner = 'Roi Crabe vaincu ! +600';
           s.bonuses.push({ rockIdx: s.boss.rockIdx, y: 420, vy: -390, kind: 'honey', caught: false });
           s.boss = null;
@@ -476,7 +476,7 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
           rt.score += 90;
           fx.good();
           spawnParticles(s.particles, lx, nearLog.y, 7, { color: '#fde047', kind: 'spark', speed: 105 });
-          s.popups.push({ x: lx, y: nearLog.y - 14, text: 'Ourson Tronc +90 !', color: '#fde047', life: 1.0 });
+          s.popups.push({ x: lx, y: nearLog.y - 14, text: 'Ourson +90 !', color: '#fde047', life: 1.0 });
         }
       }
     }
@@ -568,7 +568,7 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
       s.discoveredLevel = rt.level;
       if (rt.level === 2) {
         rt.banner = 'Un ourson vient t’aider !';
-        s.popups.push({ x: ROCK_X[cubRockIdx], y: 440, text: 'Bébé Ourson !', color: '#fde68a', life: 1.4 });
+        s.popups.push({ x: ROCK_X[cubRockIdx], y: 440, text: 'Voilà l’ourson !', color: '#fde68a', life: 1.4 });
       } else if (rt.level === 3) {
         rt.banner = 'Attention aux brochets !';
       } else if (rt.level >= 4) {
@@ -577,7 +577,7 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
     }
 
     rt.metrics = [
-      { label: 'Hiver', value: `${Math.round(s.winterProgress)}%`, tone: s.winterProgress > 75 ? 'warn' : 'normal' },
+      { label: 'Hiver', value: `${Math.round(s.winterProgress)} %`, tone: s.winterProgress > 75 ? 'warn' : 'normal' },
       ...bonusPills({ 'Patte éclair': s.frenzyTimer }, s.shield),
     ];
   },
@@ -663,8 +663,8 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
 export type BaleineBonusKind = 'megasonar' | 'current' | 'shell' | 'lantern';
 
 const BALEINE_BONUS_VIS: Record<BaleineBonusKind, { color: string; symbol: string; tag: string }> = {
-  megasonar: { color: '#38bdf8', symbol: '◎', tag: 'Écho+' },
-  current: { color: '#4ade80', symbol: '»', tag: 'Nage+' },
+  megasonar: { color: '#38bdf8', symbol: '◎', tag: 'Écho' },
+  current: { color: '#4ade80', symbol: '»', tag: 'Nage' },
   shell: { color: '#f472b6', symbol: '🛡', tag: 'Corail' },
   lantern: { color: '#facc15', symbol: '✧', tag: 'Lanterne' },
 };
@@ -840,7 +840,7 @@ export const baleineEngine: ArcadeGameEngine<BaleineState> = {
           s.turtleBeam = { x: nearAngler.x, y: nearAngler.y, life: 0.42 };
           rt.score += 90;
           fx.sonar();
-          s.popups.push({ x: nearAngler.x, y: nearAngler.y - 16, text: 'Écho Tortue +90 !', color: '#86efac', life: 1.0 });
+          s.popups.push({ x: nearAngler.x, y: nearAngler.y - 16, text: 'Tortue +90 !', color: '#86efac', life: 1.0 });
         } else if (lostCalf) {
           s.turtleBeam = { x: lostCalf.x, y: lostCalf.y, life: 0.42 };
         }
@@ -880,7 +880,7 @@ export const baleineEngine: ArcadeGameEngine<BaleineState> = {
           if (s.boss.hp <= 0) {
             rt.score += 750;
             fx.win();
-            s.popups.push({ x: s.boss.x, y: s.boss.y - 30, text: 'CALMAR KO +750 !', color: '#fde047', life: 1.4 });
+            s.popups.push({ x: s.boss.x, y: s.boss.y - 30, text: 'Bravo +750 !', color: '#fde047', life: 1.4 });
             rt.banner = 'Le Calmar Géant s’en va ! +750';
             s.bonuses.push({ x: s.boss.x, y: s.boss.y, revealed: 6, kind: 'lantern' });
             s.boss = null;
@@ -907,7 +907,7 @@ export const baleineEngine: ArcadeGameEngine<BaleineState> = {
           if (s.megasonarStacks < 3) {
             s.megasonarStacks += 1;
             rt.banner = 'Grand écho : ton sonar porte mieux !';
-            s.popups.push({ x: s.x, y: s.y - 28, text: `Écho+${s.megasonarStacks}`, color: '#38bdf8', life: 1.1 });
+            s.popups.push({ x: s.x, y: s.y - 28, text: 'Sonar plus fort !', color: '#38bdf8', life: 1.1 });
           } else {
             rt.score += 120;
           }
@@ -915,7 +915,7 @@ export const baleineEngine: ArcadeGameEngine<BaleineState> = {
           if (s.currentStacks < 3) {
             s.currentStacks += 1;
             rt.banner = 'Courant marin : tu nages plus vite !';
-            s.popups.push({ x: s.x, y: s.y - 28, text: `Nage+${s.currentStacks}`, color: '#4ade80', life: 1.1 });
+            s.popups.push({ x: s.x, y: s.y - 28, text: 'Plus vite !', color: '#4ade80', life: 1.1 });
           } else {
             rt.score += 120;
           }
@@ -1279,7 +1279,7 @@ export type PoussinBonusKind = 'chili' | 'feather' | 'corn';
 const POUSSIN_BONUS_VIS: Record<PoussinBonusKind, { color: string; symbol: string; tag: string }> = {
   chili: { color: '#f97316', symbol: '⚡', tag: 'Piment' },
   feather: { color: '#38bdf8', symbol: '🛡', tag: 'Plume' },
-  corn: { color: '#facc15', symbol: '★', tag: 'Épi Or' },
+  corn: { color: '#facc15', symbol: '★', tag: 'Épi d’or' },
 };
 
 export interface PoussinState {
@@ -1614,14 +1614,14 @@ export const poussinEngine: ArcadeGameEngine<PoussinState> = {
             if (s.bossFox.hp <= 0) {
               rt.score += 450;
               fx.win();
-              s.popups.push({ x: bpx, y: bpy, text: 'RENARD KO +450 !', color: '#fde047', life: 1.3 });
+              s.popups.push({ x: bpx, y: bpy, text: 'Bravo +450 !', color: '#fde047', life: 1.3 });
               rt.banner = 'Chef Renard vaincu ! +450';
               s.bossFox = null;
             } else {
               rt.score += 180;
               if (fx.bossHit) fx.bossHit();
               else fx.good();
-              s.popups.push({ x: bpx, y: bpy, text: `Botte ! Encore ${s.bossFox.hp}`, color: '#fb923c', life: 1.0 });
+              s.popups.push({ x: bpx, y: bpy, text: `Touché ! Encore ${s.bossFox.hp}`, color: '#fb923c', life: 1.0 });
               rt.banner = 'Bien joué ! Encore une botte de paille.';
             }
           } else {
@@ -1697,7 +1697,7 @@ export const poussinEngine: ArcadeGameEngine<PoussinState> = {
           if (s.weasel) s.weasel.stunTimer = 6;
           rt.score += 120;
           rt.banner = 'Piment : les renards ne bougent plus !';
-          s.popups.push({ x: bx, y: by, text: 'Piment 6s !', color: '#fb923c', life: 1.1 });
+          s.popups.push({ x: bx, y: by, text: 'Piment !', color: '#fb923c', life: 1.1 });
         } else if (bn.kind === 'feather') {
           s.featherShield = Math.min(2, s.featherShield + 1);
           rt.score += 100;
@@ -1748,7 +1748,7 @@ export const poussinEngine: ArcadeGameEngine<PoussinState> = {
         spawnParticles(s.particles, cx, cy, 8, { color: '#fde047', kind: 'feather', speed: 105 });
         fx.bonus();
         rt.banner = 'Le coq te défend !';
-        s.popups.push({ x: cx, y: cy - 16, text: 'Coq Sauveur !', color: '#fde047', life: 1.2 });
+        s.popups.push({ x: cx, y: cy - 16, text: 'Merci, le coq !', color: '#fde047', life: 1.2 });
       } else {
         rt.lives -= 1;
         s.px = 1;
@@ -1793,7 +1793,7 @@ export const poussinEngine: ArcadeGameEngine<PoussinState> = {
           if (bf.hp <= 0) {
             rt.score += 450;
             fx.win();
-            s.popups.push({ x: ox + bf.x * tile + tile / 2, y: oy + bf.y * tile, text: 'RENARD KO +450 !', color: '#fde047', life: 1.3 });
+            s.popups.push({ x: ox + bf.x * tile + tile / 2, y: oy + bf.y * tile, text: 'Bravo +450 !', color: '#fde047', life: 1.3 });
             rt.banner = 'Chef Renard vaincu ! +450';
             s.bossFox = null;
           } else {
