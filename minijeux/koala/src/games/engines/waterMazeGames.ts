@@ -1,4 +1,7 @@
 import {
+  drawBear, drawCrab, drawKingCrab, drawLog, drawPike, drawRipple, drawRock, drawSalmon, drawSwipe, drawTorrent, hurt,
+} from '../decor/ours';
+import {
   drawAngler, drawKrill, drawLantern, drawMine, drawSea, drawSonar, drawSquid, drawWhale, moodOf, whalePose,
 } from '../decor/baleine';
 import { drawTurtle, drawWhirl } from '../decor/eau';
@@ -20,25 +23,18 @@ import {
 } from '../bonusVisuals';
 import {
   drawArmoredFoxBoss,
-  drawKingCrabBoss,
 } from '../bossSprites';
 import {
-  drawBearSprite,
   drawChickSprite,
-  drawCrabSprite,
   drawFoxSprite,
   drawHenSprite,
-  drawSalmonSprite,
   drawSeedSprite,
   drawStrawBaleSprite,
 } from '../sprites';
 import {
   drawCompanionAssistBeam,
   drawCompanionTag,
-  drawCubBearCompanionSprite,
-  drawDriftingLogSprite,
   drawMudPuddleSprite,
-  drawPikeMonsterSprite,
   drawRoosterCompanionSprite,
   drawThornyBrambleSprite,
   drawWeaselMonsterSprite,
@@ -110,7 +106,7 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
   id: 'ours',
   controlScheme: 'lr-action',
   actionLabel: 'Coup de patte',
-  backdropColors: ['#1e3a8a', '#0f172a'],
+  backdropColors: ['#8fd3f2', '#2f7fb4'],
   instructions:
     'Saute de rocher en rocher et donne un coup de patte aux saumons.',
   createInitial: () => ({
@@ -607,31 +603,9 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
   },
   draw: (ctx, rt) => {
     const s = rt.state;
-    const sky = ctx.createLinearGradient(0, 0, 0, ARCADE_H);
-    sky.addColorStop(0, '#0c4a6e');
-    sky.addColorStop(0.5, '#0284c7');
-    sky.addColorStop(1, '#0369a1');
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, ARCADE_W, ARCADE_H);
-
-    // Waterfall foam columns
-    ctx.fillStyle = 'rgba(224, 242, 254, 0.22)';
-    for (const rx of ROCK_X) {
-      ctx.fillRect(rx - 26, 0, 52, 540);
-    }
-    ctx.fillStyle = '#075985';
-    ctx.fillRect(0, 510, ARCADE_W, 130);
-
-    // Boulders
+    drawTorrent(ctx, rt.level, s.time, s.winterProgress);
     for (let i = 0; i < ROCK_X.length; i++) {
-      const rx = ROCK_X[i];
-      ctx.fillStyle = s.frenzyTimer > 0 && Math.abs(i - s.rockIdx) <= 1 ? '#78716c' : '#57534e';
-      ctx.strokeStyle = s.frenzyTimer > 0 && Math.abs(i - s.rockIdx) <= 1 ? '#facc15' : '#1c1917';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.ellipse(rx, 495, 42, 22, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      drawRock(ctx, ROCK_X[i], rt.level, s.time, s.frenzyTimer > 0 && Math.abs(i - s.rockIdx) <= 1, s.winterProgress);
     }
 
     // Bonus Orbs leaping
@@ -645,15 +619,11 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
     for (const sm of s.salmonList) {
       const rx = ROCK_X[sm.rockIdx];
       if (sm.telegraph > 0) {
-        ctx.strokeStyle = sm.kind === 'crab' ? '#fca5a5' : '#bae6fd';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.ellipse(rx, 518, 22, 8, 0, 0, Math.PI * 2);
-        ctx.stroke();
+        drawRipple(ctx, rx, sm.telegraph, s.time, sm.kind === 'salmon' ? 'fish' : sm.kind);
       } else if (sm.kind === 'crab') {
-        drawCrabSprite(ctx, rx, sm.y, s.time);
+        drawCrab(ctx, rx, sm.y, s.time);
       } else {
-        drawSalmonSprite(ctx, rx, sm.y, sm.vy, sm.kind === 'golden');
+        drawSalmon(ctx, rx, sm.y, sm.vy, sm.kind === 'golden', s.time);
       }
     }
 
@@ -663,42 +633,27 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
 
     // King Crab Boss
     if (s.boss && s.boss.hp > 0) {
-      drawKingCrabBoss(ctx, ROCK_X[s.boss.rockIdx], 392, s.boss.state, s.boss.invuln, s.time);
+      drawKingCrab(ctx, ROCK_X[s.boss.rockIdx], 392, s.boss, s.time);
       drawBossHealthBar(ctx, 'Roi Crabe du Torrent', s.boss.hp, s.boss.maxHp, '#f97316');
     }
 
     // Level 2+: Drifting logs & Level 3+ Leaping Pikes
     if (rt.level >= 2) {
       for (const lg of s.logs ?? []) {
-        if (!lg.broken) drawDriftingLogSprite(ctx, ROCK_X[lg.rockIdx], lg.y);
+        if (!lg.broken) drawLog(ctx, ROCK_X[lg.rockIdx], lg.y, s.time);
       }
     }
     if (rt.level >= 3) {
       for (const pk of s.pikes ?? []) {
         const rx = ROCK_X[pk.rockIdx];
         if (pk.telegraph > 0) {
-          ctx.strokeStyle = '#fb923c';
-          ctx.lineWidth = 3;
-          ctx.beginPath();
-          ctx.ellipse(rx, 518, 24, 9, 0, 0, Math.PI * 2);
-          ctx.stroke();
+          drawRipple(ctx, rx, pk.telegraph, s.time, 'pike');
         } else if (!pk.caught) {
-          drawPikeMonsterSprite(ctx, rx, pk.y, pk.vy);
+          drawPike(ctx, rx, pk.y, pk.vy, s.time);
         }
       }
     }
 
-    // Bear on active rock & swipe arc indicator
-    if (s.swipeTimer > 0) {
-      ctx.save();
-      ctx.strokeStyle = s.frenzyTimer > 0 ? 'rgba(250, 204, 21, 0.85)' : 'rgba(224, 242, 254, 0.85)';
-      ctx.lineWidth = 5;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.arc(bearX, 425, s.frenzyTimer > 0 ? 78 : 52, Math.PI * 1.15, Math.PI * 1.85);
-      ctx.stroke();
-      ctx.restore();
-    }
     if (rt.level >= 2) {
       const cubRock = s.rockIdx > 0 ? s.rockIdx - 1 : 1;
       const cx = s.cubX ?? ROCK_X[cubRock];
@@ -707,11 +662,17 @@ export const oursEngine: ArcadeGameEngine<OursState> = {
         drawCompanionAssistBeam(ctx, cx, cy - 8, s.cubBeam.x, s.cubBeam.y, '#fde68a', s.cubBeam.life / 0.36);
       }
       const cubSwiping = (s.cubCatchCooldown ?? 0) > 2.4 || (s.cubLogCooldown ?? 0) > 3.9;
-      drawCubBearCompanionSprite(ctx, cx, cy, s.time, cubSwiping);
+      const cubGap = ROCK_X[cubRock] - cx;
+      drawBear(ctx, cx, cy + 12, 0.62, { time: s.time, swipe: cubSwiping ? 0.2 : 0, hop: Math.sin(Math.min(1, Math.abs(cubGap) / 180) * Math.PI), dir: Math.sign(cubGap), cub: true });
       drawCompanionTag(ctx, cx, cy - 26, 'Ourson', '#fde68a');
     }
     drawParticles(ctx, s.particles ?? []);
-    drawBearSprite(ctx, bearX, 456, s.swipeTimer, s.time);
+    const gap = ROCK_X[s.rockIdx] - bearX;
+    drawBear(ctx, bearX, 491, 1.28, {
+      time: s.time, swipe: s.swipeTimer, dir: Math.sign(gap), hop: Math.sin(Math.min(1, Math.abs(gap) / 180) * Math.PI),
+      mood: hurt(rt.lives, s.time) ? 'ouch' : s.popups.some((p) => p.life > 0.6) ? 'joy' : undefined,
+    });
+    if (s.swipeTimer > 0) drawSwipe(ctx, bearX, s.frenzyTimer > 0, s.swipeTimer);
     drawFloatingPopups(ctx, s.popups);
   },
 };

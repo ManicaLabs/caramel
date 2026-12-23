@@ -920,79 +920,6 @@ export function drawFireflyCompanionSprite(
   ctx.restore();
 }
 
-export function drawCubBearCompanionSprite(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  time: number,
-  swiping = false,
-): void {
-  ctx.save();
-  const hop = Math.abs(Math.sin(time * 5.4)) * -2.8;
-  companionShadow(ctx, x, y + 6, 13, 4.5, 0.25);
-  ctx.translate(x, y + hop);
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 1.5;
-  ctx.lineJoin = 'round';
-
-  // Round ears with cream inner cup
-  for (const ex of [-8.2, 8.2]) {
-    ctx.fillStyle = '#92400e';
-    ctx.beginPath();
-    ctx.arc(ex, -15.5, 4.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#fde68a';
-    ctx.beginPath();
-    ctx.arc(ex, -15.2, 2.1, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Plump seated cub torso & belly patch
-  const coat = ctx.createRadialGradient(-2, -9, 2, 0, -4, 14);
-  coat.addColorStop(0, '#b45309');
-  coat.addColorStop(1, '#78350f');
-  ctx.fillStyle = coat;
-  ctx.beginPath();
-  ctx.ellipse(0, -1, 10.5, 8.5, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = '#fef3c7';
-  ctx.beginPath();
-  ctx.ellipse(0, 0.5, 5.5, 5, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Animated paws (one raised when catching salmon/logs!)
-  ctx.fillStyle = '#92400e';
-  const pawLift = swiping ? -8 : Math.sin(time * 6) * 1.5;
-  ctx.beginPath();
-  ctx.ellipse(-9, -1 + pawLift * 0.4, 3.6, 2.8, -0.3, 0, Math.PI * 2);
-  ctx.ellipse(9, -2 + pawLift, 3.8, 2.8, 0.4, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Cub head
-  ctx.fillStyle = coat;
-  ctx.beginPath();
-  ctx.arc(0, -10.5, 8.8, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Cream muzzle & shiny nose
-  ctx.fillStyle = '#fef3c7';
-  ctx.beginPath();
-  ctx.ellipse(0, -8, 4.6, 3.4, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#1c1917';
-  ctx.beginPath();
-  ctx.ellipse(0, -9, 2, 1.4, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  companionEye(ctx, -3.8, -12, 1.75, '#451a03');
-  companionEye(ctx, 3.8, -12, 1.75, '#451a03');
-  ctx.restore();
-}
-
 export function drawRoosterCompanionSprite(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -1252,32 +1179,6 @@ export function drawFireImpMonsterSprite(
   ctx.restore();
 }
 
-export function drawPikeMonsterSprite(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  vy: number,
-): void {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(vy < 0 ? -Math.PI * 0.48 : Math.PI * 0.48);
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 1.7;
-  ctx.fillStyle = '#4d7c0f';
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 18, 7, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = '#fde047';
-  ctx.beginPath();
-  ctx.arc(11, -2, 2, 0, Math.PI * 2);
-  ctx.fill();
-  // Teeth hint
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(14, -1, 4, 2);
-  ctx.restore();
-}
-
 export function drawWeaselMonsterSprite(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -1445,27 +1346,6 @@ export function drawWhirlpoolSprite(
 }
 
 const ARCADE_BOTTOM_Y = 604;
-
-export function drawDriftingLogSprite(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-): void {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.fillStyle = '#78350f';
-  ctx.strokeStyle = '#292524';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.roundRect(-30, -10, 60, 20, 8);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = '#a16207';
-  ctx.beginPath();
-  ctx.arc(24, 0, 7, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
 
 export function drawIceCubeObstacleSprite(
   ctx: CanvasRenderingContext2D,
