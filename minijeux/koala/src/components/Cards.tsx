@@ -1,6 +1,6 @@
 import React from 'react';
 import { Gamepad2, Heart, Home, Music, Play, RotateCcw, Star, Volume2, VolumeX } from 'lucide-react';
-import { EXIT_LABEL, EXIT_SHORT, JOY_TRY, JOY_WIN, PROFILE_ID } from '../games/caramel';
+import { EXIT_LABEL, EXIT_SHORT, JOY_TRY, JOY_WIN, nb, PROFILE_ID } from '../games/caramel';
 import type { TrophyDef } from '../games/progression';
 import type { AnimalGameId } from '../games/registry';
 import { Companion } from './Companion';
@@ -50,7 +50,7 @@ interface PauseCardProps {
 export const PauseCard: React.FC<PauseCardProps> = (p) => (
   <Card animal={p.animal} expr="sleepy" label="Pause" testId="pause-modal">
     <h2 className="mg-title">Pause</h2>
-    <p className="mg-hint">{p.hint}</p>
+    <p className="mg-hint">{nb(p.hint)}</p>
     <div className="mg-actions">
       <button type="button" onClick={p.onResume} className="mg-go">
         Reprendre <i><Play /></i>
@@ -96,7 +96,7 @@ export const EndCard: React.FC<EndCardProps> = ({ animal, won, stars, text, trop
   >
     {won && <VictoryStars stars={stars} />}
     <h2 className="mg-title is-big">{won ? 'Victoire !' : 'Presque !'}</h2>
-    <p className="mg-hint">{text}</p>
+    <p className="mg-hint">{nb(text)}</p>
     <div className="mg-gains">
       {PROFILE_ID && <p className="mg-joy" data-testid="arcade-joy"><Heart /> +{won ? JOY_WIN : JOY_TRY} de joie</p>}
       {trophies.length > 0 && (

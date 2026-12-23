@@ -30,8 +30,9 @@ export function exitToCaramel(): void {
   }
 }
 
-/** Espaces insécables du français : jamais un « ! » ou un « : » seul en début de ligne. */
-export const nb = (text: string): string => text.replace(/ ([:;!?»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+/** Coupures de ligne : jamais un « ! » ou un « : » seul en début de ligne, ni « Cache- / toi ». */
+export const nb = (text: string): string =>
+  text.replace(/ ([:;!?»])/g, '\u00a0$1').replace(/« /g, '«\u00a0').replace(/-(?=[a-zà-ÿ])/gi, '-\u2060');
 
 /** Libellés du bouton de sortie : le village dans Caramel, le menu des animaux sinon. */
 export const EXIT_LABEL = FROM_CARAMEL ? 'Retour au village' : 'Menu des animaux';

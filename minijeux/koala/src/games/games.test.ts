@@ -5,7 +5,7 @@ import { ARCADE_ENGINES, type NonKoalaAnimalId } from './engineMap';
 import { PERROQUET_SONGS, PONEY_SONGS } from './engines/cozyRhythmGames';
 import type { ArcadeInput, AudioFxBridge } from './types';
 import { stickKeys, type StickKey } from './stick';
-import { stepFloatingPopups, type FloatingPopup } from './bonusVisuals';
+import { readable, stepFloatingPopups, type FloatingPopup } from './bonusVisuals';
 import { backdrop, strip } from './decor/pinceaux';
 import { nb } from './caramel';
 import { computeView, UNDER_CONTROLS } from './view';
@@ -1998,6 +1998,15 @@ test('étiquettes : mots entiers, et la barre d’étape du cheval reste là qua
   assert.deepEqual(rt.metrics.map((m) => m.label), ['Étape', 'Énergie', 'Ailes', 'Bouclier']);
 });
 
+test('messages flottants : une couleur sombre s’éclaircit, une claire ne bouge pas', () => {
+  for (const c of ['#3b82f6', '#a855f7', '#dc2626', '#000000']) {
+    const [r, g, b] = readable(c).match(/\d+/g)!.map(Number);
+    assert.ok(r * 0.3 + g * 0.59 + b * 0.11 >= 178, `${c} → ${readable(c)}`);
+  }
+  assert.equal(readable('#ffffff'), 'rgb(255, 255, 255)');
+  assert.equal(readable('rgba(1, 2, 3, 0.5)'), 'rgba(1, 2, 3, 0.5)');
+});
+
 test('messages flottants : jamais l’un sur l’autre', () => {
   const popups: FloatingPopup[] = [];
   for (const text of ['Fée Papillon !', '+400 !', 'Fée +600 !']) popups.push({ x: 155, y: 300, text, color: '#fff', life: 1 });
@@ -2021,6 +2030,7 @@ test('sans rien toucher, on ne perd jamais en moins de 6 secondes, à aucun nive
       }
 });
 
-test('espaces insécables : jamais un signe seul en début de ligne', () => {
+test('coupures de ligne : jamais un signe seul en début de ligne, ni un mot composé coupé', () => {
+  assert.equal(nb('Cache-toi 10-20'), 'Cache-\u2060toi 10-20');
   assert.equal(nb('Tiens, puis lâche : hop ! « Oui »'), 'Tiens, puis lâche\u00a0: hop\u00a0! «\u00a0Oui\u00a0»');
 });

@@ -10,6 +10,9 @@
     <!-- feuilles de l'appli, servies telles quelles : le compagnon et les couleurs choisies par l'enfant -->
     <link rel="stylesheet" href="../../css/ui/mount.css" vite-ignore />
     <link rel="stylesheet" href="../../css/themes.css" vite-ignore />
+    <!-- le dessin du compagnon (src/components/Companion.tsx) se charge en même temps que le jeu, pas après -->
+    <script type="module" async src="../../js/ui/mount-svg.js" vite-ignore></script>
+    <script type="module" async src="../../js/games/index.js" vite-ignore></script>
   </head>
   <body>
     <div id="root"></div>

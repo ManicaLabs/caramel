@@ -3,6 +3,18 @@ import { ARCADE_W } from './types';
 /** Ce que l'écran montre du terrain, en unités de jeu (mis à jour à chaque image) ; `x`, `y` : la barre du boss, sous le bandeau. */
 export const hudSpot = { x: ARCADE_W / 2, y: 56, left: 0, right: ARCADE_W };
 
+const lit = new Map<string, string>();
+/** Couleur #rrggbb éclaircie jusqu'à bien se lire dans son contour brun. */
+export function readable(color: string): string {
+  let c = lit.get(color);
+  if (!c) {
+    let rgb = /^#[\da-f]{6}$/i.test(color) ? [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16)) : null;
+    while (rgb && rgb[0] * 0.3 + rgb[1] * 0.59 + rgb[2] * 0.11 < 180) rgb = rgb.map((v) => v + (256 - v) * 0.12);
+    lit.set(color, (c = rgb ? `rgb(${rgb.map(Math.round).join(', ')})` : color));
+  }
+  return c;
+}
+
 /** Texte du jeu, cerné de brun : lisible sur tous les décors, même sur un petit téléphone. */
 export function drawLabel(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string, size = 14): void {
   ctx.font = `700 ${size}px Andika, sans-serif`;
@@ -12,7 +24,7 @@ export function drawLabel(ctx: CanvasRenderingContext2D, text: string, x: number
   ctx.lineWidth = size * 0.3;
   ctx.strokeStyle = 'rgba(56, 30, 22, 0.92)';
   ctx.strokeText(text, x, y);
-  ctx.fillStyle = color;
+  ctx.fillStyle = readable(color);
   ctx.fillText(text, x, y);
 }
 

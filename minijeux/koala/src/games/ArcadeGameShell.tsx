@@ -1100,7 +1100,7 @@ export function ArcadeGameShell<TState>({
           stars={earnedStars}
           text={
             !won
-              ? nb(hudSnapshot.statusText || 'Essaie encore, tu vas y arriver.')
+              ? hudSnapshot.statusText || 'Essaie encore, tu vas y arriver.'
               : level < hints.length
                 ? `Niveau ${level} réussi.`
                 : 'Tu as réussi le dernier niveau. Bravo, champion ! 👑'
