@@ -113,16 +113,18 @@ export function drawForest(ctx: Ctx, level: number, time: number, bright: boolea
   const i = Math.floor((level - 1) / 2) % 3;
   const n = NIGHTS[i];
   scene(ctx, `chouette${i}`, (c) => paint(c, n));
-  for (let k = 0; k < 16; k++) {
+  for (let k = 0; k < 10; k++) {
     const a = Math.sin(time * (1 + hash(k)) + k * 2);
-    if (a > 0) { const x = 200 + hash(k + 11) * 500; const y = 18 + hash(k + 30) * 230; at(ctx, x, y, a, a, 0, () => shape(ctx, 'M0,-5Q.6,-.6 5,0Q.6,.6 0,5Q-.6,.6 -5,0Q-.6,-.6 0,-5Z', '#fffbe0')); }
+    if (a > 0.2) { const x = 200 + hash(k + 11) * 500; const y = 18 + hash(k + 30) * 230; at(ctx, x, y, a, a, 0, () => shape(ctx, 'M0,-5Q.6,-.6 5,0Q.6,.6 0,5Q-.6,.6 -5,0Q-.6,-.6 0,-5Z', '#fffbe0')); }
   }
   // lune
   const r = bright ? 47 : 42;
   if (bright) glow(ctx, 110, 90, 150 + Math.sin(time * 3) * 8, '255,225,110', 0.7);
-  oval(ctx, 110, 90, r, r, bright ? '#ffe36b' : '#fff8dc');
-  ctx.beginPath(); ctx.arc(110, 90, r, -0.6, 2.2); ctx.arc(98, 80, r * 0.98, 1.9, -0.32, true); ctx.fillStyle = bright ? 'rgba(240,170,40,0.4)' : 'rgba(214,196,150,0.4)'; ctx.fill();
-  for (const [x, y, c] of [[-14, -14, 8], [12, 4, 6], [-8, 16, 5], [16, -18, 4]]) oval(ctx, 110 + x, 90 + y, c, c * 0.86, bright ? 'rgba(236,160,40,0.35)' : 'rgba(208,188,140,0.42)');
+  scene(ctx, `lune${bright}`, (c) => {
+    oval(c, 50, 50, r, r, bright ? '#ffe36b' : '#fff8dc');
+    c.beginPath(); c.arc(50, 50, r, -0.6, 2.2); c.arc(38, 40, r * 0.98, 1.9, -0.32, true); c.fillStyle = bright ? 'rgba(240,170,40,0.4)' : 'rgba(214,196,150,0.4)'; c.fill();
+    for (const [x, y, q] of [[-14, -14, 8], [12, 4, 6], [-8, 16, 5], [16, -18, 4]]) oval(c, 50 + x, 50 + y, q, q * 0.86, bright ? 'rgba(236,160,40,0.35)' : 'rgba(208,188,140,0.42)');
+  }, 60, 40, 100, 100, 2);
   for (let k = 0; k < 4; k++) {
     const x = mod(k * 240 + time * (5 + k), 1000) - 140;
     const y = 88 + hash(k + 5) * 120;
@@ -133,7 +135,7 @@ export function drawForest(ctx: Ctx, level: number, time: number, bright: boolea
     ctx.fill();
   }
   // lucioles lointaines
-  for (let k = 0; k < 9; k++) {
+  for (let k = 0; k < 6; k++) {
     const a = 0.5 + Math.sin(time * 2 + k * 1.7) * 0.5;
     const x = 60 + hash(k + 21) * 600 + Math.sin(time * 0.6 + k) * 22;
     const y = 400 + hash(k + 33) * 130 + Math.cos(time * 0.8 + k * 2) * 14;
