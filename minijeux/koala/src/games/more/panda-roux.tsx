@@ -723,25 +723,4 @@ export const pandaRoux: AnimalGame = {
     { f: 980, to: 1320, dur: 0.09, at: 0.12, gain: 0.07 },
     { f: 1180, to: 820, dur: 0.16, at: 0.24, gain: 0.06 },
   ],
-  icon: (
-    <g transform="translate(-40.6 -5.4)" strokeLinejoin="round">
-      {EARS.map(([out, inn]) => (
-        <g key={out}>
-          <path d={out} fill={CREAM} stroke={INK} strokeWidth="2" />
-          <path d={inn} fill="#6b3320" />
-        </g>
-      ))}
-      <path d={HEAD} fill={RED} />
-      <path d={MASK} fill={CREAM} />
-      <ellipse cx="55" cy="23.8" rx="3.5" ry="2.2" fill={CREAM} />
-      <ellipse cx="73" cy="23.2" rx="3" ry="2" fill={CREAM} />
-      <path d={HEAD} fill="none" stroke={INK} strokeWidth="2" />
-      <ellipse cx="56.8" cy="31.2" rx="3.1" ry="3.8" fill="#2b1810" />
-      <ellipse cx="73" cy="31.2" rx="2.9" ry="3.6" fill="#2b1810" />
-      <circle cx="55.9" cy="29.8" r="1.2" fill="#fff" />
-      <circle cx="72.1" cy="29.8" r="1.2" fill="#fff" />
-      <ellipse cx="66.9" cy="36.4" rx="3" ry="2.1" fill="#2e1d14" />
-      <path d="M64,39.6Q65.5,41.8 66.9,39.8Q68.4,41.8 69.8,39.6" fill="none" stroke={INK} strokeWidth="1.6" />
-    </g>
-  ),
 };

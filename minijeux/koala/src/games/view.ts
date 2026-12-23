@@ -91,12 +91,13 @@ export function easeView(from: View | null, to: View, dt: number): View {
 }
 
 type Side = 'top' | 'bottom' | 'left' | 'right';
+const SOFT_STEPS = 8;
 
 /** Prolonge le décor hors du terrain par son reflet flou, lissé dans le temps : au bord, les couleurs se rejoignent. */
 export function createSurround() {
   const strips = new Map<Side, HTMLCanvasElement>();
   let tick = 0;
-  const paint = (ctx: CanvasRenderingContext2D, side: Side, src: number[], dst: number[]) => {
+  const paint = (ctx: CanvasRenderingContext2D, side: Side, src: number[], dst: number[], soft: number) => {
     if (dst[2] < 1 || dst[3] < 1 || src[2] < 1 || src[3] < 1) return;
     const flat = side === 'top' || side === 'bottom';
     let c = strips.get(side);
@@ -118,6 +119,15 @@ export function createSurround() {
     }
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(c, dst[0], dst[1], dst[2], dst[3]);
+    // la couture se fond dans le terrain : le bord du reflet, étiré par bandes de plus en plus claires
+    const far = side === 'top' || side === 'left';
+    for (let i = 0; i < SOFT_STEPS; i++) {
+      ctx.globalAlpha = 1 - (i + 1) / (SOFT_STEPS + 1);
+      const at = far ? i * soft : -(i + 1) * soft;
+      if (flat) ctx.drawImage(c, 0, far ? c.height - 1 : 0, c.width, 1, dst[0], (far ? dst[1] + dst[3] : dst[1]) + at, dst[2], soft);
+      else ctx.drawImage(c, far ? c.width - 1 : 0, 0, 1, c.height, (far ? dst[0] + dst[2] : dst[0]) + at, dst[1], soft, dst[3]);
+    }
+    ctx.globalAlpha = 1;
     // s'assombrit en s'éloignant : on voit où s'arrête le terrain
     const [x, y, w, h] = dst;
     const shade = flat
@@ -139,9 +149,10 @@ export function createSurround() {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     // peu profond : le reflet ne montre ni fruit ni animal en double
     const deep = (n: number, size: number) => Math.min(n, size * 0.07);
-    paint(ctx, 'top', [l, t + 1, r - l, deep(t, b - t)], [l, 0, r - l, t + 1]);
-    paint(ctx, 'bottom', [l, b - 1 - deep(H - b, b - t), r - l, deep(H - b, b - t)], [l, b - 1, r - l, H - b + 1]);
-    paint(ctx, 'left', [l + 1, 0, deep(l, r - l), H], [0, 0, l + 1, H]);
-    paint(ctx, 'right', [r - 1 - deep(W - r, r - l), 0, deep(W - r, r - l), H], [r - 1, 0, W - r + 1, H]);
+    const soft = Math.max(1, Math.round(2.5 * ratio));
+    paint(ctx, 'top', [l, t + 1, r - l, deep(t, b - t)], [l, 0, r - l, t + 1], soft);
+    paint(ctx, 'bottom', [l, b - 1 - deep(H - b, b - t), r - l, deep(H - b, b - t)], [l, b - 1, r - l, H - b + 1], soft);
+    paint(ctx, 'left', [l + 1, 0, deep(l, r - l), H], [0, 0, l + 1, H], soft);
+    paint(ctx, 'right', [r - 1 - deep(W - r, r - l), 0, deep(W - r, r - l), H], [r - 1, 0, W - r + 1, H], soft);
   };
 }

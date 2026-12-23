@@ -1,9 +1,29 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 export interface JoystickVector {
   x: number;
   y: number;
   active: boolean;
+}
+
+/** Les touches à l'écran : toujours sur un petit écran ou un écran tactile, au choix sinon (page Pause). */
+export function useTouchPad() {
+  const [show, setShow] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      (window.innerWidth < 1280 ||
+        'ontouchstart' in window ||
+        navigator.maxTouchPoints > 0 ||
+        Boolean(window.matchMedia?.('(pointer: coarse)').matches)),
+  );
+  useEffect(() => {
+    const onResize = () => {
+      if (window.innerWidth < 1280) setShow(true);
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  return [show, setShow] as const;
 }
 
 interface VirtualJoystickProps {

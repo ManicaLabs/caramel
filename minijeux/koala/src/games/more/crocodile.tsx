@@ -923,20 +923,4 @@ export const crocodile: AnimalGame = {
     wave: 'triangle',
   },
   cry: [{ f: 92, to: 70, dur: 0.42, gain: 0.12, type: 'sawtooth' }, { f: 900, dur: 0.05, at: 0.46, gain: 0.16, noise: true }],
-  icon: (
-    <>
-      <path d="M8 23C6 13 12 8 17 11C20 6 28 6 31 11C36 8 42 13 40 23C44 30 40 41 24 41C8 41 4 30 8 23Z" fill="#6fae4e" stroke="#2f4a22" strokeWidth="2.4" strokeLinejoin="round" />
-      <path d="M8 31C14 34 34 34 40 31C39 38 33 40.6 24 40.6C15 40.6 9 38 8 31Z" fill="#f1ecb8" />
-      <path d="M8 30.6C14 34 34 34 40 30.6" stroke="#2f4a22" strokeWidth="2" strokeLinecap="round" />
-      <path d="M13 32.4L15 36L17 33ZM22 33.4L24 37L26 33.4ZM31 33L33 36L35 32.4Z" fill="#fff" stroke="#2f4a22" strokeWidth="1.2" strokeLinejoin="round" />
-      <circle cx="15.5" cy="17" r="4.6" fill="#fff" stroke="#2f4a22" strokeWidth="1.4" />
-      <circle cx="32.5" cy="17" r="4.6" fill="#fff" stroke="#2f4a22" strokeWidth="1.4" />
-      <circle cx="16.4" cy="17.4" r="2.7" fill="#2b1810" />
-      <circle cx="31.6" cy="17.4" r="2.7" fill="#2b1810" />
-      <circle cx="20.6" cy="27" r="1.4" fill="#33591f" />
-      <circle cx="27.4" cy="27" r="1.4" fill="#33591f" />
-      <ellipse cx="11.4" cy="26" rx="2.6" ry="1.7" fill="#ff8f9c" />
-      <ellipse cx="36.6" cy="26" rx="2.6" ry="1.7" fill="#ff8f9c" />
-    </>
-  ),
 };

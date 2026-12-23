@@ -1951,3 +1951,10 @@ test('joystick : diagonales, zone morte, pouce qui tremble, une direction à la 
   assert.equal(keys(0.66, -0.74, ['right'], 'dpad-only'), 'right');
   assert.equal(keys(0.4, -0.9, ['right'], 'dpad-only'), 'up');
 });
+
+test('koala : une victoire vaut toujours au moins une étoile', () => {
+  const empty = { animals: {}, unlockedTrophies: [] };
+  assert.equal(applyRunToProgression(empty, 'koala', 0, 3, true).runStars, 1);
+  assert.equal(applyRunToProgression(empty, 'koala', 0, 2, false).runStars, 0);
+  assert.equal(applyRunToProgression(empty, 'koala', 1800, 3, true).runStars, 3);
+});

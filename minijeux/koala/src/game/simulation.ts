@@ -29,21 +29,20 @@ export interface KoalaChild {
 export interface SeasonConfig {
   id: SeasonId;
   label: string;
-  subtitle: string;
+  icon: string;
+  /** Ce qu'on annonce à l'enfant quand elle arrive. */
+  news: string;
   leafSpawnMult: number;
   tenderChance: number;
   hungerDrainMult: number;
   allowedWeathers: WeatherId[];
-  skyTop: string;
-  skyBottom: string;
-  foliageTint: string;
-  trunkTint: string;
 }
 
 export interface WeatherConfig {
   id: WeatherId;
   label: string;
-  impactLabel: string;
+  icon: string;
+  news: string;
   leafRegenMult: number;
   hungerMult: number;
   speedMult: number;
@@ -53,8 +52,8 @@ export interface WeatherConfig {
 export interface SurvivalSkillDef {
   id: SurvivalSkillId;
   name: string;
-  shortDesc: string;
-  bonusPerLevel: string;
+  icon: string;
+  effect: string;
 }
 
 export interface FamilyBonuses {
@@ -132,62 +131,51 @@ export const SEASON_CONFIGS: Record<SeasonId, SeasonConfig> = {
   spring: {
     id: 'spring',
     label: 'Printemps',
-    subtitle: 'Jeunes pousses abondantes',
+    icon: '🌸',
+    news: 'C’est le printemps : plein de jeunes pousses !',
     leafSpawnMult: 1.35,
     tenderChance: 0.42,
     hungerDrainMult: 0.9,
     allowedWeathers: ['sunny', 'breeze', 'rain'],
-    skyTop: '#8cc0b8',
-    skyBottom: '#f2ead3',
-    foliageTint: '#5e8c61',
-    trunkTint: '#7a756c',
   },
   summer: {
     id: 'summer',
     label: 'Été',
-    subtitle: 'Chaleur sèche & feuilles rares',
+    icon: '🌻',
+    news: 'C’est l’été : moins de feuilles, et plus faim.',
     leafSpawnMult: 0.72,
     tenderChance: 0.22,
     hungerDrainMult: 1.28,
     allowedWeathers: ['sunny', 'heatwave', 'breeze'],
-    skyTop: '#c9935b',
-    skyBottom: '#f7e5c0',
-    foliageTint: '#7d8a4b',
-    trunkTint: '#877d6d',
   },
   autumn: {
     id: 'autumn',
     label: 'Automne',
-    subtitle: 'Alizés & récolte dorée',
+    icon: '🍂',
+    news: 'C’est l’automne : gare aux coups de vent.',
     leafSpawnMult: 1.0,
     tenderChance: 0.3,
     hungerDrainMult: 1.05,
     allowedWeathers: ['breeze', 'storm', 'sunny'],
-    skyTop: '#7698ad',
-    skyBottom: '#ecd6ad',
-    foliageTint: '#947b45',
-    trunkTint: '#786e64',
   },
   winter: {
     id: 'winter',
     label: 'Hiver',
-    subtitle: 'Pluie fraîche & besoin calorique',
+    icon: '❄️',
+    news: 'C’est l’hiver : peu de feuilles, et très faim.',
     leafSpawnMult: 0.65,
     tenderChance: 0.18,
     hungerDrainMult: 1.32,
     allowedWeathers: ['rain', 'storm', 'breeze'],
-    skyTop: '#576f82',
-    skyBottom: '#cbd8e1',
-    foliageTint: '#486c63',
-    trunkTint: '#63686b',
   },
 };
 
 export const WEATHER_CONFIGS: Record<WeatherId, WeatherConfig> = {
   sunny: {
     id: 'sunny',
-    label: 'Soleil doux',
-    impactLabel: 'Croissance régulière',
+    label: 'Beau temps',
+    icon: '☀️',
+    news: 'Il fait beau.',
     leafRegenMult: 1.05,
     hungerMult: 1.0,
     speedMult: 1.0,
@@ -195,8 +183,9 @@ export const WEATHER_CONFIGS: Record<WeatherId, WeatherConfig> = {
   },
   breeze: {
     id: 'breeze',
-    label: 'Brise dorée',
-    impactLabel: 'Portance douce',
+    label: 'Petite brise',
+    icon: '🍃',
+    news: 'Une petite brise : tu vas plus vite.',
     leafRegenMult: 1.12,
     hungerMult: 0.96,
     speedMult: 1.04,
@@ -204,8 +193,9 @@ export const WEATHER_CONFIGS: Record<WeatherId, WeatherConfig> = {
   },
   rain: {
     id: 'rain',
-    label: 'Pluie fine',
-    impactLabel: 'Écorce glissante',
+    label: 'Pluie',
+    icon: '🌧️',
+    news: 'Il pleut : ça glisse, tu vas moins vite.',
     leafRegenMult: 0.85,
     hungerMult: 1.12,
     speedMult: 0.88,
@@ -213,8 +203,9 @@ export const WEATHER_CONFIGS: Record<WeatherId, WeatherConfig> = {
   },
   storm: {
     id: 'storm',
-    label: 'Bourrasque',
-    impactLabel: 'Rafales & feuilles secouées',
+    label: 'Grand vent',
+    icon: '💨',
+    news: 'Grand vent : tiens bon !',
     leafRegenMult: 0.7,
     hungerMult: 1.22,
     speedMult: 0.86,
@@ -222,8 +213,9 @@ export const WEATHER_CONFIGS: Record<WeatherId, WeatherConfig> = {
   },
   heatwave: {
     id: 'heatwave',
-    label: 'Canicule',
-    impactLabel: 'Faim accélérée · Feuillage sec',
+    label: 'Grosse chaleur',
+    icon: '🥵',
+    news: 'Quelle chaleur ! La famille a vite faim.',
     leafRegenMult: 0.62,
     hungerMult: 1.34,
     speedMult: 0.92,
@@ -234,33 +226,33 @@ export const WEATHER_CONFIGS: Record<WeatherId, WeatherConfig> = {
 export const SURVIVAL_SKILLS: Record<SurvivalSkillId, SurvivalSkillDef> = {
   grimpette: {
     id: 'grimpette',
-    name: 'Grimpette Agile',
-    shortDesc: 'Escalade rapide sur les troncs et branches hautes',
-    bonusPerLevel: '+6% vitesse · Aide à la récolte',
+    name: 'Grimpette',
+    icon: '🧗',
+    effect: 'Grimper plus vite',
   },
   tri: {
     id: 'tri',
-    name: 'Tri des Feuilles',
-    shortDesc: 'Reconnaître les jeunes pousses riches en eau',
-    bonusPerLevel: '+7% jeunes pousses · +1 feuille bonus',
+    name: 'Bonnes feuilles',
+    icon: '🌿',
+    effect: 'Plus de jeunes pousses',
   },
   sieste: {
     id: 'sieste',
-    name: 'Sieste Réparatrice',
-    shortDesc: 'Économiser son énergie selon la saison',
-    bonusPerLevel: '-6% faim familiale',
+    name: 'Sieste',
+    icon: '😴',
+    effect: 'Avoir moins faim',
   },
   danger: {
     id: 'danger',
-    name: 'Sens du Danger',
-    shortDesc: 'Anticiper les bourrasques et pies curieuses',
-    bonusPerLevel: '-14% impact du vent et pertes',
+    name: 'Prudence',
+    icon: '👀',
+    effect: 'Perdre moins de feuilles',
   },
   saut: {
     id: 'saut',
-    name: 'Saut de Canopée',
-    shortDesc: 'Bondir avec aisance entre les cimes',
-    bonusPerLevel: '+5% portée de saut · Récolte autonome',
+    name: 'Grand saut',
+    icon: '🤸',
+    effect: 'Sauter plus loin',
   },
 };
 
@@ -491,7 +483,7 @@ export function trainChildAtSchool(
       trained: false,
       leveledUp: false,
       graduatedNow: false,
-      reason: 'Bébé doit encore grandir avant l’école',
+      reason: 'Encore trop petit pour l’école.',
     };
   }
   if (target.skills[target.activeSkill].level >= MAX_SKILL_LEVEL) {
@@ -500,7 +492,7 @@ export function trainChildAtSchool(
       trained: false,
       leveledUp: false,
       graduatedNow: false,
-      reason: 'Compétence déjà maîtrisée au niveau maximal',
+      reason: 'Cette leçon est déjà apprise : choisis-en une autre.',
     };
   }
 
@@ -511,7 +503,7 @@ export function trainChildAtSchool(
       trained: false,
       leveledUp: false,
       graduatedNow: false,
-      reason: `Il faut ${TRAIN_COST_LEAVES} feuilles pour la séance`,
+      reason: `Il faut ${TRAIN_COST_LEAVES} feuilles pour une leçon.`,
     };
   }
 
@@ -824,7 +816,7 @@ export function graduateChildToSanctuary(
       family,
       graduatedName: null,
       newBabyName: null,
-      reason: 'Cet élève doit d’abord obtenir son diplôme à l’école.',
+      reason: 'Il faut d’abord le diplôme de l’école.',
     };
   }
 
@@ -897,38 +889,38 @@ export function getClanChapterProgress(
   const chapters: ClanChapter[] = [
     {
       id: 1,
-      title: '1. Nourrir la famille',
-      description: 'Livrez 25 feuilles d’eucalyptus au nid familial pour nourrir Papa, Maman et Bébé.',
+      title: 'Nourrir la famille',
+      description: 'Rapporte 25 feuilles.',
       completed: ch1Done,
       progressLabel: `${Math.min(25, family.totalLeavesDelivered)}/25 feuilles`,
     },
     {
       id: 2,
-      title: '2. Maître des 5 Savoirs',
-      description: 'Amenez les 5 compétences de survie d’un enfant au niveau maximal (3/3) à l’école.',
+      title: 'Les 5 leçons',
+      description: 'Un enfant gagne toutes ses étoiles à l’école.',
       completed: ch2Done,
-      progressLabel: ch2Done ? 'Complété' : `${bestSkillTotal}/15 niveaux`,
+      progressLabel: `${bestSkillTotal}/15 étoiles`,
     },
     {
       id: 3,
-      title: '3. Envol vers le Sanctuaire',
-      description: 'Dans l’École Koala, célébrez l’envol d’un diplômé pour fonder son propre arbre.',
+      title: 'Le grand départ',
+      description: 'Un enfant diplômé part vivre dans son arbre.',
       completed: ch3Done,
-      progressLabel: `${Math.min(1, family.sanctuaryCount)}/1 envol`,
+      progressLabel: `${Math.min(1, family.sanctuaryCount)}/1 départ`,
     },
     {
       id: 4,
-      title: '4. Traverser les Quatre Saisons',
-      description: 'Survivez au Printemps, à l’Été, à l’Automne et à l’Hiver jusqu’au Jour 9.',
+      title: 'Les quatre saisons',
+      description: `Tiens jusqu’au jour ${VICTORY_DAY_TARGET}.`,
       completed: ch4Done,
       progressLabel: `Jour ${Math.min(VICTORY_DAY_TARGET, climate.day)}/${VICTORY_DAY_TARGET}`,
     },
     {
       id: 5,
-      title: '5. Gardien de la Canopée',
-      description: 'Élevez 3 générations envolées au Sanctuaire et atteignez 3 000 pts de clan.',
+      title: 'La grande forêt',
+      description: 'Trois enfants dans leur arbre et 3 000 points.',
       completed: ch5Done,
-      progressLabel: `${family.sanctuaryCount}/3 envols · ${Math.round(family.score)}/3000 pts`,
+      progressLabel: `${Math.min(3, family.sanctuaryCount)}/3 départs`,
     },
   ];
 
@@ -938,10 +930,10 @@ export function getClanChapterProgress(
 
   const clanRankLabel =
     family.sanctuaryCount >= 3
-      ? 'Clan Légendaire'
+      ? 'Famille légendaire'
       : family.sanctuaryCount >= 1
-        ? 'Clan des Cimes'
-        : 'Jeune Famille';
+        ? 'Famille des cimes'
+        : 'Jeune famille';
 
   return {
     chapters,
@@ -959,19 +951,19 @@ export function checkSimulationOutcome(
   if (family.papaSatiety <= 0) {
     return {
       status: 'defeat',
-      reason: 'Papa Koala est épuisé par manque de feuilles d’eucalyptus.',
+      reason: 'Papa a eu trop faim : rapporte plus de feuilles au nid.',
     };
   }
   if (family.mamanSatiety <= 0) {
     return {
       status: 'defeat',
-      reason: 'Maman Koala est épuisée par manque de feuilles d’eucalyptus.',
+      reason: 'Maman a eu trop faim : rapporte plus de feuilles au nid.',
     };
   }
   if (family.babySatiety <= 0) {
     return {
       status: 'defeat',
-      reason: 'Le bébé koala n’a pas reçu assez de feuilles tendres.',
+      reason: 'Bébé a eu trop faim : rapporte plus de feuilles au nid.',
     };
   }
 
@@ -987,10 +979,10 @@ export function checkSimulationOutcome(
         reason:
           dayTarget >= VICTORY_DAY_TARGET &&
           bonuses.graduatedCount + family.sanctuaryCount >= VICTORY_GRADUATES_TARGET
-            ? 'Votre famille koala a formé une génération entière à l’école !'
+            ? 'Trois enfants diplômés : bravo, champion ! 👑'
             : dayTarget < VICTORY_DAY_TARGET
-              ? `La famille koala a tenu jusqu’au jour ${dayTarget}.`
-              : 'La famille koala a traversé toutes les saisons. Bravo, champion ! 👑',
+              ? `Ta famille est arrivée au jour ${dayTarget}.`
+              : 'Ta famille a passé les quatre saisons. Bravo, champion ! 👑',
       };
     }
   }

@@ -22,13 +22,13 @@ export const Confetti: React.FC = () => (
 
 /** Les étoiles gagnées arrivent une par une. */
 export const VictoryStars: React.FC<{ stars: number }> = ({ stars }) => (
-  <div className="flex items-end justify-center gap-2" role="img" aria-label={`${stars} étoile${stars > 1 ? 's' : ''} sur 3`}>
+  <div className="victory-stars flex items-end justify-center gap-2" role="img" aria-label={`${stars} étoile${stars > 1 ? 's' : ''} sur 3`}>
     {[1, 2, 3].map((n) => (
       <Star
         key={n}
         style={{ animationDelay: `${0.25 + n * 0.25}s` }}
         className={`${n === 2 ? 'w-14 h-14 mb-2' : 'w-11 h-11'} ${
-          n <= stars ? 'victory-star text-[#fde047] fill-[#fde047]' : 'text-white/20'
+          n <= stars ? 'victory-star text-[#b45309] fill-[#fbbf24]' : 'text-[#d9c6b8] fill-[#f0e6dc]'
         }`}
       />
     ))}

@@ -19,10 +19,11 @@ import * as router from '../router.js';
 import * as motion from '../core/motion.js';
 import * as audio from '../core/audio.js';
 import * as kit from './kit.js';
-import { fillTemplate } from '../core/profiles.js';
+import { fillTemplate, wornOf } from '../core/profiles.js';
+import { themeOf } from '../core/themes.js';
 import { ensureToday } from '../core/session.js';
 import { gamesFor, GAME_BY_ID, MINI_GAMES, MINI_GAMES_URL } from '../games/index.js';
-import { mountReady, avatarOf, setAvatar } from './companion.js';
+import { mountReady, avatarOf, setAvatar, stageOf } from './companion.js';
 import { playNow, timeUp, restLine, restNotice, restKind, REST_TEXT, homeworkOpen, hasHomework } from './play-limit.js';
 import { inWater, MOUNTS } from '../content/companion-data.js';
 import { ownedTypes } from './village-plan.js';
@@ -163,8 +164,10 @@ export function openFreeGames({ title = 'Choisis ton jeu', from = '#/home', only
       /* v2.9.4 : le temps restant suit dans l'adresse (rien = sans limite) ; relu ici : la feuille a pu rester ouverte */
       const { left, over } = playNow(store.getProfile());
       if (over) { restNotice(); return; }
-      location.href = MINI_GAMES_URL + '?game=' + m.game + '&p=' + encodeURIComponent((q && q.id) || '') +
-        (Number.isFinite(left) ? '&left=' + left.toFixed(1) : '');
+      /* v2.12 : la tenue, la taille et les couleurs suivent aussi (pages de titre et de victoire du jeu) */
+      location.href = MINI_GAMES_URL + '?' + new URLSearchParams({ game: m.game, p: q.id,
+        ...(Number.isFinite(left) ? { left: left.toFixed(1) } : {}), worn: wornOf(q.companion, m.pet).join(','),
+        stage: stageOf(q), theme: themeOf(q.settings && q.settings.theme).id });
     } }));
   if (more.length < MINI_GAMES.length) {
     more.push({ id: 'mini-more', icon: '🎪', title: 'D’autres jeux d’animaux',

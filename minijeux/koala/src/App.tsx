@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { Home } from 'lucide-react';
+import { Card } from './components/Cards';
 import { HubMenu } from './components/HubMenu';
 import { ArcadeGameShell } from './games/ArcadeGameShell';
 import { KoalaGameView } from './games/KoalaGameView';
@@ -50,18 +52,16 @@ export default function App() {
 
   if (timeUp) {
     return (
-      <main className="w-full h-full flex flex-col items-center justify-center gap-5 p-6 text-center">
-        <div className="text-6xl" aria-hidden="true">💤</div>
-        <p className="font-display text-2xl font-bold max-w-md" role="status">
-          Tu as bien joué aujourd’hui ! Ton compagnon se repose. On rejoue demain.
-        </p>
-        <button
-          type="button"
-          onClick={exitToCaramel}
-          className="px-8 py-4 rounded-2xl bg-[#fbbf24] text-[#451a03] font-bold text-lg cursor-pointer"
-        >
-          {EXIT_LABEL}
-        </button>
+      <main className="mg-night w-full h-full">
+        <Card animal={activeGame ?? 'koala'} expr="sleepy" mood="sleep">
+          <h1 className="mg-title" role="status">Tu as bien joué aujourd’hui !</h1>
+          <p className="mg-hint">Ton compagnon se repose. On rejoue demain.</p>
+          <div className="mg-actions">
+            <button type="button" onClick={exitToCaramel} className="mg-go">
+              {EXIT_LABEL} <i><Home /></i>
+            </button>
+          </div>
+        </Card>
       </main>
     );
   }

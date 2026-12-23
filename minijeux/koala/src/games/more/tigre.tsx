@@ -942,23 +942,4 @@ export const tigre: AnimalGame = {
     { f: 210, to: 80, dur: 0.42, at: 0.15, gain: 0.11, type: 'sawtooth' },
     { f: 480, dur: 0.4, at: 0.12, gain: 0.05, noise: true },
   ],
-  icon: (
-    <g transform="translate(-37.4 -5.6) scale(0.96)" strokeLinejoin="round" strokeLinecap="round">
-      <g fill={STRIPE} stroke={INK} strokeWidth="2">
-        <circle cx="50" cy="17" r="6.4" />
-        <circle cx="78.8" cy="16.4" r="6" />
-      </g>
-      <path d={HEAD} fill={COAT} />
-      <path d={MASK} fill={CREAM} />
-      <path d={MARKS} fill={STRIPE} />
-      <path d={WANG} fill="none" stroke={STRIPE} strokeWidth="2" />
-      <path d={HEAD} fill="none" stroke={INK} strokeWidth="2" />
-      <ellipse cx="57.2" cy="30.8" rx="3.3" ry="4.1" fill="#2b1810" />
-      <ellipse cx="74.6" cy="30.4" rx="3.1" ry="3.9" fill="#2b1810" />
-      <circle cx="58.3" cy="29.2" r="1.4" fill="#fff" />
-      <circle cx="75.6" cy="28.9" r="1.3" fill="#fff" />
-      <path d={NOSE} fill="#e07a7a" stroke={INK} strokeWidth="1" />
-      <path d="M62.6,40.4Q64.6,43.2 66.3,40.6Q68.2,43.2 70.2,40.4" fill="none" stroke={INK} strokeWidth="1.7" />
-    </g>
-  ),
 };

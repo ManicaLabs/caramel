@@ -1299,19 +1299,4 @@ export const serpent: AnimalGame = {
     wave: 'triangle',
   },
   cry: [{ f: 5200, dur: 0.5, gain: 0.07, noise: true }, { f: 6400, dur: 0.22, at: 0.54, gain: 0.05, noise: true }],
-  icon: (
-    <>
-      <path d="M23 36 L20 43 M23 40 L25 45" stroke="#f2566e" strokeWidth="2.4" strokeLinecap="round" />
-      <path d="M8 23 C8 12 15 7 24 7 C33 7 40 12 40 23 C40 33 33 38 24 38 C15 38 8 33 8 23 Z" fill="#7cc552" stroke="#2c4a1c" strokeWidth="2.2" />
-      <path d="M10.5 30 C14 35.5 19 37 24 37 C29 37 34 35.5 37.5 30 C32 32 16 32 10.5 30 Z" fill="#fbf0a8" />
-      <path d="M24 9 L28 13.5 L24 18 L20 13.5 Z" fill="#f6b83c" stroke="#4c9640" strokeWidth="1.4" />
-      <ellipse cx="16.5" cy="22.5" rx="3.6" ry="4.2" fill="#2b1810" />
-      <ellipse cx="31.5" cy="22.5" rx="3.6" ry="4.2" fill="#2b1810" />
-      <circle cx="15.3" cy="20.8" r="1.4" fill="#fff" />
-      <circle cx="30.3" cy="20.8" r="1.4" fill="#fff" />
-      <circle cx="12.5" cy="28" r="2" fill="#ff7d92" />
-      <circle cx="35.5" cy="28" r="2" fill="#ff7d92" />
-      <path d="M20 29 Q24 32.5 28 29" stroke="#2c4a1c" strokeWidth="2" strokeLinecap="round" />
-    </>
-  ),
 };

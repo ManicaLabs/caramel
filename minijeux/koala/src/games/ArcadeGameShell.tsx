@@ -1,27 +1,17 @@
-import { EXIT_LABEL, EXIT_SHORT, FROM_CARAMEL, JOY_TRY, JOY_WIN, mayStart, noteJoy, PROFILE_ID, setPlaying } from './caramel';
+import { EXIT_LABEL, mayStart, noteJoy, setPlaying } from './caramel';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Gamepad2,
-  Home,
-  Music,
-  Pause,
-  Play,
-  RotateCcw,
-  Star,
-  Volume2,
-  VolumeX,
-} from 'lucide-react';
+import { Heart, Home, Lock, Pause, Play, Star } from 'lucide-react';
 import { bossBarSpot } from './bonusVisuals';
 import type { NonKoalaAnimalId } from './engineMap';
 import { moreGame } from './more';
 import { stickKeys, type StickKey } from './stick';
 import { computeView, createSurround, easeView, UNDER_CONTROLS, type Insets, type View } from './view';
-import { VirtualJoystick, type JoystickVector } from '../components/VirtualJoystick';
+import { useTouchPad, VirtualJoystick, type JoystickVector } from '../components/VirtualJoystick';
 import { GAME_LEVELS, levelDone, startLevel, victoryStars } from './levels';
-import { AnimalBadgeIcon } from '../components/AnimalIcons';
-import { Confetti, VictoryStars } from '../components/Victory';
+import { Companion } from '../components/Companion';
+import { Card, EndCard, PauseCard } from '../components/Cards';
 import { koalaAudio, type MusicSequence, type MusicTheme } from '../game/audio';
-import { getAnimalMeta, loadAllGameScores, saveAnimalHighScore } from './registry';
+import { getAnimalMeta, saveAnimalHighScore } from './registry';
 import {
   loadProgression,
   recordGameProgress,
@@ -56,18 +46,10 @@ function getInitialPlayMode(): 'title' | 'playing' {
   return 'title';
 }
 
-function detectTouchLikely(): boolean {
-  if (typeof window === 'undefined') return false;
-  return (
-    window.innerWidth < 1280 ||
-    'ontouchstart' in window ||
-    navigator.maxTouchPoints > 0 ||
-    Boolean(window.matchMedia?.('(pointer: coarse)').matches)
-  );
-}
-
 /** Compteurs déjà montrés par le but du niveau. */
 const IN_GOAL = ['Pile', 'Prises', 'Sardines', 'Os'];
+/** Jeux sans but chiffré : ce compteur « 2/5 » sert de barre. */
+const COUNT_GOALS: Record<string, string> = { Souris: '🐭', Étape: '🏁', Sauvés: '🐳', Graines: '🌻' };
 
 export function ArcadeGameShell<TState>({
   engine,
@@ -83,7 +65,7 @@ export function ArcadeGameShell<TState>({
   );
   const [muted, setMuted] = useState(() => koalaAudio.isMuted());
   const [musicOn, setMusicOn] = useState(() => koalaAudio.isMusicEnabled());
-  const [showTouchPad, setShowTouchPad] = useState<boolean>(detectTouchLikely);
+  const [showTouchPad, setShowTouchPad] = useTouchPad();
   const [pressedPad, setPressedPad] = useState<Record<PadKey, boolean>>({
     left: false,
     right: false,
@@ -98,9 +80,6 @@ export function ArcadeGameShell<TState>({
   const reached = Math.min(hints.length, levelStars.length + 1);
   const [level, setLevel] = useState(reached);
   const isOpen = (n: number) => Boolean(engine.songs) || n <= reached;
-  const [bestScore, setBestScore] = useState(
-    () => loadAllGameScores()[engine.id] ?? 0,
-  );
   const [earnedStars, setEarnedStars] = useState<0 | 1 | 2 | 3>(0);
   const [unlockedThisRun, setUnlockedThisRun] = useState<TrophyDef[]>([]);
 
@@ -280,19 +259,8 @@ export function ArcadeGameShell<TState>({
 
   useEffect(() => {
     runtimeRef.current = engine.createInitial();
-    setBestScore(loadAllGameScores()[engine.id] ?? 0);
     syncHudFromRuntime();
   }, [engine, syncHudFromRuntime]);
-
-  useEffect(() => {
-    const onResizeCheck = () => {
-      if (window.innerWidth < 1280) {
-        setShowTouchPad(true);
-      }
-    };
-    window.addEventListener('resize', onResizeCheck);
-    return () => window.removeEventListener('resize', onResizeCheck);
-  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -498,7 +466,7 @@ export function ArcadeGameShell<TState>({
         }
 
         if (rt.status !== 'playing') {
-          const savedBest = saveAnimalHighScore(engine.id, rt.score);
+          saveAnimalHighScore(engine.id, rt.score);
           const result = recordGameProgress(
             engine.id,
             rt.score,
@@ -509,7 +477,6 @@ export function ArcadeGameShell<TState>({
           );
           noteJoy(rt.status === 'victory');
           setLevelStars(result.progression.animals[engine.id]?.levelStars ?? []);
-          setBestScore(savedBest);
           setEarnedStars(result.runStars);
           if (result.newlyUnlocked.length > 0) {
             setUnlockedThisRun((prev) => [...prev, ...result.newlyUnlocked]);
@@ -812,6 +779,26 @@ export function ArcadeGameShell<TState>({
     }
   };
 
+  const count = goal ? undefined : hudSnapshot.metrics.find((m) => COUNT_GOALS[m.label]);
+  const total = goal ? runtimeRef.current.goal ?? 0 : parseInt(count?.value.split('/')[1] ?? '', 10) || 0;
+  const done = goal ? hudSnapshot.done : parseInt(count?.value ?? '', 10) || 0;
+  const bar = total > 0 && {
+    icon: goal ? goal.icon : COUNT_GOALS[count!.label],
+    done,
+    total,
+    text: goal && mode !== 'ended' && done >= total ? 'Le boss !' : total > 99 ? `${done} m` : `${done}/${total}`,
+  };
+
+  const won = hudSnapshot.status === 'victory';
+  const leave = () => {
+    koalaAudio.playUiClick();
+    onExitToHub();
+  };
+  const toLevels = () => {
+    koalaAudio.playUiClick();
+    setMode('title');
+  };
+
   const pads = engine.rhythmPads ?? [
     { label: '◄', color: '#ef4444', keyHint: '◄' },
     { label: '▲', color: '#eab308', keyHint: '▲' },
@@ -832,194 +819,65 @@ export function ArcadeGameShell<TState>({
       }}
       data-testid={`arcade-game-${engine.id}`}
     >
-      {/* Top HUD */}
-      <header ref={headerRef} className="relative z-20 shrink-0 px-2 pt-2 pb-1 md:px-5 md:pt-3 flex flex-wrap items-center justify-between gap-1.5 pointer-events-none *:pointer-events-auto">
-        <div
-          className="rounded-xl px-3 py-1.5 border border-white/15 flex items-center gap-2.5 shadow-lg"
-          style={{ backgroundColor: 'rgba(15, 22, 20, 0.86)' }}
-        >
-          <AnimalBadgeIcon animal={engine.id} className="w-7 h-7 shrink-0" />
+      {/* Bandeau : qui joue, le but, la pause ; le reste est dans la page Pause */}
+      <header ref={headerRef} className={`mg-hud ${mode === 'title' ? 'is-off' : ''}`}>
+        <div className="mg-chip mg-who">
+          <Companion animal={engine.id} size={40} portrait />
           <div>
-            <div className="text-xs font-bold text-[#fefce8] leading-tight">
-              {meta.title}
-            </div>
-            <div className="text-[11px] text-[#b9c8be] leading-tight flex items-center gap-1.5 flex-wrap">
-              <span>
-                Score{' '}
-                <strong
-                  className="font-mono-num text-[#fde047]"
-                  data-testid="arcade-score"
-                >
-                  {Math.round(hudSnapshot.score)}
-                </strong>
-              </span>
-              <span>·</span>
-              <span>
-                Niv.{' '}
-                <strong
-                  className="font-mono-num text-[#e2f2e5]"
-                  data-testid="arcade-level"
-                >
-                  {level}
-                </strong>
-              </span>
-              {bestScore > 0 && (
-                <span className="hidden sm:inline text-[#9eb2a4]">
-                  · Record <strong className="font-mono-num">{bestScore}</strong>
-                </span>
-              )}
+            {hudSnapshot.maxLives > 0 && (
+              <div className="mg-hearts" role="img" aria-label={`Vies : ${hudSnapshot.lives} sur ${hudSnapshot.maxLives}`}>
+                {Array.from({ length: hudSnapshot.maxLives }, (_, i) => (
+                  <Heart key={i} className={i < hudSnapshot.lives ? 'is-on' : ''} />
+                ))}
+              </div>
+            )}
+            <div className="mg-who-lv">
+              Niveau <b data-testid="arcade-level">{level}</b>
             </div>
           </div>
         </div>
 
-        {/* Dynamic game metrics & lives */}
-        <div
-          className="max-w-full order-last sm:order-none [@media(max-height:500px)]:order-none max-sm:w-full rounded-xl px-2.5 sm:px-3 py-1 sm:py-1.5 border border-white/15 flex flex-wrap items-center justify-center gap-x-2.5 sm:gap-x-3 gap-y-1 text-[11px] sm:text-xs shadow-lg"
-          style={{ backgroundColor: 'rgba(15, 22, 20, 0.86)' }}
+        {bar && (
+          <div
+            className="mg-chip mg-goal"
+            role="progressbar"
+            aria-label="But du niveau"
+            aria-valuemin={0}
+            aria-valuemax={bar.total}
+            aria-valuenow={bar.done}
+            data-testid="arcade-goal"
+          >
+            <span aria-hidden="true">{bar.icon}</span>
+            <span className="mg-goal-bar">
+              <i style={{ width: `${Math.min(100, (100 * bar.done) / bar.total)}%` }} />
+            </span>
+            <b>{bar.text}</b>
+          </div>
+        )}
+
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label="Pause"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            koalaAudio.playUiClick();
+            setMode('paused');
+          }}
+          className="mg-chip mg-pause"
         >
-          {hudSnapshot.maxLives > 0 && (
-            <div className="flex items-center gap-1 shrink-0" title="Vies">
-              {Array.from({ length: hudSnapshot.maxLives }).map((_, idx) => (
-                <span
-                  key={idx}
-                  className={`inline-block w-2.5 h-2.5 rounded-full ${
-                    idx < hudSnapshot.lives ? 'bg-[#fb7185]' : 'bg-white/20'
-                  }`}
-                />
-              ))}
-            </div>
-          )}
+          <Pause className="w-5 h-5 fill-current" />
+        </button>
 
-          {goal && runtimeRef.current.goal && (
-            <div
-              className="flex items-center gap-1.5 whitespace-nowrap"
-              role="progressbar"
-              aria-label="But du niveau"
-              aria-valuemin={0}
-              aria-valuemax={runtimeRef.current.goal}
-              aria-valuenow={hudSnapshot.done}
-              data-testid="arcade-goal"
-            >
-              <span aria-hidden="true">{goal.icon}</span>
-              <span className="w-16 h-2 rounded-full bg-white/20 overflow-hidden">
-                <span
-                  className="block h-full rounded-full bg-[#fde047]"
-                  style={{ width: `${(100 * hudSnapshot.done) / runtimeRef.current.goal}%` }}
-                />
-              </span>
-              <strong className="font-mono-num text-[#fde047]">
-                {mode === 'ended' || hudSnapshot.done < runtimeRef.current.goal ? `${hudSnapshot.done}/${runtimeRef.current.goal}` : 'Bats le boss !'}
-              </strong>
-            </div>
-          )}
-
-          {hudSnapshot.metrics.filter((m) => !(goal && IN_GOAL.includes(m.label))).map((m) => (
-            <div key={m.label} className="whitespace-nowrap">
-              <span className="text-[#9cb0a3]">{m.label} </span>
-              <strong
-                className={`font-mono-num ${
-                  m.tone === 'warn'
-                    ? 'text-[#fca5a5]'
-                    : m.tone === 'good'
-                      ? 'text-[#a3e635]'
-                      : 'text-[#fefce8]'
-                }`}
-              >
-                {m.value}
-              </strong>
-            </div>
+        <div className="mg-metrics">
+          {hudSnapshot.metrics.filter((m) => m !== count && !(goal && IN_GOAL.includes(m.label))).map((m) => (
+            <span key={m.label} className={m.tone ? `is-${m.tone}` : ''}>
+              {m.label} <b>{m.value}</b>
+            </span>
           ))}
-        </div>
-
-        {/* Actions */}
-        <div className="flex items-center gap-1.5">
-          {!embedMode && (
-            <button
-              type="button"
-              tabIndex={-1}
-              data-testid="back-to-hub-btn"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => {
-                koalaAudio.playUiClick();
-                onExitToHub();
-              }}
-              className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-white/15 text-xs font-semibold text-[#fefce8] hover:bg-white/10 transition-colors shadow-lg cursor-pointer whitespace-nowrap"
-              style={{ backgroundColor: 'rgba(15, 22, 20, 0.86)' }}
-            >
-              <Home className="w-3.5 h-3.5" />
-              <span className="max-sm:sr-only [@media(max-height:500px)]:sr-only">{EXIT_SHORT}</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            tabIndex={-1}
-            data-testid="toggle-touch-btn"
-            aria-label={
-              showTouchPad
-                ? 'Masquer les touches tactiles'
-                : 'Afficher les touches tactiles'
-            }
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => {
-              koalaAudio.playUiClick();
-              setShowTouchPad((v) => !v);
-            }}
-            className={`max-sm:hidden [@media(max-height:500px)]:hidden w-9 h-9 rounded-xl border flex items-center justify-center transition-colors shadow-lg cursor-pointer ${
-              showTouchPad
-                ? 'border-[#a3e635]/70 text-[#a3e635]'
-                : 'border-white/15 text-[#fefce8] hover:bg-white/10'
-            }`}
-            style={{ backgroundColor: 'rgba(15, 22, 20, 0.86)' }}
-          >
-            <Gamepad2 className="w-4 h-4" />
-          </button>
-
-          <button
-            type="button"
-            tabIndex={-1}
-            data-testid="arcade-music-btn"
-            aria-label={musicOn ? 'Couper la musique' : 'Activer la musique'}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => setMusicOn(koalaAudio.toggleMusic())}
-            className={`max-sm:hidden [@media(max-height:500px)]:hidden w-9 h-9 rounded-xl border flex items-center justify-center transition-colors shadow-lg cursor-pointer ${
-              musicOn
-                ? 'border-[#a3e635]/60 text-[#a3e635]'
-                : 'border-white/15 text-[#9cb0a3]'
-            }`}
-            style={{ backgroundColor: 'rgba(15, 22, 20, 0.86)' }}
-          >
-            <Music className="w-4 h-4" />
-          </button>
-
-          <button
-            type="button"
-            tabIndex={-1}
-            aria-label={muted ? 'Activer le son' : 'Couper le son'}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => setMuted(koalaAudio.toggleMute())}
-            className="w-9 h-9 rounded-xl border border-white/15 flex items-center justify-center text-[#fefce8] hover:bg-white/10 transition-colors shadow-lg cursor-pointer"
-            style={{ backgroundColor: 'rgba(15, 22, 20, 0.86)' }}
-          >
-            {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-          </button>
-
-          {mode === 'playing' && (
-            <button
-              type="button"
-              tabIndex={-1}
-              aria-label="Pause"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => {
-                koalaAudio.playUiClick();
-                setMode('paused');
-              }}
-              className="w-9 h-9 rounded-xl border border-white/15 flex items-center justify-center text-[#fefce8] hover:bg-white/10 transition-colors shadow-lg cursor-pointer"
-              style={{ backgroundColor: 'rgba(15, 22, 20, 0.86)' }}
-            >
-              <Pause className="w-4 h-4" />
-            </button>
-          )}
+          <span data-testid="arcade-score">
+            <b>{Math.round(hudSnapshot.score)}</b> point{Math.round(hudSnapshot.score) > 1 ? 's' : ''}
+          </span>
         </div>
       </header>
 
@@ -1040,11 +898,7 @@ export function ArcadeGameShell<TState>({
         {/* Live Banner */}
         {mode === 'playing' && hudSnapshot.banner && (
           <div className="absolute inset-x-0 z-30 flex flex-col items-center pointer-events-none px-4" style={{ top: topInset + 4 }}>
-            <div
-              key={hudSnapshot.banner}
-              className="banner-brief rounded-xl px-4 py-1.5 text-xs font-semibold text-[#fefce8] border border-white/20 shadow-lg text-center"
-              style={{ backgroundColor: 'rgba(15, 22, 20, 0.9)' }}
-            >
+            <div key={hudSnapshot.banner} className="mg-banner banner-brief">
               {hudSnapshot.banner}
             </div>
           </div>
@@ -1091,7 +945,7 @@ export function ArcadeGameShell<TState>({
               >
                 <div className="pointer-events-auto flex flex-col items-center gap-1">
                   {engine.stickLabel && (
-                    <span className="rounded-full bg-black/45 px-2.5 py-0.5 text-[11px] font-bold text-[#fefce8]">
+                    <span className="mg-stick-label">
                       {engine.stickLabel}
                     </span>
                   )}
@@ -1111,10 +965,8 @@ export function ArcadeGameShell<TState>({
                     data-testid="mobile-action-btn"
                     data-pad="action"
                     {...padGroupHandlers}
-                    className={`pointer-events-auto touch-none w-24 h-24 p-1.5 rounded-full border-[3px] font-bold text-[13px] leading-tight text-[#fefce8] [text-shadow:0_1px_3px_rgb(0_0_0/0.9)] shadow-lg transition-transform select-none cursor-pointer ${
-                      pressedPad.action ? 'scale-95 ring-2 ring-white/80 bg-white/25' : 'bg-[#121a16]/45'
-                    }`}
-                    style={{ borderColor: meta.accentColor }}
+                    className={`mg-act ${pressedPad.action ? 'is-down' : ''}`}
+                    style={{ '--acc': meta.accentColor } as React.CSSProperties}
                   >
                     {engine.actionLabel ?? 'Action'}
                   </button>
@@ -1134,289 +986,112 @@ export function ArcadeGameShell<TState>({
         </footer>
       )}
 
-      {/* Title Overlay */}
+      {/* Page de titre : le niveau, puis Jouer */}
       {mode === 'title' && (
-        <div className="fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/55">
-          <div className={`w-full max-w-md max-h-full overflow-y-auto touch-pan-y rounded-2xl border border-white/20 bg-[#17211c] text-[#f6f3ea] shadow-2xl text-center ${engine.songs ? 'p-4 space-y-3 [@media(max-height:500px)]:max-w-2xl [@media(max-height:500px)]:p-3 [@media(max-height:500px)]:space-y-1.5' : 'p-6 space-y-5 [@media(max-height:500px)]:p-3 [@media(max-height:500px)]:space-y-2 [@media(max-height:500px)]:max-w-xl'}`}>
-            {!engine.songs && <AnimalBadgeIcon animal={engine.id} className="w-16 h-16 mx-auto [@media(max-height:500px)]:hidden" />}
-            <div className={engine.songs ? '[@media(max-height:500px)]:hidden space-y-1' : 'space-y-1.5 [@media(max-height:500px)]:space-y-0'}>
-              <div className="text-xs font-semibold uppercase tracking-wider text-[#a3e635]">
-                {meta.animalName} · {meta.genre}
-              </div>
-              <h1 className="font-display text-2xl font-bold text-[#fefce8]">
-                {meta.title}
-              </h1>
-              <p className="text-sm text-[#c4d3c8] leading-relaxed">
-                {engine.instructions}
-              </p>
-            </div>
+        <Card animal={engine.id} expr="happy">
+          <h1 className="mg-title">{meta.title}</h1>
 
-            {engine.songs && (
-              <div role="group" aria-label="Musique" className="grid grid-cols-2 [@media(max-height:500px)]:grid-cols-4 gap-2">
-                {engine.songs.map((title, n) => (
-                  <button
-                    key={title}
-                    type="button"
-                    aria-pressed={song === n}
-                    onClick={() => {
-                      koalaAudio.playUiClick();
-                      setSong(n);
-                    }}
-                    className={`min-h-12 px-2 py-1.5 rounded-xl border-2 text-sm font-semibold leading-tight cursor-pointer ${
-                      song === n ? 'border-[#fde047] bg-white/20 text-[#fefce8]' : 'border-white/15 text-[#d6e2d9]'
-                    }`}
-                  >
-                    {song === n ? '♪ ' : ''}{title}
-                  </button>
-                ))}
-              </div>
+          {engine.songs && (
+            <div role="group" aria-label="Musique" className="mg-songs">
+              {engine.songs.map((title, n) => (
+                <button
+                  key={title}
+                  type="button"
+                  aria-pressed={song === n}
+                  onClick={() => {
+                    koalaAudio.playUiClick();
+                    setSong(n);
+                  }}
+                >
+                  {song === n ? '♪ ' : ''}{title}
+                </button>
+              ))}
+            </div>
+          )}
+          <div role="group" aria-label="Niveau" className={`mg-levels ${hints.length > 6 ? 'is-many' : ''}`}>
+            {hints.map((hint, i) => {
+              const n = i + 1;
+              const open = isOpen(n);
+              const won = levelStars[i] ?? 0;
+              return (
+                <button
+                  key={hint}
+                  type="button"
+                  data-level={n}
+                  disabled={!open}
+                  aria-pressed={level === n}
+                  aria-label={`Niveau ${n}${open ? (won ? `, gagné, ${won} étoile${won > 1 ? 's' : ''}` : '') : ', fermé'}`}
+                  onClick={() => {
+                    koalaAudio.playUiClick();
+                    setLevel(n);
+                  }}
+                >
+                  {open ? n : <Lock className="w-4 h-4" />}
+                  {open && (
+                    <span aria-hidden="true">
+                      {[1, 2, 3].map((st) => <Star key={st} className={st <= won ? 'is-on' : ''} />)}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          <p className="mg-hint" aria-live="polite">
+            {level === 1 ? engine.instructions : hints[level - 1]}
+          </p>
+
+          <div className="mg-actions">
+            <button type="button" data-start="true" onClick={resetAndPlay} className="mg-go">
+              Jouer <i><Play /></i>
+            </button>
+            {!embedMode && (
+              <button type="button" onClick={leave} className="mg-btn">
+                <Home /> {EXIT_LABEL}
+              </button>
             )}
-            <div role="group" aria-label="Niveau" className={`grid gap-1.5 ${hints.length > 6 ? 'grid-cols-5 [@media(max-height:500px)]:grid-cols-10' : 'grid-cols-6'}`}>
-              {hints.map((hint, i) => {
-                const n = i + 1;
-                const open = isOpen(n);
-                const won = levelStars[i] ?? 0;
-                return (
-                  <button
-                    key={hint}
-                    type="button"
-                    data-level={n}
-                    disabled={!open}
-                    aria-pressed={level === n}
-                    aria-label={`Niveau ${n}${open ? (won ? `, gagné, ${won} étoile${won > 1 ? 's' : ''}` : '') : ', fermé'}`}
-                    onClick={() => {
-                      koalaAudio.playUiClick();
-                      setLevel(n);
-                    }}
-                    className={`${hints.length > 6 ? 'h-12' : 'h-14'} rounded-xl border-2 flex flex-col items-center justify-center leading-none ${
-                      level === n
-                        ? 'border-[#fde047] bg-white/20 text-[#fefce8]'
-                        : open ? 'border-white/25 text-[#fefce8] cursor-pointer' : 'border-white/10 bg-black/20'
-                    }`}
-                  >
-                    <span className="font-display text-xl font-bold">{open ? n : '🔒'}</span>
-                    {open && (
-                      <span className="flex mt-1" aria-hidden="true">
-                        {[1, 2, 3].map((st) => (
-                          <Star key={st} className={`w-2.5 h-2.5 ${st <= won ? 'text-[#fde047] fill-[#fde047]' : 'text-white/30'}`} />
-                        ))}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-            <p className="text-sm font-semibold text-[#fefce8]" aria-live="polite">
-              Niveau {level} : {hints[level - 1]}
-            </p>
-
-            <div className="flex flex-col gap-2.5 [@media(max-height:500px)]:flex-row-reverse">
-              <button
-                type="button"
-                data-start="true"
-                onClick={resetAndPlay}
-                className="w-full flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl font-bold text-sm text-[#111827] transition-transform active:scale-95 cursor-pointer"
-                style={{ backgroundColor: meta.accentColor }}
-              >
-                <Play className="w-4 h-4 fill-current" />
-                <span>Jouer</span>
-              </button>
-
-              {!embedMode && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    koalaAudio.playUiClick();
-                    onExitToHub();
-                  }}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-white/15 hover:bg-white/10 text-xs font-semibold text-[#d6e2d9] cursor-pointer"
-                >
-                  <Home className="w-4 h-4" />
-                  <span>{FROM_CARAMEL ? EXIT_LABEL : "Retour au menu des animaux"}</span>
-                </button>
-              )}
-            </div>
           </div>
-        </div>
+        </Card>
       )}
 
-      {/* Pause Overlay */}
       {mode === 'paused' && (
-        <div
-          className="fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/65"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="w-full max-w-sm rounded-2xl border border-white/20 bg-[#17211c] text-[#f6f3ea] p-6 shadow-2xl space-y-4 text-center">
-            <h2 className="font-display text-xl font-bold text-[#fefce8]">
-              Pause — {meta.title}
-            </h2>
-            <div className="space-y-2">
-              <button
-                type="button"
-                onClick={() => {
-                  koalaAudio.playUiClick();
-                  setMode('playing');
-                }}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl font-bold text-sm text-[#111827] cursor-pointer"
-                style={{ backgroundColor: meta.accentColor }}
-              >
-                <Play className="w-4 h-4 fill-current" />
-                <span>Reprendre</span>
-              </button>
-              <button
-                type="button"
-                onClick={resetAndPlay}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-sm font-semibold cursor-pointer"
-              >
-                <RotateCcw className="w-4 h-4" />
-                <span>Recommencer</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  koalaAudio.playUiClick();
-                  setMode('title');
-                }}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-sm font-semibold cursor-pointer"
-              >
-                <Star className="w-4 h-4" />
-                <span>{engine.songs ? 'Changer de musique ou de niveau' : 'Choisir un niveau'}</span>
-              </button>
-              {/* petit écran : ces deux réglages quittent le bandeau */}
-              <div className="hidden max-sm:flex [@media(max-height:500px)]:flex gap-2">
-                <button
-                  type="button"
-                  aria-pressed={musicOn}
-                  onClick={() => setMusicOn(koalaAudio.toggleMusic())}
-                  className="flex-1 flex items-center justify-center gap-2 px-3 py-3 rounded-xl bg-white/10 text-sm font-semibold cursor-pointer"
-                >
-                  <Music className="w-4 h-4" />
-                  <span>{musicOn ? 'Musique : oui' : 'Musique : non'}</span>
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={showTouchPad}
-                  onClick={() => setShowTouchPad((v) => !v)}
-                  className="flex-1 flex items-center justify-center gap-2 px-3 py-3 rounded-xl bg-white/10 text-sm font-semibold cursor-pointer"
-                >
-                  <Gamepad2 className="w-4 h-4" />
-                  <span>{showTouchPad ? 'Touches : oui' : 'Touches : non'}</span>
-                </button>
-              </div>
-              {!embedMode && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    koalaAudio.playUiClick();
-                    onExitToHub();
-                  }}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-white/15 hover:bg-white/10 text-sm font-semibold text-[#c9d6cd] cursor-pointer"
-                >
-                  <Home className="w-4 h-4" />
-                  <span>{EXIT_LABEL}</span>
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
+        <PauseCard
+          animal={engine.id}
+          hint={engine.instructions}
+          onResume={() => {
+            koalaAudio.playUiClick();
+            setMode('playing');
+          }}
+          onRestart={resetAndPlay}
+          onLevels={toLevels}
+          onLeave={embedMode ? undefined : leave}
+          musicOn={musicOn}
+          onMusic={() => setMusicOn(koalaAudio.toggleMusic())}
+          muted={muted}
+          onSound={() => setMuted(koalaAudio.toggleMute())}
+          pad={showTouchPad}
+          onPad={() => setShowTouchPad((v) => !v)}
+        />
       )}
 
-      {/* Fin du niveau : la page Victoire, ou un encouragement */}
-      {mode === 'ended' && (() => {
-        const won = hudSnapshot.status === 'victory';
-        const next = won && level < hints.length;
-        const big = 'w-full flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl font-bold text-base text-[#111827] cursor-pointer active:scale-95 transition-transform';
-        const small = 'min-w-0 max-[400px]:px-1.5 max-[400px]:text-sm max-[400px]:[&>svg]:hidden flex-1 flex items-center justify-center gap-2 px-3 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-sm font-semibold cursor-pointer';
-        return (
-          <div
-            className="fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/70"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="arcade-ended-title"
-            data-testid="arcade-ended-modal"
-          >
-            {won && <Confetti />}
-            <div className="relative w-full max-w-md max-h-full overflow-y-auto touch-pan-y rounded-2xl border border-white/20 bg-[#17211c]/95 text-[#f6f3ea] p-6 shadow-2xl space-y-4 text-center [@media(max-height:500px)]:max-w-2xl [@media(max-height:500px)]:p-3 [@media(max-height:500px)]:space-y-2">
-              <div className="space-y-3 [@media(max-height:500px)]:flex [@media(max-height:500px)]:items-center [@media(max-height:500px)]:justify-center [@media(max-height:500px)]:gap-6 [@media(max-height:500px)]:space-y-0">
-                <AnimalBadgeIcon
-                  animal={engine.id}
-                  className={`w-24 h-24 mx-auto [@media(max-height:500px)]:w-16 [@media(max-height:500px)]:h-16 [@media(max-height:500px)]:mx-0 ${won ? 'victory-hop' : ''}`}
-                />
-                {won && <VictoryStars stars={earnedStars} />}
-              </div>
-              <div className="space-y-1">
-                <h2 id="arcade-ended-title" className="font-display text-3xl font-bold text-[#fde047]">
-                  {won ? 'Victoire !' : 'Presque !'}
-                </h2>
-                <p className="text-base text-[#e4ede6]">
-                  {!won
-                    ? hudSnapshot.statusText || 'Essaie encore, tu vas y arriver.'
-                    : next ? `Niveau ${level} réussi.` : 'Tu as réussi le dernier niveau. Bravo, champion ! 👑'}
-                </p>
-                {PROFILE_ID && (
-                  <p className="text-sm font-semibold text-[#fda4af]" data-testid="arcade-joy">
-                    💛 +{won ? JOY_WIN : JOY_TRY} de joie pour ton compagnon
-                  </p>
-                )}
-              </div>
-
-              {unlockedThisRun.length > 0 && (
-                <p className="rounded-xl border border-[#fde047]/40 bg-[#252418] px-3 py-1.5 text-sm text-[#fef9c3]">
-                  {unlockedThisRun.length === 1
-                    ? `Nouveau trophée : ${unlockedThisRun[0].badge} ${unlockedThisRun[0].title}`
-                    : `${unlockedThisRun.length} nouveaux trophées : ${unlockedThisRun.map((tr) => tr.badge).join(' ')}`}
-                </p>
-              )}
-
-              <div className="space-y-4 [@media(max-height:500px)]:space-y-0 [@media(max-height:500px)]:flex [@media(max-height:500px)]:flex-row-reverse [@media(max-height:500px)]:gap-2">
-              <button
-                type="button"
-                data-start="true"
-                onClick={() => playLevel(next ? level + 1 : level)}
-                className={big}
-                style={{ backgroundColor: meta.accentColor }}
-              >
-                {next ? <Play className="w-5 h-5 fill-current" /> : <RotateCcw className="w-5 h-5" />}
-                <span>{next ? `Niveau ${level + 1}` : won ? 'Rejouer' : 'Réessayer'}</span>
-              </button>
-              <div className="flex gap-2 [@media(max-height:500px)]:w-full">
-                {next && (
-                  <button type="button" onClick={resetAndPlay} className={small}>
-                    <RotateCcw className="w-4 h-4" />
-                    <span>Rejouer</span>
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    koalaAudio.playUiClick();
-                    setMode('title');
-                  }}
-                  className={small}
-                >
-                  <Star className="w-4 h-4" />
-                  <span>Niveaux</span>
-                </button>
-                {!embedMode && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      koalaAudio.playUiClick();
-                      onExitToHub();
-                    }}
-                    className={small}
-                  >
-                    <Home className="w-4 h-4" />
-                    <span>{EXIT_SHORT}</span>
-                  </button>
-                )}
-              </div>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+      {mode === 'ended' && (
+        <EndCard
+          animal={engine.id}
+          won={won}
+          stars={earnedStars}
+          text={
+            !won
+              ? hudSnapshot.statusText || 'Essaie encore, tu vas y arriver.'
+              : level < hints.length
+                ? `Niveau ${level} réussi.`
+                : 'Tu as réussi le dernier niveau. Bravo, champion ! 👑'
+          }
+          trophies={unlockedThisRun}
+          next={won && level < hints.length ? { level: level + 1, go: () => playLevel(level + 1) } : undefined}
+          onReplay={resetAndPlay}
+          onLevels={toLevels}
+          onLeave={embedMode ? undefined : leave}
+        />
+      )}
     </div>
   );
 }

@@ -3,12 +3,9 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ClanChaptersModal } from '../components/ClanChaptersModal';
 import { KoalaHud } from '../components/KoalaHud';
 import { KoalaSchoolModal } from '../components/KoalaSchoolModal';
-import {
-  OutcomeModal,
-  PauseModal,
-  type OutcomeSnapshot,
-} from '../components/StatusModal';
+import { EndCard, PauseCard } from '../components/Cards';
 import { TitleScreen } from '../components/TitleScreen';
+import { useTouchPad } from '../components/VirtualJoystick';
 import {
   CanopyCanvas,
   createEmptyTouchInput,
@@ -19,7 +16,6 @@ import { koalaAudio } from '../game/audio';
 import {
   checkSimulationOutcome,
   LEVEL_DAYS,
-  computeFamilyBonuses,
   createInitialClimateState,
   createInitialFamilyState,
   depositLeavesToFamily,
@@ -33,7 +29,7 @@ import {
   type SurvivalSkillId,
 } from '../game/simulation';
 import { saveAnimalHighScore } from './registry';
-import { recordGameProgress } from './progression';
+import { recordGameProgress, type TrophyDef } from './progression';
 
 const SAVE_STORAGE_KEY = perProfile('koala_canopy_save_v1');
 
@@ -136,6 +132,13 @@ function getInitialMode(): GameModeState {
   return 'title';
 }
 
+interface Outcome {
+  won: boolean;
+  reason: string;
+  stars: 0 | 1 | 2 | 3;
+  trophies: TrophyDef[];
+}
+
 interface KoalaGameViewProps {
   embedMode: boolean;
   onExitToHub: () => void;
@@ -156,8 +159,8 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
   const [level, setLevel] = useState(
     () => initialSaveRef.current?.level ?? 1,
   );
-  const [outcomeSnapshot, setOutcomeSnapshot] =
-    useState<OutcomeSnapshot | null>(null);
+  const [showTouchPad, setShowTouchPad] = useTouchPad();
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [announcement, setAnnouncement] = useState<string | null>(null);
   const announcementTimeoutRef = useRef<number | null>(null);
 
@@ -208,7 +211,7 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
     climateRef.current = createInitialClimateState();
     touchInputRef.current = createEmptyTouchInput();
     setLevel(1);
-    setOutcomeSnapshot(null);
+    setOutcome(null);
     setSchoolOpen(false);
     setChaptersOpen(false);
     setResetSignal((s) => s + 1);
@@ -245,12 +248,6 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
     setMode('playing');
   }, [resetGameState]);
 
-  const handleToTitle = useCallback(() => {
-    resetGameState();
-    document.body.dataset.state = 'title';
-    setMode('title');
-  }, [resetGameState]);
-
   const handleToggleMute = useCallback(() => {
     const next = koalaAudio.toggleMute();
     setMuted(next);
@@ -278,8 +275,8 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
       );
       showAnnouncement(
         role === 'maman'
-          ? 'Maman Koala prend la relève dans la canopée !'
-          : 'Papa Koala prend la relève dans la canopée !',
+          ? 'À Maman de jouer !'
+          : 'À Papa de jouer !',
       );
       window.dispatchEvent(new Event('koala-canvas-sync'));
     },
@@ -300,7 +297,7 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
     );
     if (res.newBabyName) {
       showAnnouncement(
-        `${res.babyGraduatedName} entre à l’école et Bébé ${res.newBabyName} arrive au nid !`,
+        `${res.babyGraduatedName} entre à l’école, et voici bébé ${res.newBabyName} !`,
       );
     }
     return {
@@ -372,8 +369,8 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
         );
         showAnnouncement(
           res.newBabyName
-            ? `${res.graduatedName} rejoint le Sanctuaire ! Bébé ${res.newBabyName} arrive au nid.`
-            : `${res.graduatedName} rejoint le Sanctuaire des Cimes !`,
+            ? `${res.graduatedName} part vivre dans son arbre, et voici bébé ${res.newBabyName} !`
+            : `${res.graduatedName} part vivre dans son arbre !`,
         );
       }
       return {
@@ -395,46 +392,33 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
         persistSavedState(payload.family, payload.climate, level);
       }
 
-      const outcome = checkSimulationOutcome(
+      const { status, reason } = checkSimulationOutcome(
         payload.family,
         payload.climate,
         LEVEL_DAYS[level - 1] ?? Infinity,
       );
-      if (outcome.status !== 'ongoing') {
-        const bonuses = computeFamilyBonuses(
-          payload.family.children,
-          payload.family.sanctuaryCount,
-        );
+      if (status !== 'ongoing') {
+        const won = status === 'victory';
         const progress = recordGameProgress(
           'koala',
           payload.family.score,
           Math.max(1, payload.climate.day),
-          outcome.status === 'victory',
+          won,
           true,
         );
-        noteJoy(outcome.status === 'victory');
+        noteJoy(won);
         // la suite est gardée tout de suite : quitter ici ne refait pas gagner le même niveau
-        if (outcome.status === 'victory' && level < LEVEL_DAYS.length) {
+        if (won && level < LEVEL_DAYS.length) {
           persistSavedState(payload.family, payload.climate, level + 1);
         } else {
           clearSavedState();
         }
-        if (outcome.status === 'victory' || progress.newlyUnlocked.length > 0) {
+        if (won || progress.newlyUnlocked.length > 0) {
           koalaAudio.playVictory();
         } else {
           koalaAudio.playHit();
         }
-        setOutcomeSnapshot({
-          status: outcome.status,
-          level,
-          reason: outcome.reason,
-          day: payload.climate.day,
-          score: payload.family.score,
-          leavesDelivered: payload.family.totalLeavesDelivered,
-          graduatedCount: bonuses.graduatedCount + payload.family.sanctuaryCount,
-          stars: progress.runStars,
-          unlockedTrophies: progress.newlyUnlocked,
-        });
+        setOutcome({ won, reason, stars: progress.runStars, trophies: progress.newlyUnlocked });
         setSchoolOpen(false);
         setChaptersOpen(false);
         setMode('gameover');
@@ -523,6 +507,7 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
 
       {mode === 'title' && (
         <TitleScreen
+          level={level}
           onStart={handleStart}
           onBackToHub={embedMode ? undefined : onExitToHub}
         />
@@ -532,10 +517,10 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
         <KoalaHud
           family={hudState.family}
           climate={hudState.climate}
+          level={level}
           nearestZone={hudState.nearestZone}
           announcement={announcement}
-          muted={muted}
-          musicOn={musicOn}
+          showTouchPad={showTouchPad}
           touchInputRef={touchInputRef}
           onSwitchParent={handleSwitchParent}
           onOpenSchool={() => {
@@ -546,9 +531,6 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
             setSchoolOpen(false);
             setChaptersOpen(true);
           }}
-          onBackToHub={embedMode ? undefined : onExitToHub}
-          onToggleMusic={handleToggleMusic}
-          onToggleMute={handleToggleMute}
           onPause={() => setMode('paused')}
         />
       )}
@@ -567,36 +549,52 @@ export const KoalaGameView: React.FC<KoalaGameViewProps> = ({
         <ClanChaptersModal
           family={hudState.family}
           climate={hudState.climate}
-          onOpenSchool={() => setSchoolOpen(true)}
           onClose={() => setChaptersOpen(false)}
         />
       )}
 
       {mode === 'paused' && (
-        <PauseModal
-          onResume={() => setMode('playing')}
+        <PauseCard
+          animal="koala"
+          hint="Cueille des feuilles et rapporte-les au nid."
+          onResume={() => {
+            koalaAudio.playUiClick();
+            setMode('playing');
+          }}
           onRestart={handleRestart}
-          onToTitle={handleToTitle}
-          onBackToHub={embedMode ? undefined : onExitToHub}
+          onLeave={embedMode ? undefined : onExitToHub}
+          musicOn={musicOn}
+          onMusic={handleToggleMusic}
+          muted={muted}
+          onSound={handleToggleMute}
+          pad={showTouchPad}
+          onPad={() => setShowTouchPad((v) => !v)}
         />
       )}
 
-      {mode === 'gameover' && outcomeSnapshot && (
-        <OutcomeModal
-          snapshot={outcomeSnapshot}
-          onRestart={handleRestart}
-          onNextLevel={
-            outcomeSnapshot.status === 'victory' && level < LEVEL_DAYS.length
-              ? () => {
-                  if (!mayStart()) return;
-                  setLevel(level + 1);
-                  showAnnouncement(`Niveau ${level + 1} : tiens jusqu’au jour ${LEVEL_DAYS[level]} !`);
-                  setOutcomeSnapshot(null);
-                  setMode('playing');
+      {mode === 'gameover' && outcome && (
+        <EndCard
+          animal="koala"
+          won={outcome.won}
+          stars={outcome.stars}
+          text={outcome.reason}
+          trophies={outcome.trophies}
+          next={
+            outcome.won && level < LEVEL_DAYS.length
+              ? {
+                  level: level + 1,
+                  go: () => {
+                    if (!mayStart()) return;
+                    setLevel(level + 1);
+                    showAnnouncement(`Niveau ${level + 1} : tiens jusqu’au jour ${LEVEL_DAYS[level]} !`);
+                    setOutcome(null);
+                    setMode('playing');
+                  },
                 }
               : undefined
           }
-          onToTitle={embedMode ? handleToTitle : onExitToHub}
+          onReplay={handleRestart}
+          onLeave={embedMode ? undefined : onExitToHub}
         />
       )}
     </div>

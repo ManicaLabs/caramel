@@ -778,26 +778,4 @@ export const girafe: AnimalGame = {
     { f: 112, to: 128, dur: 0.5, gain: 0.13 },
     { f: 128, to: 104, dur: 0.5, at: 0.46, gain: 0.12 },
   ],
-  icon: (
-    <g transform="translate(-38.6 6.6)" strokeLinejoin="round" strokeLinecap="round" stroke={INK} strokeWidth="2">
-      <path d="M53,13.4C48.4,14.6 42.8,13 39.8,8.4C44.8,5.6 51,6.6 54.4,10.4ZM70.8,10C73.4,5.6 78.6,3.6 83.4,5.4C81.6,10.4 76.6,13.2 72,12.8Z" fill={COAT} />
-      <path d="M58.4,8L56.8,1M66.6,8L68,1" strokeWidth="4" />
-      <circle cx="56.8" cy="0" r="2.6" fill={SPOT} />
-      <circle cx="68" cy="0" r="2.6" fill={SPOT} />
-      <path d={HEAD} fill={COAT} />
-      <path d="M59.6,8.4L64.8,7.8L65.6,11L62.2,12.8L59.4,11.2Z" fill={SPOT} stroke="none" />
-      <path d={MUZZLE} fill="#fbe3a6" />
-      <path d="M74.6,25.8Q78,29 81.6,25.6M55.4,15.2L52.8,13.8M71.8,14.6L74.2,13" fill="none" strokeWidth="1.5" />
-      <g fill="#2b1810" stroke="none">
-        <ellipse cx="58.2" cy="17.4" rx="3" ry="3.8" />
-        <ellipse cx="69" cy="16.6" rx="2.7" ry="3.4" />
-        <circle cx="79.4" cy="21.4" r="1.1" />
-        <circle cx="83.2" cy="21.8" r="0.9" />
-      </g>
-      <g fill="#fff" stroke="none">
-        <circle cx="57.2" cy="16" r="1.2" />
-        <circle cx="68.1" cy="15.4" r="1.1" />
-      </g>
-    </g>
-  ),
 };

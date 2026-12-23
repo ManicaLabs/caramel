@@ -12,7 +12,7 @@ import {
   getTotalStars,
   loadProgression,
 } from '../games/progression';
-import { AnimalBadgeIcon } from './AnimalIcons';
+import { Companion } from './Companion';
 
 interface HubMenuProps {
   onSelectGame: (id: AnimalGameId) => void;
@@ -202,7 +202,7 @@ export const HubMenu: React.FC<HubMenuProps> = ({ onSelectGame }) => {
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="w-13 h-13 rounded-2xl bg-black/25 border border-white/10 flex items-center justify-center shrink-0">
-                      <AnimalBadgeIcon animal={game.id} className="w-10 h-10" />
+                      <Companion animal={game.id} size={44} portrait />
                     </div>
                     <div className="text-right">
                       <div

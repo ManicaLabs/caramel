@@ -156,7 +156,7 @@ test('sanctuary graduation grants permanent clan bonuses, welcomes next generati
 
   const climate = createInitialClimateState();
   const progress = getClanChapterProgress(grad.family, climate);
-  assert.equal(progress.clanRankLabel, 'Clan des Cimes');
+  assert.equal(progress.clanRankLabel, 'Famille des cimes');
   assert.equal(progress.chapters[1].completed, true);
   assert.equal(progress.chapters[2].completed, true);
 });

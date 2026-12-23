@@ -768,24 +768,4 @@ export const hippopotame: AnimalGame = {
     { f: 150, to: 104, dur: 0.16, at: 0.26, gain: 0.12, type: 'triangle' },
     { f: 140, to: 90, dur: 0.26, at: 0.46, gain: 0.11, type: 'triangle' },
   ],
-  icon: (
-    <>
-      <ellipse cx="12" cy="10" rx="4.4" ry="4.8" fill="#a792b8" stroke="#3f3050" strokeWidth="2.2" />
-      <ellipse cx="36" cy="10" rx="4.4" ry="4.8" fill="#a792b8" stroke="#3f3050" strokeWidth="2.2" />
-      <circle cx="12.4" cy="10.4" r="2" fill="#f0b6c4" />
-      <circle cx="35.6" cy="10.4" r="2" fill="#f0b6c4" />
-      <path d="M10 20C10 11 16 7 24 7C32 7 38 11 38 20C38 28 10 28 10 20Z" fill="#a792b8" stroke="#3f3050" strokeWidth="2.4" />
-      <ellipse cx="24" cy="31" rx="18.5" ry="11.5" fill="#c3aecb" stroke="#3f3050" strokeWidth="2.4" />
-      <ellipse cx="18" cy="16.4" rx="2.6" ry="3.2" fill="#2b1810" />
-      <ellipse cx="30" cy="16.4" rx="2.6" ry="3.2" fill="#2b1810" />
-      <circle cx="17.2" cy="15.2" r="1" fill="#fff" />
-      <circle cx="29.2" cy="15.2" r="1" fill="#fff" />
-      <ellipse cx="19" cy="26.4" rx="1.8" ry="2.3" fill="#5e4a6e" />
-      <ellipse cx="29" cy="26.4" rx="1.8" ry="2.3" fill="#5e4a6e" />
-      <ellipse cx="10.6" cy="31" rx="3" ry="2" fill="#ff8fa0" />
-      <ellipse cx="37.4" cy="31" rx="3" ry="2" fill="#ff8fa0" />
-      <path d="M17.4 34.4H21V37.4C21 38.8 17.4 38.8 17.4 37.4ZM27 34.4H30.6V37.4C30.6 38.8 27 38.8 27 37.4Z" fill="#fff" stroke="#3f3050" strokeWidth="1.3" />
-      <path d="M14.6 33.4C19 36.2 29 36.2 33.4 33.4" stroke="#3f3050" strokeWidth="2" strokeLinecap="round" />
-    </>
-  ),
 };

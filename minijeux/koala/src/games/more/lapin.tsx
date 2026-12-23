@@ -1017,21 +1017,4 @@ export const lapin: AnimalGame = {
     { f: 170, to: 80, dur: 0.08, at: 0.14, gain: 0.14 },
     { f: 1250, to: 1500, dur: 0.08, at: 0.32, gain: 0.05 },
   ],
-  icon: (
-    <g transform="translate(-41.6 -1) scale(1)" stroke={INK} strokeWidth="2.2" strokeLinejoin="round">
-      <path d={EAR_L} fill={FUR} />
-      <path d={EAR_R} fill={FUR} />
-      <path d={FOLD} fill={FUR} />
-      <path d={HEAD} fill={FUR} />
-      <path d="M50.2,43.6C51,39.6 55.4,38.2 59,39.4C61.4,37.4 63,36 64.8,36C66.6,36 69.4,37.4 72,39C75,38 79,39 79.8,41.6C78.2,47.2 73,48.6 64.8,48.6C57.4,48.6 52,47.4 50.2,43.6Z" fill={CREAM} stroke="none" />
-      <g stroke="none">
-        <ellipse cx="57" cy="34.4" rx="3" ry="3.7" fill="#2b1810" />
-        <ellipse cx="72.6" cy="34.4" rx="3" ry="3.7" fill="#2b1810" />
-        <circle cx="56" cy="32.8" r="1.3" fill="#fff" />
-        <circle cx="71.6" cy="32.8" r="1.3" fill="#fff" />
-        <ellipse cx="64.8" cy="38.6" rx="2.8" ry="2" fill="#e5828f" />
-      </g>
-      <path d="M61.4,42Q63.2,44.4 64.8,42.2Q66.4,44.4 68.2,42" fill="none" strokeWidth="1.5" />
-    </g>
-  ),
 };

@@ -936,19 +936,4 @@ export const loup: AnimalGame = {
     { f: 520, to: 500, dur: 0.4, at: 0.26, gain: 0.09, type: 'triangle' },
     { f: 500, to: 330, dur: 0.34, at: 0.64, gain: 0.07, type: 'triangle' },
   ],
-  icon: (
-    <g transform="translate(-37.4 -1.2) scale(0.96)" strokeLinejoin="round">
-      <g fill="#566074" stroke={INK} strokeWidth="2">{EARS.map((d) => <path key={d} d={d} />)}</g>
-      <path d={HEAD} fill="#8b95a6" />
-      <path d={BROW} fill="#566074" />
-      <path d={MASK} fill="#f1f3f7" />
-      <path d={HEAD} fill="none" stroke={INK} strokeWidth="2" />
-      <ellipse cx="57.6" cy="30.6" rx="3.2" ry="4" fill="#2b1810" />
-      <ellipse cx="74.4" cy="30.2" rx="3" ry="3.8" fill="#2b1810" />
-      <circle cx="58.6" cy="29" r="1.4" fill="#fff" />
-      <circle cx="75.4" cy="28.7" r="1.3" fill="#fff" />
-      <path d={NOSE} fill="#2b2f3a" />
-      <path d="M63.8,40.4Q65.6,43 67.2,40.6Q69,43 70.8,40.4" fill="none" stroke={INK} strokeWidth="1.6" strokeLinecap="round" />
-    </g>
-  ),
 };

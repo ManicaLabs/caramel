@@ -790,19 +790,4 @@ export const panda: AnimalGame = {
     { f: 400, to: 340, dur: 0.12, at: 0.14, gain: 0.09, type: 'triangle' },
     { f: 380, to: 300, dur: 0.2, at: 0.28, gain: 0.08, type: 'triangle' },
   ],
-  icon: (
-    <g transform="translate(-28.6 -2.6) scale(1)" strokeLinejoin="round">
-      <g fill={BLACK} stroke={INK} strokeWidth="2">
-        <circle cx="38" cy="14" r="6" />
-        <circle cx="67" cy="14" r="6" />
-      </g>
-      <path d={PANDA_HEAD} fill="#fbf8f2" stroke={INK} strokeWidth="2" />
-      <ellipse cx="44.6" cy="27.4" rx="5.4" ry="6.8" fill={BLACK} transform="rotate(28 44.6 27.4)" />
-      <ellipse cx="60.8" cy="27.4" rx="5.4" ry="6.8" fill={BLACK} transform="rotate(-28 60.8 27.4)" />
-      <circle cx="45.4" cy="26" r="1.8" fill="#fff" />
-      <circle cx="60" cy="26" r="1.8" fill="#fff" />
-      <ellipse cx="52.7" cy="32" rx="3" ry="2.1" fill="#2e2529" />
-      <path d="M49.6,35.4Q51.2,37.6 52.7,35.6Q54.2,37.6 55.8,35.4" fill="none" stroke={INK} strokeWidth="1.5" />
-    </g>
-  ),
 };

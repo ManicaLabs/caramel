@@ -38,7 +38,7 @@ export const ANIMAL_GAMES: AnimalGameMeta[] = [
   {
     id: 'koala',
     animalName: 'Koala',
-    title: 'La Canopée des Koalas',
+    title: 'La canopée des koalas',
     genre: 'Simulation & École',
     category: 'reflexion',
     tagline: 'Récoltez l’eucalyptus, nourrissez la famille et formez les petits à l’école au fil des saisons.',

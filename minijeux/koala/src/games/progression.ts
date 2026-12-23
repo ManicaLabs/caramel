@@ -318,8 +318,8 @@ export function applyRunToProgression(
 } {
   const roundedScore = Math.max(0, Math.round(score));
   const safeLevel = Math.max(1, Math.round(level));
-  // jeux à niveaux : les étoiles viennent de la victoire ; koala : du score
-  const runStars = stars ?? computeStarsForScore(id, roundedScore);
+  // jeux à niveaux : les étoiles viennent de la victoire ; koala : du score, et au moins une s'il a gagné
+  const runStars = stars ?? (Math.max(victory ? 1 : 0, computeStarsForScore(id, roundedScore)) as 0 | 1 | 2 | 3);
 
   const prev = state.animals[id] ?? {
     bestScore: 0,

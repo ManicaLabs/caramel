@@ -847,21 +847,4 @@ export const kangourou: AnimalGame = {
     { f: 260, to: 170, dur: 0.09, at: 0.26, gain: 0.09, type: 'square' },
     { f: 250, to: 160, dur: 0.1, at: 0.38, gain: 0.08, type: 'square' },
   ],
-  icon: (
-    <g transform="translate(-39.6 5.4)" stroke={INK} strokeWidth="2.2" strokeLinejoin="round">
-      <path d={EAR_L} fill={FUR} />
-      <path d={EAR_R} fill={FUR} />
-      <path d={HEAD} fill={FUR} />
-      <path d={MUZZLE} fill={CREAM} stroke="none" />
-      <path d={HEAD} fill="none" />
-      <g stroke="none">
-        <ellipse cx="56.2" cy="25.4" rx="3" ry="3.7" fill="#2b1810" />
-        <ellipse cx="68.4" cy="24.4" rx="2.6" ry="3.3" fill="#2b1810" />
-        <circle cx="55.2" cy="23.8" r="1.3" fill="#fff" />
-        <circle cx="67.6" cy="23" r="1.1" fill="#fff" />
-        <ellipse cx="78.6" cy="26.4" rx="3" ry="2.6" fill={NOSE} />
-      </g>
-      <path d="M71,31.4Q74.6,34.4 78.4,31.4" fill="none" strokeWidth="1.6" />
-    </g>
-  ),
 };

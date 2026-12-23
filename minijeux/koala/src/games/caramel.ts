@@ -6,6 +6,15 @@ const params =
 /** Id du profil Caramel : une partie par enfant sur un appareil partagé. */
 export const PROFILE_ID = params?.get('p') || '';
 
+/** Taille et tenue de l'animal, choisies dans Caramel. */
+export const LOOK = {
+  worn: (params?.get('worn') ?? '').split(',').filter(Boolean),
+  stage: Number(params?.get('stage')) || 2,
+};
+
+/** Couleurs choisies dans Caramel (css/themes.css). */
+export const THEME = params?.get('theme') || 'caramel';
+
 /** Ouvert depuis le village (et non depuis le menu des animaux, réservé aux essais). */
 export const FROM_CARAMEL = Boolean(params?.get('game'));
 

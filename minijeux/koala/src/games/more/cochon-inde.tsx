@@ -1379,22 +1379,4 @@ export const cochonInde: AnimalGame = {
     wave: 'sine',
   },
   cry: [{ f: 900, to: 1700, dur: 0.12, gain: 0.07 }, { f: 940, to: 1800, dur: 0.12, at: 0.17, gain: 0.07 }, { f: 1000, to: 2000, dur: 0.18, at: 0.34, gain: 0.07 }],
-  icon: (
-    <>
-      <ellipse cx="9" cy="17" rx="7" ry="5" transform="rotate(-35 9 17)" fill="#5d3a26" stroke="#2e1a12" strokeWidth="2.2" />
-      <ellipse cx="39" cy="17" rx="7" ry="5" transform="rotate(35 39 17)" fill="#c9793c" stroke="#2e1a12" strokeWidth="2.2" />
-      <ellipse cx="24" cy="26" rx="17" ry="15.5" fill="#c9793c" stroke="#2e1a12" strokeWidth="2.2" />
-      <path d="M8.5 21 C10 14.5 16 11.6 21 11.6 C22 17 18 23 9.5 27 C8.4 25 8.1 23 8.5 21 Z" fill="#5d3a26" />
-      <path d="M21.5 11.6 C23.5 11.4 25.5 11.5 27 11.8 C27 18 28 22 33 25 C38 28 38 33 34 36.8 C28 41.5 20 41.5 14 36.8 C10 33 10 28 15 25 C20 22 21.5 18 21.5 11.6 Z" fill="#fff6e8" />
-      <path d="M20 12 L19 6 L23 9 L26 4.5 L28 12 Z" fill="#fff6e8" stroke="#2e1a12" strokeWidth="1.8" strokeLinejoin="round" />
-      <ellipse cx="15.5" cy="24" rx="3" ry="3.6" fill="#2b1810" />
-      <ellipse cx="32.5" cy="24" rx="3" ry="3.6" fill="#2b1810" />
-      <circle cx="14.5" cy="22.5" r="1.2" fill="#fff" />
-      <circle cx="31.5" cy="22.5" r="1.2" fill="#fff" />
-      <ellipse cx="24" cy="28.5" rx="2.8" ry="2" fill="#e58b8b" />
-      <path d="M20.5 32 Q22.2 34 24 32 Q25.8 34 27.5 32" stroke="#2e1a12" strokeWidth="1.8" strokeLinecap="round" />
-      <circle cx="12.5" cy="30" r="2.2" fill="#ff7d92" fillOpacity="0.7" />
-      <circle cx="35.5" cy="30" r="2.2" fill="#ff7d92" fillOpacity="0.7" />
-    </>
-  ),
 };
