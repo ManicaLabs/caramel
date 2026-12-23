@@ -5,7 +5,6 @@ import {
   drawParticles,
   drawPowerOrb,
   drawShieldAura,
-  drawSpeedStreaks,
   spawnParticles,
   stepFloatingPopups,
   stepParticles,
@@ -24,7 +23,7 @@ import {
   drawTeasingMonkeySprite,
   drawToucanCompanionSprite,
 } from '../levelElements';
-import { drawBath, drawCapybara, drawDuckling, drawFalling, drawIce, drawMonkey, drawSteam } from '../decor/capybara';
+import { drawBath, drawCapybara, drawDuckling, drawFalling, drawIce, drawIceMonkey, drawSteam } from '../decor/capybara';
 
 /* ============================================================================
  * 10. PONEY — Paddock en Rythme (Vraies mélodies, notes tenues & Fièvre ×2)
@@ -1220,7 +1219,7 @@ export const capybaraEngine: ArcadeGameEngine<CapybaraState> = {
     drawBath(ctx, s, rt.level);
     drawSteam(ctx, s);
     if (rt.level >= 3) {
-      drawMonkey(ctx, s.monkeyX ?? 160, s.monkeyDir ?? 1, s.monkeyThrowTimer ?? 3.4, time);
+      drawIceMonkey(ctx, s.monkeyX ?? 160, s.monkeyDir ?? 1, s.monkeyThrowTimer ?? 3.4, time);
       drawCompanionTag(ctx, s.monkeyX ?? 160, 85, 'Singe Taquin', '#fb923c');
     }
     for (const f of s.falling) drawFalling(ctx, f.x, f.y, f.kind, time);

@@ -2,7 +2,7 @@
 import type { ChienState } from '../engines/stealthParkGames';
 import { drawSpeedStreaks } from '../bonusVisuals';
 import { vertical } from '../more/panda';
-import { cheeks, dizzy, DOG, drawBete, eyes, halo, hash, INK, limb, mouth, oval, PUPPY, scenery, shape, star, TAU, tube, type Ctx } from './betes';
+import { cheeks, dizzy, DOG, drawBete, eyes, halo, hash, INK, limb, mouth, oval, PUPPY, scenery, shape, star, TAU, type Ctx } from './betes';
 
 const LAWN = [
   ['#a9d86a', '#86c456'], ['#a4d873', '#7dc25f'], ['#c6d765', '#98bd4d'], ['#9fd58a', '#74bd77'], ['#d6d676', '#a6bb58'], ['#96cf9c', '#6cb389'],

@@ -338,7 +338,7 @@ export function drawDuckling(ctx: Ctx, x: number, y: number, time: number, ready
 }
 
 /** Macaque des neiges sur la poutre ; il montre son glaçon avant de le lâcher. */
-export function drawMonkey(ctx: Ctx, x: number, dir: number, throwIn: number, time: number) {
+export function drawIceMonkey(ctx: Ctx, x: number, dir: number, throwIn: number, time: number) {
   const arm = throwIn < 1.1;
   const run = time * 11;
   const fur = '#cdb79f';

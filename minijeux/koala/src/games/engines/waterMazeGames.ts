@@ -33,10 +33,8 @@ import {
   drawCompanionTag,
   drawCubBearCompanionSprite,
   drawDriftingLogSprite,
-  drawMudPuddleSprite,
   drawPikeMonsterSprite,
   drawSeaTurtleCompanionSprite,
-  drawThornyBrambleSprite,
   drawWhirlpoolSprite,
 } from '../levelElements';
 import { drawBramble, drawMud } from '../decor/chien';
