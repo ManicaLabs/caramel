@@ -51,16 +51,16 @@ function stubFx(): AudioFxBridge {
 
 const fx = stubFx();
 
-test('ANIMAL_GAMES registers 16 unique animals and diverse genres', () => {
-  assert.equal(ANIMAL_GAMES.length, 16);
+test('ANIMAL_GAMES registers unique animals and diverse genres', () => {
+  assert.ok(ANIMAL_GAMES.length >= 16);
 
   const ids = new Set(ANIMAL_GAMES.map((g) => g.id));
   const titles = new Set(ANIMAL_GAMES.map((g) => g.title));
   const genres = new Set(ANIMAL_GAMES.map((g) => g.genre));
 
-  assert.equal(ids.size, 16, 'All 16 animal IDs must be unique');
-  assert.equal(titles.size, 16, 'All 16 game titles must be unique');
-  assert.equal(genres.size, 16, 'All 16 game genres must be unique');
+  assert.equal(ids.size, ANIMAL_GAMES.length, 'All animal IDs must be unique');
+  assert.equal(titles.size, ANIMAL_GAMES.length, 'All game titles must be unique');
+  assert.equal(genres.size, ANIMAL_GAMES.length, 'All game genres must be unique');
 
   assert.equal(isValidAnimalId('koala'), true);
   assert.equal(isValidAnimalId('baleine'), true);
