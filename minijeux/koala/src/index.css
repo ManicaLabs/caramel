@@ -247,6 +247,8 @@ button.mg-kin { cursor: pointer; }
     background: linear-gradient(#d5effc, #effaff 71%, #a5dd8a 71%, #86c96b) 0 0 / 184px 100% no-repeat, var(--card);
   }
   .mg-pet { left: 8px; bottom: 11%; translate: none; margin: 0; }
+  .mg-night { background: radial-gradient(circle at 94% 15%, #fff3c4 0 22px, transparent 23px), linear-gradient(#26305f, #5b5c9c 70%, #8f7fb5); }
+  .mg-night .mg-card { background: linear-gradient(#34407a, #6f6fae 71%, #4c7f57 71%, #3d6a49) 0 0 / 184px 100% no-repeat, var(--card); }
   .mg-card.is-plain { min-height: 0; padding: 12px 16px 14px; background: var(--card); }
   .mg-painting { background: var(--painting) 50% 42% / cover; }
   .mg-painting .mg-veil { place-items: center start; padding: 12px 12px 12px max(24px, env(safe-area-inset-left)); }
@@ -270,6 +272,8 @@ button.mg-kin { cursor: pointer; }
   .mg-levels.is-many button { height: 42px; border-width: 2px; }
   .mg-songs { grid-template-columns: repeat(4, 1fr); }
   .mg-songs button { min-height: 40px; font-size: .82rem; border-width: 2px; }
+  .mg-card:has(.mg-songs) .mg-actions { flex-direction: row; align-items: center; }   /* musiques et niveaux : tout tient sans défiler */
+  .mg-card:has(.mg-songs) .mg-go { flex: 1.5 1 0; }
   .mg-card.is-won { gap: 6px; }
   .mg-card.is-won .victory-stars { zoom: .72; }
   .mg-card.is-won::before {                  /* les rayons restent dans le pré */

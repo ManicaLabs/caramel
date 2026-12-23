@@ -237,7 +237,7 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
   songs: PONEY_SONGS.map((song) => song.title),
   backdropColors: ['#7a8fc8', '#3f7550'],
   instructions:
-    'Tape quand la note arrive sur le rond. Garde le doigt posé sur les longs rubans !',
+    'Tape quand la note touche le rond. Garde le doigt sur les rubans !',
   createInitial: (choice) => ({
     state: {
       cues: [
