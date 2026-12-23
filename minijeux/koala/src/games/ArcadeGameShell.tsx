@@ -1327,7 +1327,7 @@ export function ArcadeGameShell<TState>({
         const won = hudSnapshot.status === 'victory';
         const next = won && level < hints.length;
         const big = 'w-full flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl font-bold text-base text-[#111827] cursor-pointer active:scale-95 transition-transform';
-        const small = 'flex-1 flex items-center justify-center gap-2 px-3 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-sm font-semibold cursor-pointer';
+        const small = 'min-w-0 max-[400px]:px-1.5 max-[400px]:text-sm max-[400px]:[&>svg]:hidden flex-1 flex items-center justify-center gap-2 px-3 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-sm font-semibold cursor-pointer';
         return (
           <div
             className="fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/70"

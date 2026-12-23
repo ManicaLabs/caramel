@@ -511,38 +511,131 @@ html.motion-soft .c-rig .c-head, html.motion-soft .c-rig .m-tail { transform: tr
 /* ===== fin OISEAUX ===== */
 
 /* ===== v2.12 — panda ===== */
-.sp-panda { --c-sp: -0.3s; }
+.sp-panda { --c-sp: -0.3s; --c-breath: 4s; --c-sit: .8px; }
+/* œil et traits d'expression posés sur les taches noires : liseré et arcs clairs */
+.sp-panda .c-pupil > ellipse { stroke: #fff; stroke-width: .8px; }
+.sp-panda .m-lid path, .sp-panda .x-delighted > path:first-child, .sp-panda .x-sleepy > path:first-child,
+.sp-panda .x-proud > path:first-child, .sp-panda .x-happy > path:nth-child(2) { stroke: #fff; }
+/* assis : il se dandine, les bras (pivot à l'épaule) font les gestes ; il croque son bambou en mangeant */
+.sp-panda .c-tail-tip { animation: none; }
+.sp-panda .c-arm { translate: 0 var(--c-by, 0px); }
+.sp-panda.walk .c-all { animation: step .5s ease-in-out infinite; --sa: -5deg; --sb: 5deg; --sy0: 0px; --sy1: -1.4px; }
+.sp-panda.walk .c-leg { --sa: -9deg; --sb: 9deg; }
+.sp-panda.walk .c-arm { --sa: -14deg; --sb: 14deg; }
+.sp-panda.joy .c-arm-n, .sp-panda.hop .c-arm-n { rotate: 100deg; }
+.sp-panda.joy .c-arm-f, .sp-panda.hop .c-arm-f { rotate: -34deg; }
+.sp-panda.wiggle .c-arm-n { rotate: 46deg; }
+.sp-panda.dance .c-arm-n { animation: step .3s ease-in-out 5; --sa: 80deg; --sb: 118deg; }
+.sp-panda.dance .c-arm-f { animation: step .3s ease-in-out -.15s 5; --sa: -10deg; --sb: -40deg; }
+.sp-panda.eat .c-arm-f { animation: step .44s ease-in-out infinite; --sa: -30deg; --sb: -38deg; }
+.sp-panda.sleep { --c-hr: 7deg; --c-hy: 3px; --c-ty: 0px; --c-tr: 0deg; }
+.sp-panda.sleep .c-leg { scale: 1 1; }
+.sp-panda.sleep .c-arm-n { rotate: -36deg; }
+.sp-panda.sad .c-ear-l { rotate: -16deg; } .sp-panda.sad .c-ear-r { rotate: 16deg; }
 /* ===== fin panda ===== */
 /* ===== v2.12 — redpanda ===== */
 .sp-redpanda { --c-sp: -1.0s; }
+/* grosse queue lourde : elle ondule lentement, sans fouetter */
+.sp-redpanda .m-tail { animation-duration: 4.4s; } .sp-redpanda .c-tail-tip { animation-duration: 4.4s; }
+.sp-redpanda.sad .c-ear-l { rotate: -16deg; } .sp-redpanda.sad .c-ear-r { rotate: 16deg; }
 /* ===== fin redpanda ===== */
 /* ===== v2.12 — croc ===== */
-.sp-croc { --c-sp: -1.7s; }
+.sp-croc { --c-sp: -1.7s; --c-sit: 4px; }
+/* long museau : la tête s'incline peu, il ne traverse pas le sol */
+.sp-croc.sleep { --c-hr: 5deg; --c-hy: calc(var(--c-sit) + 3px); --c-tr: 0deg; }
+.sp-croc.sad { --c-hr: 5deg; --c-tr: -6deg; }
 /* ===== fin croc ===== */
 /* ===== v2.12 — hippo ===== */
 .sp-hippo { --c-sp: -2.4s; }
+/* petite bouche ronde ou tombante : les dents resteraient en l'air */
+.sp-hippo.sleep .c-teeth, .sp-hippo.sad .c-teeth, .sp-hippo:is([data-expr="sleepy"], [data-expr="surprised"]) .c-teeth { display: none; }
 /* ===== fin hippo ===== */
 /* ===== v2.12 — snake ===== */
-.sp-snake { --c-sp: -3.1s; }
+.sp-snake { --c-sp: -3.1s; --c-sit: 0px; }
+.sp-snake .c-coil, .sp-snake .c-lick { transform-box: fill-box; }
+.sp-snake .c-lick { transform-origin: 0 0; animation: c-lick 4.6s ease-in-out calc(var(--c-ph) + var(--c-sp, 0s)) infinite; }
+@keyframes c-lick { 0%, 62%, 100% { transform: scale(1); } 66%, 74% { transform: scale(.3); } 70%, 78% { transform: scale(1.15) rotate(-6deg); } }
+/* il ondule : les anneaux glissent l'un contre l'autre, la tête suit avec un temps de retard */
+.sp-snake.walk .c-all { --sy1: -.6px; animation-duration: .9s; }
+.sp-snake.walk .c-coil { animation: c-slither .9s ease-in-out infinite; }
+.sp-snake.walk .c-coil-b { animation-delay: -.45s; }
+.sp-snake.walk .c-head { animation-duration: .9s; --sa: -5deg; --sb: 5deg; }
+.sp-snake.walk .m-tail { animation-duration: .9s; --sa: -14deg; --sb: 12deg; }
+@keyframes c-slither { 0%, 100% { transform: translateX(-2.4px); } 50% { transform: translateX(2.4px); } }
+.sp-snake.sad { --c-hr: 7deg; --c-hy: 5px; --c-by: 0px; }
+.sp-snake.sleep { --c-hr: 2deg; --c-hy: 14px; --c-tr: -4deg; }
+.sp-snake.sleep .c-lick, .sp-snake.eat .c-lick, .sp-snake.sad .c-lick, .sp-snake[data-expr="surprised"] .c-lick,
+.sp-snake[data-expr="hungry"] .c-lick, .sp-snake[data-expr="focused"] .c-lick, .sp-snake[data-expr="sleepy"] .c-lick { display: none; }
 /* ===== fin snake ===== */
 /* ===== v2.12 — guinea ===== */
-.sp-guinea { --c-sp: -0.8s; }
+.sp-guinea { --c-sp: -0.8s; --c-sit: 3px; }
+/* tête fondue dans le corps : elle bouge peu, sinon la jointure se voit */
+.sp-guinea .c-head { animation: c-nod var(--c-breath) ease-in-out calc(var(--c-ph) + var(--c-sp, 0s) + .12s) infinite; }
+.sp-guinea.eat .c-head { animation-name: c-chew-head-s; }
+.sp-guinea.walk .c-leg { animation-duration: .3s; }
+.sp-guinea.walk .m-legB .c-leg:last-child, .sp-guinea.walk .m-legF .c-leg:first-child { animation-delay: -.15s; }
+.sp-guinea.walk .c-all { animation-duration: .15s; --sy1: -1.2px; }
+.sp-guinea.walk .c-head { animation-duration: .3s; --sa: -1deg; --sb: 1deg; }
+.sp-guinea[data-expr="proud"] { --c-hr: -2deg; }
+.sp-guinea.sad { --c-hr: 3deg; --c-hy: 1.4px; }
+.sp-guinea.sad .m-ear { rotate: -12deg; } .sp-guinea.sad .c-ear-r { rotate: 12deg; }
+.sp-guinea.sleep { --c-hr: 3deg; --c-hy: calc(var(--c-sit) + 1px); }
 /* ===== fin guinea ===== */
 /* ===== v2.12 — wolf ===== */
-.sp-wolf { --c-sp: -1.5s; }
+.sp-wolf { --c-sp: -2.6s; }
+/* grosse queue touffue : elle se balance lentement, et bat quand il est content */
+.sp-wolf:not(.walk) .m-tail, .sp-wolf:not(.walk) .c-tail-tip { animation-duration: 4.2s; }
+.sp-wolf:is(.joy, .hop, .dance):not(.walk) .m-tail { animation-duration: .5s; }
+.sp-wolf.sad .c-ear-l { rotate: -20deg; } .sp-wolf.sad .c-ear-r { rotate: 20deg; }
 /* ===== fin wolf ===== */
 /* ===== v2.12 — tiger ===== */
 .sp-tiger { --c-sp: -2.2s; }
+.sp-tiger.sad .c-ear-l { rotate: -14deg; } .sp-tiger.sad .c-ear-r { rotate: 14deg; }
 /* ===== fin tiger ===== */
 /* ===== v2.12 — flamingo ===== */
-.sp-flamingo { --c-sp: -2.9s; }
+.sp-flamingo { --c-sp: -2.9s; --c-sit: 5px; --c-breath: 4.4s; }
+.sp-flamingo .c-wing { animation: c-bird-ruffle 6.6s ease-in-out calc(var(--c-ph) + var(--c-sp, 0s)) infinite; }
+.sp-flamingo:is(.joy, .hop, .wiggle, .dance) .c-wing { animation: c-flam-flap .3s ease-in-out 5; }
+@keyframes c-flam-flap { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(32deg); } }
+/* il ne pose la deuxième patte que pour marcher, à longues enjambées */
+.sp-flamingo.walk .c-step { display: inline; }
+.sp-flamingo.walk .c-fold { display: none; }
+.sp-flamingo.walk .c-all { animation-duration: .5s; }
+.sp-flamingo.walk .c-leg { animation: step 1s ease-in-out infinite; --sa: -20deg; --sb: 20deg; --sy0: 0px; --sy1: 0px; }
+.sp-flamingo.walk .c-step { animation-delay: -.5s; }
+.sp-flamingo.walk .c-head { animation-duration: 1s; --sa: -3deg; --sb: 5deg; }
+.sp-flamingo:is(.sleep, .sad) .c-wing { animation: none; }
+.sp-flamingo.sleep { --c-hr: 16deg; }
+.sp-flamingo.sad .c-ear-l { rotate: -26deg; }
 /* ===== fin flamingo ===== */
 /* ===== v2.12 — giraffe ===== */
-.sp-giraffe { --c-sp: -0.6s; }
+.sp-giraffe { --c-sp: -0.6s; --c-sit: 8px; --c-breath: 4.2s; }
+/* grandes oreilles à l'horizontale : tombantes quand elle est triste ou qu'elle dort */
+.sp-giraffe:is(.sad, .sleep) .c-ear-l { rotate: -24deg; } .sp-giraffe:is(.sad, .sleep) .c-ear-r { rotate: 34deg; }
+.sp-giraffe.walk .c-all { animation-duration: .5s; }
+.sp-giraffe.walk .c-head { animation-duration: 1s; --sa: -4deg; --sb: 4deg; }
 /* ===== fin giraffe ===== */
 /* ===== v2.12 — rabbit ===== */
-.sp-rabbit { --c-sp: -1.3s; }
+.sp-rabbit { --c-sp: -1.3s; --c-sit: 3px; }
+/* il avance par petits bonds ; ses longues oreilles suivent, et tombent quand il est triste ou qu'il dort */
+.sp-rabbit.walk .c-all { animation: step .44s ease-in-out infinite; --sa: -4deg; --sb: 4deg; --sy0: 0px; --sy1: -4px; }
+.sp-rabbit.walk .m-ear { animation: step .44s ease-in-out infinite; --sa: -10deg; --sb: 6deg; --sy0: 0px; --sy1: 0px; }
+.sp-rabbit.walk .c-leg { animation-duration: .44s; --sa: -9deg; --sb: 9deg; }
+.sp-rabbit.sad .c-ear-l { rotate: -44deg; } .sp-rabbit.sad .c-ear-r { rotate: 30deg; }
+.sp-rabbit.sleep .c-ear-l { rotate: -52deg; } .sp-rabbit.sleep .c-ear-r { rotate: 12deg; }
 /* ===== fin rabbit ===== */
 /* ===== v2.12 — kangaroo ===== */
-.sp-kangaroo { --c-sp: -2.0s; }
+.sp-kangaroo { --c-sp: -2.0s; --c-breath: 3.8s; --c-sit: 3px; }
+.sp-kangaroo .c-arm { translate: 0 var(--c-by, 0px); }
+/* grosse queue posée au sol : elle remue à peine, sauf quand il bondit */
+.sp-kangaroo:not(.walk) .m-tail { animation: none; }
+.sp-kangaroo.walk .c-all { animation: step .5s ease-in-out infinite; --sa: 5deg; --sb: -3deg; --sy0: 0px; --sy1: -5px; }
+.sp-kangaroo.walk .m-tail { animation: step .5s ease-in-out infinite; --sa: 7deg; --sb: -3deg; --sy0: 0px; --sy1: 0px; }
+.sp-kangaroo.walk .c-leg { animation: step .5s ease-in-out infinite; --sa: 3deg; --sb: -5deg; --sy0: 0px; --sy1: 0px; }
+.sp-kangaroo.walk .c-arm { --sa: -10deg; --sb: 12deg; }
+.sp-kangaroo:is(.joy, .hop) .c-arm-n { rotate: -46deg; } .sp-kangaroo:is(.joy, .hop) .c-arm-f { rotate: -40deg; }
+.sp-kangaroo.wiggle .c-arm-f { rotate: -44deg; }
+.sp-kangaroo.sleep .c-arm { scale: 1 1; rotate: 30deg; }
+.sp-kangaroo.sad .c-arm { rotate: 34deg; }
+.sp-kangaroo.sad .c-ear-l { rotate: -30deg; } .sp-kangaroo.sad .c-ear-r { rotate: 34deg; }
 /* ===== fin kangaroo ===== */

@@ -77,7 +77,7 @@ export const MOUNTS = {
              look:{ beak:'#ffe9dc', beak2:'#3a2c33', feet:'#f07c9c', wing:'#f97fa6' }, coat:'plumes' },
   giraffe: { em:'🦒', label:'Girafe',        noun:'girafe',        g:'f', kind:'giraffe', price:150, body:'#f6c65b', mane:'#a9622c', belly:'#fff1cf',
              look:{ inner:'#f0b3a0', hoof:'#6b3f22', horn:'#a9622c', nose:'#8a5a34', muzzle:'#fbe3a6' } },
-  rabbit:  { em:'🐰', label:'Lapin',         noun:'lapin',         g:'m', kind:'rabbit',  price:70,  body:'#cdb49b', mane:'#a5876c', belly:'#fffaf2',
+  rabbit:  { em:'🐰', label:'Lapin',         noun:'lapin',         g:'m', kind:'rabbit',  price:70,  body:'#dfbf98', mane:'#b08a62', belly:'#fffaf2',
              look:{ inner:'#f7b7bf', nose:'#e5828f', paw:'#fffaf2' } },
   kangaroo:{ em:'🦘', label:'Kangourou',     noun:'kangourou',     g:'m', kind:'kangaroo',price:130, body:'#c98250', mane:'#8f5430', belly:'#f3d5b0',
              look:{ inner:'#efb09a', nose:'#3a251a', paw:'#8f5430' } }
