@@ -19,7 +19,7 @@
    - Rappels quotidiens (periodicsync 'caramel-daily', enregistré par js/core/notifs.js) et notificationclick. */
 
 /* ASSETS:START */
-const VERSION = '2.12.1';
+const VERSION = '2.13.0';
 const ASSETS = [
   'index.html',
   'manifest.webmanifest',
@@ -149,6 +149,7 @@ const ASSETS = [
   'js/games/tables.js',
   'js/main.js',
   'js/router.js',
+  'js/ui/accessories.js',
   'js/ui/backup.js',
   'js/ui/balade.js',
   'js/ui/battle.js',

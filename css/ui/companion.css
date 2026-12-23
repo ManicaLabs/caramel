@@ -230,7 +230,7 @@
    pas assez de pommes = icône pâlie (le texte garde son contraste : on peut toujours toucher, et essayer) */
 .cc-item.can { border-color: var(--ok-300); }
 .cc-item.owned { border-style: dashed; }
-.cc-item.cant .cc-item-ico { opacity: .45; filter: grayscale(.6); }
+.cc-item.cant .cc-item-ico { opacity: .6; filter: grayscale(.35); }
 .cc-item.cant .cc-item-price { color: var(--ink-3); }
 .cc-item.worn { border-color: var(--amber-500); background: var(--amber-100); }
 .cc-item.worn .cc-item-price { color: var(--amber-900); }
@@ -242,6 +242,8 @@
 .cc-note[hidden] { display: none; }
 .cc-mount-pic { display: grid; place-items: center; height: 50px; line-height: 0; }
 .cc-mount-pic svg { overflow: visible; }
+.cc-acc-pic { display: inline-grid; place-items: center; vertical-align: middle; line-height: 0; }
+.cc-acc-pic svg { display: block; }
 
 /* réglages */
 .cc-set { display: grid; gap: 12px; }
@@ -434,6 +436,17 @@ html:has(.cc.is-hero.has-panel) { scroll-padding-top: calc(clamp(170px, 30dvh, 2
 /* rayon choisi : bord et texte foncés (≥ 4,5:1 dans les 8 thèmes, comme .seg), pas seulement une autre teinte */
 .cc-rayon.on { border-color: var(--pink-800); background: var(--pink-100); color: var(--pink-800); }
 .cc-rayon:focus-visible { outline-offset: 2px; }
+/* habits par partie du corps (v2.13 ; aussi la feuille de tenue du village) : dessin et mot, six sur une ligne */
+.cc-where { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; margin: 0 0 10px; }
+@media (max-width: 340px) { .cc-where { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); } }
+.cc-where[hidden] { display: none; }
+.cc-wtab {
+  min-height: 60px; padding: 5px 0 4px; border-radius: 14px; border: 2px solid var(--panel-line); background: var(--card);
+  display: grid; justify-items: center; align-content: center; gap: 3px; font-size: .75rem; font-weight: 700; line-height: 1.1; color: var(--ink-2);
+  transition: background var(--dur-1), border-color var(--dur-1);
+}
+.cc-wtab.on { border-color: var(--pink-800); background: var(--pink-100); color: var(--pink-800); }
+.cc-wtab:focus-visible { outline-offset: 2px; }
 .cc.is-hero .cc-buy { position: sticky; z-index: 5; bottom: calc(10px + var(--safe-b)); margin: 12px 0 0; }
 .cc.is-hero .cc-buy[hidden] { display: none; }
 /* il manque des pommes : bouton calme (pointillé orange doux), texte au contraste plein (pas le gris des boutons inactifs) */

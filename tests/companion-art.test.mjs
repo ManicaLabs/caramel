@@ -14,11 +14,11 @@ const TYPES = Object.keys(MOUNTS);
 const MOOD_SET = ['', ...MOODS, 'joy dance', 'sad walk'];
 const STAGES = [undefined, 1, 2, 3];
 const ALL_IDS = SHOP.map(s => s.id);
-/* combinaisons : rien, chaque objet seul, un objet par emplacement (deux jeux), tout (conflits d'emplacement) */
-const COMBOS = [[], ...ALL_IDS.map(id => [id]),
-  ['ailes', 'noeud', 'selle', 'echarpe', 'couronne', 'lunettes'],
-  ['ailes', 'noeud', 'selle', 'foulard', 'chapeau', 'lunettes'],
-  ALL_IDS];
+/* tenues complètes : un objet par emplacement, autant de tenues qu'il en faut pour que toute la boutique y passe */
+const BY_SLOT = Object.values(SHOP.reduce((o, it) => { (o[it.slot] = o[it.slot] || []).push(it.id); return o; }, {}));
+const OUTFITS = Array.from({ length: Math.max(...BY_SLOT.map(l => l.length)) }, (_, i) => BY_SLOT.map(l => l[i % l.length]));
+/* combinaisons : rien, les tenues, tout à la fois (conflits d'emplacement) */
+const COMBOS = [[], ...OUTFITS, ALL_IDS];
 
 /* classes du contrat (docs/ARCHITECTURE.md) */
 const CONTRACT = ['m-root', 'c-rig', 'c-shadow', 'c-all', 'm-body', 'm-legF', 'm-legB', 'c-leg', 'm-tail', 'c-tail-tip',
@@ -26,7 +26,7 @@ const CONTRACT = ['m-root', 'c-rig', 'c-shadow', 'c-all', 'm-body', 'm-legF', 'm
   'c-wings', 'm-mouth', ...EXPRESSIONS.map(e => 'x-' + e), 'x-sad'];
 /* groupes animés en CSS (transform-box: fill-box) : ne doivent jamais porter d'attribut transform */
 const ANIMATED = new Set(['c-all', 'm-body', 'c-head', 'm-tail', 'c-tail-tip', 'm-ear', 'c-leg', 'm-legF', 'm-legB', 'c-eye',
-  'c-pupil', 'm-lid', 'c-cheek', 'm-mouth', 'c-wing', 'c-fw', 'c-shadow', 'c-zz', 'c-spark', 'c-glint', 'c-wave']);
+  'c-pupil', 'm-lid', 'c-cheek', 'm-mouth', 'c-wing', 'c-fw', 'c-au', 'c-flame', 'c-shadow', 'c-zz', 'c-spark', 'c-glint', 'c-wave']);
 const VOID_OK = new Set(['path', 'ellipse', 'circle', 'rect']);
 
 /* analyse minimale : balises équilibrées, attributs nom="valeur" uniques ; renvoie la liste des éléments */
@@ -160,6 +160,8 @@ test('compagnon : poids du SVG (≈ 8 Ko par personnage avec ses 8 expressions, 
     assert.ok(base <= 11500, `${type} : ${base} octets sans accessoire`);
     assert.ok(two <= 13000, `${type} : ${two} octets avec deux accessoires`);
     assert.ok(all <= 16600, `${type} : ${all} octets tout équipé`);
+    /* v2.13 : la tenue la plus chargée de la boutique (fleurs, fusée, flocons…) reste sous 23 Ko */
+    for (const worn of OUTFITS) { const n = mountSVG(type, worn, 100, '', { stage: 3 }).length; assert.ok(n <= 23000, `${type} ${worn} : ${n} octets`); }
   }
 });
 

@@ -12,7 +12,7 @@ import { fillTemplate, defaultProfile } from '../js/core/profiles.js';
 import * as store from '../js/core/store.js';
 import { frTypo, fmtNum } from '../js/core/util.js';
 import { CHEERS } from '../js/ui/kit.js';
-import { MOUNTS, foodsOf, foodLine, coatOf } from '../js/content/companion-data.js';
+import { MOUNTS, SHOP, foodsOf, foodLine, coatOf } from '../js/content/companion-data.js';
 import { micTrouble } from '../js/ui/game-ctx.js';
 import * as TL from '../js/games/tables-logic.js';
 import * as PL from '../js/games/pommes-logic.js';
@@ -36,7 +36,7 @@ const ok = (t, p) => {
   return r;
 };
 
-test('inventaire ↔ manifeste ↔ fichiers : chaque phrase a son clip à jour, rien d’orphelin, ≤ BUDGET (5 Mo)', () => {
+test('inventaire ↔ manifeste ↔ fichiers : chaque phrase a son clip à jour, rien d’orphelin, ≤ BUDGET (5,5 Mo)', () => {
   const ids = V.LINES.map(e => e.id);
   assert.equal(new Set(ids).size, ids.length, 'identifiants uniques');
   for (const id of ids) assert.match(id, /^[a-z0-9][a-z0-9.-]*$/, 'nom de fichier sûr : ' + id);
@@ -158,7 +158,7 @@ test('couverture : 1re partie, visite, bilans, course, encouragements, soins et 
     ok(frTypo('Et en ' + M.noun + ' ? ' + M.em), q);
     ok(frTypo('C’est à toi ! ' + M.em), q);
   }
-  const items = ['le foulard', 'le nœud', 'le chapeau', 'les lunettes', 'l’écharpe', 'la selle dorée', 'la couronne', 'les ailes de fée'];
+  const items = SHOP.map(it => it.say);
   for (const a of items) {
     ok(frTypo(fillTemplate('{N} essaie ' + a + ' ✨', p)));
     const pl = /^les /.test(a), cap = a.charAt(0).toUpperCase() + a.slice(1);

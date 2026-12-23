@@ -13,7 +13,7 @@
                   oiseaux), et ce que chaque nouvelle espèce documente
    FOODS : faim / joie = gain de jauge · say = l'aliment avec son article : le compagnon dit « Miam, une carotte ! » en
            le croquant (foodLine ; clips enregistrés : js/content/voice-lines.js) · DIET[type] = les 3 aliments de l'espèce (v2.4)
-   SHOP : slot = emplacement (un seul objet porté par slot) */
+   SHOP : slot = emplacement (un seul objet porté par slot : head face neck back wings tail magic) */
 
 export const MOUNTS = {
   pony:    { em:'🐴', label:'Poney',    noun:'poney',    g:'m', kind:'horse',   price:0,   body:'#c8863f', mane:'#7a4a24', belly:'#f0d2a2',
@@ -190,16 +190,56 @@ export const foodsOf = type => (DIET[type] || DIET.pony).map(id => FOOD_BY_ID[id
 /* ce que dit le compagnon en croquant un aliment (affiché et dit : « Miam, une carotte ! ») */
 export const foodLine = f => 'Miam, ' + f.say + ' !';
 
+/* say = l'accessoire avec son article (« J'essaie le béret ! ») ; g / pl = accords (« portées ») ; dessins : js/ui/mount-svg.js
+   et js/ui/accessories.js. Rangés par emplacement, du moins cher au plus cher : l'ordre de la boutique. */
 export const SHOP = [
-  { id:'foulard',  e:'🧣', name:'Foulard',      price:30,  slot:'neck' },
-  { id:'noeud',    e:'🎀', name:'Nœud',         price:30,  slot:'tail' },
-  { id:'chapeau',  e:'👒', name:'Chapeau',      price:50,  slot:'head' },
-  { id:'lunettes', e:'🕶️', name:'Lunettes',    price:50,  slot:'face' },
-  { id:'echarpe',  e:'🌈', name:'Écharpe',      price:80,  slot:'neck' },
-  { id:'selle',    e:'🏵️', name:'Selle dorée', price:80,  slot:'back' },
-  { id:'couronne', e:'👑', name:'Couronne',     price:120, slot:'head' },
-  { id:'ailes',    e:'🦋', name:'Ailes de fée', price:150, slot:'wings' }
+  { id:'casquette', name:'Casquette',             say:'la casquette',            g:'f',       price:40,  slot:'head' },
+  { id:'bonnet',    name:'Bonnet à pompon',       say:'le bonnet à pompon',                   price:40,  slot:'head' },
+  { id:'beret',     name:'Béret',                 say:'le béret',                             price:40,  slot:'head' },
+  { id:'chapeau',   name:'Chapeau de paille',     say:'le chapeau de paille',                 price:50,  slot:'head' },
+  { id:'fete',      name:'Chapeau de fête',       say:'le chapeau de fête',                   price:50,  slot:'head' },
+  { id:'fleurs',    name:'Couronne de fleurs',    say:'la couronne de fleurs',   g:'f',       price:60,  slot:'head' },
+  { id:'noel',      name:'Bonnet de Noël',        say:'le bonnet de Noël',                    price:60,  slot:'head' },
+  { id:'toque',     name:'Toque de chef',         say:'la toque de chef',        g:'f',       price:70,  slot:'head' },
+  { id:'pirate',    name:'Chapeau de pirate',     say:'le chapeau de pirate',                 price:90,  slot:'head' },
+  { id:'magicien',  name:'Chapeau de magicien',   say:'le chapeau de magicien',               price:100, slot:'head' },
+  { id:'viking',    name:'Casque de viking',      say:'le casque de viking',                  price:110, slot:'head' },
+  { id:'couronne',  name:'Couronne',              say:'la couronne',             g:'f',       price:120, slot:'head' },
+  { id:'lunettes',  name:'Lunettes rondes',       say:'les lunettes rondes',     g:'f', pl:1, price:50,  slot:'face' },
+  { id:'soleil',    name:'Lunettes de soleil',    say:'les lunettes de soleil',  g:'f', pl:1, price:50,  slot:'face' },
+  { id:'coeurs',    name:'Lunettes en cœur',      say:'les lunettes en cœur',    g:'f', pl:1, price:70,  slot:'face' },
+  { id:'etoiles',   name:'Lunettes en étoile',    say:'les lunettes en étoile',  g:'f', pl:1, price:70,  slot:'face' },
+  { id:'masque',    name:'Masque de héros',       say:'le masque de héros',                   price:80,  slot:'face' },
+  { id:'plongee',   name:'Masque de plongée',     say:'le masque de plongée',                 price:90,  slot:'face' },
+  { id:'foulard',   name:'Foulard',               say:'le foulard',                           price:30,  slot:'neck' },
+  { id:'clochette', name:'Clochette',             say:'la clochette',            g:'f',       price:40,  slot:'neck' },
+  { id:'papillon',  name:'Nœud papillon',         say:'le nœud papillon',                     price:50,  slot:'neck' },
+  { id:'collier',   name:'Collier de fleurs',     say:'le collier de fleurs',                 price:60,  slot:'neck' },
+  { id:'echarpe',   name:'Écharpe',               say:'l’écharpe',               g:'f',       price:80,  slot:'neck' },
+  { id:'perles',    name:'Collier de perles',     say:'le collier de perles',                 price:90,  slot:'neck' },
+  { id:'sac',       name:'Sac à dos',             say:'le sac à dos',                         price:60,  slot:'back' },
+  { id:'couverture', name:'Couverture étoilée',   say:'la couverture étoilée',   g:'f',       price:70,  slot:'back' },
+  { id:'selle',     name:'Selle dorée',           say:'la selle dorée',          g:'f',       price:80,  slot:'back' },
+  { id:'heros',     name:'Cape de héros',         say:'la cape de héros',        g:'f',       price:100, slot:'back' },
+  { id:'carapace',  name:'Carapace de tortue',    say:'la carapace de tortue',   g:'f',       price:120, slot:'back' },
+  { id:'fusee',     name:'Fusée',                 say:'la fusée',                g:'f',       price:180, slot:'back' },
+  { id:'ailespapillon', name:'Ailes de papillon', say:'les ailes de papillon',   g:'f', pl:1, price:130, slot:'wings' },
+  { id:'ailes',     name:'Ailes de fée',          say:'les ailes de fée',        g:'f', pl:1, price:150, slot:'wings' },
+  { id:'ailesange', name:'Ailes d’ange',          say:'les ailes d’ange',        g:'f', pl:1, price:160, slot:'wings' },
+  { id:'ailesdragon', name:'Ailes de dragon',     say:'les ailes de dragon',     g:'f', pl:1, price:200, slot:'wings' },
+  { id:'noeud',     name:'Nœud',                  say:'le nœud',                              price:30,  slot:'tail' },
+  { id:'fleur',     name:'Grande fleur',          say:'la grande fleur',         g:'f',       price:40,  slot:'tail' },
+  { id:'rubans',    name:'Rubans arc-en-ciel',    say:'les rubans arc-en-ciel',         pl:1, price:60,  slot:'tail' },
+  { id:'ballon',    name:'Ballon',                say:'le ballon',                            price:80,  slot:'tail' },
+  { id:'bulles',    name:'Bulles de savon',       say:'les bulles de savon',     g:'f', pl:1, price:100, slot:'magic' },
+  { id:'amour',     name:'Petits cœurs',          say:'les petits cœurs',               pl:1, price:100, slot:'magic' },
+  { id:'flocons',   name:'Flocons de neige',      say:'les flocons de neige',           pl:1, price:120, slot:'magic' },
+  { id:'papillons', name:'Papillons',             say:'les papillons',                  pl:1, price:140, slot:'magic' },
+  { id:'poussiere', name:'Poussière d’étoiles',   say:'la poussière d’étoiles',  g:'f',       price:160, slot:'magic' }
 ];
+/* rayons des habits, un seul montré à la fois : [clé, mot, emplacements, accessoire dessiné sur le bouton] */
+export const SHOP_PARTS = [['tete', 'Tête', ['head'], 'couronne'], ['yeux', 'Yeux', ['face'], 'soleil'], ['cou', 'Cou', ['neck'], 'foulard'],
+  ['dos', 'Dos', ['back', 'wings'], 'sac'], ['queue', 'Queue', ['tail'], 'noeud'], ['magie', 'Magie', ['magic'], 'poussiere']];
 
 /* Jauges du compagnon (bienveillant, jamais punitif) — constantes v11.
    FLOOR = plancher (jamais de « mort ») · DECAY = durée d'une baisse de 100 points (ms),

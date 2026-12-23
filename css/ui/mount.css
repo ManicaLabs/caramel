@@ -75,6 +75,10 @@
 .c-rig .c-wing { animation: c-wing 3.6s ease-in-out calc(var(--c-ph) + var(--c-sp, 0s)) infinite; }
 .c-rig .c-wing-far { animation-delay: calc(var(--c-ph) + var(--c-sp, 0s) - .2s); }
 .c-rig .c-fw { transform-origin: 100% 55%; animation: c-flutter 1.8s ease-in-out infinite; }
+/* accessoires vivants (v2.13) : flamme de la fusée, magie qui flotte autour de lui */
+.c-rig .c-flame { transform-box: fill-box; transform-origin: 100% 50%; animation: c-flame .34s ease-in-out infinite alternate; }
+.c-rig .c-au { transform-box: fill-box; transform-origin: 50% 50%; animation: c-float 4.4s ease-in-out infinite; }
+.c-rig .c-au1 { animation-delay: -1.1s; } .c-rig .c-au2 { animation-delay: -2.2s; } .c-rig .c-au3 { animation-delay: -3.3s; }
 .c-rig .c-shadow { transform-origin: 50% 50%; }
 svg.c-rig .c-shadow { opacity: 1; }                       /* protège des styles d'une scène hôte (.c-shadow) */
 .c-rig .c-spark, .c-rig .c-glint { transform-origin: 50% 50%; animation: c-twinkle 2.6s ease-in-out infinite; }
@@ -137,6 +141,8 @@ svg.c-rig .c-shadow { opacity: 1; }                       /* protège des styles
 @keyframes c-wave { 0%, 100% { transform: translate(-.8px, 0); } 50% { transform: translate(.8px, -.3px); } }
 @keyframes c-wing { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-9deg); } }
 @keyframes c-flutter { 0%, 100% { transform: scale(1, 1) rotate(0deg); } 50% { transform: scale(.82, 1) rotate(-6deg); } }
+@keyframes c-flame { from { transform: scale(.78, .9); } to { transform: scale(1.12, 1.04); } }
+@keyframes c-float { 0%, 100% { transform: translate(0, 1.6px) rotate(-9deg) scale(.94); } 50% { transform: translate(0, -2.2px) rotate(9deg) scale(1.06); } }
 @keyframes c-twinkle { 0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; } 50% { transform: scale(.55) rotate(45deg); opacity: .6; } }
 @keyframes c-mark { from { opacity: 1; } to { opacity: 1; } }
 
@@ -233,7 +239,7 @@ svg.c-rig .c-shadow { opacity: 1; }                       /* protège des styles
 .c-rig.sleep { --c-breath: 5s; --c-hr: 14deg; --c-hy: calc(var(--c-sit) + 2.6px); --c-by: var(--c-sit); --c-tr: 16deg; --c-ty: calc(var(--c-sit) * .5); }
 .c-rig.sleep .c-all { animation: none; }
 .c-rig.sleep .c-leg { transform-origin: 50% 100%; scale: 1 .5; }
-.c-rig.sleep .c-wings, .c-rig.sleep .c-acc.acc-ailes { translate: 0 var(--c-by); }
+.c-rig.sleep .c-wings, .c-rig.sleep .sl-wings { translate: 0 var(--c-by); }
 .c-rig.sleep .m-ear { rotate: -18deg; }
 .c-rig.sleep .m-tail { animation: c-tail 7s ease-in-out infinite; }
 .c-rig.sleep .c-tail-tip { animation: none; }

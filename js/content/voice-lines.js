@@ -32,7 +32,7 @@
    phrase n'est joué qu'en fin de phrase. */
 
 import { toWords, MAX as NUM_MAX } from '../core/numbers-fr.js';
-import { FOODS } from './companion-data.js';        /* aliments du compagnon (module pur, comme celui-ci) */
+import { FOODS, SHOP } from './companion-data.js';  /* aliments et habits du compagnon (module pur, comme celui-ci) */
 
 /* ---------- texte à dire (repris de js/ui/voice.js 2.2.1 ; v2.2.2 : emoji entre deux phrases → point) ---------- */
 const FIX = [[/×/g, ' fois '], [/÷/g, ' divisé par '], [/−/g, ' moins '], [/(\d)\s*\+\s*(?=\d)/g, '$1 plus '], [/ = /g, ' égale '], [/≈/g, ' environ '],
@@ -621,9 +621,7 @@ const SRC = [
     ...['poney', 'cheval', 'chat', 'capybara', 'dauphin', 'lion', 'licorne', 'dragon',
       'ours', 'koala', 'chien', 'baleine', 'chouette', 'perroquet', 'pingouin', 'poussin',
       'panda', 'panda roux', 'crocodile', 'hippopotame', 'serpent', 'cochon d’Inde', 'loup', 'tigre', 'flamant rose', 'girafe', 'lapin', 'kangourou'].map(n => 'Et en ' + n + ' ?'),   /* v2.5 : 8 de plus */
-    ...[['foulard', 'le foulard'], ['noeud', 'le nœud'], ['chapeau', 'le chapeau'], ['lunettes', 'les lunettes'], ['echarpe', 'l’écharpe'],
-      ['selle', 'la selle dorée'], ['couronne', 'la couronne'], ['ailes', 'les ailes de fée']]
-      .map(([id, w]) => ({ id: 'essaie-' + id, text: '{N} essaie ' + w + ' ✨', say: 'J’essaie ' + w + ' !' })),
+    ...SHOP.map(it => ({ id: 'essaie-' + it.id, text: '{N} essaie ' + it.say + ' ✨', say: 'J’essaie ' + it.say + ' !' })),
     { id: 'a-toi-chic', text: 'C’est à toi ! {N} est trop chic ! ✨', say: 'C’est à toi ! Je suis trop chic !' },
     { id: 'chic', text: '{N} est trop chic ! ✨', say: 'Je suis trop chic !' },
     'C’est à toi !'
@@ -677,7 +675,7 @@ const SRC = [
     /* v2.6 : bilan de la dictée « Tu as su écrire 5 mots du premier coup ! » */ 'Tu as su écrire', 'mots du premier coup !',
     'Petit coup de pouce :', 'Petit coup de pouce !', 'Astuce :', 'Place', 'sur la clôture.',
     /* boutique : « Le chapeau remplace le foulard », « Les lunettes retournent dans le coffre » */
-    'le foulard', 'le nœud', 'le chapeau', 'les lunettes', 'l’écharpe', 'la selle dorée', 'la couronne', 'les ailes de fée',
+    ...SHOP.map(it => it.say),
     'remplace', 'remplacent', 'retourne dans le coffre.', 'retournent dans le coffre.',
     /* opérations posées : consigne de chaque étape (js/games/operations-logic.js) */
     'Quel chiffre écris-tu ?', 'Unités :', 'Dizaines :', 'Centaines :', 'Milliers :', 'de retenue.', 'de retenue égale', 'en bas,',

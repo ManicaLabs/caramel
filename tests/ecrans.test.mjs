@@ -6,7 +6,8 @@ import { readFileSync } from 'node:fs';
 import { accorde, deNom, frList } from '../js/core/util.js';
 import { AXES } from '../js/core/axes.js';
 import { axisEmoji } from '../js/ui/radar.js';
-import { SHOP, MOUNTS } from '../js/content/companion-data.js';
+import { SHOP, SHOP_PARTS, MOUNTS } from '../js/content/companion-data.js';
+import { accessoryIcon } from '../js/ui/mount-svg.js';
 import { wornWord, chosenWord } from '../js/ui/companion.js';
 
 const SRC = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -22,11 +23,31 @@ test('accorde : participe accordé en genre et en nombre', () => {
 });
 
 test('boutique du compagnon : « porté ✓ » s’accorde avec chaque accessoire, « choisi ✓ » avec chaque animal', () => {
-  const want = { foulard: 'porté', noeud: 'porté', chapeau: 'porté', lunettes: 'portées', echarpe: 'portée', selle: 'portée', couronne: 'portée', ailes: 'portées' };
-  for (const it of SHOP) assert.equal(wornWord(it.id), want[it.id], it.name + ' : ' + wornWord(it.id));
-  assert.equal(Object.keys(want).length, SHOP.length, 'un accord prévu pour chaque objet de la boutique');
+  const want = { foulard: 'porté', noeud: 'porté', chapeau: 'porté', lunettes: 'portées', echarpe: 'portée', selle: 'portée', couronne: 'portée', ailes: 'portées',
+    rubans: 'portés', amour: 'portés', flocons: 'portés', papillons: 'portés', bulles: 'portées', fusee: 'portée' };
+  for (const [id, w] of Object.entries(want)) assert.equal(wornWord(id), w, id);
+  /* les autres : l'accord suit l'article (« le béret », « la fusée », « les ailes d'ange »), et le nom reprend l'article */
+  for (const it of SHOP) {
+    const art = /^(le|la|les) |^l’/.exec(it.say);
+    assert.ok(art, it.id + ' : article');
+    assert.equal(!!it.pl, art[1] === 'les', it.say + ' : pluriel');
+    if (art[1] === 'la') assert.equal(it.g, 'f', it.say); else if (art[1] === 'le') assert.ok(!it.g, it.say);
+    assert.equal(it.say.replace(/^(le|la|les) |^l’/, '').toLowerCase(), it.name.toLowerCase(), it.id + ' : même nom écrit et dit');
+  }
   for (const [t, m] of Object.entries(MOUNTS)) assert.equal(chosenWord(t), m.g === 'f' ? 'choisie' : 'choisi', m.label);
   assert.equal(chosenWord('unicorn'), 'choisie');
+});
+
+test('boutique (v2.13) : chaque accessoire a son dessin seul, bien cadré, et se trouve dans un seul rayon', () => {
+  assert.ok(SHOP.length >= 40, SHOP.length + ' accessoires');
+  assert.equal(new Set(SHOP.map(i => i.id)).size, SHOP.length, 'identifiants uniques');
+  for (const it of SHOP) {
+    assert.equal(SHOP_PARTS.filter(([, , slots]) => slots.includes(it.slot)).length, 1, it.id + ' : un rayon');
+    const svg = accessoryIcon(it.id, 40);
+    assert.ok(/viewBox="-?[\d.]+ -?[\d.]+ [\d.]+ [\d.]+"/.test(svg) && !/NaN|undefined/.test(svg), it.id + ' : icône');
+    assert.ok(it.price >= 30 && it.price <= 200 && it.price % 10 === 0, it.id + ' : prix');
+  }
+  for (const [key, , , ico] of SHOP_PARTS) assert.ok(SHOP.some(i => i.id === ico), key + ' : accessoire du bouton');
 });
 
 test('boutique : même sens du cadre vert qu’au garde-manger (« tu peux te l’offrir »), pas de porte-monnaie en double', () => {

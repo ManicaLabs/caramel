@@ -2,7 +2,7 @@
    mountSVG(type, worn, size, moodClass, opts = {}) → chaîne SVG (module pur : aucun accès au DOM au chargement).
      type      : clé de MOUNTS (pony horse cat capy dolphin lion unicorn dragon ; v2.5 : bear koala dog whale owl parrot
                  penguin chick ; inconnue → poney)
-     worn      : ids d'accessoires portés (SHOP), un par emplacement (head face neck back tail wings)
+     worn      : ids d'accessoires portés (SHOP), un par emplacement (head face neck back tail wings magic)
      size      : largeur en px ; hauteur = round(0,84 × largeur) (viewBox 0 0 100 84, comme la v11)
      moodClass : classes d'humeur posées sur la racine : walk joy sad dance sleep eat hop wiggle ('' = repos)
      opts.expr : expression initiale (EXPRESSIONS, défaut 'neutral') ; opts.stage : 1 petit, 2 junior, 3 champion
@@ -32,7 +32,8 @@
    Les pivots de .c-head et .m-tail sont posés en ligne (transform-origin en % de la boîte de remplissage, rendue
    stable par un cadre invisible .c-pv) ; les animations sont dans css/ui/mount.css (chargé une seule fois).
    mountAnchors(type, opts) → points d'ancrage au repos (bouche, yeux, sommet de tête, cou, dos, queue…) dans les
-   unités du viewBox, pour poser un objet sur le compagnon (carotte, miettes, cœurs). Aucun id dans le SVG :
+   unités du viewBox, pour poser un objet sur le compagnon (carotte, miettes, cœurs).
+   accessoryIcon(id, size) → l'accessoire seul (boutique, feuille de tenue). Aucun id dans le SVG :
    plusieurs compagnons peuvent cohabiter sur une page ; même entrée → même chaîne. */
 
 import { MOUNTS, SHOP } from '../content/companion-data.js';
@@ -49,6 +50,7 @@ import flamingo from './species/flamingo.js';
 import giraffe from './species/giraffe.js';
 import rabbit from './species/rabbit.js';
 import kangaroo from './species/kangaroo.js';
+import accessories from './accessories.js';
 
 export const EXPRESSIONS = Object.freeze(['neutral', 'happy', 'delighted', 'proud', 'surprised', 'sleepy', 'hungry', 'focused']);
 export const MOODS = Object.freeze(['walk', 'joy', 'sad', 'dance', 'sleep', 'eat', 'hop', 'wiggle']);
@@ -1120,7 +1122,7 @@ function expressions(f, extra) {
   return s;
 }
 
-/* ================= ACCESSOIRES ================= */
+/* ================= ACCESSOIRES (les plus anciens ; les autres : accessories.js) ================= */
 const at = a => ` transform="translate(${r1(a[0])} ${r1(a[1])})${a[2] ? ` rotate(${a[2]})` : ''}${a[3] && a[3] !== 1 ? ` scale(${a[3]})` : ''}"`;
 const ACC = {
   /* chapeau de paille à ruban (origine : centre du bord) */
@@ -1200,6 +1202,16 @@ const wrap = (tf, inner) => (tf ? `<g transform="${tf}">${inner}</g>` : inner);
 const KIT = { P, E, C, G, LINE, HL, FRAME, OUT, INK, EYE, SW, GROUND, st, op, pv, mix, dark, leg, tuft, wrap, mapPath, affine, pts, r1, birdLeg, birdWings, beakTop, base: { ...SPECIES } };
 for (const [id, draw] of Object.entries({ panda, redpanda, croc, hippo, snake, guinea, wolf, tiger, flamingo, giraffe, rabbit, kangaroo })) SPECIES[id] = c => draw(c, KIT);
 
+const MORE = accessories(KIT), AURA = MORE.AURA, FACE = { lunettes: glasses, ...MORE.FACE };
+Object.assign(ACC, MORE.ACC);
+/* l'accessoire seul, bien cadré (MORE.BOX), pour la boutique et la feuille de tenue */
+export function accessoryIcon(id, size = 44) {
+  const draw = ACC[id] || FACE[id] || AURA[id];
+  if (!draw) return '';
+  const art = FACE[id] ? draw({ eyes: [[-5.4, 0, 1], [5.4, 0, 1]] }) : AURA[id] ? draw([[-4.6, 2.6, 1.1], [5, -3.4, 0.9], [5.6, 6.4, 0.7]]) : draw(0, 0, [0, 0]);
+  return `<svg class="acc-icon" width="${size}" height="${size}" viewBox="${MORE.BOX[id]}" stroke="${INK}" stroke-width="0" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">${art}</svg>`;
+}
+
 /* géométrie des stades : transformations statiques (groupes sans classe) et projection d'un point du dessin junior */
 function stageGeo(S, stage) {
   const K = STAGES[stage];
@@ -1259,7 +1271,8 @@ export function mountSVG(type, worn, size, moodClass, opts = {}) {
   /* un seul objet par emplacement (ordre de SHOP, comme la v11) */
   const items = {};
   for (const it of SHOP) if (w.includes(it.id) && !items[it.slot]) items[it.slot] = it.id;
-  const acc = (slot, a) => (items[slot] && ACC[items[slot]] ? G('c-acc acc-' + items[slot], ACC[items[slot]](a[2] || 0, a[4] || 0), at(a)) : '');
+  const put = (slot, art, tf) => G(`c-acc acc-${items[slot]} sl-${slot}`, art, tf);
+  const acc = (slot, a) => (items[slot] ? put(slot, ACC[items[slot]](a[2] || 0, a[4] || 0, a), at(a)) : '');
 
   const { bodyTf, headTf, legTf, allTf, tilt, N } = stageGeo(S, stage);
   const K = STAGES[stage], eyeK = S.merged && K.eye !== 1 ? K.eye * 1.08 : K.eye;
@@ -1273,7 +1286,7 @@ export function mountSVG(type, worn, size, moodClass, opts = {}) {
   /* pattes */
   const legsB = G('m-legB', wrap(legTf, S.legsB.join('')));
   const legsF = G('m-legF', wrap(legTf, S.legsF.join('')));
-  /* ailes (dragon) et ailes de fée (accessoire, derrière le corps) */
+  /* ses ailes à lui (dragon, oiseaux), ou celles de la boutique (derrière le corps) */
   const wings = G('c-wings', items.wings ? '' : wrap(bodyTf, S.wings || ''));
   const fairy = items.wings ? wrap(bodyTf, acc('wings', S.anchors.wings)) : '';
   /* torse */
@@ -1287,7 +1300,7 @@ export function mountSVG(type, worn, size, moodClass, opts = {}) {
   const extra = t === 'capy' && !items.head ? { happy: S.mandarin, delighted: S.mandarin } : null;
   const face = G('c-face', G('c-cheek', f.cheeks.map(([x, y, k]) => E(x, y, 2.6 * k, 1.6 * k, f.blush || BLUSH, op(f.blushO || '.55'))).join(''))
     + eyesOpen(f) + expressions(f, extra) + G('c-nose', f.nose)
-    + (items.face ? G('c-acc acc-' + items.face, glasses(f)) : ''));
+    + (items.face ? put('face', FACE[items.face](f)) : ''));
   /* « z » du sommeil : deux, de tailles différentes, qui montent l'un après l'autre (mount.css) */
   const tp = S.anchors.top;
   const zz = G('c-zz', LINE(`M${pts([tp[0] + 7, tp[1] - 2.6])}h5.4l-5.4,6h5.4`, 1.8, INK, op('.75')), ' display="none"')
@@ -1315,7 +1328,8 @@ export function mountSVG(type, worn, size, moodClass, opts = {}) {
   }
   /* phase de l'attente (s) : décale respiration, regard, clignements… quand plusieurs compagnons se côtoient */
   const ph = Number.isFinite(+o.phase) && o.phase !== null && o.phase !== '' ? ` style="--c-ph:${r1(-Math.abs(+o.phase) % 30)}s"` : '';
-  let out = shadow + all + front;
+  /* magie : autour de lui, elle ne saute pas avec lui ; pas sur un portrait (il la couperait) */
+  let out = shadow + all + front + (items.magic && o.view !== 'portrait' ? put('magic', AURA[items.magic]()) : '');
   /* au-delà de 140 px, le contour principal s'affine pour rester vers 3 px à l'écran (JEUX §0 : 2-3 px) */
   const ow = Math.max(0.6, Math.min(1, 140 / (o.view === 'portrait' ? sz * 0.45 : sz)));
   if (ow < 1) out = out.replace(/stroke-width="(2\.3|4\.6)"/g, (_, v) => `stroke-width="${r1(+v * ow)}"`);

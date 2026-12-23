@@ -44,7 +44,8 @@
        v2.4 : 🥕, la bulle et le titre du garde-manger montrent l'aliment de tous les jours de SON espèce (🥕 🍓 🥣 🦐
        🍊 🍗 🌶️) ;
        🛍️ cerclée d'or quand un objet nouveau est à portée de pommes ;
-       boutique en deux rayons (👒 Habits / 🐾 Animaux, un seul visible) ; cabine d'essayage : toucher un objet qu'on
+       boutique en deux rayons (👒 Habits / 🐾 Animaux, un seul visible) ; v2.13 : les habits par partie du corps
+       (Tête, Yeux, Cou, Dos, Queue, Magie : une seule montrée) ; cabine d'essayage : toucher un objet qu'on
        n'a pas encore le fait ESSAYER (le compagnon le porte), « Acheter » (ou toucher encore l'objet) l'achète ;
        « Il te manque N 🍎 » plutôt qu'un refus ;
        voix (js/ui/voice.js) : ce qu'il dit après un geste de l'enfant est lu à voix haute (réglage des parents, Oui par défaut) ;
@@ -56,7 +57,7 @@ import * as store from '../core/store.js';
 import * as audio from '../core/audio.js';
 import { CRIES } from '../content/cries.js';
 import * as motion from '../core/motion.js';
-import { MOUNTS, SHOP, PET, FOOD_BY_ID, foodsOf, foodLine, coatOf, inWater } from '../content/companion-data.js';
+import { MOUNTS, SHOP, SHOP_PARTS, PET, FOOD_BY_ID, foodsOf, foodLine, coatOf, inWater } from '../content/companion-data.js';
 import { fillTemplate, sanitizeName, DEFAULT_HERO, switchActive } from '../core/profiles.js';
 import { addApples } from '../core/economy.js';
 import { gaugesAt, settle, foodOffer, feed, careOffer, doCare } from '../core/care.js';
@@ -66,6 +67,7 @@ import { readAloud, speak as voiceSpeak, hush as voiceHush } from './voice.js';
 /* ---------- modules du compagnon (chargés à la demande, avec repli) ---------- */
 let svgFn = null;          /* mountSVG */
 let anchorsFn = null;      /* mountAnchors */
+let iconFn = null;         /* accessoryIcon */
 let life = null;           /* module companion-life.js */
 let loading = null;
 const ensureMountCSS = () => {
@@ -81,6 +83,7 @@ export function mountReady() {
         const fn = m && (m.mountSVG || (m.default && m.default.mountSVG) || (typeof m.default === 'function' ? m.default : null));
         if (typeof fn === 'function') svgFn = fn;
         if (m && typeof m.mountAnchors === 'function') anchorsFn = m.mountAnchors;
+        if (m && typeof m.accessoryIcon === 'function') iconFn = m.accessoryIcon;
       }).catch(e => { try { console.warn('Compagnon SVG indisponible, repli emoji', e); } catch (_) {} }),
       import('./companion-life.js').then(m => { life = m; })
         .catch(e => { try { console.warn('Moteur de vie du compagnon indisponible', e); } catch (_) {} }),
@@ -165,18 +168,13 @@ function moodOf(p, g) {
   return { cls: '', msg: say(p, '{N} est bien {contentM} de te voir 😊') };
 }
 
-/* accessoires : [article + nom, pluriel, féminin] (messages et accords de la boutique : « Écharpe portée ✓ ») */
-const ITEM_WORDS = {
-  foulard: ['le foulard', false, false], noeud: ['le nœud', false, false], chapeau: ['le chapeau', false, false],
-  lunettes: ['les lunettes', true, true], echarpe: ['l’écharpe', false, true], selle: ['la selle dorée', false, true],
-  couronne: ['la couronne', false, true], ailes: ['les ailes de fée', true, true]
-};
+const SLOT_ITEM = id => SHOP.find(o => o.id === id) || null;
+const agree = (word, id) => { const it = SLOT_ITEM(id) || {}; return accorde(word, { pl: !!it.pl, f: it.g === 'f' }); };
 /* « porté », « portée », « portées » selon l'accessoire ; « choisi », « choisie » selon l'animal (exportés : testés) */
-export const wornWord = id => { const w = ITEM_WORDS[id]; return accorde('porté', { pl: !!(w && w[1]), f: !!(w && w[2]) }); };
-export const removedWord = id => { const w = ITEM_WORDS[id]; return accorde('retiré', { pl: !!(w && w[1]), f: !!(w && w[2]) }); };
+export const wornWord = id => agree('porté', id);
+export const removedWord = id => agree('retiré', id);
 export const chosenWord = t => accorde('choisi', { f: !!(MOUNTS[t] && MOUNTS[t].g === 'f') });
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-const SLOT_ITEM = id => SHOP.find(o => o.id === id) || null;
 const NBSP = '\u00a0';
 /* durée de jeu lisible : « 25 min », « 3 h 40 », « 4 h » (espaces insécables) */
 function fmtMinutes(m) {
@@ -186,6 +184,40 @@ function fmtMinutes(m) {
   return hh + NBSP + 'h' + (mm ? NBSP + String(mm).padStart(2, '0') : '');
 }
 const STAGE_ICON = ['🌱', '🌿', '🏆'];
+
+/* l'accessoire dessiné seul (sans le module des dessins : rien, son nom est écrit à côté) */
+export const accIcon = (id, size) => h('span', { class: 'cc-acc-pic', 'aria-hidden': 'true', html: iconFn ? iconFn(id, size) : '' });
+/* rangée d'onglets : flèches gauche et droite */
+function arrowKeys(bar, keys, now, go) {
+  bar.addEventListener('keydown', e => {
+    const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    go(keys[(keys.indexOf(now()) + d + keys.length) % keys.length]);
+  });
+}
+/* v2.13 : habits rangés par partie du corps (SHOP_PARTS), une seule montrée à la fois — boutique et feuille de tenue.
+   items = habits à ranger, onPick() = l'enfant a choisi une autre partie → { el, items() : ceux de la partie montrée } */
+export function partTabs(items, gridId, onPick) {
+  const parts = SHOP_PARTS.filter(([, , slots]) => items.some(it => slots.includes(it.slot)));
+  const el = h('div', { class: 'cc-where', role: 'tablist', 'aria-label': 'Où le mettre' });
+  const tabs = new Map();
+  let key = '';
+  const show = k => {
+    key = k;
+    for (const [x, b] of tabs) { const on = x === k; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; b.classList.toggle('on', on); }
+  };
+  const pick = k => { if (k === key) return; audio.tap(); show(k); onPick(); };
+  for (const [k, word, , ico] of parts) {
+    const b = h('button', { type: 'button', class: 'cc-wtab', role: 'tab', 'aria-controls': gridId, 'data-part': k }, accIcon(ico, 28), word);
+    b.addEventListener('click', () => pick(k));
+    tabs.set(k, b);
+    el.appendChild(b);
+  }
+  arrowKeys(el, [...tabs.keys()], () => key, k => { pick(k); tabs.get(k).focus(); });
+  show(parts[0][0]);
+  return { el, items: () => { const slots = parts.find(p => p[0] === key)[2]; return items.filter(it => slots.includes(it.slot)); } };
+}
 
 /* ---------- décor du diorama (SVG statiques, couleurs par variables CSS posées selon l'heure) ---------- */
 const INK = '#4a2c1a';
@@ -382,20 +414,13 @@ export function renderCompanionCard(container, opts = {}) {
   };
   const rayons = hero ? { habits: rayonTab('habits', '👒', 'Habits'), animaux: rayonTab('animaux', '🐾', 'Animaux') } : null;
   const rayonBar = hero ? h('div', { class: 'cc-rayons', role: 'tablist', 'aria-label': 'Rayons de la boutique' }, rayons.habits, rayons.animaux) : null;
-  if (rayonBar) {
-    rayonBar.addEventListener('keydown', e => {
-      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-      e.preventDefault();
-      const next = rayon === 'habits' ? 'animaux' : 'habits';
-      setRayon(next, true);
-      try { rayons[next].focus(); } catch (_) {}
-    });
-  }
+  if (rayonBar) arrowKeys(rayonBar, Object.keys(rayons), () => rayon, k => { setRayon(k, true); rayons[k].focus(); });
+  const parts = hero ? partTabs(SHOP, shopGrid.id, () => { if (trying) endTry(); else renderShop(); }) : null;
   const buyBtn = hero ? h('button', { type: 'button', class: 'btn block cc-buy', hidden: true }) : null;
   if (buyBtn) buyBtn.addEventListener('click', () => buyTried());
   panels.shop = hero
     ? h('div', { class: 'cc-panel', id: uid + '-shop', hidden: true },
-      panelHead('🛍️ La boutique', true), rayonBar, shopGrid, mountGrid, buyBtn)
+      panelHead('🛍️ La boutique', true), rayonBar, parts.el, shopGrid, mountGrid, buyBtn)
     : h('div', { class: 'cc-panel', id: uid + '-shop', hidden: true },
       panelHead('🛍️ La boutique — habille ton compagnon !', true), shopGrid,
       h('h2', { class: 'cc-panel-title cc-sub' }, '🐾 Animaux'), mountGrid);
@@ -831,7 +856,7 @@ export function renderCompanionCard(container, opts = {}) {
     const apples = (p.wallet && p.wallet.apples) | 0;
     const back = focusAt(shopGrid);
     clear(shopGrid);
-    for (const it of SHOP) {
+    for (const it of parts ? parts.items() : SHOP) {
       const owned = eq.owned.includes(it.id), worn = eq.worn.includes(it.id);
       const tried = !!(trying && trying.kind === 'item' && trying.id === it.id);
       const can = apples >= it.price;
@@ -841,7 +866,7 @@ export function renderCompanionCard(container, opts = {}) {
       /* scène héros : un objet qu'on n'a pas encore s'ESSAIE d'abord (cabine d'essayage), « Acheter » l'achète ;
          cadre vert = « tu peux te l'offrir » (comme au garde-manger), objet à toi = cadre en pointillés */
       const tap = hero && !owned ? () => tryOn('item', it.id) : () => shopTap(it.id);
-      shopGrid.appendChild(item(worn ? 'worn' : owned ? 'owned' : tried ? 'trying' : can ? 'can' : 'cant', it.e, it.name, price, label, tap, worn || tried));
+      shopGrid.appendChild(item(worn ? 'worn' : owned ? 'owned' : tried ? 'trying' : can ? 'can' : 'cant', accIcon(it.id, 48), it.name, price, label, tap, worn || tried));
     }
     refocus(shopGrid, back);
   }
@@ -877,7 +902,7 @@ export function renderCompanionCard(container, opts = {}) {
       rayons[k].tabIndex = on ? 0 : -1;
       rayons[k].classList.toggle('on', on);
     }
-    shopGrid.hidden = rayon !== 'habits';
+    parts.el.hidden = shopGrid.hidden = rayon !== 'habits';
     mountGrid.hidden = rayon !== 'animaux';
     if (user && trying) endTry();
   }
@@ -892,12 +917,14 @@ export function renderCompanionCard(container, opts = {}) {
     if (ctl) ctl.react(kind === 'mount' ? 'appear' : 'proud', kind === 'mount' ? undefined : { acc: id });
     renderShop(); renderMounts(); renderTry();
     const m = MOUNTS[id];
-    sayOut(kind === 'mount' ? frTypo('Et en ' + m.noun + ' ? ' + m.em) : say(p, '{N} essaie ' + ((ITEM_WORDS[id] || [''])[0]) + ' ✨'));
+    sayOut(kind === 'mount' ? frTypo('Et en ' + m.noun + ' ? ' + m.em) : say(p, '{N} essaie ' + SLOT_ITEM(id).say + ' ✨'));
   }
+  /* ce qu'il essaie : { pic (emoji de l'animal, dessin de l'habit), say, price } */
   function triedThing() {
     if (!trying) return null;
-    if (trying.kind === 'mount') { const m = MOUNTS[trying.id]; return m ? { e: m.em, price: m.price } : null; }
-    return SLOT_ITEM(trying.id);
+    const m = MOUNTS[trying.id], it = SLOT_ITEM(trying.id);
+    if (trying.kind === 'mount') return m ? { pic: m.em, say: m.label, price: m.price } : null;
+    return it ? { pic: accIcon(it.id, 30), say: it.say, price: it.price } : null;
   }
   /* le bouton de l'essayage : « Acheter 🎀 30 🍎 », ou ce qu'il manque */
   function renderTry() {
@@ -908,7 +935,9 @@ export function renderCompanionCard(container, opts = {}) {
     buyBtn.hidden = false;
     buyBtn.classList.toggle('is-short', miss > 0);
     buyBtn.setAttribute('aria-disabled', miss > 0 ? 'true' : 'false');
-    buyBtn.textContent = miss > 0 ? frTypo('Il te manque ' + miss + NBSP + '🍎') : frTypo('Acheter ' + o.e + ' ' + o.price + NBSP + '🍎');
+    clear(buyBtn);
+    buyBtn.append(...(miss > 0 ? [frTypo('Il te manque ' + miss + NBSP + '🍎')] : ['Acheter ', o.pic, ' ' + o.price + NBSP + '🍎']));
+    buyBtn.setAttribute('aria-label', miss > 0 ? 'Il te manque ' + miss + ' pommes' : 'Acheter ' + o.say + ', ' + o.price + ' pommes');
   }
   function buyTried() {
     const p = profile(), o = triedThing();
@@ -925,7 +954,7 @@ export function renderCompanionCard(container, opts = {}) {
     const hadFocus = !!buyBtn && document.activeElement === buyBtn;
     if (k === 'mount') mountTap(id); else shopTap(id);
     if (hadFocus && buyBtn.hidden) {
-      refocus(k === 'mount' ? mountGrid : shopGrid, k === 'mount' ? Object.keys(MOUNTS).indexOf(id) : SHOP.findIndex(x => x.id === id));
+      refocus(k === 'mount' ? mountGrid : shopGrid, k === 'mount' ? Object.keys(MOUNTS).indexOf(id) : parts.items().findIndex(x => x.id === id));
     }
   }
   /* fin de l'essayage (rayon changé, boutique fermée) : il reprend ce qui est à lui */
@@ -1217,10 +1246,9 @@ export function renderCompanionCard(container, opts = {}) {
     if (wornNow) audio.beep(760, 0.08, 0.1);
     renderShop(); renderMounts(); refresh();
     swapLook(wornNow ? 'wear' : 'unwear', id);
-    const [art, pl] = ITEM_WORDS[id] || [it.name.toLowerCase(), false];
-    if (wornNow && replaced && ITEM_WORDS[replaced]) sayOut(frTypo(cap(art) + (pl ? ' remplacent ' : ' remplace ') + ITEM_WORDS[replaced][0] + ' ✨'));
+    if (wornNow && replaced) sayOut(frTypo(cap(it.say) + (it.pl ? ' remplacent ' : ' remplace ') + SLOT_ITEM(replaced).say + ' ✨'));
     else if (wornNow) sayOut(say(profile(), (bought ? 'C’est à toi ! ' : '') + '{N} est trop chic ! ✨'));
-    else sayOut(frTypo(cap(art) + (pl ? ' retournent' : ' retourne') + ' dans le coffre.'));
+    else sayOut(frTypo(cap(it.say) + (it.pl ? ' retournent' : ' retourne') + ' dans le coffre.'));
   }
   function mountTap(t) {
     const m = MOUNTS[t];

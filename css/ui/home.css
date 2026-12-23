@@ -123,6 +123,9 @@
 
 /* ---------- « 📝 Devoirs », quand le temps de jeu du jour est fini : la scène lui laisse sa place ---------- */
 .hm.is-rest:has(.hm-hw-btn:not([hidden])) .cc.is-hero .cc-stage { height: clamp(188px, calc(100dvh - var(--hm-rest, 440px) - 48px), 440px); }
+/* panneau ouvert, téléphone ou tablette debout : la scène reste réduite même avec la barre de préchargement ou « Encore
+   5 minutes » (leurs règles, plus précises, la regrandissaient par-dessus le haut de la boutique) */
+@media (orientation: portrait) { .hm .cc.cc.cc.is-hero.has-panel .cc-stage { height: clamp(170px, 30dvh, 260px); } }
 .hm-alt-btn {
   align-self: center; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 18px; border-radius: var(--r-pill);
   border: 2px solid var(--pink-200); background: color-mix(in srgb, var(--card) 60%, transparent);

@@ -5,7 +5,7 @@ import * as F from '../js/core/family.js';
 import { addApples, bumpWeek, weekCounter, addTrophy, bumpStreak, TROPHIES_MAX } from '../js/core/economy.js';
 import { defaultProfile, normalizeProfile } from '../js/core/profiles.js';
 import { addDays, weekKey } from '../js/core/util.js';
-import { PET } from '../js/content/companion-data.js';
+import { PET, MOUNTS, SHOP } from '../js/content/companion-data.js';
 
 const D = '2026-10-03';                     /* samedi, semaine 2026-W40 (du lundi 28 septembre au dimanche 4 octobre) */
 const W = weekKey(D);
@@ -130,6 +130,8 @@ test('score d’évolution : croissance + soins + élégance (formule lisible)',
   /* plafond des minutes : 300 */
   const old = F.companionScore(kid('p2', 'Tom', { companion: { minutes: 5000 } }), NOW);
   assert.equal(old.notes.growth, 300 + 300);
+  /* plafond de l'élégance : toute la boutique vaut une croissance complète, pas plus */
+  assert.equal(F.companionScore(kid('p3', 'Zoé', { companion: { owned: Object.keys(MOUNTS), equip: { owned: SHOP.map(i => i.id), worn: [] } } }), NOW).notes.style, 600);
   /* un compagnon tout neuf */
   const fresh = F.companionScore(defaultProfile({ today: D }), NOW);
   assert.deepEqual(fresh.notes, { growth: 100, care: 240, style: 0 });

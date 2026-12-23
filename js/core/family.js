@@ -19,7 +19,7 @@
    Concours de compagnons (score d'évolution, lisible) — trois juges, trois notes :
      🌱 Croissance = 100 par stade (petit 1, junior 2, champion 3) + 1 par minute d'apprentissage (300 au plus)
      💖 Soins      = moyenne des trois jauges (faim, forme, joie, à l'instant présent) × 3       (45 à 300)
-     ✨ Élégance   = 25 par accessoire possédé + 15 par compagnon possédé en plus du poney         (≤ 305)
+     ✨ Élégance   = 25 par accessoire possédé + 15 par compagnon possédé en plus du poney  (600 au plus, comme la croissance)
      Stade = max(companion.stage, stade des minutes) — mêmes seuils que js/ui/companion-life.js (0, 60, 300 min).
      Un ruban pour chacun : le GRAND ruban d'un domaine où il a la meilleure note de la famille, sinon le ruban
      d'encouragement du domaine où il brille le plus (bel effort, tendresse, style) — jamais de superlatif faux.
@@ -150,7 +150,7 @@ export function weeklyBoards(profiles, today) {
 /* ============ CONCOURS DE COMPAGNONS ============ */
 export const STAGE_MINUTES = Object.freeze([0, 60, 300]);      /* = js/ui/companion-life.js (stageFor), vérifié par les tests */
 export const STAGE_NAMES = Object.freeze({ 1: 'petit', 2: 'junior', 3: 'champion' });
-export const CONCOURS = Object.freeze({ STAGE: 100, MINUTE: 1, MINUTES_MAX: 300, CARE: 3, ACCESSORY: 25, MOUNT: 15 });
+export const CONCOURS = Object.freeze({ STAGE: 100, MINUTE: 1, MINUTES_MAX: 300, CARE: 3, ACCESSORY: 25, MOUNT: 15, STYLE_MAX: 600 });
 /* le jury : une note chacun */
 /* ribbon : grand ruban (meilleure note de la famille dans ce domaine) ; soft : ruban d'encouragement (sinon) */
 export const JURY = Object.freeze([
@@ -189,7 +189,8 @@ export function companionScore(profile, now = Date.now()) {
   const notes = {
     growth: CONCOURS.STAGE * stage + CONCOURS.MINUTE * Math.min(CONCOURS.MINUTES_MAX, Math.floor(minutes)),
     care: Math.round(avg * CONCOURS.CARE),
-    style: CONCOURS.ACCESSORY * accessories + CONCOURS.MOUNT * mounts
+    /* plafonné : avec 43 accessoires et 28 animaux, la garde-robe déciderait seule du gagnant */
+    style: Math.min(CONCOURS.STYLE_MAX, CONCOURS.ACCESSORY * accessories + CONCOURS.MOUNT * mounts)
   };
   return { stage, minutes, gauges, accessories, mounts, notes, total: notes.growth + notes.care + notes.style };
 }

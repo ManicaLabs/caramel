@@ -438,6 +438,17 @@ docs/CDC-v2.md
 
 ## 18. Journal de livraison
 
+### v2.13.0 (23/12/2026) — une vraie garde-robe
+**Demande du parent** : « ajoute plus de décorations pour les animaux, actuellement il en existe moins d'une dizaine, c'est trop peu ». **Livré** : 43 accessoires au lieu de 8 (de 30 à 200 🍎), qui vont aux 28 animaux, éveillés ou endormis :
+- **Tête (12)** : casquette, bonnet à pompon, béret, chapeau de paille, chapeau de fête, couronne de fleurs, bonnet de Noël, toque de chef, chapeau de pirate, chapeau de magicien, casque de viking, couronne ;
+- **Yeux (6)** : lunettes rondes, de soleil, en cœur, en étoile, masque de héros, masque de plongée ;
+- **Cou (6)** : foulard, clochette, nœud papillon, collier de fleurs, écharpe, collier de perles ;
+- **Dos (10)** : sac à dos, couverture étoilée, selle dorée, cape de héros, carapace de tortue, fusée ; ailes de papillon, de fée, d'ange, de dragon ;
+- **Queue (4)** : nœud, grande fleur, rubans arc-en-ciel, ballon ;
+- **Magie (5, nouvel emplacement)** : bulles de savon, petits cœurs, flocons de neige, papillons, poussière d'étoiles, qui flottent autour de lui.
+
+La boutique range les habits par partie du corps, une seule montrée à la fois ; l'accessoire dessiné remplace l'emoji (boutique, bouton « Acheter », feuille de tenue du village, rangée de la même façon au-delà de neuf habits). Chaque accessoire a sa réplique enregistrée. Élégance du concours familial plafonnée à 600 points (autant que la croissance) : la garde-robe ne décide pas seule du gagnant. Corrigé au passage : pendant le préchargement ou « Encore 5 minutes », la scène cachait le haut de la boutique. Le code FAMILLE (v2.12.1), retapé, ajoute les nouveaux accessoires.
+
 ### v2.12.1 (23/12/2026) — un cheatcode pour les parents
 **Demande du parent** : un champ « Cheatcode » dans l'espace parents (Réglages de l'enfant). Le code FAMILLE débloque pour cet enfant tous les animaux, les accessoires et les décors du village au niveau 3 (`unlockAll`, js/core/village.js). Pommes, progrès et temps d'apprentissage inchangés ; niveaux des mini-jeux non débloqués. Sept bâtiments pour six terrains : le parc reste dehors si l'enfant ne l'avait pas construit.
 

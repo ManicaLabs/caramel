@@ -9,7 +9,7 @@
    ctx = { profile(), say(texte) (bulle), speak(texte) (voix), petName(), build(terrain, id), care(kind), feed(idAliment), upgrade(id), openUpgrade(id), motionOff() }
    Les textes sont dits à voix haute à l'ouverture (lecture activée) : un CP n'a rien à déchiffrer. */
 
-import { h, frTypo, dayStr } from '../core/util.js';
+import { h, clear, frTypo, dayStr } from '../core/util.js';
 import * as kit from './kit.js';
 import * as audio from '../core/audio.js';
 import * as motion from '../core/motion.js';
@@ -19,7 +19,7 @@ import { buildable, buildOffer, upgradeOffer } from '../core/village.js';
 import { careOffer, foodOffer } from '../core/care.js';
 import { foodsOf } from '../content/companion-data.js';
 import { missingText, dressOf } from './village-plan.js';
-import { wornWord, removedWord, setAvatar } from './companion.js';
+import { wornWord, removedWord, setAvatar, accIcon, partTabs } from './companion.js';
 import { SHOP } from '../content/companion-data.js';
 import { wornOf } from '../core/profiles.js';
 
@@ -207,7 +207,7 @@ export function openDressSheet(ctx, type, name = '') {
     body.appendChild(shop);
   } else {
     status.textContent = frTypo('Touche un habit pour l’essayer.');
-    const grid = h('div', { class: 'vl-wears', role: 'group', 'aria-label': frTypo('Les habits ' + who) });
+    const grid = h('div', { class: 'vl-wears', id: 'vl-wears', role: 'group', 'aria-label': frTypo('Les habits ' + who) });
     const tiles = new Map();
     const paint = () => {
       const now = wornOf(ctx.profile().companion, type);
@@ -218,10 +218,10 @@ export function openDressSheet(ctx, type, name = '') {
         sub.textContent = on ? wornWord(id) + ' ✓' : 'à mettre';
       }
     };
-    for (const it of owned) {
+    const tile = it => {
       const sub = h('span', { class: 'vl-wear-sub' });
       const b = h('button', { type: 'button', class: 'vl-wear', 'aria-pressed': 'false', 'aria-label': it.name },
-        h('span', { class: 'vl-wear-ico', 'aria-hidden': 'true' }, it.e), h('span', { class: 'vl-wear-name', 'aria-hidden': 'true' }, it.name), sub);
+        h('span', { class: 'vl-wear-ico', 'aria-hidden': 'true' }, accIcon(it.id, 52)), h('span', { class: 'vl-wear-name', 'aria-hidden': 'true' }, it.name), sub);
       b.addEventListener('click', () => {
         const r = ctx.wear(type, it.id);
         if (!r || !r.ok) return;
@@ -232,8 +232,12 @@ export function openDressSheet(ctx, type, name = '') {
       });
       tiles.set(it.id, [b, sub]);
       grid.appendChild(b);
-    }
-    paint();
+    };
+    /* plus de neuf habits : rangés par partie du corps, comme à la boutique (l'animal reste à l'écran) */
+    const parts = owned.length > 9 ? partTabs(owned, grid.id, () => fill()) : null;
+    const fill = () => { clear(grid); tiles.clear(); (parts ? parts.items() : owned).forEach(tile); paint(); };
+    fill();
+    if (parts) body.appendChild(parts.el);
     body.appendChild(grid);
   }
   sheet = kit.sheet({ title, content: body, label: 'La tenue', actions: [{ label: '✓ J’ai fini', kind: 'ghost' }] });
