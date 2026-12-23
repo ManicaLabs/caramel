@@ -15,18 +15,17 @@ import {
 import {
   drawCapybaraSprite,
   drawOnsenItemSprite,
-  drawPonySprite,
 } from '../sprites';
 import {
   drawCompanionAssistBeam,
   drawCompanionTag,
-  drawCrowMonsterSprite,
   drawDucklingCompanionSprite,
-  drawFoalCompanionSprite,
   drawIceCubeObstacleSprite,
 } from '../levelElements';
+import { drawMagpie } from '../decor/ecurie';
 import { bubble } from '../decor/encre';
 import { drawCoconut, drawJungle, drawMacaw, drawMonkey, drawToucan } from '../decor/perroquet';
+import { drawFoal, drawNote, drawPaddock, drawPony, drawRibbon } from '../decor/poney';
 
 /* ============================================================================
  * 10. PONEY — Paddock en Rythme (Vraies mélodies, notes tenues & Fièvre ×2)
@@ -236,7 +235,7 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
   controlScheme: 'rhythm-4',
   rhythmPads: LANE_LABELS.map((label, i) => ({ label, color: LANE_COLORS[i], keyHint: label[0] })),
   songs: PONEY_SONGS.map((song) => song.title),
-  backdropColors: ['#3b1b35', '#1b1122'],
+  backdropColors: ['#7a8fc8', '#3f7550'],
   instructions:
     'Tape quand la note arrive sur le rond. Garde le doigt posé sur les longs rubans !',
   createInitial: (choice) => ({
@@ -667,48 +666,7 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
   draw: (ctx, rt) => {
     const s = rt.state;
     const diff = rt.level;
-    const bg = ctx.createLinearGradient(0, 0, 0, ARCADE_H);
-    bg.addColorStop(0, s.feverTimer > 0 ? '#6b21a8' : '#502145');
-    bg.addColorStop(1, '#26142b');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, ARCADE_W, ARCADE_H);
-
-    // 3 vertical columns aligned left-to-right with bottom buttons
-    for (let i = 0; i < 3; i++) {
-      const cx = LANE_X[i];
-      ctx.fillStyle = s.activeFlash[i] > 0 ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.06)';
-      ctx.beginPath();
-      ctx.roundRect(cx - 73, LANE_TOP_Y, 146, 396, 16);
-      ctx.fill();
-
-      // Subtle column guide tint
-      ctx.strokeStyle = s.activeFlash[i] > 0 ? LANE_COLORS[i] : 'rgba(255,255,255,0.1)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      // Strike target circle
-      ctx.fillStyle = s.activeFlash[i] > 0 ? 'rgba(255,255,255,0.22)' : 'rgba(15, 23, 42, 0.45)';
-      ctx.beginPath();
-      ctx.arc(cx, STRIKE_Y, 32, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = LANE_COLORS[i];
-      ctx.lineWidth = 3.5;
-      ctx.stroke();
-
-      // Bottom direction cue aligned with the mobile/keyboard pad
-      ctx.fillStyle = LANE_COLORS[i];
-      ctx.font = '800 13px Andika, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(LANE_LABELS[i], cx, 504);
-    }
-
-    // Strike horizontal bar
-    ctx.strokeStyle = s.feverTimer > 0 ? 'rgba(250, 204, 21, 0.78)' : 'rgba(255,255,255,0.42)';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(LANE_X[0] - 78, STRIKE_Y);
-    ctx.lineTo(LANE_X[2] + 78, STRIKE_Y);
-    ctx.stroke();
+    drawPaddock(ctx, diff, s.ponyBob, s.feverTimer > 0, LANE_X, LANE_COLORS, s.activeFlash, STRIKE_Y, LANE_LABELS);
 
     // Hit ripple rings
     for (const rg of s.rings) {
@@ -749,54 +707,11 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
         const topY = Math.max(LANE_TOP_Y, tailY);
         const bottomY = headY;
         if (bottomY > topY) {
-          ctx.save();
-          ctx.fillStyle = c.holding ? '#fef08a' : baseColor;
-          ctx.globalAlpha = c.holding ? 0.92 : 0.65;
-          ctx.beginPath();
-          ctx.roundRect(cx - 13, topY, 26, bottomY - topY, 13);
-          ctx.fill();
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 2;
-          ctx.stroke();
-
-          if (bottomY - topY >= 46) {
-            ctx.save();
-            ctx.translate(cx, (topY + bottomY) / 2);
-            ctx.rotate(-Math.PI / 2);
-            ctx.fillStyle = '#0f172a';
-            ctx.font = '800 9px Andika, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(c.holding ? 'MAINTENU ♪' : 'MAINTENIR', 0, 0);
-            ctx.restore();
-          }
-          ctx.restore();
+          drawRibbon(ctx, cx, topY, bottomY, baseColor, c.holding, s.ponyBob);
         }
       }
 
-      ctx.fillStyle = baseColor;
-      ctx.beginPath();
-      ctx.arc(cx, headY, c.kind === 'normal' ? 25 : 27, 0, Math.PI * 2);
-      ctx.fill();
-      if (c.kind !== 'normal' || c.holdLength > 0) {
-        ctx.strokeStyle = c.kind === 'thorn' ? '#fecaca' : '#ffffff';
-        ctx.lineWidth = 2.2;
-        ctx.stroke();
-      }
-      ctx.fillStyle = c.kind === 'thorn' ? '#ffffff' : '#111827';
-      ctx.font = '700 18px sans-serif';
-      ctx.textAlign = 'center';
-      const label =
-        c.kind === 'thorn'
-          ? '✖'
-          : c.kind === 'heart'
-            ? '♥'
-            : c.kind === 'shield'
-              ? '🛡'
-              : c.kind === 'golden'
-                ? '★'
-                : LANE_LABELS[c.lane][0];
-      ctx.fillText(label, cx, headY + 6);
+      drawNote(ctx, cx, headY, c.lane, c.kind, baseColor, c.missed, s.ponyBob / 7);
     }
 
     ctx.restore();
@@ -805,17 +720,17 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
     drawShieldAura(ctx, 360, 86, 36, s.shield, '56, 189, 248');
 
     // Pony trotting joyfully on top stage + Level 2+ Foal Companion + Level 3+ Crow Hazard
-    drawPonySprite(ctx, 360, 86, s.ponyBob);
+    drawPony(ctx, 360, 86, s.ponyBob, s.feverTimer > 0 || s.streak >= 5 ? 'happy' : 'open');
     if (diff >= 2) {
       const fxPos = s.foalX ?? 272;
       if (s.foalAssist) {
         drawCompanionAssistBeam(ctx, fxPos, 86, s.foalAssist.x, s.foalAssist.y, '#fde047', s.foalAssist.timer / 0.52);
       }
-      drawFoalCompanionSprite(ctx, fxPos, 92, s.ponyBob, (s.foalCooldown ?? 0) <= 0, s.foalFacing ?? 1);
-      drawCompanionTag(ctx, fxPos, 114, (s.foalCooldown ?? 0) <= 0 ? 'Poulain Prêt' : 'Poulain', '#fde047');
+      drawFoal(ctx, fxPos, 92, s.ponyBob, s.foalFacing ?? 1, s.foalAssist ? 'happy' : 'open');
+      drawCompanionTag(ctx, fxPos, 62, (s.foalCooldown ?? 0) <= 0 ? 'Poulain Prêt' : 'Poulain', '#fde047');
     }
     if (diff >= 3) {
-      drawCrowMonsterSprite(ctx, s.crowX ?? 110, 62, s.crowVx ?? 95, s.ponyBob * 0.2);
+      drawMagpie(ctx, s.crowX ?? 110, 62, s.crowVx ?? 95, s.ponyBob * 0.14);
     }
     drawParticles(ctx, s.particles ?? []);
     drawFloatingPopups(ctx, s.popups);
