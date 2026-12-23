@@ -1565,6 +1565,13 @@ export const lionEngine: ArcadeGameEngine<LionState> = {
       }
     }
 
+    // à plusieurs, elles n'effraient pas les lionceaux plus vite : il reste toujours le temps de venir
+    let fright = 0;
+    const frighten = (rate: number) => {
+      s.cubSafety = Math.max(0, s.cubSafety - Math.max(0, rate - fright) * dt);
+      fright = Math.max(fright, rate);
+    };
+
     // Hyenas creep toward Pride Rock (360, 320), unless blocked/scared by the lion
     for (let i = s.hyenas.length - 1; i >= 0; i--) {
       const h = s.hyenas[i];
@@ -1595,7 +1602,7 @@ export const lionEngine: ArcadeGameEngine<LionState> = {
         h.x += Math.cos(a) * (h.speed + rt.level * 3) * dt;
         h.y += Math.sin(a) * (h.speed + rt.level * 3) * dt;
         if (Math.hypot(h.x - rockX, h.y - rockY) < 42) {
-          s.cubSafety = Math.max(0, s.cubSafety - 13 * dt);
+          frighten(11);
           if (s.cubSafety <= 0) {
             rt.lives = 0;
             rt.status = 'gameover';
@@ -1624,7 +1631,7 @@ export const lionEngine: ArcadeGameEngine<LionState> = {
           b.x += Math.cos(a) * (50 + rt.level * 3.5) * dt;
           b.y += Math.sin(a) * (50 + rt.level * 3.5) * dt;
           if (Math.hypot(b.x - rockX, b.y - rockY) < 46) {
-            s.cubSafety = Math.max(0, s.cubSafety - 16 * dt);
+            frighten(14);
             if (s.cubSafety <= 0) {
               rt.lives = 0;
               rt.status = 'gameover';
@@ -1686,7 +1693,7 @@ export const lionEngine: ArcadeGameEngine<LionState> = {
         if (s.vulture.x < 55 || s.vulture.x > ARCADE_W - 55) s.vulture.vx *= -1;
         if (s.vulture.y < 80 || s.vulture.y > ARCADE_H - 80) s.vulture.vy *= -1;
         if (Math.hypot(s.vulture.x - rockX, s.vulture.y - rockY) < 44) {
-          s.cubSafety = Math.max(0, s.cubSafety - 11 * dt);
+          frighten(11);
         }
       }
     }

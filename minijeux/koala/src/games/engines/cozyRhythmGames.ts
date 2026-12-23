@@ -202,6 +202,8 @@ export interface PoneyState {
   /** Couplets joués (la musique choisie se répète jusqu'au but du niveau). */
   verses: number;
   ponyBob: number;
+  /** Notes manquées depuis le début. */
+  missed?: number;
   lastJudgement: string;
   foalCooldown: number;
   foalX?: number;
@@ -455,10 +457,10 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
     const awardSpecialCue = (c: PoneyCue, pts: number) => {
       if (c.kind === 'heart') {
         if (rt.lives < rt.maxLives) rt.lives = Math.min(rt.maxLives, rt.lives + 1);
-        s.popups.push({ x: LANE_X[c.lane], y: STRIKE_Y - 28, text: `+1 Vie +${pts}`, color: '#fda4af', life: 1.0 });
+        s.popups.push({ x: LANE_X[c.lane], y: STRIKE_Y - 28, text: `+1 cœur +${pts} !`, color: '#fda4af', life: 1.0 });
       } else if (c.kind === 'shield') {
         s.shield = Math.min(2, s.shield + 1);
-        s.popups.push({ x: LANE_X[c.lane], y: STRIKE_Y - 28, text: `Bouclier +${pts}`, color: '#38bdf8', life: 1.0 });
+        s.popups.push({ x: LANE_X[c.lane], y: STRIKE_Y - 28, text: `Bouclier +${pts} !`, color: '#38bdf8', life: 1.0 });
       }
     };
 
@@ -484,6 +486,10 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
             fx.hit();
             rt.banner = 'Une ronce ! Laisse-la passer.';
             s.popups.push({ x: LANE_X[lane], y: STRIKE_Y - 26, text: 'Ronce !', color: '#fca5a5', life: 0.9 });
+            if (rt.lives <= 0) {
+              rt.status = 'gameover';
+              rt.statusText = 'La musique s’est arrêtée trop tôt.';
+            }
           }
           return;
         }
@@ -515,7 +521,7 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
             s.popups.push({
               x: LANE_X[lane],
               y: STRIKE_Y - 26,
-              text: perfect ? `Parfait +${pts}!` : `+${pts}`,
+              text: perfect ? `Parfait +${pts} !` : `+${pts}`,
               color: perfect ? '#fde047' : '#ffffff',
               life: 0.9,
             });
@@ -620,9 +626,13 @@ export const poneyEngine: ArcadeGameEngine<PoneyState> = {
           s.popups.push({ x: LANE_X[c.lane], y: STRIKE_Y - 26, text: 'Bouclier !', color: '#38bdf8', life: 0.95 });
         } else {
           s.streak = 0;
-          rt.lives -= 1;
           s.lastJudgement = 'Manqué !';
-          fx.hit();
+          s.missed = (s.missed ?? 0) + 1;
+          // un cœur toutes les 3 notes manquées aux niveaux 1 et 2, toutes les 2 ensuite
+          if (s.missed % (rt.level <= 2 ? 3 : 2) === 0) {
+            rt.lives -= 1;
+            fx.hit();
+          } else fx.warn();
           if (rt.lives <= 0) {
             rt.status = 'gameover';
             rt.statusText = 'La musique s’est arrêtée trop tôt.';

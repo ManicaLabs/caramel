@@ -138,6 +138,9 @@ button.mg-kin { cursor: pointer; }
 .mg-act.is-small span { display: block; font-size: 1.35rem; line-height: 1; }
 .mg-act.is-small:active { transform: translateY(4px); }
 .mg-act.is-near { background: var(--amber-400); color: var(--amber-900); text-shadow: none; animation: mg-beat 1.1s ease-in-out infinite; }
+/* le jeu attend le premier geste : les commandes appellent le pouce */
+.is-waiting :is(.mg-act, [data-testid="arcade-joystick"], button[data-pad]) { animation: mg-call 1.25s ease-in-out infinite; }
+@keyframes mg-call { 50% { transform: scale(1.08); box-shadow: 0 0 0 9px rgb(255 255 255 / .38); } }
 .mg-stick-label { padding: 2px 11px 3px; border-radius: 999px; background: rgb(43 24 16 / .5); color: #fff3df; font: 600 .75rem/1.2 var(--font-display); }
 
 /* ---------- pages (titre, pause, fin) : la carte de l'appli, le compagnon debout dessus ---------- */
@@ -299,5 +302,5 @@ button.mg-kin { cursor: pointer; }
 @keyframes victory-star { from { opacity: 0; transform: scale(0) rotate(-70deg); } }
 @media (prefers-reduced-motion: reduce) {
   .victory-confetti { display: none; }
-  .victory-star, .mg-card, .mg-card::before, .mg-joy svg, .mg-kin canvas, .mg-act { animation: none !important; }
+  .victory-star, .mg-card, .mg-card::before, .mg-joy svg, .mg-kin canvas, .mg-act, .is-waiting * { animation: none !important; }
 }

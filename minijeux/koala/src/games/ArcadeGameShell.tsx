@@ -46,6 +46,8 @@ function getInitialPlayMode(): 'title' | 'playing' {
   return 'title';
 }
 
+/** Les horloges d'animation des jeux. */
+const CLOCKS = ['time', 'steamPhase', 'wavePhase', 'ponyBob'];
 /** Compteurs déjà montrés par le but du niveau. */
 const IN_GOAL = ['Pile', 'Prises', 'Sardines', 'Os'];
 /** Jeux sans but chiffré : ce compteur « 2/5 » sert de barre. */
@@ -85,11 +87,14 @@ export function ArcadeGameShell<TState>({
 
   const runtimeRef = useRef<ArcadeRuntime<TState>>(engine.createInitial());
   const playedLevelRef = useRef(level);
+  // le jeu attend le premier geste : l'enfant a le temps de regarder et de lire (le perroquet, lui, chante d'abord)
+  const waitRef = useRef(engine.id !== 'perroquet');
   const [hudSnapshot, setHudSnapshot] = useState(() => ({
     score: runtimeRef.current.score,
     lives: runtimeRef.current.lives,
     maxLives: runtimeRef.current.maxLives,
     done: 0,
+    waiting: waitRef.current,
     banner: runtimeRef.current.banner,
     metrics: runtimeRef.current.metrics as HudMetric[],
     status: runtimeRef.current.status,
@@ -189,6 +194,7 @@ export function ArcadeGameShell<TState>({
       lives: rt.lives,
       maxLives: rt.maxLives,
       done: goal && rt.goal ? Math.min(rt.goal, goal.value(rt)) : 0,
+      waiting: waitRef.current,
       banner: rt.banner,
       metrics: rt.metrics,
       status: rt.status,
@@ -228,6 +234,7 @@ export function ArcadeGameShell<TState>({
     setLevel(n);
     playedLevelRef.current = n;
     runtimeRef.current = startLevel(engine, n, song);
+    waitRef.current = engine.id !== 'perroquet';
     setEarnedStars(0);
     setUnlockedThisRun([]);
     syncHudFromRuntime();
@@ -371,6 +378,7 @@ export function ArcadeGameShell<TState>({
 
     let lastTime = performance.now();
     let syncAcc = 0;
+    let idle = 0;
     let rafId = 0;
     let yieldId = 0;
     let loopRunning = false;
@@ -457,7 +465,11 @@ export function ArcadeGameShell<TState>({
         t.tapXs = [];
         t.swipeDir = null;
 
-        engine.step(runtimeRef.current, input, dt, fxBridge);
+        if (waitRef.current && !Object.values(input).includes(true)) idle += dt;
+        else {
+          waitRef.current = false;
+          engine.step(runtimeRef.current, input, dt, fxBridge);
+        }
 
         const rt = runtimeRef.current;
         const lvl = playedLevelRef.current;
@@ -516,7 +528,12 @@ export function ArcadeGameShell<TState>({
         ctx.beginPath();
         ctx.rect(0, 0, ARCADE_W, ARCADE_H);
         ctx.clip();
+        // en attendant, l'horloge du dessin va et vient : les animaux respirent, la partie ne bouge pas
+        const st = runtimeRef.current.state as Record<string, number>;
+        const clocks = waitRef.current ? CLOCKS.filter((k) => typeof st[k] === 'number').map((k) => [k, st[k]] as const) : [];
+        for (const [k, t0] of clocks) st[k] = t0 + 0.8 - 0.8 * Math.cos(idle * 1.5);
         engine.draw(ctx, runtimeRef.current);
+        for (const [k, t0] of clocks) st[k] = t0;
 
         // Subtle live finger target indicator when steering directly on canvas
         const t = touchStateRef.current;
@@ -901,7 +918,7 @@ export function ArcadeGameShell<TState>({
         {/* Live Banner */}
         {mode === 'playing' && hudSnapshot.banner && (
           <div className="absolute inset-x-0 z-30 flex flex-col items-center pointer-events-none px-4" style={{ top: topInset + 4 }}>
-            <div key={hudSnapshot.banner} className="mg-banner banner-brief">
+            <div key={hudSnapshot.banner} className={`mg-banner ${hudSnapshot.waiting ? '' : 'banner-brief'}`}>
               {hudSnapshot.banner}
             </div>
           </div>
@@ -911,7 +928,7 @@ export function ArcadeGameShell<TState>({
 
       {/* Multi-Touch Controls Footer */}
       {mode === 'playing' && (
-        <footer ref={footerRef} className="absolute inset-x-0 bottom-0 z-20 px-3 pb-3 pt-1 flex flex-col gap-2 pointer-events-none">
+        <footer ref={footerRef} onPointerDownCapture={() => { waitRef.current = false; }} className={`absolute inset-x-0 bottom-0 z-20 px-3 pb-3 pt-1 flex flex-col gap-2 pointer-events-none ${hudSnapshot.waiting ? 'is-waiting' : ''}`}>
           {showTouchPad &&
             (engine.controlScheme === 'rhythm-4' ? (
               <div

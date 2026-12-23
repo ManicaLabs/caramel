@@ -2009,3 +2009,13 @@ test('messages flottants : jamais l’un sur l’autre', () => {
   stepFloatingPopups(popups, 1 / 60);
   assert.ok(Math.abs(popups[4].y - 296) < 1, 'un message éloigné ne bouge pas');
 });
+
+test('sans rien toucher, on ne perd jamais en moins de 6 secondes, à aucun niveau', () => {
+  for (const [id, engine] of Object.entries(ARCADE_ENGINES))
+    for (let level = 1; level <= GAME_LEVELS[id as NonKoalaAnimalId].hints.length; level++)
+      for (let n = 0; n < 3; n++) {
+        const rt = startLevel(engine, level);
+        for (let i = 0; i < 360; i++) engine.step(rt, emptyInput(), 1 / 60, stubFx());
+        assert.equal(rt.status, 'playing', `${id}, niveau ${level} : ${rt.statusText}`);
+      }
+});

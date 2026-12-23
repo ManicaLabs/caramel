@@ -1298,7 +1298,7 @@ export interface LicorneState {
 export const licorneEngine: ArcadeGameEngine<LicorneState> = {
   id: 'licorne',
   controlScheme: 'dpad-action',
-  actionLabel: 'Arc-en-ciel',
+  actionLabel: 'Tisser',
   backdropColors: ['#5b4aa8', '#e3a5cc'],
   instructions:
     'Garde le doigt posé pour tisser un pont arc-en-ciel. Attrape les étoiles.',
@@ -1315,7 +1315,7 @@ export const licorneEngine: ArcadeGameEngine<LicorneState> = {
       combo: 1,
       bonuses: [{ x: 460, y: 270, kind: 'comet' }],
       popups: [],
-      bridges: [{ x: 60, y: 390, w: 260 }],
+      bridges: [{ x: 60, y: 390, w: 700 }],
       clouds: [
         { x: 420, y: 400, w: 155, storm: false },
         { x: 640, y: 240, w: 110, storm: true },
@@ -1482,6 +1482,7 @@ export const licorneEngine: ArcadeGameEngine<LicorneState> = {
       s.vy = 0;
       s.magic = 100;
       s.combo = 1;
+      s.bridges = [{ x: 60, y: 330, w: 640 }]; // elle retombe sur un ruban : le temps de se reprendre
       rt.lives -= 1;
       fx.hit();
       rt.banner = 'Oups ! On remonte.';
