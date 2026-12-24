@@ -8,8 +8,8 @@ import { addDays } from '../js/core/util.js';
 import { CLASSES } from '../js/core/axes.js';
 
 const D = '2026-10-02';
-/* v2.16 : les compétences des sept nouveaux jeux ; pratiquées hier, elles laissent la place à ce que le test regarde */
-const V216 = ['ma.nombres', 'ma.repres', 'fr.classes', 'fr.constituants', 'fr.accord_gn', 'fr.vocab', 'fr.comp_oral'];
+/* v2.16, v2.19, v2.20 : les compétences des jeux ajoutés ; pratiquées hier, elles laissent la place à ce que le test regarde */
+const V216 = ['ma.nombres', 'ma.repres', 'fr.classes', 'fr.constituants', 'fr.accord_gn', 'fr.vocab', 'fr.comp_oral', 'fr.comp_ecrit', 'ma.temps', 'ma.mesures', 'fr.ortho', 'ma.geo', 'ma.monnaie'];
 const HIER = Object.fromEntries(V216.map(ax => [ax, 1]));
 const near = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) <= eps, `${a} ≉ ${b}`);
 
@@ -38,16 +38,28 @@ function assertNoRepeat(plan) {
   for (let i = 1; i < g.length; i++) if (g[i] !== null) assert.notEqual(g[i], g[i - 1], 'même jeu deux fois de suite : ' + g.join(' → '));
 }
 
+/* v2.20 : la dictée de la semaine et les Lettres envolées travaillent « Écrire des mots » */
+test('deux jeux pour une compétence : la balade prend le moins récemment joué', () => {
+  const skills = Object.fromEntries(eligibleAxes(prof({ classe: 'CE2' })).map(ax => [ax, ax === 'fr.ortho' ? 0 : 2.8]));       /* la seule faiblesse : elle est au programme du jour */
+  const p = prof({ classe: 'CE2', skills }), jeu = () => (planDay(p, D).blocks.find(b => b.axis === 'fr.ortho') || {}).game;
+  const joue = g => p.history.push({ d: addDays(D, -9), t: 0, g, ax: 'fr.ortho', n: 10, ok: 8, hint: 0, ms: 1, th: 1, mode: 'libre' });
+  assert.equal(jeu(), 'envolees');                       /* sans liste de mots, pas de dictée */
+  p.dictee = { words: [{ w: 'maison' }, { w: 'chat' }] };
+  assert.equal(jeu(), 'dictee');
+  joue('dictee'); assert.equal(jeu(), 'envolees');
+  joue('envolees'); assert.equal(jeu(), 'dictee');
+});
+
 test('axes éligibles : jeux accessibles à la classe', () => {
   /* v2.5 : les Missions du ranch (ma.problemes) dès le CP */
   assert.deepEqual(eligibleAxes(prof({ classe: 'CP' })), ['fr.fluence', 'ma.ligne', 'ma.faits', 'ma.procedures', 'ma.problemes', 'fr.phono', 'fr.lettres',
-    'ma.denombrer', 'ma.nombres', 'ma.repres', 'fr.vocab', 'fr.comp_oral']);
+    'ma.denombrer', 'ma.nombres', 'ma.repres', 'fr.vocab', 'fr.comp_oral', 'ma.temps', 'ma.mesures', 'fr.ortho', 'ma.geo', 'ma.monnaie']);
   /* v2.15 : le Train des sons travaille deux compétences par classe, au CP et au CE1 seulement */
   assert.deepEqual(eligibleAxes(prof({ classe: 'CE1' })).slice(7, 9), ['fr.decodage', 'fr.ecrire_syll']);
-  assert.deepEqual(eligibleAxes(prof({ classe: 'CE1' })).length, 17);
+  assert.deepEqual(eligibleAxes(prof({ classe: 'CE1' })).length, 23);
   assert.deepEqual(eligibleAxes(prof({ classe: 'CM2' })),
     ['fr.fluence', 'ma.ligne', 'ma.faits', 'ma.procedures', 'fr.conjug', 'ma.operations', 'ma.problemes', ...V216]);
-  assert.equal(eligibleAxes(prof({ classe: null })).length, 15);       /* classe pas encore choisie */
+  assert.equal(eligibleAxes(prof({ classe: null })).length, 21);       /* classe pas encore choisie */
 });
 
 test('poids : (3 − θ)^1,5 × importance × fraîcheur', () => {
@@ -274,7 +286,7 @@ test('finishDay : +10 🍎 une seule fois, seulement si tout est fait', () => {
   assert.equal(p.wallet.apples, 10);
 });
 
-test('rotation sur 28 jours (profil de CM2 sous les attendus) : échauffement varié, chaque compétence à son niveau en moins de deux semaines', () => {
+test('rotation sur 28 jours (profil de CM2 sous les attendus) : échauffement varié, aucune compétence oubliée plus de dix-huit jours', () => {
   const skills = { 'fr.fluence': 1.3, 'ma.ligne': 0.7, 'ma.faits': 1.2, 'ma.procedures': 1.5, 'fr.conjug': 1.5, 'ma.operations': 1.5 };
   const p = prof({ skills });
   const warm = [], levelDays = {};
@@ -292,11 +304,12 @@ test('rotation sur 28 jours (profil de CM2 sous les attendus) : échauffement va
   }
   /* jamais le même échauffement que l'un des deux jours précédents (au moins 3 candidats) */
   for (let i = 2; i < warm.length; i++) assert.ok(warm[i] !== warm[i - 1] && warm[i] !== warm[i - 2], warm.join(' → '));
-  /* chaque axe éligible est travaillé à son niveau (hors échauffement) dans toute fenêtre de 12 jours (v2.16 : 14 compétences
-     au CM2 pour deux blocs au niveau par jour ; elles étaient 7 avant, une fenêtre de 7 jours suffisait) */
+  /* chaque axe éligible est travaillé à son niveau (hors échauffement) dans toute fenêtre de 18 jours : au CM2, 20 compétences
+     en v2.20 pour deux blocs au niveau par jour, dont un presque toujours pris par les plus fragiles (7 compétences avant la
+     2.16 : une fenêtre de 7 jours ; 14 ensuite : 12 jours ; 17 en v2.19 : 16 jours) */
   for (const ax of eligibleAxes(p)) {
     const days = levelDays[ax] || [];
-    for (let start = 0; start + 12 <= 28; start++) assert.ok(days.some(x => x >= start && x < start + 12), ax + ' jours ' + days.join(','));
+    for (let start = 0; start + 18 <= 28; start++) assert.ok(days.some(x => x >= start && x < start + 18), ax + ' jours ' + days.join(','));
   }
 });
 

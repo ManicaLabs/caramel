@@ -55,9 +55,12 @@ function traits(groupe) {
   return commun;
 }
 const COMPL = / (de la|de l’|du|des|de mon|de ma|de mes) ?.+$/;
+/* ce que donnerait la règle choisie : « cheval » avec un -s, en -aux… (écrit ici, jamais montré à l'enfant) */
+const regle = (m, r) => (r === 'avec un -s' ? m + 's' : r === 'avec un -x' ? m + 'x' : r === 'en -aux' ? m.replace(/ai?l$/, 'aux') : m);
 /* groupe (déterminant, noms, adjectifs) obtenu en mettant ce choix à la place du trou */
 function avec(it, choix) {
   const { before, after } = it.data.sentence || { before: '', after: '' };
+  if (it.data.fini) choix = regle(before.split(', ')[0].split(' ')[1], choix);
   let t = (before + choix + after).replace(/\u202F/g, ' ');
   if (it.kind === 'pluriel' || it.kind === 'feminin') t = t.split(', ')[1];  /* « un cheval, des … » */
   return t.replace(COMPL, '');
@@ -119,7 +122,7 @@ test('accord, pluriel et feminin : le mot donné et la réponse vont ensemble', 
   for (const [, it] of ITEMS.filter(([, it]) => ['pluriel', 'feminin'].includes(it.kind))) {
     const [donne, det] = it.data.sentence.before.split(', ');
     const de = traits(donne), g = it.data.genre;
-    if (it.kind === 'pluriel') { assert.ok(de.has(g + 's'), donne); assert.equal(det + it.answer, 'des ' + donne.split(' ').slice(1).map(plur).join(' ')); }
+    if (it.kind === 'pluriel') { assert.ok(de.has(g + 's'), donne); assert.equal(det + (it.data.fini || it.answer), 'des ' + donne.split(' ').slice(1).map(plur).join(' ')); }
     else { assert.equal(det, 'une '); assert.ok(de.has('ms'), donne); assert.ok(PAIRES.some(p => 'un ' + p.m === donne && p.f === it.answer), donne); }
   }
 });
@@ -142,14 +145,13 @@ test('accord, tout le groupe : de vraies formes, une seule combinaison bien acco
 });
 
 /* demande du parent (24/12/2026) : aucun mot qui n'existe pas, même en mauvaise réponse */
-test('accord : chaque choix est fait de vrais mots, ou n’est que la fin d’un mot', () => {
-  let fins = 0;
+test('accord : chaque choix est fait de vrais mots, ou dit la règle du pluriel', () => {
+  let regles = 0;
   for (const [, it] of ITEMS.filter(([, it]) => it.kind !== 'genre')) {
-    const debut = it.data.sentence ? it.data.sentence.before.split(' ').pop() : '';
-    if (debut) { fins++; for (const { value } of it.choices) assert.match(value, /^(eau|eu|ou|ail|al)[sx]?$|^aux$/, it.key); continue; }
+    if (it.data.fini) { regles++; for (const { value } of it.choices) assert.match(value, /^(avec un -[sx]|en -aux|sans rien changer)$/, it.key); continue; }
     for (const { value } of it.choices) for (const m of value.replace(COMPL, '').split(' ')) assert.ok(TRAITS.has(m), `${it.key} : ${m}`);
   }
-  assert.ok(fins > 40, 'pluriels particuliers : ' + fins);
+  assert.ok(regles > 40, 'pluriels particuliers : ' + regles);
 });
 
 test('accord : euphonie et place des adjectifs (vieil arbre, de petits chats : jamais demandés)', () => {

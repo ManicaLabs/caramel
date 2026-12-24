@@ -55,17 +55,20 @@ test('gabarits radar', () => {
   assert.ok(!ce2.official && ce2.axes.length >= 8);
 });
 test('registre des jeux', () => {
-  assert.equal(GAMES.length, 16);                     /* v2.15 : + le Train des sons (CP-CE1) ; v2.16 : + sept jeux pour apprendre */
-  assert.deepEqual(['CP', 'CE1', 'CE2', 'CM2'].map(c => gamesFor(c).length), [11, 16, 15, 15]);
+  assert.equal(GAMES.length, 22);                     /* v2.15 : + le Train des sons (CP-CE1) ; v2.16 : + sept jeux ; v2.19 : + trois ; v2.20 : + trois */
+  assert.deepEqual(['CP', 'CE1', 'CE2', 'CM2'].map(c => gamesFor(c).length), [16, 22, 21, 21]);
   assert.equal(mancheSize('tables', 20), 12);
 });
-import { ficheTemplate, ficheToAxes, CLASS_AXES, axesFor } from '../js/core/axes.js';
+import { ficheTemplate, ficheToAxes, fullTemplate, CLASS_AXES, OFF_RADAR, axesFor } from '../js/core/axes.js';
 test('fiches officielles et regroupement', () => {
   for (const c of ['CP', 'CE1', 'CE2', 'CM1', 'CM2']) for (const s of ['fr', 'ma']) {
     const t = ficheTemplate(c, s);
     assert.ok(t.axes.length >= 6, c + s);
     for (const a of t.axes) assert.ok(AXES[a.id], a.id);
     assert.equal(radarTemplate(c, s).axes.length, CLASS_AXES[c][s].length);
+    /* v2.19 : l'heure et les mesures suivent les axes du radar dans le détail des parents, jamais sur le radar */
+    const plein = fullTemplate(c, s).axes.map(a => a.id);
+    assert.deepEqual(plein, [...radarTemplate(c, s).axes.map(a => a.id), ...(s === 'ma' ? OFF_RADAR : [])]);
   }
   const cm1 = ficheTemplate('CM1', 'fr');
   assert.equal(cm1.axes.length, 11);

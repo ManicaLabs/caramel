@@ -12,20 +12,21 @@ import { PHRASES, joindre } from '../js/content/fr/phrases.js';
 import { OBJETS } from '../js/content/maths/denombrer.js';
 import { makeRng } from '../js/core/rng.js';
 import { frTypo } from '../js/core/util.js';
+import { choiceGrid } from '../js/ui/kit.js';
 
 /* v2.18 : une notion manquée se redemande (js/core/manche.js) */
 test('exercices : chaque générateur sait poser une notion précise', async () => {
-  for (const id of ['boite', 'formes', 'marche', 'riviere', 'cameleon', 'jardin']) for (const axis of axesOf(GAMES.find(g => g.id === id))) {
+  for (const id of ['boite', 'formes', 'marche', 'riviere', 'cameleon', 'jardin', 'detective', 'horloge', 'mesures', 'envolees', 'cerfs', 'epicerie']) for (const axis of axesOf(GAMES.find(g => g.id === id))) {
     const G = await loadGenerator(axis), rng = makeRng('notion|' + axis), vues = new Set();
     for (const A of [1, 2, 3, 4, 5]) for (let i = 0; i < 60; i++) vues.add(G.gen(A, rng, {}).notions[0]);
-    assert.ok(vues.size >= 7, axis);
+    assert.ok(vues.size >= (axis === 'fr.comp_ecrit' ? 3 : 7), axis + ' ' + vues.size);      /* sans texte en cours : la 1re question d'un texte */
     for (const notion of vues) for (let i = 0; i < 3; i++) assert.equal(G.gen(5, rng, { notion }).notions[0], notion);
   }
 });
 
-const NOUVEAUX = ['boite', 'formes', 'marche', 'riviere', 'cameleon', 'jardin', 'radio'];
+const NOUVEAUX = ['boite', 'formes', 'marche', 'riviere', 'cameleon', 'jardin', 'radio', 'detective', 'horloge', 'mesures', 'envolees', 'cerfs', 'epicerie'];
 /* document minimal pour util.h() : ce qui est écrit, dans l'ordre */
-const el = tag => ({ tag, kids: [], className: '', style: {}, dataset: {}, setAttribute() {}, addEventListener() {}, appendChild(k) { this.kids.push(k); return k; } });
+const el = tag => ({ tag, kids: [], className: '', style: {}, dataset: {}, setAttribute(k, v) { if (k === 'class') this.className = v; }, addEventListener() {}, appendChild(k) { this.kids.push(k); return k; }, append(...k) { this.kids.push(...k); } });
 const ecrit = n => (typeof n === 'string' ? n : n.kids ? n.kids.map(ecrit).join('') : n.text ?? n.textContent ?? '');
 function avecDocument(fn) {
   const avant = globalThis.document;
@@ -51,6 +52,14 @@ test('première phrase et colonnes des réponses', () => {
   assert.deepEqual([colsOf(4, 2), colsOf(4, 6), colsOf(4, 30), colsOf(3, 5), colsOf(3, 9), colsOf(2, 9)], [4, 2, 1, 3, 1, 2]);
 });
 
+/* v2.19 : la bonne réponse, souvent la plus longue, s'écrivait seule en petit */
+test('grille de choix : toutes les réponses à la même taille', () => avecDocument(() => {
+  Object.assign(globalThis.document, { head: { appendChild() {}, append() {} }, querySelector: () => null, getElementById: () => null, addEventListener() {} });
+  const avec = l => choiceGrid(l.map(label => ({ label, value: label }))).buttons.map(b => /is-long/.test(b.className));
+  assert.deepEqual(avec(['histoires amusante', 'histoire amusante', 'histoires amusantes']), [true, true, true]);
+  assert.deepEqual(avec(['un chat', 'des chats']), [false, false]);
+}));
+
 test('phrases en jetons : mêmes espaces que la banque ; fractions empilées, milliers compris', () => avecDocument(() => {
   for (const p of PHRASES) assert.equal(mots(p.mots).map(ecrit).join(''), joindre(p.mots), p.texte);
   assert.equal(riche('3 + 4/10').map(ecrit).join('|'), '3 + |4/10410|');                     /* lecteur d'écran, puis dessin */
@@ -60,7 +69,9 @@ test('phrases en jetons : mêmes espaces que la banque ; fractions empilées, mi
 
 test('chaque question a ce que son écran attend', async () => {
   const UI = { boite: ['choix', 'pave', 'tuiles', 'geste'], formes: ['choix', 'pave', 'geste'], marche: ['choix', 'phrase', 'geste'], riviere: ['choix', 'phrase', 'tuiles', 'geste'],
-    cameleon: ['choix', 'geste'], jardin: ['choix', 'geste'], radio: ['choix'] };
+    cameleon: ['choix', 'geste'], jardin: ['choix', 'geste'], radio: ['choix'],
+    detective: ['choix', 'tuiles', 'geste'], horloge: ['choix', 'pave', 'tuiles', 'geste'], mesures: ['choix', 'phrase', 'pave', 'geste'],
+    envolees: ['choix', 'tuiles'], cerfs: ['choix', 'phrase', 'tuiles', 'geste'], epicerie: ['choix', 'phrase', 'pave', 'geste'] };
   for (const id of NOUVEAUX) {
     let n = 0;
     for await (const it of questions(id)) {

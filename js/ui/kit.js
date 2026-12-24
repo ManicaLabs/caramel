@@ -217,11 +217,9 @@ export function choiceGrid(choices, { onPick, cols = 2, read = false } = {}) {
   const el = h('div', { class: 'choices kit-choices', role: 'group' });
   const n = Math.max(1, Math.min(4, Math.floor(+cols) || 2));
   if (n !== 2) el.style.gridTemplateColumns = 'repeat(' + n + ', minmax(0, 1fr))';
-  const buttons = items.map((it, i) => {
-    const label = it.label === undefined || it.label === null ? String(it.value) : it.label;
-    const long = typeof label === 'string' && label.length > 18;
-    return h('button', { type: 'button', class: ['choice', read && 'read', long && 'is-long'], 'data-i': i }, label);
-  });
+  const labels = items.map(it => (it.label === undefined || it.label === null ? String(it.value) : it.label));
+  const long = labels.some(l => typeof l === 'string' && l.length > 18);          /* une seule taille par grille : sinon la plus longue réponse, souvent la bonne, se voit */
+  const buttons = labels.map((label, i) => h('button', { type: 'button', class: ['choice', read && 'read', long && 'is-long'], 'data-i': i }, label));
   el.append(...buttons);
   trackInput();
   if (lastInput === 'key' && typeof G.requestAnimationFrame === 'function') {

@@ -543,8 +543,8 @@ test('cache de la voix : préchargement en tâche de fond (phrases courantes), a
     assert.ok(ids.every(has));
     const kb = ids.reduce((s, id) => s + statSync(new URL('../' + AUDIO_DIR + '/' + id + '.mp3', import.meta.url)).size, 0) / 1024;
     /* 600 Ko avant la voix d'enfant ; coupure MP3 relevée de 7 à 9,3 kHz (les « s » montés de 1,33) : ≈ +12 % ;
-       v2.16 : sept phrases d'accueil de plus, ≈ +110 Ko */
-    assert.ok(kb < 800, 'préchargement raisonnable : ' + Math.round(kb) + ' Ko');
+       v2.16 : sept phrases d'accueil de plus, ≈ +110 Ko ; v2.19 et v2.20 : trois de plus à chaque fois, ≈ +45 Ko */
+    assert.ok(kb < 925, 'préchargement raisonnable : ' + Math.round(kb) + ' Ko');
     assert.ok(!ids.some(id => /^(soin|boutique)\./.test(id)), 'soins et boutique : à la première écoute');
     assert.equal(await clips.prefetch(ids.slice(0, 5), { gapMs: 0 }), 5);
     assert.equal(await clips.prefetch(ids.slice(0, 6), { gapMs: 0 }), 1, 'déjà en cache : pas de nouveau téléchargement');

@@ -10,7 +10,7 @@ import { test, assert } from './_t.mjs';
 import { makeRng } from '../js/core/rng.js';
 import * as G from '../js/content/fr/conjug.js';
 import {
-  conjugate, formOf, groupOf, isEtreVerb, isPlainForm, pastParticiple, agree, stemEnding, TENSES, PERSONS, TENSE_LABEL, VERBS
+  conjugate, formOf, groupOf, isEtreVerb, isPlainForm, pastParticiple, agree, stemEnding, paradigm, TENSES, PERSONS, TENSE_LABEL, VERBS
 } from '../js/content/fr/verbs.js';
 
 const KINDS = ['forme', 'terminaison', 'temps', 'accord', 'sujet', 'participe'];
@@ -212,6 +212,17 @@ function checkBounds(it, A) {
 }
 
 /* ============ TESTS ============ */
+/* demande du parent (24/12/2026) : aucun mot qui n'existe pas, même en mauvaise réponse (« venira », « ils voulent », « plongait ») */
+test('conjug : chaque forme proposée est une vraie forme d’un verbe', () => {
+  const vraies = new Set(VERBS.flatMap(v => [...paradigm(v)]).flatMap(f => f.split(' ')));
+  let n = 0;
+  for (const kind of ['forme', 'accord', 'terminaison', 'participe']) for (let g = 0; g < 1500; g++) {
+    const it = G.gen(1 + (g % 47) / 10, makeRng('mots' + kind + g), { kind });
+    for (const { value } of it.choices) for (const mot of (kind === 'terminaison' ? it.data.stem + value : value).split(' ')) { assert.ok(vraies.has(mot), `${it.key} : ${mot}`); n++; }
+  }
+  assert.ok(n > 20000, String(n));
+});
+
 test('conjug : déterminisme (même A, même graine → même item)', () => {
   for (const A of [0, 0.5, 1.2, 1.9, 2.6, 3.3, 4.1, 4.8, 5.6]) {
     for (let s = 0; s < 20; s++) {

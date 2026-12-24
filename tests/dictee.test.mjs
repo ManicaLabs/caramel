@@ -208,7 +208,7 @@ test('registre : « La dictée de {N} », axe fr.ortho, dès le CP, plafond de 2
   assert.ok(g);
   assert.equal(g.title, 'La dictée de {N}');
   assert.equal(g.primary, 'fr.ortho');
-  assert.equal(AXIS_GAME['fr.ortho'], 'dictee');
+  assert.equal(AXIS_GAME['fr.ortho'], 'envolees', 'v2.20 : le jeu qui mesure la compétence, toujours ouvert');
   assert.ok(gamesFor('CP').some(x => x.id === 'dictee'));
   assert.deepEqual([10, 15, 20].map(m => mancheSize('dictee', m)), [20, 20, 20]);
   assert.equal(typeof g.ready, 'function');
@@ -285,7 +285,6 @@ test('manche : ✓ Juste → 🍎 et Leitner +1 ; ✗ À revoir puis recopié �
 
 test('balade : la dictée n’entre que si un adulte a tapé une liste ; ses mots à travailler en font une révision', () => {
   const P = setupStore({ classe: 'CE2' });
-  assert.ok(!eligibleAxes(P()).includes('fr.ortho'));
   for (let k = 0; k < 6; k++) assert.ok(!planDay(P(), addDays(DAY, k)).blocks.some(b => b.game === 'dictee'));
   const words = ['maison', 'chat', 'forêt', 'vert', 'loup'].map(w => ({ w }));
   const P2 = setupStore({ classe: 'CE2', dictee: { words, d: DAY } });

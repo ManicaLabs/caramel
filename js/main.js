@@ -3,7 +3,8 @@
    2. réglages du profil actif : son (audio.setMuted), mouvement (motion.setMode + html.motion-soft),
       thème visuel (js/ui/theme-picker.js : html[data-theme] + <meta name="theme-color">),
       ré-appliqués à chaque changement du store ;
-   3. service worker + bandeau « Nouvelle version » (rechargement UNIQUEMENT après un geste) ;
+   3. (v2.20) écran de chargement : une barre, et la nouvelle version s'il y en a une (js/core/update.js) — avant toute
+      lecture des données ; ensuite, bandeau « Nouvelle version » ;
    4. déverrouillage du son au premier geste ;
    5. route initiale (contrat §8.3) puis routeur.
    0. (v2.2.2) dès le chargement du module : l'invitation du navigateur à installer Caramel (beforeinstallprompt, Chrome
@@ -20,6 +21,7 @@
    l'appli démarre quand même et le routeur affiche son écran de secours. */
 import * as router from './router.js';
 import { watch as watchInstall } from './core/install.js';
+import { createUpdates } from './core/update.js';
 
 window.__caramelBooted = true;          /* pour le chien de garde de index.html : le JS moderne tourne */
 /* v2.3 (décision du parent du 07/10/2026) : l'appli Android (TWA Google Play) démarre sur ?app=android ; noté pour la session :
@@ -102,16 +104,33 @@ function initialRoute(store, hash = location.hash) {
   return null;                            /* garder le lien courant (rechargement) s'il est valide, sinon l'accueil */
 }
 
-/* ---------- service worker + bandeau de mise à jour (contrat §8.4) ---------- */
-let pendingUpdate = null;                 /* geste à faire pour basculer sur la nouvelle version */
-let bar = null;
+/* ---------- écran de chargement (index.html : .boot) : la barre avance à chaque étape, jusqu'au premier écran ---------- */
+const bootBar = document.querySelector('.boot-bar'), bootText = document.querySelector('.boot-txt');
+function loading(percent, text) {
+  if (!bootBar) return;
+  bootBar.setAttribute('aria-valuenow', String(Math.round(percent)));
+  bootBar.firstElementChild.style.transform = 'translateX(' + (percent - 100) + '%)';
+  if (text && bootText.textContent !== text) bootText.textContent = text;
+}
 
+/* ---------- nouvelles versions (js/core/update.js, contrat §8.4) : à l'ouverture, en arrière-plan, ou au bandeau ---------- */
 /* jamais pendant un jeu, un défi (code d'une partie avec un copain compris), l'arrivée d'un enfant ni la saisie d'une fiche :
    le bandeau, inséré en haut de la page, décalerait l'écran sous le doigt (l'espace parents le garde : c'est l'adulte qui accepte la mise à jour) */
 const BUSY_ROUTES = ['play', 'battle', 'duel', 'onboarding', 'welcome', 'import'];
+/* écrans où l'appli peut se relancer seule en arrière-plan, sans feuille ouverte : rien à y perdre (l'espace parents a des saisies) */
+const CALM_ROUTES = ['home', 'village', 'profiles'];
+let bar = null;
+const updates = createUpdates({
+  sw: (() => { try { return navigator.serviceWorker; } catch (_) { return null; } })(),
+  doc: document,
+  session: () => globalThis.sessionStorage,
+  reload: () => location.reload(),
+  calm: () => { const r = router.current(); return !!r && CALM_ROUTES.includes(r.name) && !document.documentElement.classList.contains('kit-lock'); },
+  onChange: () => renderBar()
+});
 function renderBar() {
   const route = router.current();
-  const show = !!pendingUpdate && !(route && BUSY_ROUTES.includes(route.name));
+  const show = updates.ready() && !!route && !BUSY_ROUTES.includes(route.name);
   document.documentElement.classList.toggle('has-update', show);   /* l'accueil range son invitation à installer */
   if (!show) { if (bar) bar.hidden = true; return; }
   if (!bar) {
@@ -119,62 +138,14 @@ function renderBar() {
     bar.type = 'button';
     bar.className = 'update-bar';
     bar.textContent = '✨ Nouvelle version de Caramel — touche pour mettre à jour';
-    bar.addEventListener('click', () => { if (pendingUpdate) pendingUpdate(); });
+    bar.addEventListener('click', () => {
+      bar.textContent = '✨ Mise à jour de Caramel…';
+      bar.disabled = true;
+      updates.apply();
+    });
     document.body.insertBefore(bar, document.body.firstChild);
   }
   bar.hidden = false;
-}
-function hideBar() { pendingUpdate = null; renderBar(); }
-
-function registerSW() {
-  let sw = null;
-  try { sw = navigator.serviceWorker; } catch (_) {}
-  if (!sw) return;
-  let asked = false, reloading = false, lastCheck = 0, offered = null, switched = false;
-  const hadController = !!sw.controller;
-  /* session démarrée sous la v11 (son cache existe) : la v2 s'active d'elle-même (skipWaiting), sans bandeau */
-  const legacy = (async () => { try { return await caches.has('caramel-shell-v1'); } catch (_) { return false; } })();
-  const reload = () => { if (!reloading) { reloading = true; location.reload(); } };
-  sw.addEventListener('controllerchange', async () => {
-    if (asked) { reload(); return; }                     /* l'utilisateur a touché le bandeau */
-    offered = null;
-    hideBar();
-    if (!hadController) return;                          /* première installation : rien à recharger */
-    if ((await legacy) && !switched) { switched = true; return; }   /* bascule v11 → v2 : déjà la bonne page */
-    /* une autre fenêtre a activé une nouvelle version : cette page tourne encore l'ancienne → on propose */
-    pendingUpdate = () => { asked = true; reload(); };
-    renderBar();
-  });
-  const offer = async w => {
-    if (!w || !sw.controller || offered === w) return;   /* première visite : rien à mettre à jour */
-    if ((await legacy) && !switched) return;
-    if (w.state !== 'installed') return;
-    offered = w;
-    w.addEventListener('statechange', () => {
-      if (w.state === 'redundant' && offered === w && !asked) { offered = null; hideBar(); }   /* remplacée ou échouée */
-    });
-    pendingUpdate = () => {
-      if (asked) return;
-      asked = true;
-      if (bar) { bar.textContent = '✨ Mise à jour de Caramel…'; bar.disabled = true; }
-      try { w.postMessage({ type: 'SKIP_WAITING' }); } catch (_) {}
-      setTimeout(reload, 5000);                          /* filet de sécurité si controllerchange n'arrive pas */
-    };
-    renderBar();
-  };
-  const track = w => { if (w) w.addEventListener('statechange', () => { if (w.state === 'installed') offer(w); }); };
-  sw.register('sw.js', { updateViaCache: 'none' }).then(reg => {
-    if (reg.waiting) offer(reg.waiting);
-    /* installation déjà lancée par le navigateur (contrôle à la navigation) : updatefound est passé */
-    if (reg.installing) track(reg.installing);
-    reg.addEventListener('updatefound', () => track(reg.installing));
-    /* retour au premier plan : on regarde s'il y a du neuf (au plus toutes les 30 s) */
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState !== 'visible' || Date.now() - lastCheck < 30000) return;
-      lastCheck = Date.now();
-      reg.update().catch(() => {});
-    });
-  }).catch(e => console.warn('Service worker non enregistré :', e));
 }
 
 /* ---------- démarrage ---------- */
@@ -187,9 +158,14 @@ async function boot() {
       if (wipe) await wipe.finishWipe();
     }
   } catch (e) { console.error('Effacement', e); }
-  const [store, audio, motion, tts, themes] = await Promise.all([
-    load('./core/store.js'), load('./core/audio.js'), load('./core/motion.js'), load('./core/tts.js'), load('./ui/theme-picker.js')
-  ]);
+  let part = 10, updating = false;
+  const step = m => { part += 10; if (!updating) loading(part); return m; };
+  const opening = updates.opening(p => { updating = true; loading(100 * p, p < 1 ? 'Une nouvelle version s’installe…' : 'C’est prêt\u202f!'); })
+    .catch(e => console.error('Nouvelle version', e));
+  const [store, audio, motion, tts, themes] = await Promise.all(
+    ['./core/store.js', './core/audio.js', './core/motion.js', './core/tts.js', './ui/theme-picker.js'].map(p => load(p).then(step)));
+  await opening;                                   /* si une nouvelle version s'installe, la page se relance ici */
+  loading(80, 'Caramel arrive…');
   if (store) {
     try { store.init(); } catch (e) { console.error('store.init', e); }
   }
@@ -209,7 +185,6 @@ async function boot() {
   applySettings(store, audio, motion, themes);
   try { if (store && store.subscribe) store.subscribe(() => applySettings(store, audio, motion, themes)); } catch (_) {}
   unlockOnGesture(audio, tts);
-  registerSW();
   router.onChange(renderBar);
   /* 7. (v2.2.3) mode diagnostic (espace parents) : erreurs et changements d'écran notés au journal s'il est activé */
   const dl = await load('./core/debuglog.js');
@@ -237,6 +212,7 @@ async function boot() {
     if (moving() && r && !MOVE_FREE.includes(r.name)) router.go('demenagement', { replace: true });
   });
   document.documentElement.classList.add('booted');
+  updates.watch();
   if (arrival) welcomeMove(arrival, kit);
   const fluid = await load('./core/voice-fluid.js');
   if (fluid) {

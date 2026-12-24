@@ -2,8 +2,7 @@
    Module pur. gen(A, rng, opts) → item, déterministe, pour tout A ∈ [0 ; 5,6] (core/levels.js).
    SOURCES (lues le 23/12/2026) : programmes de français du cycle 2 (BO n°41 du 31/10/2024, annexe 3) et du cycle 3 (BO n°16
    du 17/04/2025, annexe 1), « Établir des relations entre les mots » : seule l'année est donnée (src 'annee'), souvent
-   plus tôt qu'ici (synonymes dès le CP, contraires en in- et dé- dès le CE1) ; la progression suivie est celle du CDC §5.2.
-   Guide Repères CM2 2026 : intrus d'une famille parmi 4 mots (ex. 29), phrase où le mot a le sens demandé (ex. 28).
+   plus tôt qu'ici ; la progression suivie est celle du CDC §5.2.
 
    CE QUE L'ÉCRAN REÇOIT (ui 'choix', sauf paires : voir paires.js ; clé 'fr.vocab:<kind>:<sujet>[:<variante>]') : data =
      categorie  { words: ['une pomme', 'une poire', 'une fraise'] } (champ lexical, au CM2 : mots sans article)
@@ -14,7 +13,7 @@
    tokens : [{ t, on?, p? }], une espace entre deux morceaux (jamais d'article élidé avant le mot en valeur).
    opts : avoid (un sujet déjà vu, fruits ou dent, n'est resservi sous aucune forme tant qu'il reste autre chose), kind (type
    imposé), notion, locked (notions à ne pas utiliser ; ignoré si tout est verrouillé).
-   À FAIRE RELIRE PAR UN ADULTE : chaque ligne des banques (une seule bonne réponse, vérifiable au dictionnaire). */
+   À FAIRE RELIRE PAR UN ADULTE : chaque ligne des banques (une seule bonne réponse). */
 
 import { frTypo, clamp, slug, capFirst, frList } from '../../core/util.js';
 import { A_MAX } from '../../core/levels.js';
@@ -99,11 +98,11 @@ agrumes : une orange, un citron, une mandarine, un pamplemousse, une clémentine
 mammifères : un chien, une vache, un ours, un dauphin, une souris, une baleine | poissons, oiseaux, reptiles # Leurs petits boivent le lait de leur mère.
 habitations : une maison, un immeuble, un chalet, un igloo, une cabane, un château | véhicules, quartiers, meubles # On y vit à l'abri.
 @CE2-P3
-reptiles : un lézard, une vipère, une couleuvre, un crocodile, une tortue | poissons, insectes, mammifères # Ils ont des écailles et ils se chauffent au soleil.
-rapaces : un aigle, un faucon, une buse, un hibou, une chouette | rongeurs, reptiles, insectes # Ils ont un bec crochu et des serres.
+reptiles : un lézard, une vipère, un iguane, un crocodile, une tortue | poissons, insectes, mammifères # Ils ont des écailles et ils se chauffent au soleil.
+rapaces : un aigle, un faucon, un vautour, un hibou, une chouette | rongeurs, reptiles, insectes # Ils ont un bec crochu et des serres.
 rongeurs : une souris, un hamster, un écureuil, un castor, une marmotte | rapaces, reptiles, insectes # Leurs dents de devant poussent toute leur vie.
 @CE2-P5
-céréales : le blé, le riz, l'orge, l'avoine, le seigle | légumes, fruits, épices # On récolte leurs grains, souvent pour en faire de la farine.
+céréales : le blé, le riz, le maïs, l'orge, l'avoine | légumes, fruits, épices # On récolte leurs grains, souvent pour en faire de la farine.
 métaux : le fer, le cuivre, l'or, l'argent, l'aluminium | tissus, pierres, plastiques # Ils brillent, et on peut les faire fondre.`;
 
 /* catégorie (membres plus haut) : intrus = ce qu'il est ; … */
@@ -377,7 +376,7 @@ dés : ordre > désordre | ordinaire, ordonner, ordinateur
 re : Refaire un dessin, c'est le faire… > encore une fois | trop vite, à moitié, avec un ami
 re : Coudre une deuxième fois, c'est… > recoudre | découdre, couture, résoudre
 para : Un parasol protège… > du soleil | de la pluie, du vent, du bruit
-tri : Un tricycle a… > trois roues | deux roues, quatre roues, une seule roue
+tri : Un trimestre dure… > trois mois | deux mois, quatre mois, six mois
 anti : Un antivol, c'est fait… > contre les voleurs | pour voler, avant le vol, pour les oiseaux
 sous : Un sous-marin avance… > sous l'eau | sur l'eau, sous la terre, dans le ciel
 @CM1-P3
@@ -398,7 +397,7 @@ in : connu > inconnu | reconnu, connaissance, connaisseur
 ir : réel > irréel | réellement, réalité, réaliste
 in : Ce qui n'a pas de fin est… > infini | final, définitif, fini
 in : Ce qu'on ne peut pas croire est… > incroyable | croyable, croyant, crédule
-trop.sur : Un camion trop chargé est… > surchargé | rechargé, déchargé, chargé
+trop.sur : Un camion trop chargé est… > surchargé | rechargé, déchargé, changé
 sur : Survoler la mer, c'est voler… > au-dessus | tout autour, en dessous, très loin
 auto : Un autoportrait, c'est le portrait… > de soi-même | d'une voiture, d'un ami, d'un animal
 inter : Un match international se joue entre… > deux pays | deux écoles, deux villages, deux amis
@@ -439,7 +438,7 @@ euse : La personne qui danse, c'est… > la danseuse | la danse, danser, dansant
 arbre.ier : L'arbre qui donne des pommes, c'est… > le pommier | la pommade, la pommeraie, le pommeau
 arbre.ier : L'arbre qui donne des poires, c'est… > le poirier | le poireau, la poire, le poivrier
 ette : Une petite fille, c'est… > une fillette | une filleule, une filière, un filet
-ette : Une petite cloche, c'est… > une clochette | un clocher, une cloche, une brochette
+ette : Une petite cloche, c'est… > une clochette | un clocher, une cloison, une brochette
 on : Le petit de l'ours, c'est… > l'ourson | l'oursin, l'ourse, le poussin
 erie : Le magasin où l'on vend du pain, c'est… > la boulangerie | le boulanger, la boulangère, la boulette
 erie : Le magasin où l'on vend des bijoux, c'est… > la bijouterie | le bijoutier, la bijoutière, le bijou
@@ -447,8 +446,8 @@ age : L'action de laver, c'est… > le lavage | le lavabo, le lavoir, la laveuse
 able : Un pull qu'on peut laver est… > lavable | lavé, délavé, laveur
 façon.ment : Parler d'une façon douce, c'est parler… > doucement | adouci, douceur, doucereux
 @CM1-P4
-ette : Une petite maison, c'est… > une maisonnette | une maisonnée, une maison, un maçon
-eau : Le petit du lion, c'est… > le lionceau | la lionne, le lion, le souriceau
+ette : Une petite maison, c'est… > une maisonnette | une maisonnée, une moisson, un maçon
+eau : Le petit du lion, c'est… > le lionceau | la lionne, le louveteau, le souriceau
 age : L'action de coller, c'est… > le collage | le collier, le colleur, la colline
 ment : L'action de déménager, c'est… > le déménagement | le déménageur, le ménage, la ménagerie
 tion : L'action de réparer, c'est… > la réparation | la préparation, le réparateur, réparable
@@ -471,7 +470,7 @@ const SENS = `
 @CM1-P3
 glace : Il choisit une *glace* à la vanille. = un dessert froid ; La *glace* recouvre l'étang tout l'hiver. = de l'eau gelée ; Elle se coiffe devant la *glace*. = un miroir ; En voiture, il baisse la *glace*. = une vitre
 pièce : La cuisine est la plus grande *pièce* de la maison. = une salle ; Il manque une *pièce* à ce puzzle. = un morceau ; Elle trouve une *pièce* de deux euros. = de l'argent en métal ; La troupe joue une *pièce* drôle. = un spectacle de théâtre
-carte : Elle pose une *carte*, le roi de cœur. = un carton pour jouer ; Sur la *carte*, la rivière est un trait bleu. = le dessin d'un pays ; Ma tante m'écrit une *carte* pour ma fête. = un petit courrier ; Au restaurant, il lit la *carte*. = la liste des plats
+carte : Elle pose une *carte*, le roi de cœur. = un carton pour jouer ; Sur la *carte*, la rivière est un trait bleu. = le dessin d'un lieu vu d'en haut ; Ma tante m'écrit une *carte* pour ma fête. = un petit courrier ; Au restaurant, il lit la *carte*. = la liste des plats
 bouton : Il manque un *bouton* à ma veste. = ce qui ferme un vêtement ; Appuie sur le *bouton* de la lampe. = ce qui allume un appareil ; Ce *bouton* de rose va bientôt s'ouvrir. = une fleur encore fermée ; Un moustique m'a laissé un *bouton*. = une bosse sur la peau
 souris : La *souris* grignote un grain de blé. = un petit rongeur ; Clique avec la *souris*. = un objet de l'ordinateur ; *Souris*, je prends la photo ! = fais un sourire
 feuille : La *feuille* du chêne devient rousse. = une partie de l'arbre ; Écris ton prénom en haut de la *feuille*. = un morceau de papier ; L'artisane pose une *feuille* d'or sur le cadre. = une plaque très fine
@@ -491,7 +490,7 @@ monte : Elle *monte* la tente avant la nuit. = assembler ; Le prix du blé *mont
 numéro : La trapéziste répète son *numéro*. = une partie du spectacle ; Quel est le *numéro* de ta maison ? = un nombre dans une adresse ; Le dernier *numéro* du magazine parle des loups. = un exemplaire
 bouchon : Remets le *bouchon* sur la bouteille. = ce qui ferme une bouteille ; Un *bouchon* bloque la route des vacances. = une file de voitures ; Le *bouchon* du pêcheur s'enfonce dans l'eau. = un flotteur
 volume : Baisse le *volume* de la radio. = la force du son ; Calcule le *volume* de ce cube. = la place prise par un objet ; Le deuxième *volume* de ce roman vient de sortir. = un livre
-coquille : L'escargot rentre dans sa *coquille*. = un abri porté sur le dos ; Le poussin casse sa *coquille*. = l'enveloppe de l'œuf ; Il y a une *coquille* dans ce journal. = une lettre mal imprimée`;
+coquille : L'escargot rentre dans sa *coquille*. = un abri porté sur le dos ; Le poussin casse sa *coquille*. = l'enveloppe de l'œuf ; Il y a une *coquille* dans ce journal. = une faute dans un texte imprimé`;
 
 /* expression > ce qu'elle veut dire | mauvaises réponses (souvent le sens « mot à mot ») # situation (indice) */
 const FIGURE = `
@@ -592,8 +591,10 @@ each(CATEGORIES, ([pl, membres, faux, commun], A) => {
     });
   });
 });
+/* sans article : un « un » parmi trois « une » se voit */
+const nu = w => w.replace(/^(une?|le) /, '');
 each(INTRUS, ([pl, intrus], A) => pairs(intrus).forEach(([mot, est], i) => add('intrus', 'intrus', A, slug(pl) + ':' + slug(mot), {
-  prompt: LEQUEL, say: dire(LEQUEL), answer: mot, wrong: trois(MEMBRES[pl], i),
+  prompt: LEQUEL, say: dire(LEQUEL), answer: nu(mot), wrong: trois(MEMBRES[pl], i).map(nu),
   hint: `Trois mots sont des ${pl}. Un seul n’en est pas.`, explain: `${nom(mot)} est ${est}. Les autres sont des ${pl}.`,
   data: { of: 'categorie' }
 })));
@@ -671,7 +672,7 @@ each(SENS, ([mot, emplois], A) => {
   });
 });
 each(FIGURE, ([expr, answer, faux, situation], A) => add('figure', 'figure', A, slug(expr), {
-  prompt: `${G(expr)}, c’est…`, answer, wrong: list(faux), hint: situation,
+  prompt: [`L’expression ${g(expr)} veut dire…`, `Que veut dire ${g(expr)} ?`].find(p => p.length <= 60), answer, wrong: list(faux), hint: situation,
   explain: `${G(expr)}, c’est ${answer}. C’est une image, un sens figuré.`, data: { expr }
 }));
 /* champs lexicaux : le thème de trois mots, puis l'intrus */

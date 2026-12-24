@@ -108,7 +108,7 @@ test('main.js : fin du ménage AVANT store.init, sur le même drapeau ; parents 
   const at = main.indexOf("sessionStorage.getItem('" + WIPE_FLAG + "')");
   assert.ok(at > 0, 'drapeau lu au démarrage');
   assert.ok(main.indexOf('finishWipe()') > at);
-  assert.ok(main.indexOf('finishWipe()') < main.indexOf("load('./core/store.js')"), 'avant store.init');
+  assert.ok(main.indexOf('finishWipe()') < main.indexOf("'./core/store.js'"), 'avant store.init');
   const parents = SRC('js/ui/parents.js');
   assert.match(parents, /section\('profils', 'Profils', profilesCard\(\), wipe\.parentsCard\(/);
   /* double confirmation, jamais hors connexion */

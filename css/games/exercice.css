@@ -57,6 +57,12 @@
   .ex .kit-keys:not(:has(.kit-comma)) .del { grid-area: 4 / 1; }
   .ex .kit-keys:not(:has(.kit-comma)) .kit-key-gap { display: none; }
   .ex .kit-keys:not(:has(.kit-comma)) [data-k="0"] { grid-area: 4 / 2; }
+  /* le pavé à virgule a treize touches : quatre rangées de quatre, la hauteur reste à la scène */
+  .ex .kit-keys:has(.kit-comma) { grid-template-columns: repeat(4, 1fr); }
+  .ex .kit-keys:has(.kit-comma) .del { grid-area: 1 / 4; }
+  .ex .kit-keys .key.kit-comma { grid-area: 2 / 4; padding-block: 0 .3em; line-height: .6; }      /* la grosse virgule n'étire plus sa rangée */
+  .ex .kit-keys:has(.kit-comma) .ok { grid-area: 3 / 4 / 5 / 5; }
+  .ex .kit-keys:has(.kit-comma) [data-k="0"] { grid-area: 4 / 1 / 5 / 4; }
   /* la réponse expliquée : les autres choix laissent la place au texte */
   .is-learn .ex-choices { grid-template-columns: 1fr !important; }
   .is-learn .ex-choices .choice:not(.right) { display: none; }
@@ -101,4 +107,5 @@
   .ex-choices .choice, .ex-choices.is-lines .choice { min-height: 46px; padding: 3px 8px; font-size: 1.06rem; line-height: 1.15; }
   .ex-ok { min-height: 52px; padding-block: 10px; }
   .ex-help .bubble { padding: 6px 12px; font-size: 1rem; line-height: 1.28; }
+  .ex .kit-keys { row-gap: 4px; }      /* quatre lignes d'indice et le pavé, sans défiler */
 }

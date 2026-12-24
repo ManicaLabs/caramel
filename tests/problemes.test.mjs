@@ -156,14 +156,14 @@ for (const [sg, pl, g] of [['pomme', 'pommes', 'f'], ['carotte', 'carottes', 'f'
   ['euro', 'euros', 'm'], ['minute', 'minutes', 'f'], ['an', 'ans', 'm'], ['tour', 'tours', 'm'], ['place', 'places', 'f'],
   ['selle', 'selles', 'f'], ['chapeau', 'chapeaux', 'm'], ['tenue', 'tenues', 'f'], ['brosse', 'brosses', 'f'],
   ['pile', 'piles', 'f'], ['gâteau', 'gâteaux', 'm'], ['fruit', 'fruits', 'm'], ['légume', 'légumes', 'm'], ['goûter', 'goûters', 'm'],
-  ['chien', 'chiens', 'm'], ['chat', 'chats', 'm'], ['arbre', 'arbres', 'm'], ['degré', 'degrés', 'm'], ['ferme', 'fermes', 'f'],
+  ['chien', 'chiens', 'm'], ['chat', 'chats', 'm'], ['banc', 'bancs', 'm'], ['arbre', 'arbres', 'm'], ['degré', 'degrés', 'm'], ['ferme', 'fermes', 'f'],
   ['râtelier', 'râteliers', 'm'], ['sachet', 'sachets', 'm'], ['kilo', 'kilos', 'm'], ['année', 'années', 'f'], ['centimètre', 'centimètres', 'm']]) {
   SG_ONLY.add(sg); PL_ONLY.add(pl); nounGender[sg] = g; nounGender[pl] = g;
 }
 const COLORS = { blanc: 'm1', blanche: 'f1', blancs: 'm', blanches: 'f', noir: 'm1', noire: 'f1', noirs: 'm', noires: 'f',
   brun: 'm1', brune: 'f1', bruns: 'm', brunes: 'f', roux: 'm', rousse: 'f1', rousses: 'f', gris: 'm', grise: 'f1', grises: 'f',
   vert: 'm1', verte: 'f1', verts: 'm', vertes: 'f', bleu: 'm1', bleue: 'f1', bleus: 'm', bleues: 'f', rouges: '*', jaunes: '*' };
-const PP = ['gagné', 'cassé', 'reçu', 'pondu', 'produit', 'ajouté', 'mangé', 'vendu', 'arrivé'];
+const PP = ['gagné', 'cassé', 'reçu', 'pondu', 'ramassé', 'produit', 'ajouté', 'mangé', 'vendu', 'arrivé'];
 
 test('français : élisions, pluriels, inversions, participes, adjectifs, typographie', () => {
   let checked = 0;

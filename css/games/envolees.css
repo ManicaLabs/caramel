@@ -1,0 +1,111 @@
+/* ============ LES LETTRES ENVOLÉES (js/games/envolees.js) ============
+   Un jardin : la corde entre deux poteaux, un linge par lettre, le compagnon et son panier, le nuage qui souffle. Couleurs fixes
+   (JEUX.md §0) : linge blanc, jaune là où l'on hésite, vert une fois juste. --fil : hauteur de la corde ; --l : largeur d'un linge. */
+.ev { --fil: clamp(26px, 17cqh, 84px); --pet: clamp(84px, 35cqh, 156px); background: linear-gradient(180deg, var(--n-sky-1), var(--n-sky-2) 62%); }
+.ev::before {             /* collines et pelouse */
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: radial-gradient(18px 18px at 90% 8%, #ffe27a 96%, transparent), radial-gradient(62% 25% at 14% 84%, #a7e3a0 99%, transparent), radial-gradient(68% 30% at 86% 88%, #8fd68a 99%, transparent), linear-gradient(transparent 84%, #7ccb74 84%);
+}
+.ev svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ev-fil { position: absolute; z-index: -1; left: 8px; right: 8px; top: var(--fil); height: 16px; }
+.ev-fil::before, .ev-fil::after {      /* les deux poteaux */
+  content: ''; position: absolute; z-index: -1; top: -14px; left: 0; width: 13px; height: calc(92cqh - var(--fil)); border: 2.4px solid var(--n-outline); border-radius: 7px 7px 0 0;
+  background: linear-gradient(90deg, #d9a05b 60%, #bd8142 60%);
+}
+.ev-fil::after { left: auto; right: 0; }
+
+/* ---------- les linges ---------- */
+.ev-linges {
+  --l: min(clamp(66px, 16cqh, 92px), 25cqh, calc((100cqw - 40px) / var(--n, 5) - 4px));
+  flex: none; display: flex; justify-content: center; gap: 4px; padding: var(--fil) 12px 12px;
+}
+.ev-linge {
+  position: relative; top: var(--y); flex: none; width: var(--l); height: max(48px, calc(var(--l) * 1.24)); display: grid; place-items: center; padding: 4px 0 0; border: 0; background: none;
+  color: var(--n-ink); font: 700 min(calc(var(--l) * .86), calc(var(--l) * .5 + 14px)) / 1 var(--font-read); transform-origin: 50% 0;
+}
+.ev-linge > svg, .ev-drap > svg { position: absolute; inset: 0; z-index: -1; }
+.ev-linge, .ev-drap { isolation: isolate; }
+.ev-linge b { width: 100%; text-align: center; }
+.ev-toile, .ev-pli { vector-effect: non-scaling-stroke; }
+.ev-toile { fill: #fffdf6; } .ev-pli { opacity: .13; }
+.ev-pince {               /* une pince à linge, à cheval sur la corde */
+  position: absolute; top: -9px; left: 50%; width: 10px; height: 21px; margin-left: -5px; border: 2px solid var(--n-outline); border-radius: 3px 3px 2px 2px;
+  background: linear-gradient(90deg, var(--p, #ffb56b) 42%, var(--n-outline) 42% 58%, var(--p, #ffb56b) 58%);
+}
+.ev-linge:nth-child(4n+2) { --p: #8fd3f4; } .ev-linge:nth-child(4n+3) { --p: #f7a8c4; } .ev-linge:nth-child(4n) { --p: #a7dd8f; }
+.is-vide .ev-toile { fill: #fff; fill-opacity: .36; stroke-dasharray: 6 5; } .is-vide .ev-pli { display: none; }
+.is-cherche { width: calc(var(--l) * var(--trou, 1.7)); }
+.is-cherche.is-vide { color: #9a4a00; } .is-cherche.is-vide .ev-toile { fill: #fff3b8; fill-opacity: 1; }
+.is-fort .ev-toile, .is-voisin .ev-toile { fill: #ffe27a; }
+.is-fait .ev-linge .ev-toile { fill: #d9f5cf; } .is-fait .is-fort .ev-toile, .is-cherche:not(.is-vide) .ev-toile { fill: #ffe27a !important; }
+button.ev-linge:active { transform: translateY(3px); }
+
+/* ---------- la phrase, sur le drap ou dans la bulle ---------- */
+.ev-drap {
+  position: relative; top: 4px; width: min(100%, 520px); min-height: min(132px, 40cqh); padding: 24px 22px 20px; border: 0; background: none; color: var(--n-ink);
+  display: grid; place-items: center;
+}
+.ev-drap .ev-pince:nth-of-type(1) { left: 7%; } .ev-drap .ev-pince:nth-of-type(2) { left: 36%; --p: #8fd3f4; } .ev-drap .ev-pince:nth-of-type(3) { left: 64%; --p: #f7a8c4; } .ev-drap .ev-pince:nth-of-type(4) { left: 93%; --p: #a7dd8f; }
+.ev-phrase { font: 700 1.2rem/1.5 var(--font-read); text-align: center; text-wrap: balance; }
+.ev-drap .ev-phrase { font-size: clamp(1.25rem, min(7cqw, 8cqh), 2rem); }
+.ev-colle { white-space: nowrap; }
+.ev-trou { display: inline-block; padding: 0 .4em .05em; border: 2.2px dashed #9a4a00; border-radius: 9px; background: #fff3b8; color: #9a4a00; line-height: 1.12; }
+.ev-trou.is-plein { border-style: solid; border-color: #3f9b4f; background: #d9f5cf; color: var(--n-ink); }
+.ev-drap:disabled, .ev-bulle:disabled, .ev-panier:disabled { opacity: 1; }
+
+/* ---------- le compagnon, son panier, sa bulle ---------- */
+.ev-bas { position: relative; flex: 1 1 auto; min-height: 0; display: flex; justify-content: flex-end; align-items: center; padding: 0 28px 46px 124px; }
+.ev-pet { position: absolute; left: 10px; bottom: 10px; width: var(--pet); } .ev-pet svg { height: auto; }
+.ev-panier { position: absolute; left: calc(var(--pet) * .62); bottom: 3px; width: 82px; height: 56px; padding: 0; border: 0; background: none; }
+.ev-panier span {
+  position: absolute; left: 0; bottom: -2px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; border: 2.4px solid var(--n-outline); background: var(--n-amber-300);
+  color: var(--n-ink); font: 700 1.25rem/1 var(--font-ui);
+}
+.ev-panier:disabled span { display: none; }
+.ev-panier:not(:disabled):active { transform: translateY(3px); }
+.ev-bulle {
+  position: relative; min-width: 104px; min-height: 76px; max-width: 100%; padding: 8px 14px; display: flex; align-items: center; justify-content: center; gap: 12px; border-radius: 20px;
+  border: 2.4px solid var(--n-outline); background: #fffdf6; color: var(--n-ink);
+}
+.ev-bulle[hidden] { display: none; }
+.ev-bulle::before { content: ''; position: absolute; left: -9.5px; bottom: 18px; width: 15px; height: 15px; border: solid var(--n-outline); border-width: 0 0 2.4px 2.4px; border-bottom-left-radius: 4px; background: inherit; transform: rotate(45deg); }
+.ev-bulle:not(:disabled):active { transform: translateY(3px); }
+.ev-image { font-size: 3.6rem; line-height: 1.15; } .ev-image + .ev-phrase { flex: 1; }
+.ev-image:has(+ .ev-phrase) { font-size: 2.6rem; }
+.ev-oreille { position: absolute; right: -19px; bottom: -19px; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; border: 2.4px solid var(--n-outline); background: var(--n-amber-300); font-size: 1.1rem; }
+/* un mot seulement entendu : réécouter, en grand, tout près du compagnon */
+[data-kind="dicte"] .ev-bas { padding: 0 20px 40px 110px; } [data-kind="dicte"] .ev-bulle { padding: 16px 14px 14px 40px; } [data-kind="dicte"] .ev-oreille { inset: -24px auto auto -26px; width: 62px; height: 62px; font-size: 1.9rem; }
+@container (min-height: 480px) { .ev-bulle .ev-phrase { font-size: 1.5rem; } .ev-bulle .ev-image { font-size: 5rem; } .ev-bulle .ev-image:has(+ .ev-phrase) { font-size: 3.6rem; } }
+@container (max-height: 320px) { .ev-bulle .ev-phrase { font-size: 1.08rem; line-height: 1.4; } }
+@container (max-height: 272px) {
+  .ev .ev-bas { padding: 0 20px 44px 100px; }
+  [data-kind="dicte"] .ev-bulle { padding: 10px 12px 10px 32px; } [data-kind="dicte"] .ev-oreille { inset: -20px auto auto -20px; width: 50px; height: 50px; font-size: 1.5rem; }
+}
+@container (max-height: 245px) { .ev-fil, .ev-linges { --fil: 30px; } .ev-linges { padding-bottom: 6px; } .ev .ev-nuage { top: 3px; width: 46px; height: 28px; } .ev .ev-bulle { min-height: 60px; padding-block: 5px; } .ev-bulle .ev-phrase { font-size: 1rem; line-height: 1.3; } .ev-bulle .ev-image { font-size: 2.8rem; } [data-kind="dicte"] .ev-bulle .ev-oreille { top: -4px; } }
+
+/* « Pas encore appris » se pose sur l'herbe, à droite : le panier reste libre */
+.ex-envolees .ex-later { justify-content: flex-end; padding-right: 14px; pointer-events: none; } .ex-envolees .ex-later > * { pointer-events: auto; }
+
+/* ---------- le nuage ---------- */
+.ev-nuage { position: absolute; z-index: 1; left: 26px; top: calc(var(--fil) * .5 - 24px); width: 66px; height: 40px; }
+.ev .ev-vent { position: absolute; left: 100%; top: -8px; width: 220px; max-width: none; height: 90px; visibility: hidden; pointer-events: none; }
+
+/* ---------- les tuiles : --k par rangée, au plus deux rangées égales, même pour douze lettres ---------- */
+.is-regard .ex-tiles { visibility: hidden; }
+.is-regard .ex-pad { position: relative; }
+.ev-vu { position: absolute; inset: 0; margin: auto; width: max-content; max-width: 100%; height: 66px; }
+.ex-envolees .ex-tiles { --k: 5; --g: 8px; align-self: center; width: 100%; max-width: calc(var(--k) * 58px + (var(--k) - 1) * var(--g)); gap: 9px var(--g); padding: 2px 0 6px; }
+.ex-envolees .ex-tile { min-width: 0; width: min(58px, calc((100% - (var(--k) - 1) * var(--g)) / var(--k) - .5px)); padding-inline: 4px; }
+.ex-envolees .ex-tiles:has(:nth-child(6)) { --k: 6; --g: 6px; }
+.ex-envolees .ex-tiles:has(:nth-child(7)) { --k: 4; --g: 8px; } .ex-envolees .ex-tiles:has(:nth-child(7)) .ex-tile { min-height: 58px; }
+.ex-envolees .ex-tiles:has(:nth-child(9)) { --k: 5; }
+.ex-envolees .ex-tiles:has(:nth-child(11)) { --k: 6; --g: 6px; }
+
+@keyframes ev-flotte { from { rotate: -1.6deg; } to { rotate: 1.6deg; } }
+@keyframes ev-gonfle { 0%, 100% { transform: none; } 22% { transform: scale(1.1, .94); } 45%, 75% { transform: translateX(10px) scale(1.24); } }
+@keyframes ev-passe { 0%, 100% { visibility: visible; } 0% { opacity: 0; transform: translateX(-30px); } 35%, 70% { opacity: .95; } 100% { opacity: 0; transform: translateX(110px); } }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.motion-soft) .ev-linge { animation: ev-flotte 1.9s ease-in-out infinite alternate; }
+  html:not(.motion-soft) .ev-linge:nth-child(3n+2) { animation-duration: 2.3s; } html:not(.motion-soft) .ev-linge:nth-child(3n) { animation-duration: 2.7s; }
+  .is-souffle > svg:first-child { animation: ev-gonfle 1s ease-in-out; } .is-souffle .ev-vent { animation: ev-passe 1s ease-out; }
+}

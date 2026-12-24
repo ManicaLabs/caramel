@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
-import { listAssets, readVersion, START, END } from '../tools/precache.mjs';
+import { listAssets, readVersion, build, mark, START, END } from '../tools/precache.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const swSrc = readFileSync(join(root, 'sw.js'), 'utf8');
@@ -29,7 +29,7 @@ function loadSw({ caches: initial = [], net = null } = {}) {
     }
   });
   const ctx = {
-    console, URL, Request, Response, Headers, Promise, setTimeout, clearTimeout,
+    console, URL, Request, Response, Headers, Promise, setTimeout, clearTimeout, crypto: globalThis.crypto,
     location: new URL(SCOPE + 'sw.js'),
     caches: {
       async open(n) { if (!store.has(n)) store.set(n, new Map()); return cacheOf(n); },
@@ -72,15 +72,18 @@ function loadSw({ caches: initial = [], net = null } = {}) {
 }
 const assetsInSw = () => {
   const block = swSrc.slice(swSrc.indexOf(START), swSrc.indexOf(END));
-  const m = block.match(/const ASSETS = (\[[\s\S]*?\]);/);
-  return new Function('return ' + m[1])();
+  const m = block.match(/const ASSETS = (\{[\s\S]*?\});/);
+  return Object.keys(new Function('return ' + m[1])());
 };
+const fileAt = url => decodeURIComponent(new URL(url).pathname).slice(new URL(SCOPE).pathname.length);
 
 test('ASSETS de sw.js = exactement les fichiers présents (node tools/precache.mjs)', () => {
   const inSw = assetsInSw(), onDisk = listAssets(root);
   assert.equal(new Set(inSw).size, inSw.length, 'doublons dans ASSETS');
   const missing = onDisk.filter(f => !inSw.includes(f)), extra = inSw.filter(f => !onDisk.includes(f));
   assert.deepEqual({ missing, extra }, { missing: [], extra: [] }, 'liste périmée : lancer node tools/precache.mjs');
+  const b = build(root);
+  assert.ok(b.nextSw === b.sw && b.nextIndex === b.index, 'empreintes périmées (les appareils garderaient l’ancien fichier) : lancer node tools/precache.mjs');
   for (const f of inSw) assert.ok(!/^(models|tests|docs|tools)\//.test(f) && f !== 'sw.js', f);
   for (const f of ['index.html', 'manifest.webmanifest', 'icon-192.png', 'css/base.css', 'js/main.js', 'js/router.js', 'js/core/speech.js'])
     assert.ok(inSw.includes(f), f);
@@ -120,6 +123,42 @@ test('install : précache complet ; skipWaiting seulement si le cache v11 existe
   /* précache sans copie périmée du cache HTTP */
   assert.equal(b.calls.fetches.length, assets.length);
   assert.ok(b.calls.fetches.every(f => f.cache === 'reload'), 'cache: reload');
+  assert.ok(b.calls.fetches.every(f => /\?v=[0-9a-f]{16}$/.test(f.url)), 'jamais une copie périmée du réseau de GitHub Pages');
+});
+
+test('mise à jour (v2.20) : seuls les fichiers changés sont téléchargés, avec leur avancée ; une coupure se reprend', async () => {
+  const v = readVersion(root), assets = assetsInSw(), real = f => readFileSync(join(root, f));
+  let cut = null;
+  const s = loadSw({ net: async url => {
+    const f = fileAt(url);
+    if (f === cut) throw new TypeError('coupure');
+    return new Response(real(f), { status: 200 });
+  } });
+  const told = [];
+  s.ctx._windows = [{ postMessage: m => told.push(m) }];
+  const old = await s.ctx.caches.open('caramel-1.0.0');
+  for (const f of assets) if (f !== 'js/router.js') await old.put(SCOPE + f, new Response(f === 'js/main.js' ? 'ancien' : real(f), { status: 200 }));
+  cut = 'js/router.js';
+  await assert.rejects(s.dispatch('install'), /coupure/);
+  await new Promise(r => setTimeout(r, 20));
+  cut = null;
+  const before = s.calls.fetches.length;
+  assert.equal(before, 2, 'js/main.js (changé) et js/router.js (nouveau)');
+  await s.dispatch('install');
+  assert.deepEqual(s.calls.fetches.slice(before).map(x => fileAt(x.url)), ['js/router.js'], 'reprise : seulement ce qui manquait');
+  const got = s.store.get('caramel-' + v);
+  assert.equal(got.size, assets.length);
+  for (const f of ['js/main.js', 'js/router.js', 'css/base.css', 'icon-192.png']) {
+    assert.equal(mark(Buffer.from(await got.get(SCOPE + f).clone().arrayBuffer())), mark(real(f)), f);
+  }
+  const parts = told.map(m => m.part), last = parts.lastIndexOf(1);
+  assert.ok(told.every(m => m.type === 'PROGRESS' && m.part > 0 && m.part <= 1) && last === parts.length - 1, 'l’avancée va jusqu’au bout');
+  assert.ok(parts.some(x => Math.abs(x - .65) < 1e-9), 'à la coupure : un téléchargement sur deux');
+});
+
+test('install : un fichier refusé par le réseau fait échouer l’installation (l’ancienne version reste)', async () => {
+  const s = loadSw({ net: async url => new Response('', { status: fileAt(url) === 'css/base.css' ? 404 : 200 }) });
+  await assert.rejects(s.dispatch('install'), /précache/);
 });
 
 test('activate : purge des caramel-* obsolètes, jamais vosk-model-v1, vosk-lib-v1 ni caramel-voix-v1', async () => {
@@ -150,7 +189,7 @@ test('fetch : coquille, cache d’abord, exclusions (/models/, autres origines, 
   assert.equal(await s.get('https://ailleurs.test/x.js'), null, 'autre origine');
   assert.equal(await s.get(SCOPE + 'js/main.js', 'no-cors', 'POST'), null, 'POST');
   const n = s.calls.fetches.length;
-  assert.equal(await (await s.get(SCOPE + 'js/main.js')).text(), 'réseau:' + SCOPE + 'js/main.js');
+  assert.match(await (await s.get(SCOPE + 'js/main.js')).text(), /js\/main\.js\?v=/, 'la copie du précache');
   assert.equal(s.calls.fetches.length, n, 'servi par le cache, sans réseau');
   /* ressource absente du précache : réseau puis mise en cache */
   await s.get(SCOPE + 'js/nouveau.js');

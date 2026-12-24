@@ -204,6 +204,8 @@ test('Mes progrès : médailles seulement sur les compétences entraînées par 
   assert.ok(!m.some(x => x.id === 'fr.vocab'), 'médaille sur une compétence pas encore jouée');
   played.skills['fr.vocab'] = { t: 2.6, n: 12, src: 'obs', trend: 0 };                     /* v2.16 : le Jardin des mots */
   assert.ok(earnedMedals(played).some(x => x.id === 'fr.vocab'));
+  played.skills['ma.temps'] = { t: 2.6, n: 12, src: 'obs', trend: 0 };                     /* v2.19 : absent des fiches Repères, donc du radar */
+  assert.ok(earnedMedals(played).some(x => x.id === 'ma.temps'));
   assert.ok(!m.some(x => x.id === 'fr.fluence'), 'médaille sous le seuil du bronze');
   assert.deepEqual(earnedMedals({ id: 'p2', name: 'Hugo', classe: 'CP' }), []);
 });

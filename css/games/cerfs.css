@@ -1,0 +1,98 @@
+/* ============ L'ATELIER DES CERFS-VOLANTS (js/games/cerfs.js) ============
+   Le ciel, la colline, le compagnon qui tient les ficelles ; au milieu, une seule chose à regarder. Couleurs fixes (JEUX.md §0).
+   --ciel : la bande des cerfs-volants ; --bas : la colline ; --autour : ce qui est posé au-dessus ou à côté d'un plateau. */
+.cv { background: linear-gradient(180deg, #a9dcff, #dff3ff 70%, #f4fbff); }
+.cv > * { --ciel: 66px; --bas: 84px; }
+.cv-ciel { position: absolute; inset: 0; }
+.cv-nuage { position: absolute; top: 76px; left: 4%; width: 92px; opacity: .8; } .cv-nuage + .cv-nuage { top: 40px; left: auto; right: 7%; width: 64px; }
+.cv-colline { position: absolute; left: 0; bottom: 0; width: 100%; height: calc(var(--bas) * .82); overflow: visible; } .cv-bord { vector-effect: non-scaling-stroke; stroke-width: 2.4px; }
+.cv-pet { position: absolute; left: 10px; bottom: 6px; width: 92px; }
+.cv-pet svg { display: block; width: 100%; height: auto; overflow: visible; }
+.cv-haut { position: relative; flex: 1 1 auto; min-height: 0; padding: var(--ciel) 10px calc(var(--bas) + 2px); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+/* les dessins : le trait garde son épaisseur à toutes les tailles */
+.cv-svg { display: block; width: 100%; height: 100%; stroke-width: 2.4px; } .cv-svg * { vector-effect: non-scaling-stroke; } .cv-lettre * { vector-effect: none; }
+.cv-fin { stroke-width: 1.6px; } .cv-gros { stroke-width: 4.2px; } .cv-cherche { stroke-width: 3.4px; stroke-dasharray: 7 7; }
+.cv-cachee { stroke-width: 1.8px; stroke-dasharray: 5 5; fill-opacity: .8; }
+.cv-axe { stroke: #d7263d; stroke-width: 3.4px; stroke-dasharray: 9 7; }
+.cv-ligne { stroke: #1f4e8c; stroke-width: 2.6px; stroke-dasharray: 8 6; } .cv-ligne.est-bonne { stroke: #1f6b2c; stroke-width: 5px; stroke-dasharray: none; }
+.cv text { stroke: none; fill: var(--n-ink); font-family: var(--font-read); font-weight: 700; text-anchor: middle; }
+.cv .cv-nb { stroke: #fffdf6; stroke-width: 4px; paint-order: stroke; }
+
+/* les cerfs-volants */
+.cv-vol { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1px); width: 44px; aspect-ratio: 2 / 3; } .cv-vol .cv-svg { overflow: visible; stroke-width: 1.7px; }
+
+.est-parti .cv-haut { opacity: 0; transition: opacity .3s; }
+.ex-scene.est-parti .cv-vol { left: calc(var(--a) * 1%); top: calc(var(--b) * .86%); width: min(17cqw, 17cqh, 84px); }
+
+/* des cartes à toucher */
+.cv-cartes { flex: 1 1 0; min-height: 0; width: 100%; max-width: 560px; max-height: 430px; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: minmax(0, 1fr); gap: 10px; }
+.cv-carte, .cv-lettrine, .cv-place, .cv-ordre, .cv-dit, .cv-modele { border: 2.4px solid var(--n-outline); background: #fffdf6; color: var(--n-ink); box-shadow: 0 4px 0 var(--n-wood); font-family: var(--font-read); font-weight: 700; }
+.cv-carte { grid-column: span 2; min-width: 0; min-height: 0; padding: 4px; border-radius: 18px; cursor: pointer; }
+:is(.en-3, .en-5) .cv-carte:last-child { grid-column: 2 / span 2; }
+.cv-carte:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--n-wood); }
+.cv-carte[aria-pressed="true"] { background: #fff0b8; outline: 4px solid var(--n-amber-500); outline-offset: -1px; }
+.cv button.is-right { background: #dff8d8; border-color: #1f6b2c; outline: 3px solid #2f9e44; outline-offset: 0; }
+.cv .is-miss, .est-fini > [data-rang]:not(.is-right) { opacity: .4; }
+
+/* un seul grand dessin ; le portrait ; les lignes à toucher par leur lettre */
+.cv-seul { flex: 1 1 0; min-height: 0; width: 100%; max-width: 420px; max-height: 330px; }
+.cv-portrait { flex: 1 1 0; min-height: 0; width: 100%; max-width: 520px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; } .cv-portrait .cv-seul { max-height: 210px; }
+.cv-dit { margin: 0; padding: 9px 16px; border-radius: 18px; text-align: center; text-wrap: balance; font-size: 1.3rem; line-height: 1.4; }
+.cv-cible { position: relative; flex: none; width: min(100%, 380px, max(100cqh - var(--ciel) - var(--bas) - 6px, min(100cqh - 16px, 270px))); aspect-ratio: 1; } .cv-cible .cv-seul { height: 100%; max-height: none; }
+.cv-lettrine { position: absolute; width: 46px; height: 46px; margin: -23px; padding: 0; border-radius: 50%; font-size: 1.3rem; cursor: pointer; }
+
+/* plateaux : le dessin, et une grille de boutons transparents par-dessus. Entre le ciel et la colline si ses cases y tiennent ; sinon il
+   passe devant, pour garder des cases de 48 px (44 au moins). --cote, --autour : ce qui est posé à côté, au-dessus */
+.cv-haut:has(.cv-plateau) { padding: 0 4px; }
+.cv-plateau { --autour: 0px; --cote: 0px; --marge: 16px; --libre: calc(100cqh - var(--marge) - var(--autour)); position: relative; flex: none; display: grid; grid-template-columns: repeat(var(--l), 1fr); grid-auto-rows: 1fr; aspect-ratio: var(--l) / var(--h); touch-action: manipulation;
+  width: min(100cqw - 24px - var(--cote), max(min((var(--libre) - var(--ciel) - var(--bas)) * var(--l) / var(--h), 62px * var(--l)), min(var(--libre) * var(--l) / var(--h), 48px * var(--l)))); }
+.cv-fond { position: absolute; inset: 0; pointer-events: none; } .cv-fond .cv-svg { overflow: visible; }
+.is-geoplan .cv-fond { border-radius: 10px; outline: 2.4px solid var(--n-outline); overflow: hidden; }
+.cv-case { position: relative; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; }
+.cv-case:disabled { cursor: default; } .cv-case:focus-visible { outline: 4px solid var(--focus); outline-offset: -3px; }
+.cv .cv-case.is-miss { opacity: 1; } .cv-case.is-miss::after { content: '×'; color: #8a5a3c; font: 700 1.5rem/1 var(--font-read); }
+.cv .cv-case.is-right { background: none; }
+.cv-duo { display: flex; align-items: center; gap: 10px; } .cv-duo .cv-plateau { --cote: 112px; }
+.cv-modele { width: 104px; padding: 7px; border-radius: 12px; }
+
+/* chemins : les ordres, puis le quadrillage ; ou le quadrillage, puis la bande où l'on pose les ordres */
+.cv-route { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; width: 100%; }
+.cv-route .cv-plateau { --rang: 40px; --autour: calc(var(--rangs) * var(--rang) + 6px); } .est-ordre .cv-plateau { --autour: 62px; }
+.cv-ordres { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.cv-ordre { display: flex; align-items: center; gap: 4px; padding: 3px 9px 3px 5px; border-radius: 12px; box-shadow: none; font-size: 1rem; line-height: 1.5; white-space: nowrap; }
+.cv-fleche { flex: none; width: 21px; height: 21px; }
+.cv-suite { display: flex; gap: 6px; }
+.cv-place { width: 54px; height: 52px; padding: 0; display: flex; align-items: center; justify-content: center; gap: 1px; border-radius: 13px; box-shadow: none; font-size: 1.25rem; line-height: 1; cursor: pointer; }
+.cv-place[data-case=""] { border-style: dashed; background: #fffdf6c7; color: #6b4a34; }
+.ex-cerfs .is-longues .ex-tile { padding: 6px 9px; font-size: 1.06rem; }
+
+/* bulle d'aide ouverte, petit téléphone, écran couché : le ciel et la colline se serrent */
+@container (max-height: 420px) { .cv > * { --ciel: 46px; --bas: 64px; } .cv-pet { width: 74px; } .cv-nuage { top: 40px; } .cv-nuage + .cv-nuage { top: 14px; } .cv-vol { width: 30px; } }
+@container (max-height: 440px) { .cv-route { gap: 6px; } .cv-ordres { gap: 5px; } .cv-ordre { padding-block: 0; } .cv-route:not(.est-ordre) .cv-plateau { --rang: 34px; } }
+@container (max-height: 350px) {
+  .cv > * { --bas: 46px; } .cv-pet { width: 62px; bottom: 4px; } .cv-cartes { gap: 8px; } .cv-carte { border-radius: 14px; }
+  .cv-dit { padding: 5px 12px; font-size: 1.16rem; line-height: 1.3; } .cv-plateau { --marge: 6px; }
+}
+/* en largeur : trois cartes par rang, les ordres à gauche du quadrillage, et les cerfs-volants de chaque côté du plateau */
+@container (min-width: 440px), (min-width: 340px) and (max-height: 350px) {
+  .cv-cartes { grid-template-columns: repeat(6, 1fr); } .en-4 .cv-carte { grid-column: span 3; } .en-3 .cv-carte:last-child { grid-column: span 2; }
+  .en-5 .cv-carte:nth-child(4) { grid-column: 2 / span 2; } .en-5 .cv-carte:last-child { grid-column: 4 / span 2; }
+}
+@container (min-width: 340px) and (max-height: 350px) {
+  :is(.en-geste, .is-chemin, .a-lignes) .cv-vol { left: calc(var(--u) * 1%); top: calc(var(--v) * 1%); }
+  .cv-route:not(.est-ordre) { flex-direction: row; } .cv-route:not(.est-ordre) .cv-plateau { --autour: 0px; --cote: 174px; } .cv-ordres { flex-direction: column; gap: 3px; }
+}
+
+/* « Pas encore appris » se pose en bas à gauche, à la place du compagnon ; jamais sur un plateau */
+@media (max-height: 800px) and (orientation: portrait), (orientation: landscape) and (max-height: 560px) {
+  .ex-cerfs .ex-main:has(.cv) ~ .ex-side:has(.ex-pad > *) .ex-later { right: auto; width: auto; padding-left: 10px; }
+  .ex:has(.ex-pad > *):has(.ex-later > *) .cv-pet { visibility: hidden; }
+}
+@container (max-height: 420px) { .ex-cerfs:has(.ex-later > *) .cv-haut:has(.est-ordre) { padding-bottom: 56px; } .ex-cerfs:has(.ex-later > *) .est-ordre .cv-plateau { --autour: 118px; } }
+@media (orientation: portrait) { @container (max-height: 420px) { .ex-cerfs.is-geste:has(.ex-later > *) .cv-haut { padding-bottom: 56px; } .ex-cerfs.is-geste:has(.ex-later > *) .cv-plateau { --autour: 56px; } } }
+/* écran couché : quand on répond dans la scène, elle prend la largeur, et la pastille passe à droite */
+@media (orientation: landscape) and (max-height: 560px) {
+  .ex-cerfs:has(.en-phrase) .ex-main { flex-grow: 1.5; } .ex-cerfs:not(.is-learn):has(.a-arrivee) .ex-main { flex-grow: 2.2; }
+  .ex-cerfs.is-geste .ex-main:has(.cv) ~ .ex-side:has(.ex-pad > *) .ex-later { position: static; padding: 0; } .ex-cerfs.is-geste .cv-pet { visibility: visible !important; }
+}

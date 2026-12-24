@@ -134,7 +134,7 @@ function pourPanier(ph, m) {
   const gr = ph.groupes[m.g];
   if (!natDe(m.n) || m.t.includes(' ')) return false;                        /* « a préparé » : deux mots */
   if (m.n === 'n') return !!determinantDe(gr, gr.mots.indexOf(m));
-  if (m.n === 's') return !ph.mots.some(x => x.t.endsWith('-'));
+  if (m.n === 's') return ph.A < 3 && !ph.mots.some(x => x.t.endsWith('-'));   /* « je » est du CE1 : au CM, les pronoms compléments */
   if (m.n === 'o') return m.t !== 'se';
   return !m.t.endsWith('’') || (m.n === 'd' && ph.A >= 2);
 }
@@ -151,6 +151,7 @@ function pourTrouve(ph, id) {
 /* « Touche tous les noms. » : 2 à 4 mots, aucun mot discutable dans la phrase */
 function pourTous(ph, id) {
   const l = ph.mots.filter(m => NAT[id].codes.includes(m.n));
+  if (id === 'determinant' && ph.A < 3 && l.some(m => m.t.toLowerCase() === 'du')) return null;   /* « du miel » : pas encore un déterminant pour un CE1 */
   if (l.length < 2 || l.length > 4 || ph.mots.some(m => (GENE[id] || '').includes(m.n))) return null;
   return l.some(m => m.t === 'se' || (m.t.endsWith('’') && (id !== 'determinant' || ph.A < 2))) ? null : l;
 }

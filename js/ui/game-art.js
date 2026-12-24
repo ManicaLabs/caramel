@@ -14,6 +14,9 @@ const pencil = (x, y, a) => `<g transform="translate(${x} ${y}) rotate(${a})">${
 /* une chaussure qui court, cheville en (0, 0) */
 const shoe = (x, y, a) => `<g transform="translate(${x} ${y}) rotate(${a})">${p('M-3.2,-2.6H3C4,.6 10.6,-.4 10.6,5H-3.2Z', RED)}${l('M4.4,1.6L6,-.2', '#fff', 1.4)}</g>`;
 
+/* un linge et sa lettre, pendu en (x, y), tourné de `a` degrés ; une pince s'il tient encore à la corde */
+const drap = (x, y, a, s, fill, pince = true) => `<g transform="translate(${x} ${y}) rotate(${a})">${p('M-10,0H10L11.4,24C4,20.6 -4,27 -11.4,24Z', fill)}${t(0, 17.4, 18, s)}${pince ? p('M-2,-4H2V4.6H-2Z', WOOD) : ''}</g>`;
+
 const ART = {
   /* lire à voix haute et courir : un livre qui court vers l'arrivée en parlant */
   course: ground(38, 27) + l('M3,24H9M2,33H8M4,42H9', NS_INK, 2.2)
@@ -93,7 +96,29 @@ const ART = {
   /* une radio qui raconte une histoire */
   radio: ground(46, 34) + l('M60,24L78,4', NS_INK, 2.8) + c(79, 4, 2.8, RED) + l('M26,20V13H58V20', NS_INK, 5.6) + l('M26,20V13H58V20', WOOD, 2.2) + p('M14,20H76C82,20 84,23 84,28V56C84,62 81,64 76,64H14C8,64 6,61 6,56V28C6,23 8,20 14,20Z', '#ff9f5a')
     + dark('M77,20C82,20.4 84,23 84,28V56C84,62 81,64 76,64H62C74,58 78,42 77,20Z', 0.1) + lite('M11,29C11,25.6 13,24 16,24H40V27H18C14.6,27 13,28 12.6,32Z') + c(29, 43, 15, '#fff3d6') + c(29, 43, 9.6, '#c9713a') + c(29, 43, 3.6, NS_INK, flat)
-    + p('M51,28H77V38H51Z', '#dff4ff') + l('M56,33H72', LINES, 2) + l('M66,29.6V36.4', RED, 2.4) + c(57, 51, 5, GOLD) + c(71, 51, 5, GOLD) + l('M57,51V47.6M71,51L73.6,48.8', NS_INK, 2) + l('M88,33q4,8 0,17', PEN, 2.6) + l('M3,33q-4,8 0,17', PEN, 2.6)
+    + p('M51,28H77V38H51Z', '#dff4ff') + l('M56,33H72', LINES, 2) + l('M66,29.6V36.4', RED, 2.4) + c(57, 51, 5, GOLD) + c(71, 51, 5, GOLD) + l('M57,51V47.6M71,51L73.6,48.8', NS_INK, 2) + l('M88,33q4,8 0,17', PEN, 2.6) + l('M3,33q-4,8 0,17', PEN, 2.6),
+  /* un texte, un passage surligné, et la loupe qui y trouve une trace */
+  detective: ground(46, 33) + p('M13,5H51L62,16V63H13Z', PAPER) + p('M51,5V16H62Z', '#ffe0b0') + p('M18,30H50V39H18Z', '#ffe27a', flat) + l('M20,16H43M20,25H54M20,34.5H42M20,44H38M20,53H40', '#b98a6f', 2.6)
+    + l('M75,57L87,67', NS_INK, 10.4) + l('M75,57L87,67', RED, 5.8) + c(63, 44, 17.4, GOLD) + c(63, 44, 12.8, '#dff4ff') + p('M63,43.6C66.8,43.6 69.8,47.4 68.8,50.4C67.8,53 65.4,51.8 63,51.8S58.2,53 57.2,50.4C56.2,47.4 59.2,43.6 63,43.6Z', NS_INK, flat)
+    + [[55.6, 43], [60, 37.8], [66, 37.8], [70.4, 43]].map(([x, y]) => e(x, y, 2, 2.7, NS_INK, flat)).join('') + lite('M53,41C54,36.4 57,33.4 61.4,33C57.8,35 55.4,38 54.8,41.6Z', 0.85),
+  /* lire l'heure et tourner les aiguilles : l'horloge du clocher */
+  horloge: ground(48, 27) + p('M28,66V25H68V66Z', '#f7e8c9') + dark('M59,25H68V66H59Z') + p('M20,26L48,4L76,26Z', RED) + dark('M57,26L48,4L76,26Z', 0.12)
+    + c(48, 43, 18, GOLD) + c(48, 43, 14, '#fff') + l('M48,32v2M59,43h-2M48,54v-2M37,43h2', NS_INK, 2) + l('M48,43V35', PEN, 3) + l('M48,43L54,46.5', RED, 4.4) + c(48, 43, 1.5, NS_INK, flat),
+  /* peser et mesurer : une balance à deux plateaux posée sur une règle */
+  mesures: ground(48, 40) + p('M7,54H89V66H7Z', GOLD) + l('M15,54V60M24,54V58M33,54V60M42,54V58M51,54V60M60,54V58M69,54V60M78,54V58', NS_INK, 2)
+    + p('M44.5,53L46,20H50L51.5,53Z', WOOD_D) + p('M37,54C38,48 58,48 59,54Z', WOOD_D) + l('M20,19L76,25', NS_INK, 6.4) + l('M20,19L76,25', WOOD, 2.6) + c(48, 21, 4.4, '#fff')
+    + l('M20,19V29M76,25V35', NS_INK, 2) + p('M12,17H28V29H12Z', RED) + l('M20,17V29', '#fff', 3) + p('M8,29H32C31,36 9,36 8,29Z', PAPER) + p('M64,35H88C87,42 65,42 64,35Z', PAPER)
+    + p('M69,26H83V35H69Z', LINES) + c(76, 23.4, 2.6, LINES),
+  /* un mot étendu lettre par lettre, et le vent qui en emporte une */
+  envolees: ground(46, 36) + p('M5,66V8H10.5V66ZM85.5,66V8H91V66Z', WOOD_D) + l('M8,13Q48,26 88,13', NS_INK, 2.6) + drap(23, 17.4, 0, 'm', '#ffd6e5') + drap(46, 19.6, 0, 'o', '#dff4ff')
+    + drap(72, 33, 18, 't', '#ffe9a8', false) + l('M34,57H55C62,57 62,49 56,49M22,63H46M62,63.4H70', PEN, 2.6),
+  /* un cerf-volant fait de triangles, et l'équerre qui a servi à le tracer */
+  cerfs: ground(24, 20) + p('M62,3V25H39Z', RED) + p('M62,3L85,25H62Z', GOLD) + p('M39,25H62V54Z', '#8ec9ff') + p('M62,25H85L62,54Z', LEAF) + lite('M59,9L46,21.6L49.6,22.4Z', 0.6)
+    + l('M62,54C54,58 70,62 60,68', NS_INK, 2.2) + p('M58.6,59.6L52.6,56.6V63.4ZM58.6,59.6L64.8,57V63.6Z', '#a78bfa') + p('M6,66V29L43,66Z', WOOD) + p('M13.4,58.6V47L25,58.6Z', '#fff') + l('M6,60H12V66', NS_INK, 1.8),
+  /* une étiquette de prix, et les pièces qui font le compte */
+  epicerie: ground(48, 40) + p('M9,24H87V32H9Z', '#fff') + p('M12,6H84L90,25C90,33 77,33 77,25C77,33 63,33 63,25C63,33 48,33 48,25C48,33 33,33 33,25C33,33 19,33 19,25C19,33 6,33 6,25Z', '#fff')
+    + p('M12,6H24L19,25C19,33 6,33 6,25ZM36,6H48V25C48,33 33,33 33,25ZM60,6H72L77,25C77,33 63,33 63,25Z', RED, flat) + p('M12,6H84L90,25C90,33 77,33 77,25C77,33 63,33 63,25C63,33 48,33 48,25C48,33 33,33 33,25C33,33 19,33 19,25C19,33 6,33 6,25Z', 'none')
+    + p('M8,58H88V66H8Z', WOOD) + p('M14,38H42L49,47L42,56H14Z', PAPER) + c(42.4, 47, 1.7, NS_INK, flat) + t(26.4, 52, 14, '5\u00a0€') + c(63, 48.6, 9.4, GOLD) + t(63, 53.4, 13, '2') + c(79.6, 50.6, 7.4, WOOD_D) + t(79.6, 54.6, 11, '1')
 };
 
 /* id du jeu → dessin (chaîne SVG) */

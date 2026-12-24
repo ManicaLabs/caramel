@@ -13,7 +13,6 @@
 }
 .cm-nom[hidden] { display: none; }
 .cm-trou { display: inline-block; padding: 0 .3em; border-radius: 12px; border: 2.6px dashed var(--n-ink-4); background: #fffdf6; color: var(--n-ink-3); }
-.cm-colle { white-space: nowrap; } .cm-colle .cm-trou { padding: 0 .12em; margin-left: .08em; border-radius: 9px; }      /* la fin d'un mot */
 .cm-roue {                /* un mot à accorder : il tourne quand on le touche */
   display: inline-flex; align-items: center; gap: 5px; min-height: 48px; margin: 3px 1px; padding: 2px 8px 2px 12px; vertical-align: middle; border-radius: 14px; border: 2.6px solid var(--n-outline);
   background: #fffdf6; color: var(--n-ink); font: inherit; line-height: 1.2; box-shadow: 0 4px 0 #a8c88d;

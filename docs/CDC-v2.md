@@ -89,7 +89,10 @@ Transformer « La course de Caramel » (fluence seule) en **compagnon d'accompag
 | `ma.procedures` | Calcul rapide | Mémoriser des procédures (calcul mental réfléchi) | CE1→CM2 |
 | `ma.operations` | Poser et calculer | Poser et effectuer des opérations | CE1→CM2 |
 | `ma.problemes` | Résoudre des problèmes | Problèmes (+ en CM2 : algébriques, géométrie plane, données, proportionnalité) | CP→CM2 |
-| `ma.geo` | Géométrie, grandeurs & mesures | hors radar (sauf problèmes CM2) | phase 2.4 |
+| `ma.temps` | L’heure et les durées | absent des fiches : hors radar (v2.19), mais une ligne dans le détail de l’espace parents et une médaille | CP→CM2 |
+| `ma.mesures` | Les mesures | idem : longueurs, masses, contenances, conversions, périmètres et aires | CP→CM2 |
+| `ma.monnaie` | La monnaie | idem (v2.20) : payer, rendre, comparer et écrire des prix | CP→CM2 |
+| `ma.geo` | Les figures | idem (v2.20) : figures, angles, symétrie, chemins, solides | CP→CM2 |
 
 ### 4.2 Échelle de maîtrise (identique aux fiches officielles)
 
@@ -153,7 +156,7 @@ Règles communes :
 |---|---|---|---|---|
 | 1 | **La course de Caramel** (existant) | fr.fluence, fr.decodage (CP : syllabes/mots), bonus fr.comp_ecrit | karaoké contre Zip. **Zip adaptatif** : vitesse = médiane MCLM récente × 1,05, bornée par la cible de la classe. Question de compréhension en fin de course. +10 textes CM2 longs (≥ 150 mots, sans apostrophes) | existant + nouvelles anims |
 | 2-3 | **Le Train des sons** (✅ v2.15 ; prévu comme deux jeux, « Les Syllabes qui dansent » et « L'Atelier des lettres ») | fr.phono, fr.lettres (CP) ; fr.decodage, fr.ecrire_syll (CE1) | chaque wagon porte un morceau de mot : compter, situer, recoller des syllabes ; le nom et le son des lettres ; écrire une syllabe ; lire un mot, le retrouver, le remettre dans l'ordre | le train arrive, se remplit et repart |
-| 4 | **Le Détective du ranch** | fr.comp_ecrit | texte court (≤ 300 mots en CM) → 3-5 QCM (explicite, inférence, sens en contexte) ; après une erreur, « reviens au texte » surligne l'indice | loupe, indices scintillants |
+| 4 | **Le Détective du ranch** (✅ v2.19) | fr.comp_ecrit | un texte à lire en entier (25 à 250 mots, 45 textes de 11 genres), puis 4 questions : information, inférence, reprise (« il », « leur »), mot en contexte, ordre, idée principale ; deux gestes : toucher la phrase qui prouve la réponse, ranger trois événements ; après une erreur, la feuille va d’elle-même au passage | loupe et casquette, une patte s’allume à chaque réussite |
 | 5 | **Radio Ferme** (✅ v2.16) | fr.comp_oral | le poste lit une histoire entière, que l’enfant peut réécouter, puis pose quatre questions (qui, où, quoi, quand, pourquoi, une consigne à suivre) ; après une erreur, il redit la phrase où se cache la réponse ; aucune voix possible → l’histoire se lit, sans mesurer l’écoute | le compagnon danse devant le poste |
 | 6 | **Les Lettres envolées** | fr.ortho | dictée TTS répétée 2 fois ; on tape (CM) ou on attrape les lettres-ballons dans l'ordre (CP-CE1) ; Leitner sur les mots ratés | ballons → confettis de lettres |
 | 7 | **Le Jardin des mots** (✅ v2.16) | fr.vocab | contraires, catégories, intrus (CP) ; synonymes (CE1) ; familles de mots (CE2) ; préfixes, suffixes, plusieurs sens (CM1) ; expressions (CM2) | une fleur s’ouvre à chaque réussite ; relier trois paires d’un fil (v2.17) |
@@ -168,6 +171,11 @@ Règles communes :
 | 16 | **Pommes express** | ma.procedures | série calme de 10 ou sprint de 60 s (opt-in) ; après une erreur, la stratégie est montrée (+9 = +10−1) | compteur de pommes |
 | 17 | **L'Atelier des opérations** | ma.operations | grille de calcul posé interactive, colonne par colonne, retenues guidées | retenues qui s'envolent |
 | 18 | **Les Missions du ranch** | ma.problemes | énoncé lu (TTS) et affiché → **construire le schéma en barres** → réponse (6 choix ou clavier) ; contextes tirés de la vie du ranch ; diagrammes en barres en CM | barres qui se dessinent |
+| 19 | **L’Horloge du village** (✅ v2.19) | ma.temps | lire l’heure, régler l’horloge en tournant les aiguilles, matin et après-midi, durées, heures de début et de fin, unités de temps, jours, mois, dates | la cloche sonne, le ciel prend la couleur de l’heure |
+| 20 | **La Grange aux mesures** (✅ v2.19) | ma.mesures | comparer, lire une règle, un cadran, un verre gradué ; équilibrer une balance, verser, tirer un ruban, étirer un enclos ; choisir l’unité, convertir ; périmètres (CE2) et aires (CM1) | la balance penche, l’instrument s’approche à l’indice |
+| 21 | **Les Lettres envolées** (✅ v2.20) | fr.ortho | regarder un mot, puis remettre ses lettres emportées par le vent (la copie différée du programme) ; écrire un mot entendu ; compléter un trou (« m » devant m, b, p, lettre muette…) ; choisir entre deux petits mots (a / à, son / sont) | les lettres reviennent sur la corde à linge |
+| 22 | **L’Atelier des cerfs-volants** (✅ v2.20) | ma.geo | reconnaître et construire des figures sur une planche à clous, angles, droites, symétrie, chemins, solides, patrons | chaque réussite devient un cerf-volant dans le ciel |
+| 23 | **La Petite Épicerie** (✅ v2.20) | ma.monnaie | compter l’argent, payer, avec le moins de pièces possible, rendre la monnaie, comparer et écrire des prix, estimer, proportionnalité (CM) | le tiroir de la caisse s’ouvre, le client repart avec son panier |
 | — | **Le Grand check-up** | tous | positionnement adaptatif ≈ 10 min, 2-3 items par axe, aucun score affiché à l'enfant | — |
 
 ## 7. Moteur adaptatif « doux »
@@ -200,7 +208,7 @@ Quatre blocs :
 3. révision espacée ou priorité 2 ;
 4. récompense (course de Caramel ou jeu libre).
 
-Poids d'un axe = `(3 − θ)^1,5 × importance × fraîcheur`. Importance par défaut ×1,3 pour fluence et faits numériques (leviers transverses). Jamais deux fois le même jeu de suite. Chaque axe actif est vu au moins une fois par semaine (jusqu’à la 2.15 ; v2.16 : avec un jeu par compétence, trois étapes par jour ne suffisent plus à toutes les revoir chaque semaine : au plus tard tous les 6 jours au CP, 9 au CE1, 11 au CM2, mesuré sur 28 jours ; les plus fragiles reviennent plus souvent).
+Poids d'un axe = `(3 − θ)^1,5 × importance × fraîcheur`. Importance par défaut ×1,3 pour fluence et faits numériques (leviers transverses). Jamais deux fois le même jeu de suite. Chaque axe actif est vu au moins une fois par semaine (jusqu’à la 2.15 ; v2.16 : avec un jeu par compétence, trois étapes par jour ne suffisent plus à toutes les revoir chaque semaine : au plus tard tous les 6 jours au CP, 9 au CE1, 11 au CM2, mesuré sur 28 jours ; v2.19 : 17 compétences au CM2 et 20 au CE1, soit environ deux semaines au CM2 et deux et demie au CE1 pour les points forts ; les plus fragiles reviennent plus souvent).
 Règles affinées en v2.0 (revue pédagogique, simulations sur 10-30 jours) : l'échauffement **tourne** parmi les 3 meilleurs θ (de préférence ≥ 2) sans reprendre celui des 2 jours précédents ; un axe faible pris en échauffement peut revenir en révision à son vrai niveau ; la révision ne reprend pas l'axe révisé la veille ; la règle hebdomadaire porte sur une pratique **au niveau** (hors échauffement) ; un bloc de lecture en priorité ou révision compte **2 histoires** (3 pour 20 min), 1 en échauffement ou récompense.
 
 ### 7.5 Répétition espacée
@@ -361,6 +369,7 @@ Assertions : pommes, étoiles, monture, accessoires portés, jauges, streak.
 
 ### 13.4 Faire réellement arriver la mise à jour
 - Service worker : cache versionné `caramel-2.x`, `skipWaiting`, bandeau « Nouvelle version — touche pour mettre à jour ».
+- v2.20 (demande du parent du 24/12/2026) : l'écran de chargement installe la nouvelle version tout seul à l'ouverture, avec une barre ; seuls les fichiers changés sont téléchargés ; sans réseau, l'appli s'ouvre comme avant (ARCHITECTURE §8.4).
 - Garder l'exclusion de `/models/` (modèles Vosk et, v2.2.2, Piper : la page les range dans leur propre cache).
 - Caches gardés à chaque mise à jour : `vosk-model-v1`, `vosk-lib-v1` et (v2.2.2) `caramel-voix-v1` (clips de la voix) ; `piper-tts-v1` (voix fluide) ne commence pas par « caramel- » : jamais purgé.
 
@@ -393,7 +402,7 @@ docs/CDC-v2.md
   - planche contact SVG ;
   - templating vérifié sur toutes les combinaisons (genre du héros × 8 montures) ;
   - migration vérifiée sur les fixtures du §13.3.
-- **Perf** : précache des modules (v2.1 : ≈ 2,1 Mo non minifié, ≈ 0,75 Mo compressé, hors modèle ; alerte de `tools/precache.mjs` au-delà de 3 Mo depuis la 2.2.2), chargement paresseux par jeu. v2.2.2 : 118 fichiers, 2 560 Ko le 05/10/2026 (alerte relevée de 2,5 à 3 Mo) ; hors précache : les clips de la voix (≈ 1,8 Mo, budget de 1,9 Mo vérifié par `node tools/voix.mjs --check`, téléchargés à la première écoute ou en tâche de fond) et la voix fluide (≈ 45 Mo, téléchargée à part).
+- **Perf** : précache des modules (v2.1 : ≈ 2,1 Mo non minifié, ≈ 0,75 Mo compressé, hors modèle ; alerte de `tools/precache.mjs` au-delà de 3 Mo depuis la 2.2.2, de 20 Mo depuis la 2.20 : accord du parent, et une mise à jour ne télécharge plus que les fichiers changés), chargement paresseux par jeu. v2.2.2 : 118 fichiers, 2 560 Ko le 05/10/2026 (alerte relevée de 2,5 à 3 Mo) ; hors précache : les clips de la voix (≈ 1,8 Mo, budget de 1,9 Mo vérifié par `node tools/voix.mjs --check`, téléchargés à la première écoute ou en tâche de fond) et la voix fluide (≈ 45 Mo, téléchargée à part).
 - **Dépendances externes** (jsDelivr, versions figées, jamais copiées dans le dépôt) : `vosk-browser` (reconnaissance) ; v2.2.2, pour la voix fluide seulement : `onnxruntime-web` 1.22.0 (repli 1.18.0 sans mémoire partagée) et `@diffusionstudio/piper-wasm` 1.0.0 (piper-phonemize et espeak-ng, sous GPL : seul son sous-ensemble français est gardé sur l'appareil). Licences de la voix : Piper (MIT), données SIWIS (CC BY 4.0 : crédit dans À propos et dans le README), poids du modèle convertis en float16 (`tools/piper-modele.py`, `models/piper/LISEZMOI.txt`).
 
 ## 15. Plan de livraison
@@ -437,6 +446,45 @@ docs/CDC-v2.md
 5. Avant le push : précache, check, `node tools/voix.mjs --check`, version, mise à jour de ce CDC (§18).
 
 ## 18. Journal de livraison
+
+### v2.20.0 (24/12/2026) — les mises à jour toutes seules, écrire, tracer et payer
+Contient aussi la 2.19.0 ci-dessous (jamais publiée seule). Trois jeux de plus : 22 pour apprendre.
+
+**Les Lettres envolées** (CP → CM2, fr.ortho) : l'enfant regarde un mot aussi longtemps qu'il veut, le vent emporte ses lettres, il les remet dans l'ordre. Après une erreur, il retourne au modèle et ne refait que les lettres manquées. Un mot mal écrit n'est jamais montré. La dictée de la semaine garde ses mots et son jeu ; c'est ce jeu-ci qui mesure la compétence.
+
+**L'Atelier des cerfs-volants** (CP → CM2, ma.geo) : figures à reconnaître, à construire sur une planche à clous, à compléter par symétrie ; angles, droites, chemins, solides et patrons. Les figures sont tournées et de tailles variées, pour reconnaître par les propriétés et non par l'allure.
+
+**La Petite Épicerie** (CP → CM2, ma.monnaie) : pièces et billets à poser, toute combinaison exacte est acceptée ; rendre la monnaie en complétant (3,68 → 4 → 5) ; 2,05 € et 2,50 € à ne pas confondre.
+
+Quand deux jeux servent une même compétence, la balade prend le moins récemment joué.
+
+- **Écran de chargement** (demande du parent : « une page de chargement qui nous permet aussi d'installer les nouvelles versions en automatique ») : Caramel, une barre, une phrase. Il cherche une nouvelle version, l'installe et relance l'appli ; sans réseau ou si le réseau n'avance plus, l'appli s'ouvre dans la version présente (ARCHITECTURE §8.4). Essayé dans Chrome : depuis la 2.18.0, deux versions de suite, hors ligne, réseau muet, coupure au milieu (reprise), `sw.js` qui change à chaque demande (une seule relance), jeu en cours, appli en arrière-plan.
+- **Mises à jour légères** : une version ne télécharge que les fichiers changés (depuis la 2.18.0 : 49 sur 238) ; limite de poids portée à 20 Mo (accord du parent).
+
+### v2.19.0 (24/12/2026) — lire comme un détective, l'heure et les mesures
+**Demande du parent** : « on va devoir travailler de nouveaux jeux pour apprendre et des exercices », après la 2.18. Trois jeux que ce document prévoyait et qui n'existaient pas : 19 jeux pour apprendre au lieu de 16.
+
+**Le Détective du ranch** (CE1 → CM2, fr.comp_ecrit)
+- 45 textes écrits pour le jeu : récits, documentaires, lettres, recettes, règles du jeu, affiches, articles, dialogues, théâtre, carnets. L'enfant lit seul ; la voix ne lit que les questions, sinon on mesurerait l'écoute.
+- Quatre questions par texte, la feuille toujours sous les yeux. Après une erreur, elle va d'elle-même au passage à relire ; à la deuxième, la phrase exacte est surlignée.
+- Les 8 derniers textes lus ne reviennent pas (`profile.detective`).
+
+**L'Horloge du village** (CP → CM2, ma.temps)
+- L'enfant tourne les aiguilles du doigt ; elles s'aimantent sur l'heure, le quart, les 5 minutes ou la minute selon la classe.
+- Lire l'heure, matin et après-midi, durées avec une bande de temps, unités, calendrier.
+
+**La Grange aux mesures** (CP → CM2, ma.mesures)
+- Poser des masses pour équilibrer la balance, verser l'eau jusqu'au trait, tirer un ruban, étirer un enclos : toute combinaison juste est acceptée.
+- Lire une règle, une balance, un verre gradué ; choisir l'unité ; convertir (l'indice montre 1 m = 100 cm, jamais un tableau : le programme l'écarte) ; périmètres dès le CE2, aires dès le CM1.
+
+**Heure et mesures ne sont pas sur les fiches Repères** : pas de branche sur le radar, mais une ligne dans « Détail par compétence » de l'espace parents, une médaille possible, et une place dans la balade.
+
+**Relecture à l'aveugle des jeux déjà en ligne** : 710 questions (grammaire, vocabulaire, problèmes, accords) données sans leur réponse à quatre relecteurs. Aucune n'avait de mauvaise réponse attendue, mais :
+- **Conjugaison** : le Chef d'orchestre proposait encore des formes qui n'existent pas (« venira », « ils voulent », « plongait »). Toutes retirées, remplacées par d'autres personnes ou d'autres temps du même verbe ; un test l'interdit désormais. Phrases bancales reprises (« Soudain, vous gagnâtes le match »).
+- **Pluriels du Caméléon** : on choisit la règle (« avec un -x », « en -aux », « sans rien changer ») au lieu d'une fin de mot (« -eaus »).
+- **Problèmes** : au CP et au CE1, la bonne réponse était pile au milieu de ses deux voisines dans 84 % des cas ; 4 % maintenant, et elle tombe à toutes les places. Cinq énoncés peu réalistes réécrits (une poule qui pondait 30 œufs par semaine), blé et lait en alternance, donnée inutile plus variée, « somme et différence » demande aussi la plus grande part.
+- **Grammaire** : « Qui fait l'action ? » n'est plus demandé pour une chose ni pour être et avoir ; jamais la « fonction » d'un verbe au cycle 3. **Vocabulaire** : l'intrus se cherche parmi des mots sans article (un seul « un » le trahissait).
+- **Tous les jeux à choix** : une réponse de plus de 18 lettres s'écrivait seule en plus petit, et c'était souvent la bonne ; toute la grille prend maintenant la même taille.
 
 ### v2.18.0 (24/12/2026) — l'erreur qu'on rattrape, un nom pour chaque animal
 **Demandes du parent** : « continue d'améliorer ces jeux » ; « on doit pouvoir donner un nom différent à nos animaux depuis le village » ; « dans la boutique je vois tous les animaux avec les effets de mon animal principal, c'est faux ».

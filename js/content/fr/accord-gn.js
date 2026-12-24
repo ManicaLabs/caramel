@@ -33,8 +33,8 @@
    genre        data.gn (« les petites maisons ») → masculin ou féminin, singulier ou pluriel (4 choix)
    determinant  « … petite maison » → le déterminant qui va avec le groupe (4 choix)
    forme        « des chevaux … » → la bonne forme de l'adjectif ou du participe (3 ou 4 choix) ; data.mot = 'blanc'
-   pluriel      « un voisin, des … » (4 choix) ; pluriel particulier : la fin du mot seulement (« un cheval, des chev… » : al, als,
-                aux), pour ne jamais montrer un mot qui n'existe pas ; feminin « un voisin, une … » (4 choix)
+   pluriel      « un voisin, des … » (4 choix) ; pluriel particulier : la règle (« un cheval, des … » : avec un -s, en -aux, sans rien
+                changer), pour ne jamais montrer un mot qui n'existe pas ; data.fini = 'chevaux' ; feminin « un voisin, une … » (4 choix)
    gn           (CM) le groupe bien écrit parmi quatre ; pas de data.sentence */
 
 import { capFirst, frTypo, slug } from '../../core/util.js';
@@ -112,7 +112,7 @@ lettre.f amical long|idée.f original bon nouveau|feuille.f sec petit|branche.f 
 
 /* noms de personnes et d'animaux : masculin/féminin, par notion */
 const PAIRES = [
-  ['feminin.e', 'voisin/voisine cousin/cousine ami/amie lapin/lapine débutant/débutante renard/renarde savant/savante géant/géante invité/invitée apprenti/apprentie'],
+  ['feminin.e', 'voisin/voisine cousin/cousine ami/amie lapin/lapine débutant/débutante renard/renarde marchand/marchande géant/géante invité/invitée apprenti/apprentie'],
   ['feminin.autres', 'fermier/fermière boulanger/boulangère berger/bergère infirmier/infirmière jardinier/jardinière écolier/écolière cuisinier/cuisinière danseur/danseuse nageur/nageuse coiffeur/coiffeuse plongeur/plongeuse skieur/skieuse chanteur/chanteuse directeur/directrice lecteur/lectrice acteur/actrice aviateur/aviatrice facteur/factrice moniteur/monitrice explorateur/exploratrice chat/chatte chien/chienne lion/lionne musicien/musicienne gardien/gardienne magicien/magicienne champion/championne'],
   ['irregulier', 'loup/louve jumeau/jumelle chameau/chamelle sportif/sportive maître/maîtresse tigre/tigresse âne/ânesse prince/princesse roi/reine']
 ].flatMap(([notion, l]) => l.split(' ').map(p => { const [m, f] = p.split('/'); return { m, f, mp: pluriel(m), fp: f + 's', notion }; }));
@@ -216,7 +216,7 @@ NOMS.forEach((x, k) => {
     }
   }
   const [notion] = reglePluriel(x.nom);
-  if (notion !== 'pluriel.s') ajoute('pluriel', slug(x.nom), [ID(notion)], x.niv, { un: x.nom, det: 'un', g: x.g, ...finPluriel(x.nom) });
+  if (notion !== 'pluriel.s') ajoute('pluriel', slug(x.nom), [ID(notion)], x.niv, { un: x.nom, det: 'un', g: x.g, ...regles(x.nom) });
   /* « une pomme verte, des … » : nom et adjectif, chacun avec ou sans sa marque */
   for (const ms of x.adj) {
     const a = ADJ[ms];
@@ -235,10 +235,10 @@ NOMS.forEach((x, k) => {
       { x, n, det: choisirDet(x.g, n, suite, k, devant, PAS_A_MOI.has(x.nom)), mots: devant ? [a, x] : [x, a] });
   }
 });
-/* la fin du mot : inchangée, avec un -s, avec un -x ; debut : ce qui ne change pas (« chev ») */
-function finPluriel(m) {
-  const fin = /(?:eau|eu|ou|ail|al)$/.exec(m)[0], debut = m.slice(0, -fin.length);
-  return { debut, choix: [fin, fin + 's', /l$/.test(fin) ? 'aux' : fin + 'x'], bon: pluriel(m).slice(debut.length) };
+/* pluriel particulier : on choisit la règle, jamais entre « chapeaux » et un mot inventé */
+function regles(m) {
+  const fini = pluriel(m), autre = /l$/.test(m) ? 'en -aux' : 'avec un -x';
+  return { fini, choix: ['avec un -s', autre, 'sans rien changer'], bon: fini.endsWith('s') ? 'avec un -s' : autre };
 }
 for (const p of PAIRES) {
   const formes = [p.m, p.mp, p.f, p.fp], niv = at(ID(p.notion));
@@ -310,10 +310,10 @@ const FAIRE = {
       data: { sentence, mot: a.ms, genre: x.g, nombre: n } };
   },
   pluriel(s) {
-    const { un, det, g, bon, a, nom, debut } = s;
-    if (debut) {
-      return { prompt: 'Comment se termine ce mot au pluriel ?', say: `${det} ${un}, des… Comment se termine ce mot au pluriel ?`.replace(/^u/, 'U'), answer: bon, choix: s.choix,
-        hint: indicePluriel(un), explain: reglePluriel(un)[1], data: { sentence: trou(`${det} ${un}, des ${debut}`), genre: g, nombre: 'p' } };
+    const { un, det, g, bon, a, nom, fini } = s;
+    if (fini) {
+      return { prompt: 'Comment s’écrit ce mot au pluriel ?', say: `${capFirst(det)} ${un}, des… Comment s’écrit ce mot au pluriel ?`, answer: bon, choix: s.choix,
+        hint: indicePluriel(un), explain: reglePluriel(un)[1], data: { sentence: trou(`${det} ${un}, des `), fini, genre: g, nombre: 'p' } };
     }
     return { prompt: 'Choisis le bon pluriel.', say: `Choisis le bon pluriel : ${det} ${un}, des…`, answer: bon, choix: s.choix,
       hint: a ? 'Plusieurs, c’est le pluriel : regarde la fin du nom, puis la fin de l’adjectif.' : 'Dis-le à voix haute avec « des ». Puis regarde bien la dernière lettre de chaque mot.',

@@ -19,7 +19,7 @@
 import { h, clear, loadCSS, dayStr, frTypo, deNom } from '../core/util.js';
 import * as store from '../core/store.js';
 import * as router from '../router.js';
-import { radarTemplate, AXES, SUBJECTS } from '../core/axes.js';
+import { radarTemplate, fullTemplate, AXES, SUBJECTS } from '../core/axes.js';
 import { currentValues, referenceValues, inProgress } from '../core/radar-model.js';
 import { badgeOf } from '../core/economy.js';
 import { fillTemplate } from '../core/profiles.js';
@@ -78,7 +78,7 @@ export function earnedMedals(profile) {
   /* médailles déjà montrées (jamais retirées) : la meilleure entre celle gardée et celle gagnée en jouant */
   const kept = profile && profile.medals && typeof profile.medals === 'object' ? profile.medals : {};
   for (const subject of ['fr', 'ma']) {
-    const tpl = radarTemplate(classe, subject);
+    const tpl = fullTemplate(classe, subject);
     const values = currentValues(profile, tpl);
     for (const a of tpl.axes) {
       if (seen.has(a.id)) continue;

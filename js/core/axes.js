@@ -36,7 +36,13 @@ export const AXES = {
   'ma.faits':        { subject: 'ma', label: 'Faits numériques (tables)', child: 'Les tables', emoji: '🏇', grades: ALL },
   'ma.procedures':   { subject: 'ma', label: 'Calculer rapidement', child: 'Calcul rapide', emoji: '⚡', grades: FROM_CE1 },
   'ma.operations':   { subject: 'ma', label: 'Poser et calculer', child: 'Les opérations', emoji: '🧮', grades: FROM_CE1 },
-  'ma.problemes':    { subject: 'ma', label: 'Résoudre des problèmes', child: 'Les problèmes', emoji: '🧠', grades: ALL }
+  'ma.problemes':    { subject: 'ma', label: 'Résoudre des problèmes', child: 'Les problèmes', emoji: '🧠', grades: ALL },
+  /* v2.19 : grandeurs et mesures, au programme mais absentes des fiches Repères (CDC §4.1) */
+  'ma.temps':        { subject: 'ma', label: 'Lire l’heure, calculer une durée', child: 'L’heure et les durées', emoji: '⏰', grades: ALL },
+  'ma.mesures':      { subject: 'ma', label: 'Mesurer et convertir', child: 'Les mesures', emoji: '⚖️', grades: ALL },
+  /* v2.20 : la monnaie (grandeurs et mesures) et la géométrie, elles aussi absentes des fiches */
+  'ma.monnaie':      { subject: 'ma', label: 'Payer et rendre la monnaie', child: 'La monnaie', emoji: '💶', grades: ALL },
+  'ma.geo':          { subject: 'ma', label: 'Reconnaître et construire des figures', child: 'Les figures', emoji: '📐', grades: ALL }
 };
 
 export const axisSubject = id => (AXES[id] ? AXES[id].subject : id.split('.')[0]);
@@ -44,7 +50,7 @@ export const axisSubject = id => (AXES[id] ? AXES[id].subject : id.split('.')[0]
 /* Axes internes affichés sur le radar « Mes progrès » de chaque classe :
    axes des fiches Repères 2026 (regroupés sur nos ids) + axes entraînés par un jeu dès cette classe. */
 export const CLASS_AXES = {
-  CP:  { fr: ['fr.comp_oral', 'fr.phono', 'fr.lettres', 'fr.fluence', 'fr.vocab'],
+  CP:  { fr: ['fr.comp_oral', 'fr.phono', 'fr.lettres', 'fr.fluence', 'fr.vocab', 'fr.ortho'],
          ma: ['ma.denombrer', 'ma.nombres', 'ma.repres', 'ma.ligne', 'ma.faits', 'ma.procedures', 'ma.problemes'] },
   CE1: { fr: ['fr.comp_ecrit', 'fr.comp_oral', 'fr.vocab', 'fr.decodage', 'fr.fluence', 'fr.ecrire_syll', 'fr.ortho', 'fr.constituants', 'fr.classes', 'fr.accord_gn', 'fr.conjug'],
          ma: ['ma.nombres', 'ma.repres', 'ma.ligne', 'ma.faits', 'ma.procedures', 'ma.operations', 'ma.problemes', 'ma.denombrer'] },
@@ -183,4 +189,12 @@ export function radarTemplate(classe, subject) {
     classe, subject, official: false,
     axes: ids.map((id, i) => ({ id, angle: step / 2 + i * step, label: AXES[id].label, domain: '' }))
   };
+}
+/* v2.19 : le même gabarit, suivi des compétences qu'un jeu entraîne mais que les fiches Repères n'évaluent pas : pas de branche
+   sur le radar, mais une ligne dans le détail de l'espace parents et une médaille possible */
+export const OFF_RADAR = ['ma.temps', 'ma.mesures', 'ma.monnaie', 'ma.geo'];
+export function fullTemplate(classe, subject) {
+  const t = radarTemplate(classe, subject);
+  t.axes.push(...OFF_RADAR.filter(id => AXES[id].subject === subject).map(id => ({ id, label: AXES[id].label })));
+  return t;
 }

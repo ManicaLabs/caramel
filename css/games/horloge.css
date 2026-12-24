@@ -1,0 +1,171 @@
+/* ============ L'HORLOGE DU VILLAGE (js/games/horloge.js) ============
+   Un clocher et son grand cadran, le village, le compagnon au pied de la tour. Le ciel reste neutre jusqu'à la réponse.
+   Couleurs fixes (JEUX.md §0) : petite aiguille rouge, grande aiguille bleue, secondes en vert. */
+.ho { --rouge: #c93a22; --bleu: #1c5fc4; --vert: #17743e; background: linear-gradient(180deg, #cfeafc, #f1fafe 70%); }
+.ho svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* ---------- le ciel de l'heure : une couche par moment, montrée une fois la réponse trouvée ---------- */
+.ho-ciel, .ho-ciel > div { position: absolute; inset: 0; z-index: -2; pointer-events: none; }
+.ho-ciel > div { opacity: 0; transition: opacity .7s ease-out; }
+.ho-ciel svg { height: 120px; }
+.ho-ciel .is-matin { background: linear-gradient(180deg, #ffe3c2, #fff6e2 70%); }
+.ho-ciel .is-midi { background: linear-gradient(180deg, #8fd3ff, #dff4ff 75%); }
+.ho-ciel .is-apresmidi { background: linear-gradient(180deg, #a9dcfb, #fff3cf 80%); }
+.ho-ciel .is-soir { background: linear-gradient(180deg, #a78bda, #ffc59a 75%); }
+.ho-ciel .is-nuit { background: linear-gradient(180deg, #1f2d5c, #48589b 80%); }
+.ho[data-ciel="matin"] .is-matin, .ho[data-ciel="midi"] .is-midi, .ho[data-ciel="apresmidi"] .is-apresmidi, .ho[data-ciel="soir"] .is-soir, .ho[data-ciel="nuit"] .is-nuit { opacity: 1; }
+.ho-village { position: absolute; inset: auto 0 0; height: 112px; z-index: -1; pointer-events: none; }
+.ho-lueur { opacity: 0; transition: opacity .7s; }
+.ho[data-ciel="soir"] .ho-lueur, .ho[data-ciel="nuit"] .ho-lueur { opacity: 1; }
+.ho.a-tour .ho-loin { visibility: hidden; }
+.ho-pet { position: absolute; left: 6px; bottom: 5px; z-index: 2; width: clamp(54px, 21cqmin, 110px); pointer-events: none; }
+@container (min-height: 440px) { .ho-pet { width: clamp(84px, 25cqmin, 120px); } }
+
+/* ---------- la tour : le cadran prend toute la place, le toit et la cloche au-dessus ---------- */
+.ho-place { --toit: 64px; --sol: 24px; --haut: 0px; --d: min(86cqw, 100cqh - var(--toit) - var(--sol) - var(--haut)); flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 10px; padding: 10px 12px 26px; }
+.ho-place:not(.a-tour) { position: relative; z-index: 3; }      /* devant le compagnon : rien ne cache un nombre */
+.ho-place.a-tour { justify-content: flex-end; padding: 0; gap: 0; }
+.ho-tour { flex: none; position: relative; width: calc(var(--d) + 18px); height: clamp(var(--d) + var(--sol), 100cqh - var(--toit) - var(--haut) - 8px, var(--d) + 62px); background: #f7e8c9; border: solid var(--n-outline); border-width: 0 2.6px; }
+.ho-toit { position: absolute; inset: calc(1px - var(--toit)) -14px auto; height: var(--toit); }
+.ho-toit svg { position: absolute; bottom: 0; }
+.ho-toit svg:first-child { height: 46%; }
+.ho-briques { position: absolute; inset: 0; }
+.ho-cadran { position: absolute; left: 50%; top: 3px; width: var(--d); height: var(--d); margin-left: calc(var(--d) / -2); border-radius: 50%; font-family: var(--font-read); font-variant-numeric: tabular-nums; }
+.ho-aiguille { transform-origin: 100px 100px; transition: transform .22s var(--ease-out), opacity .3s; }
+.is-tenue .is-grande { transition: none; }
+.is-vide .ho-aiguille { opacity: 0; }
+.ho-minutes { opacity: 0; transition: opacity .3s; }
+.ho-place.is-aide .ho-minutes { opacity: 1; }
+.ho-cloche { transform-origin: 46px 33px; }
+@media (prefers-reduced-motion: no-preference) {
+  .is-sonne .ho-cloche { animation: ho-cloche 1.5s ease-in-out; }
+}
+@keyframes ho-cloche { 0%, 100% { transform: rotate(0); } 15% { transform: rotate(24deg); } 35% { transform: rotate(-22deg); } 55% { transform: rotate(16deg); } 75% { transform: rotate(-9deg); } 90% { transform: rotate(4deg); } }
+.ho-legende { margin: 0; }
+.ho-legende span { position: absolute; top: 8px; left: 8px; z-index: 2; display: flex; align-items: center; gap: 6px; padding: 3px 9px 3px 7px; border-radius: 999px; border: 2.2px solid var(--n-outline); background: #fffdf6; font: 700 .95rem/1.2 var(--font-read); color: var(--rouge); }
+.ho-legende .is-minutes { left: auto; right: 8px; color: var(--bleu); }
+.ho-legende .is-secondes { inset: auto 8px 8px auto; color: var(--vert); }
+.ho-signe { flex: none; display: block; width: 7px; height: 15px; border-radius: 4px; border: 1.6px solid var(--n-outline); background: #e2492f; }
+.ho-signe.is-minutes { width: 5px; height: 24px; background: #2f7de8; }
+.ho-signe.is-secondes { width: 2.4px; height: 24px; border: 0; background: #1b8a4a; }
+
+/* ---------- régler ---------- */
+.ho [data-main] { cursor: grab; outline: none; }
+.ho-cadran[role="group"] { touch-action: none; -webkit-user-select: none; user-select: none; cursor: grab; }
+.is-tenue .ho-cadran { cursor: grabbing; }
+.ho-halo { fill: none; stroke: var(--focus); stroke-width: 5; opacity: 0; }
+[data-main]:focus-visible .ho-halo { opacity: 1; }
+.is-bon .ho-prise { fill: #6ccb6a; }
+.is-fait .ho-prise, .is-learn .ho-prise { opacity: 0; }
+.ho-depart { position: absolute; top: 6px; left: 6px; z-index: 3; margin: 0; padding: 1px 9px 3px; border-radius: 12px; border: 2.2px solid var(--n-outline); background: #fffdf6; font: 700 .84rem/1.2 var(--font-read); text-align: center; }
+.ho-depart b { display: block; font-size: 1.1rem; }
+.ho-ombre { opacity: .24; }
+.ho-pose { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.ho-groupe { flex: 1 1 152px; max-width: 230px; display: flex; align-items: center; justify-content: space-between; border-radius: 17px; border: 2.6px solid var(--n-outline); background: #fffdf6; color: var(--rouge); }
+.ho-groupe.is-minutes { color: var(--bleu); }
+.ho-groupe.is-bon { background: #dff8d8; }
+.ho-nom { display: flex; align-items: center; gap: 4px; font: 700 .96rem/1.1 var(--font-read); }
+.ho-plus { flex: 0 1 52px; min-width: 44px; height: 48px; border: 0; border-radius: 14px; background: transparent; color: var(--n-ink); font-size: 1.9rem; font-weight: 700; line-height: 1; touch-action: manipulation; }
+.ho-plus:active { background: #ffe9b0; }
+
+/* ---------- pancartes, petits cadrans ---------- */
+.ho-panneau, .ho-ecran { margin: 0; z-index: 3; padding: 5px 13px; border-radius: 13px; border: 2.6px solid var(--n-outline); font-family: var(--font-read); font-weight: 700; font-size: clamp(.9rem, 7cqw, 1.55rem); line-height: 1.25; text-align: center; white-space: nowrap; background: #fffdf6; box-shadow: 0 4px 0 var(--n-wood); }
+.ho-panneau.is-long { font-size: clamp(.85rem, 5.4cqw, 1.3rem); white-space: normal; text-wrap: balance; }      /* « quatre heures moins vingt-cinq » */
+.ho-ecran { background: #17302b; color: #b9ffd0; font-size: clamp(1.4rem, 8.5cqw, 2rem); font-variant-numeric: tabular-nums; letter-spacing: .06em; box-shadow: inset 0 0 0 3px #2f5a50, 0 4px 0 var(--n-wood); }
+.a-tour > .ho-panneau, .a-tour > .ho-ecran { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); max-width: 94%; }
+.ho-place:has(> .ho-panneau, > .ho-ecran) { --haut: 58px; }
+.ho-choix { display: block; width: min(112px, 100%, 13.5vh); margin: 0 auto; font-family: var(--font-read); }
+
+/* ---------- durées ---------- */
+.ho-duree { width: 100%; max-width: 460px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.ho-bout { flex: 0 1 124px; min-width: min-content; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ho-mini { width: min(100%, 124px, 34cqh); aspect-ratio: 1; font-family: var(--font-read); }
+.ho-heure, .ho-duree .ho-trou { font-family: var(--font-read); font-size: 1.35rem; line-height: 1.25; white-space: nowrap; }
+.ho-heure { padding: 0 9px; border-radius: 10px; border: 2.4px solid var(--n-outline); background: #fffdf6; }
+.is-sec .ho-heure { background: #17302b; color: #b9ffd0; }
+.is-sec .ho-bout { flex: none; } .is-sec .ho-heure, .ho-duree.is-sec .ho-trou { font-size: clamp(.9rem, 4.5cqw, 1.35rem); padding-inline: 6px; }      /* trois durées « 12 min 35 s » côte à côte */
+.ho-combien { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ho-dure { display: flex; flex-direction: column; align-items: center; font: 700 1.35rem/1.2 var(--font-read); }
+.ho-dure small { font-size: 1.1rem; } .ho-dure .ho-trou.is-mots { white-space: normal; font-size: 1.1rem; line-height: 1.15; }      /* « trois quarts d'heure » sur deux lignes */
+.ho-fleche { display: block; width: 60px; height: 20px; }
+.ho-papier { width: 100%; max-width: 430px; flex: none; padding: 2px 4px; border-radius: 14px; border: 2.4px solid var(--n-outline); background: #fffdf6; font-family: var(--font-read); }
+.ho-papier svg { height: auto; }
+.ho-trou { display: inline-block; min-width: 1.7em; padding: 0 .3em; border-radius: 11px; border: 2.4px dashed var(--n-outline); background: #fffdf6; color: var(--n-ink); text-align: center; white-space: nowrap; }
+.ho-trou.is-right { border-style: solid; background: #dff8d8; color: #1f6b2c; }
+
+/* ---------- ardoise, calendrier ---------- */
+.ho-ardoise { font-family: var(--font-read); font-weight: 700; font-size: clamp(1.4rem, 6.4vw, 2rem); line-height: 1.5; }
+.ho-ardoise.is-longue, .is-pave .ho-ardoise { font-size: clamp(1.15rem, 5.3vw, 1.6rem); }
+.ho-ardoise > span { display: block; }
+.ho .kit-answer { min-width: 84px; min-height: 0; margin: 0; padding: 0 10px; border-width: 3px; font-size: 1.5rem; line-height: 1.3; color: var(--n-ink); }
+.ho-ordre { margin: 0; padding: 10px 18px 10px 40px; border-radius: 16px; border: 2.6px solid var(--n-outline); background: #fffdf6; font: 700 1.2rem/1.5 var(--font-read); }
+.ho-ordre .is-right { color: #1f6b2c; }
+.ho-suite { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.ho-suite .ho-fleche { width: 44px; }
+.ho-feuillet { min-width: 122px; padding-bottom: 8px; border-radius: 14px; border: 2.6px solid var(--n-outline); background: #fffdf6; overflow: hidden; text-align: center; font: 700 1.45rem/1.4 var(--font-read); box-shadow: 0 4px 0 var(--n-wood); }
+.ho-feuillet small { display: block; margin-bottom: 6px; padding: 2px 8px; background: #c93a22; color: #fff; font-size: .9rem; line-height: 1.4; border-bottom: 2.4px solid var(--n-outline); }
+.ho-bande { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; z-index: 3; }
+.ho-bande li { padding: 1px 9px; border-radius: 9px; border: 2px solid var(--n-outline); background: #fffdf6; font: 700 .98rem/1.45 var(--font-read); }
+.ho-bande .is-ici { background: #ffd977; }
+.ho-arbre { width: min(150px, 48cqh); aspect-ratio: 120 / 126; }
+.ho-cases { width: 100%; max-width: 420px; display: flex; gap: 8px; }
+.ho-cases:has(> :nth-child(4)) { flex-wrap: wrap; } .ho-cases:has(> :nth-child(4)) .ho-case { flex-basis: 40%; }
+.ho-case { flex: 1 1 0; min-width: 0; min-height: 58px; display: grid; place-items: center; padding: 4px 2px; border-radius: 14px; border: 2.6px dashed var(--n-outline); background: #fffdf6ea; color: #7a5c40; font: 700 clamp(1.02rem, 4.7vw, 1.3rem)/1.2 var(--font-read); }
+.ho-case.is-mis { border-style: solid; background: #fffdf6; color: var(--n-ink); }
+.ho-case.is-right { background: #dff8d8; color: #1f6b2c; }
+.ho-plaque { padding: 8px 26px; border-radius: 16px; border: 2.6px solid var(--n-outline); background: #f7e8c9; font: 800 2.6rem/1.2 var(--font-read); text-align: center; box-shadow: inset 0 0 0 5px #e6cd9c, 0 4px 0 var(--n-wood); }
+.ho-plaque small { display: block; font-size: 1.5rem; color: #1f6b2c; }
+.ex-horloge sup { font-size: .62em; line-height: 0; }
+.ho-bosses { display: flex; gap: 3px; padding: 8px; border-radius: 14px; border: 2.4px solid var(--n-outline); background: #fffdf6; }
+.ho-bosses i { width: 23px; height: 28px; display: grid; place-items: center; margin-top: 16px; border-radius: 6px; background: #ffe3c2; font: 700 1rem/1 var(--font-read); }
+.ho-bosses .is-haut { margin: 0 0 16px; border-radius: 13px 13px 6px 6px; background: #f2a273; }
+/* la page du mois : elle suit la hauteur de la scène */
+.ho-page { --l: min(38px, (100cqh - 56px) / (var(--rangs) + 1.9)); position: relative; z-index: 3; width: min(100%, 390px); border-radius: 15px; border: 2.6px solid var(--n-outline); background: #fffdf6; overflow: hidden; font-family: var(--font-read); box-shadow: 0 4px 0 var(--n-wood); }
+.ho-mois { display: flex; align-items: center; justify-content: center; gap: 12px; height: calc(var(--l) * .95); background: #c93a22; color: #fff; font-size: calc(var(--l) * .56); border-bottom: 2.4px solid var(--n-outline); }
+.ho-mois small { display: flex; align-items: center; gap: 5px; font-size: max(.82rem, .78em); }
+.ho-mois i { width: 15px; height: 15px; border-radius: 50%; border: 2.4px solid #fff; }
+.ho-mois i.is-a { margin-left: 5px; border-radius: 4px; background: #ffc93c; }
+.ho-grille { display: grid; grid-template-columns: repeat(7, 1fr); padding: 2px 5px 4px; }
+.ho-grille > * { height: var(--l); margin: 0 1px; display: grid; place-items: center; font-size: calc(var(--l) * .52); font-weight: 600; border-radius: 9px; font-variant-numeric: tabular-nums; }
+.ho-grille > b { height: calc(var(--l) * .8); font-size: calc(var(--l) * .42); font-weight: 700; color: #8a4a12; }
+.ho-grille .is-saut { background: #ffeeb8; }
+.ho-grille .is-de { box-shadow: inset 0 0 0 3px #1c5fc4; border-radius: 50%; }
+.ho-grille .is-a { background: #ffc93c; box-shadow: inset 0 0 0 2.4px var(--n-outline); }
+.ho-grille > .is-ici { background: #dff8d8; color: #1f6b2c; }
+
+/* ---------- la place dépend de l'écran et de la bulle d'aide ---------- */
+@container (max-height: 390px) {      /* une pancarte et le cadran : le toit laisse sa place */
+  .ho-place:has(> .ho-panneau, > .ho-ecran) { --toit: 0px; }
+  .ho-place:has(> .ho-panneau, > .ho-ecran) .ho-toit { visibility: hidden; }
+}
+@container (max-height: 300px) {
+  .ho-place { --toit: 0px; --sol: 10px; padding: 6px 10px; gap: 7px; }
+  .ho-toit { visibility: hidden; }
+  .ho-tour { height: calc(var(--d) + var(--sol)); }
+}
+@container (max-height: 420px) {
+  .ex:has(.ex-later > *) .ho-place { --toit: 0px; }
+  .ex:has(.ex-later > *) .ho-toit { visibility: hidden; }
+}
+@container (max-height: 370px) { .ho-place:has(.ho-page, .ho-mini ~ *):has(.ho-page, .ho-papier) ~ .ho-pet { visibility: hidden; } }
+@container (max-height: 300px) { .ho-ardoise:has(> :nth-child(3)) { font-size: clamp(1rem, 7.6cqh, 1.5rem); line-height: 1.35; } }
+@container (max-height: 215px) {
+  .ho-pet { visibility: hidden; }
+  .ho-combien .ho-fleche { display: none; }
+  .ho-papier { width: min(100%, 150cqh); }
+  .ho-duree:has(+ .ho-papier) .ho-mini { position: absolute; visibility: hidden; }
+}
+/* « Pas encore appris » se pose sur le bas de la scène : le cadran et les textes montent d'autant */
+@media (max-height: 800px) and (orientation: portrait), (orientation: landscape) and (max-height: 560px) {
+  .ex:has(.ex-later > *) .ho-place { --sol: 62px; }
+  .ex:has(.ex-later > *) .ho-place:not(.a-tour) { padding-bottom: 60px; }
+  .ex:has(.ex-later > *) .ho-pet { visibility: hidden; }
+  .ex:has(.ex-later > *) .ho-legende > .is-secondes { inset: auto 4px 58px auto; padding: 1px 7px 1px 5px; font-size: .85rem; }      /* dans le coin, sous le cadran */
+  .ex:has(.ex-later > *) .ho-mini { width: min(100%, 84px, 28cqh); }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .ex-horloge.is-geste .ex-main { flex-grow: 1; }      /* le cadran prend la hauteur ; les boutons tiennent sur une ligne */
+  .ex-horloge:has(.ho-choix) .ex-side { flex-grow: 1.7; }
+  .ho-choix { width: min(112px, 100%, 25vh); }
+  .ex-horloge .ex-tile { min-height: 50px; padding: 6px 13px; font-size: 1.22rem; line-height: 1.2; }      /* quatre jours à ranger : deux rangées, pas trois */
+}

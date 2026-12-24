@@ -86,13 +86,16 @@ test('l’indice ne donne jamais la réponse ; l’explication la donne', () => 
 
 test('catégories : aucun mot montré n’appartient à une mauvaise réponse ; l’intrus n’est pas de la catégorie', () => {
   const membres = {};
+  const nu = w => w.replace(/^(une?|les?|la) /, '');                         /* l'intrus se cherche parmi des mots sans article */
   for (const e of BANK) if (e.kind === 'categorie') (membres[e.answer] ||= new Set()).add(e.data.words[0]);
   for (const e of BANK) {
     if (e.kind === 'categorie') for (const w of e.wrong) for (const m of e.data.words) assert.ok(!(membres[w] && membres[w].has(m)), `${m} : ${w} et ${e.answer}`);
     if (e.kind === 'categorie') assert.equal(new Set(e.data.words).size, 3, e.key);
     if (e.kind === 'intrus' && e.data.of !== 'famille') {
-      const groupe = Object.keys(membres).filter(k => e.wrong.every(w => membres[k].has(w)));
-      for (const k of groupe) assert.ok(!membres[k].has(e.answer), `${e.answer} est aussi dans ${k}`);
+      const nus = k => new Set([...membres[k]].map(nu)), groupe = Object.keys(membres).filter(k => e.wrong.every(w => nus(k).has(w)));
+      assert.ok(groupe.length || e.data.of !== 'categorie', e.key);
+      if (e.data.of === 'categorie') assert.ok([e.answer, ...e.wrong].every(w => nu(w) === w), e.key);
+      for (const k of groupe) assert.ok(!nus(k).has(e.answer), `${e.answer} est aussi dans ${k}`);
     }
   }
 });

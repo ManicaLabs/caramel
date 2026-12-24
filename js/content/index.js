@@ -12,7 +12,7 @@ const LOADERS = {
   'ma.operations': () => import('./maths/operations.js'),
   'ma.problemes': () => import('./maths/problemes.js'),
   'fr.conjug': () => import('./fr/conjug.js'),
-  'fr.ortho': () => import('./fr/dictee.js'),          /* v2.6 : la dictée de la semaine (liste tapée par un adulte) */
+  'fr.ortho': () => import('./fr/ortho.js'),           /* v2.20 : les mots à savoir écrire ; opts.word ou opts.words : la dictée de la semaine (./fr/dictee.js) */
   'fr.fluence': () => import('./stories/index.js'),
   /* v2.15 : quatre compétences, une seule banque de mots */
   'fr.phono': () => import('./fr/sons.js').then(m => m.PHONO),
@@ -27,7 +27,14 @@ const LOADERS = {
   'fr.constituants': () => import('./fr/constituants.js'),
   'fr.accord_gn': () => import('./fr/accord-gn.js'),
   'fr.vocab': () => import('./fr/vocab.js'),
-  'fr.comp_oral': () => import('./fr/comp-oral.js')
+  'fr.comp_oral': () => import('./fr/comp-oral.js'),
+  /* v2.19 : comprendre un texte lu, l'heure et les durées, les mesures */
+  'fr.comp_ecrit': () => import('./fr/comp-ecrit.js'),
+  'ma.temps': () => import('./maths/temps.js'),
+  'ma.mesures': () => import('./maths/mesures.js'),
+  /* v2.20 */
+  'ma.monnaie': () => import('./maths/monnaie.js'),
+  'ma.geo': () => import('./maths/geo.js')
 };
 
 const cache = new Map();

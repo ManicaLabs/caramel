@@ -70,7 +70,27 @@ export const GAMES = [
   /* lot : une histoire = 4 questions (js/content/fr/comp-oral.js), une manche en compte une ou deux, entières */
   { id: 'radio', title: 'Radio Ferme', short: 'La radio', icon: '📻',
     blurb: 'Écoute l’histoire, puis réponds aux questions.', axes: ['fr.comp_oral'],
-    primary: 'fr.comp_oral', minGrade: 0, tint: '#ede9fe', manche: { 10: 4, 15: 8, 20: 8 }, lot: 4 }
+    primary: 'fr.comp_oral', minGrade: 0, tint: '#ede9fe', manche: { 10: 4, 15: 8, 20: 8 }, lot: 4 },
+  /* v2.19 : le Détective et les grandeurs et mesures du CDC §4.1 et §6 */
+  { id: 'detective', title: 'Le Détective du ranch', short: 'Le détective', icon: '🔎',
+    blurb: 'Lis le texte et cherche les indices.', axes: ['fr.comp_ecrit'],
+    primary: 'fr.comp_ecrit', minGrade: 1, tint: '#fef3c7', manche: { 10: 4, 15: 8, 20: 8 }, lot: 4 },
+  { id: 'horloge', title: 'L’Horloge du village', short: 'L’horloge', icon: '⏰',
+    blurb: 'Lis l’heure, tourne les aiguilles et calcule des durées.', axes: ['ma.temps'],
+    primary: 'ma.temps', minGrade: 0, tint: '#e0f2fe', manche: { 10: 8, 15: 10, 20: 12 } },
+  { id: 'mesures', title: 'La Grange aux mesures', short: 'Les mesures', icon: '⚖️',
+    blurb: 'Mesure, pèse et convertis comme un vrai fermier.', axes: ['ma.mesures'],
+    primary: 'ma.mesures', minGrade: 0, tint: '#ffedd5', manche: { 10: 8, 15: 10, 20: 12 } },
+  /* v2.20 : écrire des mots (le jeu qui MESURE fr.ortho : la dictée n'est qu'un entraînement), les figures, la monnaie */
+  { id: 'envolees', title: 'Les Lettres envolées', short: 'Les lettres', icon: '🎈',
+    blurb: 'Regarde bien le mot : le vent emporte ses lettres, remets-les !', axes: ['fr.ortho'],
+    primary: 'fr.ortho', minGrade: 0, tint: '#fef3c7', manche: { 10: 8, 15: 10, 20: 12 } },
+  { id: 'cerfs', title: 'L’Atelier des cerfs-volants', short: 'Les cerfs-volants', icon: '📐',
+    blurb: 'Reconnais les figures, construis-les, et fais voler ton cerf-volant.', axes: ['ma.geo'],
+    primary: 'ma.geo', minGrade: 0, tint: '#dbeafe', manche: { 10: 8, 15: 10, 20: 12 } },
+  { id: 'epicerie', title: 'La Petite Épicerie', short: 'L’épicerie', icon: '🛒',
+    blurb: 'Compte les pièces, paie le juste prix et rends la monnaie.', axes: ['ma.monnaie'],
+    primary: 'ma.monnaie', minGrade: 0, tint: '#dcfce7', manche: { 10: 8, 15: 10, 20: 12 } }
 ];
 /* compétences travaillées par un jeu dans une classe, la principale d'abord ; sans classe : toutes */
 export function axesOf(g, classe) {
@@ -149,7 +169,13 @@ const LOADERS = {
   riviere: () => import('./riviere.js'),
   cameleon: () => import('./cameleon.js'),
   jardin: () => import('./jardin.js'),
-  radio: () => import('./radio.js')
+  radio: () => import('./radio.js'),
+  detective: () => import('./detective.js'),
+  horloge: () => import('./horloge.js'),
+  mesures: () => import('./mesures.js'),
+  envolees: () => import('./envolees.js'),
+  cerfs: () => import('./cerfs.js'),
+  epicerie: () => import('./epicerie.js')
 };
 /* charge le module du jeu → son export default { id, title, axes, css?, mount, unmount } */
 export async function loadGame(id) {

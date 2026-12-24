@@ -1,0 +1,123 @@
+/* ============ LA GRANGE AUX MESURES (js/games/mesures.js) ============
+   Une grange claire : la poutre, le mur de planches, l'instrument posé sur l'établi, le compagnon devant, l'ardoise de la réponse.
+   Couleurs fixes (JEUX.md §0). --bas : la place de l'établi. */
+.me { --bas: 96px; background: repeating-linear-gradient(90deg, #f3dcb8 0 2px, transparent 2px 58px), linear-gradient(180deg, #fff3dd, #fdebd0); }
+.me-mur { position: absolute; inset: 0 0 var(--bas); }
+.me-poutre { position: absolute; inset: 0 0 auto; height: 15px; background: #c98d4b; border-bottom: 2.4px solid var(--n-outline); }
+.me-fenetre, .me-lanterne { position: absolute; top: 34px; left: 7%; width: 96px; } .me-lanterne { top: 15px; left: auto; right: 9%; width: 46px; }
+.me-mur svg, .me-paille svg { display: block; width: 100%; height: auto; overflow: visible; }
+/* la règle, le tapis, la balance laissent voir le mur ; le reste le remplit */
+.me:is(.a-cadran, .a-verre, .a-carreaux, .a-cotes, .a-tour, .a-aire, .a-deux, .is-convertir, .is-unite) :is(.me-fenetre, .me-lanterne) { visibility: hidden; }
+.me-haut { flex: 1 1 auto; min-height: 0; position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; padding: 22px 6px 0; }
+.me text { stroke: none; fill: var(--n-ink); font-family: var(--font-read); font-weight: 700; text-anchor: middle; }
+.me .me-nb { stroke: #fffdf6; stroke-width: 4px; paint-order: stroke; }      /* l'aiguille et l'eau passent derrière les nombres */
+.me .me-cherche { fill: #b23c00; }
+.me-dessin { flex: 1 1 0; min-height: 0; width: 100%; max-width: 600px; }
+.me-dessin.est-pres { overflow: hidden; margin-bottom: 4px; border: 2.4px solid var(--n-outline); border-radius: 18px; background: #fffdf6; }
+.me-dessin > svg, .me-dessin > .mount { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* l'établi : le plateau, les pieds, le sol de paille */
+.me-bas { position: relative; z-index: 1; flex: none; height: var(--bas); display: flex; align-items: flex-end; justify-content: space-between; padding: 0 12px 6px; }
+.me-etabli { position: absolute; inset: 0; background:
+  linear-gradient(var(--n-outline), var(--n-outline)) 0 0 / 100% 2.4px no-repeat, linear-gradient(#e0a869, #cf9453) 0 2px / 100% 12px no-repeat, linear-gradient(var(--n-outline), var(--n-outline)) 0 14px / 100% 2.4px no-repeat,
+  linear-gradient(#ffe39a, #f6cf74) 0 100% / 100% 24px no-repeat, linear-gradient(#ecc792, #ecc792); }
+.me-etabli::before, .me-etabli::after { content: ''; position: absolute; top: 14px; bottom: 12px; width: 17px; border: solid var(--n-outline); border-width: 2.4px; background: #c98d4b; }
+.me-etabli::before { left: 5%; } .me-etabli::after { right: 5%; }
+.me-paille { position: absolute; right: 15%; bottom: 8px; width: 104px; }
+.me-bas:has(.me-rep:not(:empty)) .me-paille { visibility: hidden; }
+.me-pet { position: relative; flex: none; width: 104px; margin-left: 12px; }
+.me-pet svg { display: block; width: 100%; height: auto; overflow: visible; }
+.me-rep { position: relative; min-height: 52px; margin-bottom: 8px; display: flex; align-items: center; white-space: nowrap; font-family: var(--font-read); font-weight: 700; font-size: 1.6rem; line-height: 1.3; }
+.me-rep:not(:empty) { padding: 4px 14px; border-radius: 14px; border: 6px solid #b97b3c; outline: 2.4px solid var(--n-outline); background: #2f4a43; color: #fffdf6; box-shadow: inset 0 0 0 2.4px var(--n-outline); }
+.me-note { font-size: 1.36rem; } .is-enclos .me-note { font-size: 1.14rem; line-height: 1.25; } .me-note.is-right { color: #b9f2a8; }
+.me-trou { display: inline-block; min-width: 1.7em; padding: 0 .28em; border-radius: 11px; border: 2.4px dashed #b9d8cc; color: #ffe08a; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.me-trou.is-right { border: 2.4px solid var(--n-outline); background: #dff8d8; color: #1f6b2c; }
+.me .kit-answer { min-width: 86px; min-height: 0; margin: 0; padding: 0 10px; border-width: 3px; font-size: 1em; line-height: 1.3; color: var(--n-ink); }
+
+/* choisir une unité : la pancarte, puis l'objet sur l'établi */
+.me-phrase { flex: none; margin: 0; max-width: 94%; padding: 6px 14px; border-radius: 14px; border: 2.4px solid var(--n-outline); background: #fffdf6; box-shadow: 0 4px 0 var(--n-wood); text-align: center; text-wrap: balance;
+  font-family: var(--font-read); font-weight: 700; font-size: 1.24rem; line-height: 1.5; }
+.me-phrase .me-trou:not(.is-right) { border-color: var(--n-outline); color: #a04a12; }
+.me-dessin.est-seul { max-height: 190px; }
+.me-choix { font-size: 1.15em; }
+
+/* convertir */
+/* toujours sur une ligne : la taille suit la largeur de la scène et les signes à écrire (--n, plus 3,6 em pour la réponse) ; --fixe : les marges */
+.me-egal { --max: 2.1rem; --fixe: 98px; flex: none; align-self: center; margin: auto 0; font-family: var(--font-read); font-weight: 700; font-size: min(var(--max), (100cqw - var(--fixe)) / (var(--n) * .6 + 3.6)); line-height: 1.5; white-space: nowrap; }
+.me-egal > span { display: inline-flex; align-items: center; vertical-align: middle; white-space: pre; }
+.me-relation { flex: none; width: min(100% - 8px, 330px); display: grid; border: 2.4px solid var(--n-outline); border-radius: 6px; overflow: hidden; background: #ffd166; font-family: var(--font-read); font-size: 1.2rem; line-height: 1.6; text-align: center; }
+.me-relation b + b { border-top: 2.4px solid var(--n-outline); background: linear-gradient(90deg, var(--n-outline) 2px, transparent 2px) -1px 0 / 10% 5px repeat-x, #bfe7ff; }
+.me-relation.is-aire { width: auto; grid-auto-flow: column; align-items: center; gap: 12px; padding: 5px 12px 5px 5px; background: #fffdf6; }
+.me-relation.is-aire i { width: 92px; aspect-ratio: 1; border: 2px solid var(--n-outline); background: linear-gradient(90deg, #5fa04a 1px, transparent 1px) 0 0 / 10% 10%, linear-gradient(#5fa04a 1px, #a8e08f 1px) 0 0 / 10% 10%; }
+
+/* trois rubans sur un tapis à carreaux : --de et --n en carreaux */
+.me-tapis { width: min(100% - 16px, 560px); display: grid; gap: 6px; padding: 8px 0; border: 2.4px solid var(--n-outline); border-radius: 6px;
+  background: linear-gradient(90deg, #d9c3a5 1.5px, transparent 1.5px) 0 0 / calc(100% / 12) 100%, #fffdf6; }
+.me-ruban { height: 48px; padding: 0; border: 0; background: none; width: calc(100% / 12 * var(--n)); transform: translateX(calc(100% * var(--de) / var(--n))); transition: transform .5s ease, opacity .2s; cursor: pointer; }
+.me-ruban i { display: block; height: 26px; border: 2.4px solid var(--n-outline); background: linear-gradient(transparent 38%, #ffffff8c 38% 62%, transparent 62%), var(--c); }
+.me-ruban.is-right i { box-shadow: 0 0 0 4px #fffdf6, 0 0 0 7px #2f9e44; }
+
+/* des mesures à comparer, écrites sous un objet */
+.me-etal { width: 100%; margin-bottom: 6px; max-width: 640px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.me-objet { flex: 0 1 calc(50% - 8px); min-width: 0; min-height: 60px; padding: 6px 4px 5px; display: flex; flex-direction: column; align-items: center; gap: 2px; border-radius: 16px; border: 2.4px solid var(--n-outline); background: #fffdf6; color: var(--n-ink); box-shadow: 0 4px 0 var(--n-wood); cursor: pointer; }
+.me-objet:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--n-wood); }
+.me-icone { width: 74px; height: 58px; } .me-icone svg { display: block; width: 100%; height: 100%; }
+.me-objet b { font-family: var(--font-read); font-size: 1.24rem; line-height: 1.25; white-space: nowrap; }
+.me-objet.is-right { background: #dff8d8; border-color: #1f6b2c; outline: 3px solid #2f9e44; }
+.me .is-miss, .est-fini > :not(.is-right) { opacity: .45; }
+
+/* la balance : les plateaux montent et descendent, le fléau tourne ; calée, elle ne bouge pas */
+.me-plateau, .me-fleau { transition: transform .7s cubic-bezier(.3, 1.6, .5, 1); }
+.is-gauche .est-gauche, .is-droite .est-droite { transform: translateY(9px); }
+.is-gauche .est-droite, .is-droite .est-gauche { transform: translateY(-9px); }
+.is-gauche .me-fleau { transform: rotate(-6deg); }
+.is-droite .me-fleau { transform: rotate(6deg); }
+.me-cales { transition: opacity .25s, transform .25s; }
+.is-libre .me-cales { opacity: 0; transform: translateY(8px); }
+.me-ote { cursor: pointer; }
+.me-ote:focus-visible { outline: none; } .me-ote:focus-visible rect { stroke: var(--focus); stroke-width: 4; }
+
+/* à tirer : tout l'instrument suit le doigt */
+.me-curseur, .me-grille { touch-action: none; cursor: grab; }
+.me-curseur:focus-visible { outline-offset: -3px; }
+
+/* sous la scène : les masses à prendre, les crans */
+.me-prises, .me-crans { display: flex; justify-content: center; align-items: center; gap: 7px; }
+.me-prise { flex: 0 1 62px; min-width: 48px; height: 62px; padding: 3px; border-radius: 14px; border: 2.4px solid var(--n-outline); background: #fffdf6; box-shadow: 0 4px 0 var(--n-wood); cursor: pointer; }
+.me-prise:active, .me-pas:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--n-wood); }
+.me-prise svg { display: block; width: 100%; height: 100%; }
+.me-prise text { stroke: none; fill: var(--n-ink); font-family: var(--font-read); font-weight: 700; text-anchor: middle; }
+.me-pas { width: 62px; height: 50px; border-radius: 14px; border: 2.4px solid var(--n-outline); background: #fffdf6; color: var(--n-ink); box-shadow: 0 4px 0 var(--n-wood); font-size: 1.7rem; font-weight: 700; line-height: 1; cursor: pointer; }
+.me-sens { width: 22px; height: 22px; } .me-sens svg { display: block; } .me-sens.est-haut { margin-left: 8px; transform: rotate(90deg); }
+
+@container (max-height: 350px) {
+  .me-bas, .me-mur { --bas: 66px; }
+  .me-haut { padding-top: 18px; gap: 6px; }
+  .me-etabli { background-size: 100% 2.4px, 100% 9px, 100% 2.4px, 100% 16px, auto; background-position: 0 0, 0 2px, 0 11px, 0 100%, 0 0; }
+  .me-etabli::before, .me-etabli::after { top: 11px; bottom: 8px; width: 12px; } .me-paille { width: 74px; bottom: 4px; }
+  .me-pet { width: 72px; } .me-rep { min-height: 42px; margin-bottom: 0; font-size: 1.36rem; } .me-rep:not(:empty) { padding: 1px 10px; border-width: 5px; }
+  .me-egal { --max: 1.5rem; } .me-egal .kit-answer { min-width: 70px; }
+  .me-icone { width: 58px; height: 42px; }
+  .me-objet b { font-size: 1.14rem; }
+}
+@container (max-height: 270px) {
+  .me-bas, .me-mur { --bas: 54px; } .me-bas { padding-bottom: 4px; } .me-pet { width: 58px; }
+  .me-poutre { height: 9px; } .me-haut { padding-top: 12px; }
+  .me-relation { font-size: 1rem; line-height: 1.35; } .me-relation.is-aire { padding: 1px 12px; } .me-relation.is-aire i { position: absolute; visibility: hidden; }
+  .me-egal { --fixe: 78px; } .me-egal .kit-answer { min-width: 60px; }
+  .me-phrase { font-size: 1.1rem; line-height: 1.35; padding: 3px 10px; }
+  .me-icone { height: 30px; } .me-objet { padding: 3px 4px; }
+  .me-ruban { height: 44px; } .me-tapis { gap: 0; padding: 4px 0; }
+}
+@container (max-height: 440px) { .me-fenetre, .me-lanterne { visibility: hidden; } }
+@container (max-height: 215px) { .me-pet { visibility: hidden; position: absolute; } .me-bas { justify-content: flex-end; } }
+@container (min-width: 440px) { .me-etal:not(.is-quatre) .me-objet { flex-basis: calc(33% - 8px); } }
+
+/* « Pas encore appris » se pose en bas à gauche, à la place du compagnon : l'ardoise reste libre à droite */
+@media (max-height: 800px) and (orientation: portrait), (orientation: landscape) and (max-height: 560px) {
+  .ex-mesures .ex-main:has(.me) ~ .ex-side:has(.ex-pad > *) .ex-later { right: auto; width: auto; padding-left: 10px; }
+  .ex:has(.ex-pad > *):has(.ex-later > *) .me-pet { visibility: hidden; }
+  .ex:has(.ex-pad > *):has(.ex-later > *) .me-bas { padding-right: 4px; }
+  .ex:has(.ex-later > *) .me-rep:not(:empty) { padding-inline: 6px; border-width: 4px; }
+  .ex:has(.ex-later > *) .me-rep .kit-answer { min-width: 64px; padding: 0 6px; }
+}

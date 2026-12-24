@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#fff1f5">
 <meta name="color-scheme" content="light">
 <meta name="description" content="Le compagnon qui fait progresser en lecture et en maths, du CP au CM2">
-<meta name="caramel-version" content="2.18.0">
+<meta name="caramel-version" content="2.20.0">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Caramel">
@@ -42,11 +42,17 @@
 <link rel="stylesheet" href="css/ui/kit.css">
 <link rel="modulepreload" href="js/router.js">
 <style>
-  /* Coquille seulement : écran d'attente, bandeau de mise à jour, écrans de secours (le reste vit dans css/). */
+  /* Coquille seulement : écran de chargement (la barre : js/main.js, loading), bandeau de mise à jour, écrans de secours
+     (le reste vit dans css/). */
   .boot { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center;
-    justify-content: center; gap: 12px; padding: 24px; text-align: center;
-    color: var(--title, #b45309); font-weight: 600; font-size: 1.25rem; }
-  .boot-horse { font-size: 4.5rem; line-height: 1; animation: boot-hop 1.2s var(--ease-pop, ease-in-out) infinite; }
+    justify-content: center; gap: 16px; padding: 24px; text-align: center;
+    color: var(--title, #b25209); font-weight: 600; font-size: 1.25rem; }
+  .boot p { margin: 0; }
+  .boot-horse { display: block; border-radius: 26px; animation: boot-hop 1.2s var(--ease-pop, ease-in-out) infinite; }
+  .boot-bar { width: min(260px, 72vw); height: 14px; border-radius: 999px; overflow: hidden;
+    background: var(--pink-200, #fbcfe8); }
+  .boot-bar i { display: block; height: 100%; border-radius: inherit; background: currentColor; transform: translateX(-90%);
+    transition: transform .35s ease-out; }
   @keyframes boot-hop { 0%, 70%, 100% { transform: translateY(0); } 35% { transform: translateY(-14px) rotate(-6deg); } }
   .update-bar { position: sticky; top: 0; z-index: 90; display: block; width: 100%; min-height: 48px;
     padding: calc(12px + var(--safe-t, 0px)) calc(16px + var(--safe-r, 0px)) 12px calc(16px + var(--safe-l, 0px));
@@ -63,15 +69,17 @@
   .shell-msg .big { font-size: 3.2rem; margin-bottom: 8px; }
   .shell-msg button { margin-top: 18px; min-height: 52px; padding: 12px 24px; border: none; border-radius: 999px;
     background: #fbbf24; color: #78350f; font: inherit; font-weight: 600; }
-  @media (prefers-reduced-motion: reduce) { .boot-horse { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .boot-horse { animation: none; } .boot-bar i { transition: none; } }
   html.motion-soft .boot-horse { animation: none; }
+  html.motion-soft .boot-bar i { transition: none; }
 </style>
 </head>
 <body>
 <main id="app">
-  <div class="boot" role="status">
-    <div class="boot-horse" aria-hidden="true">🐴</div>
-    <p>Caramel arrive…</p>
+  <div class="boot">
+    <img class="boot-horse" src="icon.svg" width="112" height="112" alt="">
+    <div class="boot-bar" role="progressbar" aria-label="Chargement de Caramel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="10"><i></i></div>
+    <p class="boot-txt" role="status">Caramel arrive…</p>
   </div>
 </main>
 <noscript>

@@ -133,7 +133,7 @@ const BASIC = ['present', 'imparfait', 'futur', 'passe_compose'];
 /* ============ SUJETS ============ */
 const gn = (t, g, n, x) => Object.freeze(Object.assign({ t, g, n }, x || {}));
 const NAMES_F = ['Léa', 'Inès', 'Jade', 'Chloé', 'Zoé', 'Emma', 'Lina', 'Manon', 'Sarah', 'Alice', 'Louise', 'Rose',
-  'Maya', 'Nora', 'Mila', 'Ambre', 'Clara', 'Yasmine', 'Aya', 'Julia'];
+  'Maya', 'Nora', 'Mila', 'Jeanne', 'Clara', 'Yasmine', 'Anna', 'Julia'];
 const NAMES_M = ['Tom', 'Hugo', 'Nathan', 'Malik', 'Yanis', 'Lucas', 'Noah', 'Adam', 'Victor', 'Léo', 'Jules', 'Gabriel',
   'Arthur', 'Rayan', 'Théo', 'Samy', 'Enzo', 'Mathis', 'Paul', 'Ilan'];
 const NAMES = [...NAMES_F.map(t => gn(t, 'f', 's', { name: 1 })), ...NAMES_M.map(t => gn(t, 'm', 's', { name: 1 }))];
@@ -271,7 +271,7 @@ const FR = {
     { s: 'H', c: ['à l’école', 'au parc', 'à la piscine', 'à la maison', 'dans le jardin', 'au marché', 'à la bibliothèque',
       'sur la plage', 'au gymnase'], t: SIMPLE_PLACE },
     { s: 'H', c: ['en retard', 'en avance', 'à l’heure', 'de bonne humeur', 'en forme'] },
-    { s: 'H', c: ['en vacances'], once: 1 },
+    { s: 'H', c: ['en vacances'], once: 1, t: SIMPLE_PLACE },
     { s: 'horse', c: ['dans le pré', 'à l’écurie', 'au bord de la rivière'], t: SIMPLE_PLACE },
     { s: 'cat', c: ['sur le canapé', 'sous la table', 'dans le panier'], t: SIMPLE_PLACE },
     { s: 'dog', c: ['dans la niche', 'dans le jardin', 'devant la porte'], t: SIMPLE_PLACE },
@@ -379,7 +379,7 @@ const FR = {
     { s: 'H', c: ['la voiture', 'la vaisselle', 'le chien', 'les carreaux', 'les légumes', 'le linge'] }
   ],
   travailler: [
-    { s: 'H', c: ['beaucoup', 'en silence', 'avec soin'], l: ['dans le jardin', 'à la ferme', 'à la bibliothèque'] },
+    { s: 'H', c: ['longtemps', 'en silence', 'avec soin'], l: ['dans le jardin', 'à la ferme', 'à la bibliothèque'] },
     { s: 'bee', c: ['sans arrêt'], l: ['dans la ruche'], inv: 1 }
   ],
   apporter: [
@@ -405,7 +405,7 @@ const FR = {
     { s: 'H', c: ['le château', 'un musée', 'la ferme', 'le zoo', 'une grotte', 'le phare'], once: 1 }
   ],
   pleurer: [
-    { s: 'baby', l: ['dans le berceau', 'dans la poussette'] },
+    { s: 'baby', l: ['dans la chambre', 'à la crèche'] },
     { s: 'K', c: ['de rire', 'de joie'] }
   ],
   souffler: [
@@ -419,7 +419,7 @@ const FR = {
   voler: [
     { s: 'bird', l: ['au-dessus du lac', 'dans le ciel', 'au-dessus des toits'], inv: 1 },
     { s: 'bee', l: ['au-dessus des fleurs', 'autour de la ruche'], inv: 1 },
-    { s: 'plane', l: ['dans le ciel', 'au-dessus des nuages'], inv: 1 }
+    { s: 'plane', l: ['dans le ciel', 'au-dessus des nuages'], inv: 1, nocue: 1 }
   ],
   tourner: [
     { s: 'H', c: ['à gauche', 'à droite', 'la page', 'en rond'] },
@@ -434,7 +434,7 @@ const FR = {
   ],
   siffler: [
     { s: 'H', c: ['un air joyeux', 'très fort'] },
-    { s: 'train', c: ['en entrant en gare'], l: ['au loin'] }
+    { s: [gn('le train', 'm', 's', { pl: 'les trains' }), gn('les trains', 'm', 'p')], c: ['en entrant en gare'], l: ['au loin'] }
   ],
   rouler: [
     { s: ['car', 'bus'], c: ['très vite', 'lentement', 'sans bruit'], l: ['sur la route', 'sur le pont'], inv: 1 },
@@ -457,7 +457,7 @@ const FR = {
     { s: 'H', c: ['de l’aide', 'la permission', 'le chemin'], d: ['« Où est le chat ? »', '« Qui veut du gâteau ? »', '« Quelle heure est-il ? »'] }
   ],
   chuchoter: [
-    { s: 'H', c: ['un secret', 'tout bas'], d: ['« Chut ! »', '« Écoute bien ! »'] }
+    { s: 'H', c: ['un secret', 'une histoire'], d: ['« Chut ! »', '« Écoute bien ! »'] }
   ],
   pousser: [
     { s: 'H', c: ['la brouette', 'le chariot', 'la balançoire', 'la porte'] }
@@ -527,7 +527,7 @@ const FR = {
     { s: 'H', c: ['un gâteau', 'le goûter', 'les bonbons', 'une pizza', 'un secret'] }
   ],
   voyager: [
-    { s: 'H', c: ['en train', 'en avion', 'en bateau', 'à vélo'], l: ['autour du monde'], nopre: 1 }
+    { s: 'H', c: ['en train', 'en avion', 'en bateau', 'à vélo'], l: ['autour du monde'], nopre: 1, once: 1 }
   ],
   plonger: [
     { s: 'K', c: ['du grand plongeoir', 'sans hésiter'], l: ['dans la piscine', 'dans le lac'] },
@@ -587,13 +587,13 @@ const FR = {
     { s: 'H', c: ['un livre', 'une glace à la fraise', 'un poney', 'le bleu', 'un jeu', 'une couleur'], once: 1 }
   ],
   grandir: [
-    { s: 'K', c: ['vite', 'beaucoup'] },
+    { s: 'K', c: ['vite', 'très vite'], nocue: 1 },
     { s: 'plant', c: ['vite', 'au soleil'], l: ['dans le jardin'] },
     { s: [gn('le poulain', 'm', 's', { pl: 'les poulains' }), gn('les poulains', 'm', 'p'), gn('le chiot', 'm', 's', { pl: 'les chiots' }),
-      gn('les chiots', 'm', 'p')], c: ['vite', 'beaucoup'] }
+      gn('les chiots', 'm', 'p')], c: ['vite', 'très vite'], nocue: 1 }
   ],
   'réussir': [
-    { s: 'H', c: ['le gâteau', 'un tour de magie', 'l’exercice', 'la course', 'un beau dessin'], once: 1 }
+    { s: 'H', c: ['le gâteau', 'un tour de magie', 'l’exercice', 'la recette', 'un beau dessin'], once: 1 }
   ],
   remplir: [
     { s: 'H', c: ['le seau', 'la bouteille', 'le panier', 'les verres', 'l’arrosoir'] }
@@ -640,7 +640,7 @@ const FR = {
   faire: [
     { s: 'H', c: ['un gâteau', 'du vélo', 'un dessin', 'une cabane', 'du bruit', 'la cuisine', 'un puzzle', 'du cheval', 'un bonhomme de neige'] },
     { s: 'cat', c: ['la sieste'], l: ['sur le canapé', 'au soleil'] },
-    { s: 'dog', c: ['des bêtises', 'le beau'] }
+    { s: 'dog', c: ['des bêtises', 'la fête'] }
   ],
   aller: [
     { s: 'H', l: ['à l’école', 'à la piscine', 'au marché', 'au cinéma', 'chez le dentiste', 'à la plage', 'au zoo', 'à la ferme', 'au stade'], nopre: 1 },
@@ -769,7 +769,7 @@ const CUES = {
   presentH: ['Chaque matin', 'Tous les jours', 'Le mercredi', 'D’habitude', 'Le dimanche'],
   imparfait: ['Autrefois', 'Il y a longtemps', 'À cette époque'],
   futur: ['Demain', 'Plus tard', 'La semaine prochaine', 'L’été prochain', 'Bientôt', 'Dans deux jours'],
-  passe_compose: ['Hier', 'Hier soir', 'La semaine dernière', 'Dimanche dernier', 'L’an dernier'],
+  passe_compose: ['Hier', 'Hier soir', 'La semaine dernière', 'Dimanche dernier', 'Samedi dernier'],
   passe_simple: ['Ce jour-là', 'Soudain', 'Tout à coup', 'Un matin', 'Le lendemain', 'Ce soir-là'],
   plus_que_parfait: ['La veille', 'Quelques jours plus tôt', 'Un peu plus tôt']
 };
@@ -783,11 +783,15 @@ const CUE_OK = {
   'Autrefois': PAST, 'Il y a longtemps': PAST, 'À cette époque': ['imparfait', 'passe_simple', 'plus_que_parfait', 'passe_compose'],
   'Demain': ['futur', 'present'], 'Plus tard': ['futur'], 'La semaine prochaine': ['futur', 'present'],
   'L’été prochain': ['futur', 'present'], 'Bientôt': ['futur', 'present'], 'Dans deux jours': ['futur', 'present'],
-  'Hier': PAST, 'Hier soir': PAST, 'La semaine dernière': PAST, 'Dimanche dernier': PAST, 'L’an dernier': PAST,
+  'Hier': PAST, 'Hier soir': PAST, 'La semaine dernière': PAST, 'Dimanche dernier': PAST, 'Samedi dernier': PAST,
   'Ce jour-là': PAST, 'Soudain': ['passe_simple', 'passe_compose', 'present'], 'Tout à coup': ['passe_simple', 'passe_compose', 'present'],
   'Un matin': ['passe_simple', 'passe_compose', 'imparfait'], 'Le lendemain': [...PAST, 'futur'], 'Ce soir-là': PAST,
   'La veille': PAST, 'Quelques jours plus tôt': PAST, 'Un peu plus tôt': PAST
 };
+
+/* « Soudain, … » ne va qu'avec ce qui peut arriver d'un coup (pas « Soudain, vous gagnâtes le match ») */
+const SOUDAINS = new Set(('sauter trouver crier pleurer souffler sonner tourner siffler miauler aboyer tomber entrer arriver sortir lancer jeter plonger commencer '
+  + 'rougir applaudir bondir ralentir voir dire galoper').split(' '));
 
 /* ============ CLASSES DE VERBES ============ */
 const CLASS = {
@@ -1023,52 +1027,21 @@ function homophonesOf(answer, person, list) {
   const k = soundKey(answer, person);
   return list.filter(x => soundKey(x.f, x.p) === k).map(x => x.f);
 }
-/* fautes typiques (jamais une vraie forme du verbe) */
-const CURATED = {
-  faire: { present: [0, 0, 0, 0, 'faisez', 'faisent'], futur: ['fairai', 'fairas', 'faira', 'fairons', 'fairez', 'fairont'],
-    passe_simple: [0, 0, 'faisa', 0, 0, 'faisèrent'] },
-  dire: { present: [0, 0, 0, 0, 'disez', 0], passe_simple: [0, 0, 'disa', 0, 0, 'disèrent'] },
-  aller: { present: [0, 0, 0, 0, 0, 'allent'], futur: ['allerai', 'alleras', 'allera', 'allerons', 'allerez', 'alleront'] },
-  venir: { present: [0, 0, 0, 0, 0, 'venent'], futur: ['venirai', 'veniras', 'venira', 'venirons', 'venirez', 'veniront'],
-    passe_simple: [0, 0, 'venit', 0, 0, 'venirent'] },
-  pouvoir: { present: [0, 0, 0, 0, 0, 'pouvent'], futur: ['pouverai', 'pouveras', 'pouvera', 'pouverons', 'pouverez', 'pouveront'] },
-  voir: { present: [0, 0, 0, 0, 0, 'voyent'], futur: ['voirai', 'voiras', 'voira', 'voirons', 'voirez', 'voiront'],
-    passe_simple: [0, 0, 'voya', 0, 0, 'voyèrent'] },
-  vouloir: { present: [0, 0, 0, 0, 0, 'voulent'], futur: ['voulerai', 'vouleras', 'voulera', 'voulerons', 'voulerez', 'vouleront'],
-    passe_simple: [0, 0, 'voula', 0, 0, 'voulèrent'] },
-  prendre: { present: [0, 0, 0, 'prendons', 'prendez', 'prendent'], passe_simple: [0, 0, 'prena', 0, 0, 'prenèrent'] }
-};
-const PP_ERR = { prendre: ['prit', 'pri'], faire: ['fais'], dire: ['dis'], pouvoir: ['pouvu'], apprendre: ['apprit'], comprendre: ['comprit'] };
+/* fautes typiques des temps composés, faites de vrais mots : mauvais auxiliaire (« a tombé »), accord oublié, infinitif pour participe.
+   v2.19 (demande du parent) : plus jamais un mot qui n'existe pas, même en mauvaise réponse (« faisent », « venira », « annoncait ») */
+const PP_ERR = { prendre: ['prit'], faire: ['fais'], dire: ['dis'], apprendre: ['apprit'], comprendre: ['comprit'] };
 function errorForms(verb, tense, person, g, A) {
   const out = [];
+  if (!isCompound(tense)) return out;
   const real = paradigm(verb);
   const add = (f, why) => { if (f && !real.has(f) && !out.some(o => o.f === f)) out.push({ f, why }); };
-  const i = PERSONS.indexOf(person);
-  const grp = groupOf(verb);
-  if (!isCompound(tense)) {
-    if (grp === 1 && variantOf(verb) && A >= LEVELS.verb.g1var) add(plainForm(verb, tense, person), 'radical');
-    if (grp === 2 && A >= LEVELS.verb.g2) {
-      const base = verb.slice(0, -2);
-      if (tense === 'present' && i >= 3) add(base + ['', '', '', 'ons', 'ez', 'ent'][i], 'iss');
-      if (tense === 'imparfait') add(base + ['ais', 'ais', 'ait', 'ions', 'iez', 'aient'][i], 'iss');
-      if (tense === 'passe_simple') add(base + ['ai', 'as', 'a', 'âmes', 'âtes', 'èrent'][i], 'ps');
-    }
-    const base3 = CURATED[verb] || null;
-    if (base3 && base3[tense] && A >= LEVELS.verb.irr && (tense !== 'passe_simple' || A >= LEVELS.tense.passe_simple)) add(base3[tense][i] || null, 'irregulier');
-    if (verb === 'apprendre' || verb === 'comprendre') {
-      const pre = verb === 'apprendre' ? 'ap' : 'com';
-      const b = CURATED.prendre[tense];
-      if (b && b[i] && A >= LEVELS.verb.derived) add(pre + b[i], 'irregulier');
-    }
-  } else {
-    const auxT = COMPOUND_TENSES[tense];
-    const aux = simpleForm(auxOf(verb), auxT, person);
-    const pp = pastParticiple(verb);
-    if (isEtreVerb(verb) && A >= LEVELS.etreMasc) add(simpleForm('avoir', auxT, person) + ' ' + pp, 'auxiliaire');
-    if (isEtreVerb(verb) && A >= LEVELS.etreFull && (g === 'f' || person.endsWith('p'))) add(aux + ' ' + pp, 'accord');
-    if (grp === 1 && !isEtreVerb(verb) && A >= LEVELS.tense.passe_compose) add(aux + ' ' + verb, 'infinitif');
-    if (PP_ERR[verb] && A >= LEVELS.verb.irr) for (const e of PP_ERR[verb]) add(aux + ' ' + e, 'participe');
-  }
+  const auxT = COMPOUND_TENSES[tense];
+  const aux = simpleForm(auxOf(verb), auxT, person);
+  const pp = pastParticiple(verb);
+  if (isEtreVerb(verb) && A >= LEVELS.etreMasc) add(simpleForm('avoir', auxT, person) + ' ' + pp, 'auxiliaire');
+  if (isEtreVerb(verb) && A >= LEVELS.etreFull && (g === 'f' || person.endsWith('p'))) add(aux + ' ' + pp, 'accord');
+  if (groupOf(verb) === 1 && !isEtreVerb(verb) && A >= LEVELS.tense.passe_compose) add(aux + ' ' + verb, 'infinitif');
+  if (PP_ERR[verb] && A >= LEVELS.verb.irr) for (const e of PP_ERR[verb]) add(aux + ' ' + e, 'participe');
   return out;
 }
 
@@ -1454,13 +1427,14 @@ function pickCue(rng, spec, prob) {
   if (!['pron', 'name', 'gn', 'cdn', 'multi', 'multi2', 'pluriel'].includes(spec.struct)) return null;
   if (!rng.chance(prob)) return null;
   const t = spec.tense;
+  if (t === 'imparfait' && spec.frame.once) return null;               /* « Autrefois, vous choisissiez un jeu » */
   let list = (CUES[t] || []).slice();
   if (t === 'present' && !spec.frame.once) list = list.concat(CUES.presentH);
   if (!list.length) return null;
   /* verbe d'état : pas d'évènement soudain */
   if (spec.frame.state) list = list.filter(c => !['Soudain', 'Tout à coup', 'Un matin'].includes(c)).concat(t === 'passe_simple' ? ['À cette époque'] : []);
   /* passé simple : de préférence un indicateur qui exclut l'imparfait (la confusion à travailler) */
-  else if (t === 'passe_simple' && rng.chance(0.6)) list = ['Soudain', 'Tout à coup'];
+  else if (t === 'passe_simple') list = SOUDAINS.has(spec.verb) ? (rng.chance(0.6) ? ['Soudain', 'Tout à coup'] : list) : list.slice().filter(c => !/^(Soudain|Tout)/.test(c));
   return list.length ? rng.pick(list) : null;
 }
 
@@ -1576,7 +1550,7 @@ export function notionOfKey(key) {
   if (!CLASS_OF[verb] || !TENSES.includes(tense) || !PERSONS.includes(person)) return null;
   return specNotions({ kind, verb, tense, person, g: gk === 'f' ? 'f' : 'm', struct: 'pron' })[0];
 }
-/* réservoirs de distracteurs communs : autres personnes (homophones d'abord), genre, fautes typiques */
+/* réservoirs de distracteurs communs : autres personnes (homophones d'abord), genre, fautes typiques (de vrais mots) */
 function formPools(verb, tense, person, g, answer, A) {
   const others = otherPersonForms(verb, tense, person, g);
   return {
@@ -1636,8 +1610,9 @@ function buildTerminaison(rng, spec, A) {
   let distract, aux = '';
   if (compound) {
     aux = conjugate(verb, tense, person, { g }).aux;
+    const vraies = l => l.filter(e => paradigm(verb).has(se.stem + e));     /* « plongent », pas « plongait » */
     distract = grp === 1
-      ? pickDistractors(rng, answer, [{ list: ['er', 'ez'], max: 2 }, { list: ['ait', 'ais', 'ent'], max: 3 }])
+      ? pickDistractors(rng, answer, [{ list: ['er', 'ez'], max: 2 }, { list: vraies(['ait', 'ais', 'ent']), max: 3 }])
       : pickDistractors(rng, answer, [{ list: ['is', 'it'], max: 2 }, { list: ['ir', 'issent'], max: 3 }]);
   } else {
     const ends = endingsFor(verb, tense);

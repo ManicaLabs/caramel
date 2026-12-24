@@ -67,6 +67,13 @@ html:has(.game-screen) body { background: linear-gradient(180deg, var(--bg-1) 0%
 }
 .gs-hello-pet { display: grid; place-items: center; min-height: 104px; }
 .gs-hello-go { width: 100%; max-width: 420px; margin-top: 4px; }
+/* téléphone couché : le compagnon à gauche, la bulle et le bouton à droite (l'un sous l'autre, le bouton sortait de l'écran) */
+@media (orientation: landscape) and (max-height: 480px) {
+  .gs-hello { max-width: 660px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; gap: 14px 28px; }
+  .gs-hello-say, .gs-hello-go { grid-column: 2; max-width: none; }
+  .gs-hello-pet { grid-column: 1; grid-row: 1 / span 2; }
+  .gs-hello-say::after { left: -12px; top: 50%; bottom: auto; transform: translateY(-50%) rotate(135deg); }
+}
 /* feuille « Aide pour l'adulte » (micro impossible : ctx.mic.help) : texte de lecture, vouvoiement */
 .gx-adult p { font-family: var(--font-read); font-size: 1.05rem; line-height: 1.5; color: var(--ink); }
 @media (max-width: 380px) {

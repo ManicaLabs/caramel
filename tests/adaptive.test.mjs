@@ -160,7 +160,7 @@ test('applyEval : n = 4, absents listés, clés inconnues ignorées, référence
   const ev = {
     source: 'Repères', date: '2026-09', classe: 'CM2', precision: 'lecture photo ±0,3',
     fr: { 'fr.comp_oral': 2.4, 'fr.vocab': null, 'fr.inconnu': 2, 'fr.fluence': 1.0, 'fr.conjug': '1,8' },
-    ma: { 'ma.ligne': 0.7, 'ma.faits': 4.2, 'ma.geo': 2, 'ma.repres': 'abc' }
+    ma: { 'ma.ligne': 0.7, 'ma.faits': 4.2, 'ma.inconnu': 2, 'ma.repres': 'abc' }
   };
   const r = applyEval(p, ev, TODAY);
   assert.deepEqual(r.applied.sort(), ['fr.comp_oral', 'fr.conjug', 'fr.fluence', 'ma.faits', 'ma.ligne']);
@@ -169,7 +169,7 @@ test('applyEval : n = 4, absents listés, clés inconnues ignorées, référence
   assert.equal(p.skills['ma.faits'].t, 3);                /* borné */
   assert.equal(p.skills['fr.conjug'].t, 1.8);
   assert.equal(p.skills['fr.vocab'], undefined);
-  assert.equal(p.skills['ma.geo'], undefined);
+  assert.equal(p.skills['ma.inconnu'], undefined);
   assert.equal(p.evals.length, 1);
   const e = p.evals[0];
   assert.equal(e.src, 'reperes'); assert.equal(e.date, '2026-09'); assert.equal(e.classe, 'CM2');

@@ -7,8 +7,6 @@ import { h, clear } from '../core/util.js';
 import { defineGame } from './exercice.js';
 
 const TROU = '\u2005?\u2005';
-/* « des chev… » : le début du mot, collé au trou quand on n'en cherche que la fin */
-const debut = it => /\S*$/.exec((it.data.sentence || { before: '' }).before)[0];
 const GENRE = { m: 'masculin', f: 'féminin' }, NOMBRE = { s: 'singulier', p: 'pluriel' };
 /* deux couches : la branche et l'animal ; la peau suit --peau (css/games/cameleon.css) */
 const CORPS = 'M18,47C18,28 32,18 48,20C54,8 66,8 72,18C82,20 90,28 88,36C82,42 74,42 66,41C60,49 40,51 18,47Z', QUEUE = 'M22,45C8,44 4,30 13,26C20,23 26,30 21,34C18,36 15,34 16,31', PATTES = 'M34,46L31,57M56,45L60,56';
@@ -38,8 +36,7 @@ const scene = api => {
     clear(mot);
     if (gn) mot.append(gn);
     else {
-      const d = debut(it), trou = h('b', { class: ['cm-trou', r && 'is-right'] }, r || TROU);
-      mot.append(F(s ? s.before.slice(0, s.before.length - d.length) : ''), d ? h('span', { class: 'cm-colle' }, d, trou) : trou, F(s ? s.after : ''));
+      mot.append(F(s ? s.before : ''), h('b', { class: ['cm-trou', r && 'is-right'] }, r || TROU), F(s ? s.after : ''));
     }
   }
   /* accorder tout le groupe : toucher un mot fait tourner ses formes (petit, petite, petits, petites) : toujours de vrais mots */
@@ -64,10 +61,9 @@ const scene = api => {
     miss(c) { const bons = c.item.answer.split(' '), l = formes(c); mot.querySelectorAll('.cm-roue').forEach((b, i) => { b.disabled = l[i] === bons[i]; }); },
     show(c) { if (c.item.kind === 'accorde') { tours = c.item.data.roues.map(() => 0); groupe(c); } else ecris(c.item); el.dataset.genre = el.dataset.nombre = ''; nom.hidden = true; },
     cols: c => (c.item.kind === 'gn' ? 1 : 0),
-    label: (x, c) => (debut(c.item) ? '-' + x.label : ''),
     done(c) {
       const { genre, nombre } = c.item.data;
-      if (c.item.kind === 'accorde') groupe(c, true); else ecris(c.item, F(c.item.answer));
+      if (c.item.kind === 'accorde') groupe(c, true); else ecris(c.item, F(c.item.data.fini || c.item.answer));
       el.dataset.genre = genre; el.dataset.nombre = nombre;
       nom.textContent = GENRE[genre] + ' ' + NOMBRE[nombre];
       nom.hidden = false;

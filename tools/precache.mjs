@@ -1,23 +1,26 @@
 /* ============ PRÉCACHE DU SERVICE WORKER ============
    Réécrit, entre les marqueurs « ASSETS:START » et « ASSETS:END » de sw.js, la VERSION (= version de
-   package.json) et la liste ASSETS : index.html, manifest.webmanifest, icônes, fonts/*.woff2,
+   package.json) et ASSETS (v2.20 : { fichier: empreinte de son contenu }, sw.js ne retélécharge que ce qui a changé ;
+   une empreinte périmée laisserait l'ancien fichier sur les appareils : --check compare tout) : index.html, manifest.webmanifest, icônes affichées par l'appli, fonts/*.woff2,
    css/**\/*.css, js/**\/*.js, (v2.2.4) pages publiques pages/*.html|css|js (lisibles hors ligne) — jamais models/,
    tests/, docs/, tools/, store/ (visuels et captures des stores). Met aussi à jour
    <meta name="caramel-version"> de index.html (version affichable par les écrans).
      node tools/precache.mjs           écrit (à lancer avant chaque push)
      node tools/precache.mjs --check   vérifie seulement : code de sortie 1 si sw.js n'est pas à jour
-   Importable : listAssets(root), readVersion(root), renderBlock(version, assets). */
+   Importable : listAssets(root), readVersion(root), build(root), renderBlock(version, { fichier: empreinte }). */
 import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createHash } from 'node:crypto';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const START = '/* ASSETS:START */';
 export const END = '/* ASSETS:END */';
-const ICON = /^(icon|favicon|apple-touch-icon)[\w.-]*\.(png|svg|ico|webp)$/;
-const PRECACHE_BUDGET = 5 * 1024 * 1024;    /* v2.15 : relevé pour les nouveaux jeux d'exercices (accord du parent, 23/12/2026) ; CDC §14 : v2.2.2 ≈ 2,5 Mo non minifié (≈ 0,9 Mo compressé) ; v2.4 ≈ 3,25 Mo
+/* v2.20 : ni les 512 px ni les « maskable » (77 Ko) : seul le navigateur les lit, en ligne, à l'installation (manifest.webmanifest) */
+const ICON = /^(icon|favicon|apple-touch-icon)(?![\w.-]*(512|maskable))[\w.-]*\.(png|svg|ico|webp)$/;
+const PRECACHE_BUDGET = 20 * 1024 * 1024;   /* v2.20 : 20 Mo (accord du parent, 24/12/2026 : « même à 20 Mo si nécessaire ») ; v2.15 : 5 Mo ; CDC §14 : v2.2.2 ≈ 2,5 Mo non minifié (≈ 0,9 Mo compressé) ; v2.4 ≈ 3,25 Mo
                                                    (≈ 1,2 Mo compressé : 7e jeu « Missions du ranch », calendrier des notions) ; v2.7 ≈ 3,6 Mo (village, bibliothèque, textes
-                                                   fournis) ; v2.12 (23/12/2026) ≈ 3,8 Mo (12 animaux de plus) ; alerte au-delà de 5 Mo */
+                                                   fournis) ; v2.12 (23/12/2026) ≈ 3,8 Mo (12 animaux de plus) */
 
 const byPath = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -52,10 +55,14 @@ export function readVersion(root = ROOT) {
   return JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
 }
 
-export function renderBlock(version, assets) {
+/* empreinte d'un contenu : les 16 premiers caractères de son SHA-256 (sw.js calcule la même) */
+export const mark = data => createHash('sha256').update(data).digest('hex').slice(0, 16);
+
+export function renderBlock(version, marks) {
+  const q = s => "'" + s + "'";
   return START + '\n' +
-    'const VERSION = ' + JSON.stringify(version).replace(/"/g, "'") + ';\n' +
-    'const ASSETS = [\n' + assets.map(a => '  ' + JSON.stringify(a).replace(/"/g, "'")).join(',\n') + '\n];\n' +
+    'const VERSION = ' + q(version) + ';\n' +
+    'const ASSETS = {\n' + Object.entries(marks).map(([f, m]) => '  ' + q(f) + ': ' + q(m)).join(',\n') + '\n};\n' +
     END;
 }
 
@@ -67,13 +74,14 @@ export function build(root = ROOT) {
   const sw = readFileSync(swPath, 'utf8');
   const a = sw.indexOf(START), b = sw.indexOf(END);
   if (a < 0 || b < a) throw new Error('sw.js : marqueurs ' + START + ' … ' + END + ' introuvables');
-  const nextSw = sw.slice(0, a) + renderBlock(version, assets) + sw.slice(b + END.length);
   const indexPath = join(root, 'index.html');
   let index = null, nextIndex = null;
   try {
     index = readFileSync(indexPath, 'utf8');
     nextIndex = index.replace(/(<meta name="caramel-version" content=")[^"]*(")/, '$1' + version + '$2');
   } catch (_) {}
+  const marks = Object.fromEntries(assets.map(f => [f, mark(f === 'index.html' ? nextIndex : readFileSync(join(root, f)))]));
+  const nextSw = sw.slice(0, a) + renderBlock(version, marks) + sw.slice(b + END.length);
   const bytes = assets.reduce((s, f) => { try { return s + statSync(join(root, f)).size; } catch (_) { return s; } }, 0);
   return { version, assets, bytes, swPath, sw, nextSw, indexPath, index, nextIndex };
 }

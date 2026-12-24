@@ -32,8 +32,8 @@
    verbe, sujet, complement, deplace (ui 'phrase') : toucher un groupe ; answer = son rang ;
      data = { tokens, cherche } ; cherche : 'verbe' | 'sujet' | 'complement' | 'ou' | 'quand' | 'comment' | 'pourquoi' |
      'objet' | 'circonstanciel' | 'attribut' | 'debut' | 'fin' (le groupe qu'on peut déplacer au début, à la fin).
-   fonction (ui 'choix') : un groupe en valeur (on: true) → sa fonction ; 3 choix au CE2 (sujet, verbe, complément),
-     4 au CM (complément d'objet, complément circonstanciel ; attribut du sujet à partir du CM2-P2).
+   fonction (ui 'choix') : un groupe en valeur (on: true) → sa fonction ; 3 choix au CE2 (sujet, verbe, complément) et au CM
+     (sujet, complément d'objet, complément circonstanciel), 4 à partir du CM2-P2 (attribut du sujet).
    pronom (ui 'choix') : le sujet en valeur → il, elle, ils, elles.
    ordre (ui 'tuiles') : remettre les groupes dans l'ordre ; data = { tokens, tuiles } ; answer = les groupes, ponctuation
      comprise. La majuscule et le point fixent le début et la fin : un seul ordre possible.
@@ -105,7 +105,8 @@ for (const ph of PHRASES) {
   const base = { ph, S, V };
   ajoute('verbe', ph.id, [ID('verbe'), ...inverse], ph.A, { ...base, g: V, cherche: 'verbe' });
   ajoute('sujet', ph.id, duSujet, ph.A, { ...base, g: S, cherche: 'sujet' });
-  if (nominal(S) && S.gn[0] !== 'x' && !inverse.length) ajoute('pronom', ph.id, [ID('pronom'), ...duSujet], ph.A, { ...base, g: S });
+  /* au CM, seulement un sujet à plusieurs noms (« le soigneur et la vétérinaire », « les roues du vélo ») : « le chat » → « il » est du CE1 */
+  if (nominal(S) && S.gn[0] !== 'x' && !inverse.length && (ph.A < 3 || S.mots.filter(m => 'np'.includes(m.n)).length > 1)) ajoute('pronom', ph.id, [ID('pronom'), ...duSujet], ph.A, { ...base, g: S });
 
   /* un seul ordre possible : le début et la fin se voient, et au milieu un seul groupe, ou le verbe juste après le sujet */
   if (ph.texte.endsWith('.') && ph.groupes.every(g => nominal(g) || g === S) && !/[’-]$/.test(S.t) && !inverse.length
@@ -136,7 +137,7 @@ for (const ph of PHRASES) {
     if (g.f === 'O' && !nominal(g)) return;                                  /* pronom complément : pas de question ici */
     const sien = g === S ? duSujet : inverse;
     if (!A && ph.A < 3) ajoute('fonction', ph.id + ':' + i + 'c', [ID('complement'), ...sien], ph.A, { ...base, g, cycle2: true });
-    if (g.f !== 'E') ajoute('fonction', ph.id + ':' + i, [ID(g.f === 'A' ? 'attribut' : 'objet'), ...sien], ph.A, { ...base, g });
+    if (g.f !== 'E' && g !== V) ajoute('fonction', ph.id + ':' + i, [ID(g.f === 'A' ? 'attribut' : 'objet'), ...sien], ph.A, { ...base, g });
   });
 }
 
@@ -196,7 +197,7 @@ const toucher = (s, prompt, hint, explain) => item(s, {
 });
 const FAIRE = {
   verbe: s => toucher(s, s.ph.A < 3 ? 'Touche le verbe.' : 'Touche le verbe conjugué.', auTemps(s.ph, 'groupe'), expliqueVerbe(s)),
-  sujet: s => toucher(s, s.ph.A >= 3 ? 'Touche le sujet.' : s.ph.A >= 2 || infinitif(s.V) === 'avoir' ? `Touche le sujet du verbe ${cite(s.V.t)}.`
+  sujet: s => toucher(s, s.ph.A >= 3 ? 'Touche le sujet.' : s.ph.A >= 2 || /^(avoir|être)$/.test(infinitif(s.V)) || s.S.mots.some(m => CHOSES.has(m.t)) ? `Touche le sujet du verbe ${cite(s.V.t)}.`
     : 'Qui fait l’action ? Touche le sujet.', indiceSujet(s), expliqueSujet(s)),
   complement: s => toucher(s, `Touche ${CHERCHE[s.cherche].touche}.`, CHERCHE[s.cherche].hint, expliqueComplement(s, s.cherche)),
   ordre(s, a, rng) {
@@ -222,16 +223,16 @@ const FAIRE = {
     const bonne = cycle2 && !'SV'.includes(g.f) ? 'complément' : FONCTIONS[g.f];
     let noms = ['sujet', 'verbe', 'complément'];
     if (!cycle2) {
-      /* attribut du sujet : proposé dès qu'il est appris, à la place du verbe (sauf si le groupe est le verbe) */
+      /* attribut du sujet : proposé dès qu'il est appris. « Verbe » est une nature, pas une fonction : jamais proposé ici (v2.19) */
       const attribut = at(ID('attribut')) <= a + 1e-9 && !locked.has(ID('attribut'));
-      noms = [FONCTIONS.S, FONCTIONS.O, FONCTIONS.L, attribut && g.f !== 'V' ? FONCTIONS.A : FONCTIONS.V];
+      noms = [FONCTIONS.S, FONCTIONS.O, FONCTIONS.L, ...(attribut ? [FONCTIONS.A] : [])];
     }
     const explain = g.f === 'S' ? expliqueSujet(s) : g.f === 'V' ? expliqueVerbe(s)
       : expliqueComplement(s, cycle2 ? 'complement' : circ ? 'circonstanciel' : g.f === 'O' ? 'objet' : 'attribut');
     return item(s, {
       ui: 'choix', A: noms.includes(FONCTIONS.A) ? Math.max(s.L, at(ID('attribut'))) : s.L,
-      prompt: frTypo(cycle2 ? 'À quoi sert ce groupe dans la phrase ?' : 'Quelle est la fonction de ce groupe ?'),
-      say: frTypo(`${cycle2 ? 'À quoi sert le groupe' : 'Quelle est la fonction du groupe'} ${cite(bas(g))} ? ${ph.texte}`),
+      prompt: frTypo(cycle2 ? 'Est-ce le sujet, le verbe ou un complément ?' : 'Quelle est la fonction de ce groupe ?'),
+      say: frTypo(cycle2 ? `${ph.texte} ${capFirst(cite(bas(g)))} : est-ce le sujet, le verbe ou un complément ?` : `Quelle est la fonction du groupe ${cite(bas(g))} ? ${ph.texte}`),
       answer: bonne, choices: rng.shuffle(noms).map(x => ({ label: x, value: x })),
       hint: frTypo(INDICE_FONCTION[cycle2 && !'SV'.includes(g.f) ? 'cycle2' : circ ? (apresVerbe(ph) ? 'circApresVerbe' : 'circ')
         : g.f === 'S' && !nominal(g) ? 'sujetPronom' : indirect(g) ? 'indirect' : g.f]), explain: frTypo(explain),

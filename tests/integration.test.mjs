@@ -5,7 +5,7 @@ import { LEGACY_TARGETS } from '../js/core/migrate.js';
 import { STORIES } from '../js/content/stories/index.js';
 import { GAMES, AXIS_GAME, axesOf } from '../js/games/index.js';
 import { hasGenerator, loadGenerator } from '../js/content/index.js';
-import { AXES, CLASS_AXES, CLASSES } from '../js/core/axes.js';
+import { AXES, CLASS_AXES, CLASSES, OFF_RADAR } from '../js/core/axes.js';
 import { makeRng } from '../js/core/rng.js';
 
 test('cibles v11 de la migration = cibles des 27 histoires v11', () => {
@@ -35,10 +35,10 @@ test('chaque jeu : générateur, module, CSS et identifiant cohérents', async (
   }
   for (const [ax, id] of Object.entries(AXIS_GAME)) assert.ok(AXES[ax] && GAMES.some(g => g.id === id), ax);
 });
-test('axes par classe : tous connus, et chaque axe entraîné figure sur un radar', () => {
+test('axes par classe : tous connus, et chaque axe entraîné figure sur un radar (ou dans la liste hors radar)', () => {
   for (const c of CLASSES) for (const s of ['fr', 'ma']) for (const ax of CLASS_AXES[c][s]) assert.ok(AXES[ax], ax);
   for (const g of GAMES.filter(x => x.measure !== false)) for (const c of CLASSES.slice(g.minGrade, (g.maxGrade ?? 4) + 1)) {   /* la dictée ne mesure pas son axe */
-    const all = [...CLASS_AXES[c].fr, ...CLASS_AXES[c].ma];
+    const all = [...CLASS_AXES[c].fr, ...CLASS_AXES[c].ma, ...OFF_RADAR];
     for (const ax of axesOf(g, c)) assert.ok(all.includes(ax), ax + ' absent du radar ' + c);
   }
 });

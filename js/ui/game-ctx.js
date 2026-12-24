@@ -163,10 +163,10 @@ export function buildCtx({ game, makeManche, manche: first, mode = 'libre', head
     /* compagnon du profil actif : { type, worn, stage, name } (relu à chaque appel : stade et accessoires à jour) */
     get pet() { return petOf(getProfile()); },
     /* SVG du compagnon (mountSVG) avec ses accessoires et son stade ; opts de mountSVG : expr, shadow (false quand le
-       jeu pose sa propre ombre au sol), phase, view ; stage peut être forcé */
+       jeu pose sa propre ombre au sol), phase, view ; stage peut être forcé, worn aussi (v2.19 : la casquette du détective) */
     petSVG(size, mood = '', opts = {}) {
       const m = petOf(getProfile());
-      return mountSVG(m.type, m.worn, size, mood, Object.assign({ stage: m.stage }, opts && typeof opts === 'object' ? opts : {}));
+      return mountSVG(m.type, (opts && opts.worn) || m.worn, size, mood, Object.assign({ stage: m.stage }, opts && typeof opts === 'object' ? opts : {}));
     },
     /* ancres du compagnon au repos, à son stade (mountAnchors : bouche, yeux, sommet de tête… en unités du viewBox
        100 × 84 ; × taille / 100 pour des px) — pour viser la bouche, poser un objet sur lui */

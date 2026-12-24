@@ -1,0 +1,163 @@
+/* ============ LA PETITE ÉPICERIE (js/games/epicerie.js) ============
+   La frise de toile, l'étagère et ses étiquettes, le client à gauche, le compagnon à la caisse, le comptoir de bois. Couleurs fixes
+   (JEUX.md §0). --t : le trait ; --mm : un millimètre de pièce à l'écran, tout l'argent garde ses proportions ; --tab : la hauteur du
+   comptoir ; --plan : où vont le client, l'étagère et la caisse. Les plans changent avec la hauteur de la scène (fin du fichier). */
+.ep, .ep-tiroir, .ep-choix { --t: 2.4px solid var(--n-outline); }
+.ep { background: repeating-linear-gradient(90deg, #cdeeda 0 26px, #dcf5e5 26px 52px); }
+.ep text, .ep-prise text { stroke: none; fill: #3a2114; text-anchor: middle; }
+.ep text, .ep-prise text, .ep :is(.ep-prix, .ep-ecran, .ep-puce, .ep-ardoise) { font-family: var(--font-read); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ep svg, .ep-tiroir svg { display: block; overflow: visible; }
+.ep-frise { position: absolute; inset: 0 0 auto; height: 27px; background: linear-gradient(#ff8a73, #ff8a73) 0 0 / 100% 7px no-repeat,
+  radial-gradient(circle at 50% 5px, #ff8a73 16.4px, var(--n-outline) 16.8px 19px, transparent 19.4px) 0 0 / 76px 27px,
+  radial-gradient(circle at 50% 5px, #fffdf6 16.4px, var(--n-outline) 16.8px 19px, transparent 19.4px) 38px 0 / 76px 27px; }
+.ep-tout { --mm: 1.84px; --tab: 34px; --pied: 10px; --sous: 18px; --wc: 94px; --wk: 110px; --tete: 76%; --bas: 106px; --plan: "client rayon caisse" minmax(0, 1fr) / auto minmax(0, 1fr) auto; position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.a-plateau .ep-tout { --tab: 122px; --pied: 19px; }
+.ep-haut { position: relative; flex: 1 1 0; min-height: 0; display: grid; grid-template: var(--plan); align-items: end; column-gap: 5px; padding: 30px 8px 0; }
+.ep-rayon { grid-area: rayon; z-index: 1; align-self: stretch; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: var(--pied); }
+
+/* ---------- l'argent ---------- */
+.ep-sou { width: calc(var(--l) * var(--mm)); height: auto; }
+.ep-vue { flex: none; display: grid; place-items: center; transform: translateY(var(--y, 0)) rotate(var(--r, 0deg)); filter: drop-shadow(0 2px 0 #4a2c1a40); }
+
+/* ---------- l'étagère : les articles debout sur la planche, l'étiquette pendue dessous ---------- */
+.ep-etagere { width: 100%; flex: 0 1 176px; min-height: 0; display: flex; justify-content: center; }
+.ep-article { flex: 1 1 0; min-width: 0; min-height: 0; max-width: 168px; margin: 0; padding: 0; border: 0; background: none; color: inherit; display: flex; flex-direction: column; align-items: center; }
+.ep-image { position: relative; flex: 1 1 0; min-height: 0; width: 100%; background: linear-gradient(var(--n-outline) 2.4px, #dfab6b 0 10px, var(--n-outline) 0) 0 100% / 100% 12.4px no-repeat; }
+.ep-image svg { position: absolute; left: 5px; top: 0; width: calc(100% - 10px); height: calc(100% - 11px); }
+.ep-prix { position: relative; flex: none; margin-top: 7px; padding: 0 10px; border: var(--t); border-radius: 9px; background: #fff0a8; color: #3a2114; font-size: 1.5rem; line-height: 1.32; }
+.ep-prix i { font-style: normal; }
+.ep-article .ep-prix::before { content: ''; position: absolute; left: 50%; top: -10px; height: 9px; border-left: var(--t); }
+.ep:is(.a-3, .a-4, .is-reste, .is-partage, .est-pave.a-2) .ep-prix { font-size: 1.2rem; padding-inline: 6px; }
+/* tout l'article se touche */
+button.ep-article { cursor: pointer; transition: opacity .2s; } button.ep-article:active svg { transform: scale(.94); }
+.ep-etagere.a-4 { flex-basis: 330px; display: grid; grid-template-columns: repeat(2, minmax(0, 168px)); grid-auto-rows: minmax(0, 1fr); gap: 9px 0; }
+.sur-euros .ep-prix i { color: #b23c00; text-decoration: underline 3px; text-underline-offset: 3px; }
+.ep .is-miss, .est-fini > :not(.is-right) { opacity: .4; }
+.ep-article.is-right .ep-prix { background: #dff8d8; color: #1f6b2c; box-shadow: 0 0 0 3px #fffdf6, 0 0 0 6px #2f9e44; }
+
+/* ---------- les étiquettes rondes : combien on en prend, ce qui est posé, ce que cela fait ---------- */
+.ep-puce { padding: 0 11px; border: var(--t); border-radius: 99px; background: #fffdf6; font-size: 1.1rem; line-height: 1.45; }
+.ep-fois { position: absolute; right: 0; top: 0; padding: 0 8px; font-size: 1.25rem; }
+.ep-moitie { order: -1; flex: none; margin-bottom: 6px; background: #c93a26; color: #fff; transform: rotate(-4deg); }
+.ep-total { position: absolute; z-index: 2; left: 50%; top: -17px; transform: translateX(-50%); background: #2f4a43; color: #fffdf6; }
+.ep-total:empty { visibility: hidden; }
+.ep-somme { position: absolute; z-index: 1; left: 50%; top: -17px; transform: translateX(-50%); } .ep-lot .ep-somme { top: auto; bottom: 37px; }
+.ep-total.is-right, .is-right > .ep-somme { background: #dff8d8; color: #1f6b2c; }
+
+/* ---------- la caisse et le compagnon derrière ; place manquante : elle descend derrière le comptoir, l'écran reste ---------- */
+.ep-caisse { grid-area: caisse; position: var(--pk, relative); visibility: var(--vk, visible); justify-self: end; width: var(--wk); max-height: 100%; transition: transform .3s cubic-bezier(.3, 1.6, .5, 1); }
+.est-pave .ep-tout { --wk: 130px; } .est-pave:is(.a-2, .is-reste, .is-partage) .ep-tout { --wk: 114px; }
+.ep-pet { position: absolute; visibility: var(--vp, inherit); left: 3%; bottom: var(--tete); width: 84%; transform: scaleX(-1); transition: bottom .3s; }
+.ep-machine { position: relative; }
+.ep-pet svg, .ep-machine svg, .ep-animal > svg { width: 100%; height: auto; }
+.ep-ecran { position: absolute; right: 8.5%; top: 1.4%; width: 83%; aspect-ratio: 110 / 40; display: flex; align-items: center; justify-content: center; border: var(--t); border-radius: 9px; background: #2f4a43; color: #fffdf6; font-size: 1.3rem; line-height: 1; }
+.est-fait .ep-caisse { transform: translateY(-9px); } .ep-tiroir-caisse { transition: inherit; } .est-fait .ep-tiroir-caisse { transform: translateY(9px); }
+.ep-trou { display: inline-block; min-width: 1.7em; padding: 0 .28em; border-radius: 9px; border: 2.4px dashed #b9d8cc; color: #ffe08a; line-height: 1.2; text-align: center; }
+.ep-trou.is-right { border: var(--t); background: #dff8d8; color: #1f6b2c; }
+.ep .kit-answer { min-width: 62px; min-height: 0; margin: 0; vertical-align: middle; padding: 0 6px; border-width: 2.4px; border-radius: 9px; font-size: 1em; line-height: 1.2; color: var(--n-ink); }
+
+/* ---------- le client, son panier, ce qu'il donne ; les amis qui partagent ---------- */
+.ep-client { grid-area: client; position: var(--pc, relative); visibility: var(--vc, visible); justify-self: start; max-height: 100%; display: flex; flex-direction: column; align-items: center; gap: 7px; }
+.ep-animal { position: var(--pa, relative); visibility: var(--va, inherit); width: var(--wc); margin-bottom: -9px; }
+.ep-panier { position: absolute; right: 0; bottom: 5px; width: 50px; }
+.ep-achats { position: absolute; inset: auto 5px 52%; display: flex; justify-content: center; } .ep-achats svg { flex: 0 1 36px; min-width: 0; height: 30px; }
+.ep-donne { --mm: 1.66px; position: relative; padding: 2px 6px 6px; border: var(--t); border-radius: 13px; background: #fffdf6; text-align: center; font-weight: 700; line-height: 1.35; }
+.is-rendre .ep-donne::after { content: ''; position: absolute; left: 44%; bottom: -8px; width: 11px; height: 11px; border: solid var(--n-outline); border-width: 0 2.4px 2.4px 0; background: #fffdf6; transform: rotate(45deg); }
+.is-reste .ep-donne { margin-bottom: 10px; }
+.ep-amis { width: 96px; padding-bottom: 8px; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.ep-ami { width: 45px; height: 45px; border: var(--t); border-radius: 50%; background: #fffdf6; overflow: hidden; } .ep-ami svg { width: 100%; height: 100%; }
+
+/* ---------- le comptoir de bois et son plateau de feutre ---------- */
+.ep-comptoir { position: relative; flex: none; height: var(--tab); padding: 8px 8px 16px; border-top: var(--t); background: linear-gradient(#e8b87c, #d79c5a calc(100% - 12px), var(--n-outline) 0 calc(100% - 9.6px), #a9713f 0); }
+.ep-plateau { height: 100%; padding: 2px 4px; border: var(--t); border-radius: 13px; background: #a7dcc4; box-shadow: inset 0 3px 0 #4a2c1a26; display: flex; flex-wrap: wrap; place-content: center; align-items: center; gap: 4px 7px; }
+.ep:not(.a-plateau) .ep-plateau { visibility: hidden; }
+.ep-plateau.est-serre { --mm: 1.5px; gap: 0 3px; }
+.ep-ote { min-width: 44px; min-height: 44px; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; }
+/* l'argent à compter est la question : il prend la place */
+.is-compter .ep-tout { --mm: 2.2px; } .is-compter .ep-comptoir { flex: 1.6 1 0; max-height: 236px; } .is-compter .ep-haut { min-height: 78px; }
+
+/* ---------- sous la scène : le tiroir où l'on se sert ---------- */
+.ep-tiroir { --mm: 1.84px; display: grid; gap: 7px; }
+.ep-rang { display: flex; justify-content: center; gap: 6px; }
+.ep-prise { flex: 0 1 54px; min-width: 44px; height: 54px; margin: 0; padding: 2px; border-radius: 13px; border: var(--t); background: #fffdf6; box-shadow: 0 4px 0 var(--n-wood); display: grid; place-items: center; cursor: pointer; }
+.ep-prise.est-billet { flex-basis: 94px; } .ep-prise .ep-sou { max-width: 100%; }
+.ep-prise:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--n-wood); }
+
+/* ---------- deux porte-monnaie ; deux lots ---------- */
+.ep-deux { width: 100%; max-width: 560px; min-height: 0; margin: auto 0; display: flex; justify-content: center; gap: 10px; }
+.is-rouge { --c: #ff6b6b; } .is-bleu { --c: #5aa9ff; } .is-pareil { --c: linear-gradient(90deg, #ff6b6b 50%, #5aa9ff 0); }
+.ep-bourse { --mm: min(2.2px, .53cqw); position: relative; flex: 1 1 0; min-width: 0; margin-top: 15px; padding: 14px 6px 8px; border: var(--t); border-radius: 26px 26px 44px 44px; background: var(--c); display: flex; }
+.ep-bourse.est-petite { --mm: min(1.8px, .4cqw); }
+.ep-bourse::before { content: ''; position: absolute; left: calc(50% - 19px); top: -15px; width: 38px; height: 19px; background: radial-gradient(circle at 10px 9px, #ffd166 6.4px, var(--n-outline) 7px 8.6px, transparent 9.2px), radial-gradient(circle at 27px 9px, #ffd166 6.4px, var(--n-outline) 7px 8.6px, transparent 9.2px); }
+.ep-poche { flex: 1; min-height: 118px; padding: 4px 1px; border: var(--t); border-radius: 14px 14px 32px 32px; background: #fff6e2; display: flex; flex-wrap: wrap; place-content: center; align-items: center; gap: 3px; }
+.ep-bourse.is-right, .ep-lot.is-right .ep-cageot { box-shadow: 0 0 0 4px #fffdf6, 0 0 0 7px #2f9e44; }
+.ep-choix i { display: block; width: 32px; height: 23px; margin: 0 auto 3px; border: var(--t); border-radius: 7px 7px 12px 12px; background: var(--c); }
+.ep-lot { position: relative; flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; }
+.ep-nom { margin-bottom: -10px; z-index: 1; background: #2f4a43; color: #fffdf6; }
+.ep-cageot { flex: 0 1 auto; min-height: 0; width: 100%; padding: 13px 4px 4px; border: 7px solid #c98d4b; outline: var(--t); border-radius: 12px; background: #fff6e2; display: grid; grid-template-columns: repeat(var(--k), minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 4px; }
+.ep-cageot svg { width: 100%; height: 100%; min-height: 0; }
+
+/* ---------- l'ardoise ; la ligne du prix à la somme donnée ---------- */
+.ep-modele { position: absolute; left: calc(50% - 38px); bottom: 0; width: 64px; height: 56px; } .ep-modele svg { width: 100%; height: 100%; }      /* l'article dont parle l'ardoise, posé sur le comptoir */
+.ep-ardoise { margin: auto 0; display: grid; gap: 6px; font-size: 1.36rem; line-height: 1.4; } .ep-ardoise .est-juste { color: #b9f2a8; }
+.ep-ligne { width: 100%; max-width: 460px; min-height: 0; margin: auto 0; } .ep-ligne svg { width: 100%; height: 100%; }
+.ep .est-ecart { fill: #a83420; } .sur-ligne .ep-donne { display: none; }
+
+/* ================= LES PLANS =================
+   une rangée : le client, l'étagère, la caisse (dans .ep-tout). Quand on tape le prix, ou qu'une étiquette est longue, le client s'efface */
+.ep:is(.est-pave, .a-long) .ep-tout { --va: hidden; --pa: absolute; }
+/* ce qui demande toute la largeur reste seul ; un prix à taper garde au moins l'écran de la caisse ; celui qui paie deux articles reste */
+.ep:is(.a-large, .a-ardoise) .ep-tout { --plan: "rayon" minmax(0, 1fr) / minmax(0, 1fr); --vc: hidden; --pc: absolute; --vk: hidden; --pk: absolute; }
+.a-large.est-pave .ep-tout { --plan: "rayon" minmax(0, 1fr) "caisse" 50px / minmax(0, 1fr); --vk: visible; --pk: relative; --vp: hidden; --sous: 0px; }
+.is-rendre.a-large:not(.sur-ligne) .ep-tout { --plan: "client rayon" minmax(0, 1fr) / auto minmax(0, 1fr); --vc: visible; --pc: relative; }
+/* deux rangées, dès que la hauteur le permet : l'étagère au-dessus, le client et la caisse au comptoir */
+@container (min-height: 280px) { .ep.sur-ligne:not(.a-plateau) .ep-tout { --plan: "rayon rayon" minmax(0, 1fr) "client caisse" var(--bas) / 1fr auto; --vc: visible; --vk: visible; --va: visible; --vp: visible; --pc: relative; --pk: relative; --pa: relative; --wc: 112px; --wk: 138px; --sous: 0px; --tete: 40%; } }
+@container (min-height: 326px) {
+  .ep.ep:not(.a-plateau, .a-4) .ep-tout { --plan: "rayon rayon" minmax(0, 1fr) "client caisse" var(--bas) / 1fr auto; --vc: visible; --vk: visible; --va: visible; --vp: visible; --pc: relative; --pk: relative; --pa: relative; --wc: 112px; --wk: 138px; --sous: 0px; --tete: 62%; --pied: 24px; }
+  .ep.a-large:not(.a-plateau, .a-4) .ep-tout { --tete: 40%; --pied: 12px; }
+}
+@container (min-height: 390px) { .ep.sur-ligne.a-plateau .ep-tout { --plan: "rayon rayon" minmax(0, 1fr) "client caisse" var(--bas) / 1fr auto; --vc: visible; --vk: visible; --va: visible; --vp: visible; --pc: relative; --pk: relative; --pa: relative; --wc: 112px; --wk: 138px; --sous: 0px; --tete: 40%; } .ep.a-large:not(.a-plateau, .a-4) .ep-tout { --bas: 144px; --tete: 62%; } }
+@container (min-height: 412px) { .ep.a-large:not(.a-plateau, .a-4, .is-lot) .ep-tout { --bas: 172px; --tete: 76%; } }
+@container (min-height: 440px) { .ep.ep.a-plateau:not(.sur-ligne) .ep-tout { --plan: "rayon rayon" minmax(0, 1fr) "client caisse" var(--bas) / 1fr auto; --vc: visible; --vk: visible; --va: visible; --vp: visible; --pc: relative; --pk: relative; --pa: relative; --wc: 112px; --wk: 138px; --sous: 0px; --tete: 40%; --pied: 30px; } .ep.ep.a-large.a-plateau:not(.sur-ligne) .ep-tout { --bas: 130px; --tete: 48%; } }
+@container (min-height: 520px) { .ep.a-4 .ep-tout { --plan: "rayon rayon" minmax(0, 1fr) "client caisse" var(--bas) / 1fr auto; --vc: visible; --vk: visible; --va: visible; --vp: visible; --pc: relative; --pk: relative; --pa: relative; --wc: 112px; --wk: 138px; --sous: 0px; --bas: 144px; --tete: 62%; } }
+@container (min-height: 326px) { .ep:not(.a-plateau) .ep-amis { width: 200px; } }
+@container (max-height: 325px) { .ep-modele { visibility: hidden; } }
+@container (max-height: 389px) { .is-compter .ep-tout { --tete: 50%; } }
+@container (max-height: 270px) {
+  .ep-amis { width: 114px; gap: 3px; } .ep-ami { width: 35px; height: 35px; }
+  .is-compter .ep-tout { --mm: 1.55px; --vp: hidden; }
+  .ep-frise { transform: translateY(-9px); } .ep-haut { padding-top: 20px; }
+}
+/* très basse : le comptoir s'amincit ; pour poser l'argent, l'article se met à côté de son étiquette */
+@container (max-height: 240px) {
+  .ep-tout { --tab: 25px; --pied: 6px; } .sur-ligne .ep-tout { --tab: 14px; } .a-plateau .ep-tout { --tab: 108px; --mm: 1.6px; --pied: 19px; } .ep-comptoir { padding: 5px 8px 13px; }
+  .est-geste .ep-tout { --va: hidden; --pa: absolute; --vk: hidden; --pk: absolute; }
+  .a-large.est-pave .ep-frise { visibility: hidden; } .a-large.est-pave .ep-haut { padding-top: 6px; }
+  .est-geste .ep-article { flex-direction: row; justify-content: center; gap: 8px; } .est-geste .ep-image { max-width: 84px; height: 100%; background: none; } .est-geste .ep-prix { margin: 0; } .est-geste .ep-prix::before { content: none; }
+}
+/* grand écran : tout grandit ensemble */
+@container (min-height: 460px) and (min-width: 440px) {
+  .ep.ep.ep.ep .ep-tout { --mm: 2.3px; --tab: 44px; --wc: 136px; --wk: 166px; --bas: 128px; } .ep.ep.ep.ep.a-plateau .ep-tout { --tab: 150px; } .ep.ep.ep.ep.a-large:not(.sur-ligne, .a-plateau) .ep-tout { --bas: 190px; } .ep.ep.ep.ep.is-compter .ep-tout { --mm: 2.7px; }
+  .ep-plateau.est-serre { --mm: 2px; } .ep-donne { --mm: 2px; }
+  .ep-ecran { font-size: 1.7rem; } .ep .ep-prix.ep-prix { font-size: 1.75rem; padding-inline: 12px; } .ep-ardoise { font-size: 1.7rem; } .ep-puce { font-size: 1.3rem; }
+  .ep-etagere { flex-basis: 220px; } .ep-article { max-width: 210px; } .ep-poche { min-height: 170px; }
+}
+
+/* ================= « PAS ENCORE APPRIS » =================
+   à côté de « C'est prêt » quand on pose de l'argent ; en haut de la scène quand l'argent occupe le comptoir ; sinon en bas, à la place du client */
+.ep > .ex-later { position: absolute; z-index: 3; left: 8px; top: 2px; }
+.ep:has(> .ex-later) .ep-animal { visibility: hidden; }
+@media (max-height: 800px) and (orientation: portrait), (orientation: landscape) and (max-height: 560px) {
+  .ex-epicerie .ex-main:has(.ep) ~ .ex-side:has(.ex-pad > *) .ex-later { right: auto; width: auto; padding-left: 10px; }
+  .ex-epicerie:not(.is-geste) .ex-main:has(~ .ex-side .ex-later > *) :is(.ep-animal, .ep-donne) { visibility: hidden; }
+  .ex-epicerie:not(.is-geste) .ex-main:has(~ .ex-side .ex-later > *) :is(.ep-rayon, .ep-amis) { padding-bottom: calc(var(--pied) + var(--sous)); }
+  .ex-epicerie.is-geste .ex-side:has(.ex-later) { position: relative; }
+  .ex-epicerie.is-geste .ex-main:has(.ep) ~ .ex-side:has(.ex-pad > *) .ex-later { inset: auto auto 8px 0; padding: 0; } .ex-epicerie.is-geste .kit-later { margin: 0; }
+  .ex-epicerie.is-geste .ex-side:has(.ex-later > *) .ex-pret { width: calc(100% - 184px); margin-left: auto; padding-inline: 4px; }
+}
+/* couché : la colonne est étroite, le tiroir se tasse et la pastille s'écrit sur deux lignes */
+@media (orientation: landscape) and (max-height: 560px) {
+  .ep-tiroir:has(.ep-prise) { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; } .ep-rang:has(.ep-prise) { display: contents; } .ep-prise.ep-prise { flex: 1 1 44px; max-width: 54px; height: 46px; } .ep-prise.est-billet { flex-grow: 3; max-width: 94px; }
+  .ex-epicerie.is-geste .kit-later { width: 108px; padding: 2px 8px; line-height: 1.1; white-space: normal; text-align: left; }
+  .ex-epicerie.is-geste .ex-side:has(.ex-later > *) .ex-pret { width: calc(100% - 114px); white-space: nowrap; }
+}

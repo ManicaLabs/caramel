@@ -72,7 +72,8 @@ test('ctx.petAnchors : ancres au stade du profil (la bouche visée par la clôtu
 test('les six jeux dessinent le compagnon par ctx.petSVG, jamais par mountSVG en direct', () => {
   for (const g of GAMES) {
     const src = read('js/games/' + g.id + '.js');
-    assert.ok(!/\bmountSVG\s*\(/.test(src), g.id + ' appelle mountSVG');
+    /* v2.19 : la Grange montre d'autres animaux à peser (un lapin, un poney), sans habits : un dessin, pas le compagnon */
+    assert.ok(!/\bmountSVG\s*\((?!id\.slice\(1\), \[\])/.test(src), g.id + ' appelle mountSVG');
     assert.ok(/ctx\.petSVG\(/.test(src), g.id + ' : ctx.petSVG');
   }
 });
@@ -100,6 +101,7 @@ test('mouvement réduit dès l’écran d’attente : cache « caramel-motion »
   const at = html.indexOf("localStorage.getItem('caramel-motion')");
   assert.ok(at > 0 && at < css, 'lu dans le script de tête');
   assert.ok(/html\.motion-soft \.boot-horse \{ animation: none; \}/.test(html), 'petit cheval immobile');
+  assert.ok(/html\.motion-soft \.boot-bar i \{ transition: none; \}/.test(html), 'barre de chargement sans glissement');
   assert.ok(/setItem\('caramel-motion', mode\)/.test(read('js/main.js')), 'écrit par main.js');
   const cc = read('css/ui/companion.css');
   assert.ok(/html\.motion-soft \.cc \.cc-gfill, html\.motion-soft \.cc \.cc-grow-fill \{ transition: none; \}/.test(cc), 'jauges');

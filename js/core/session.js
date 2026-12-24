@@ -42,14 +42,16 @@ const REWARD_GAME = 'course';
 
 /* ---------- éligibilité, fraîcheur, poids ---------- */
 function eligible(profile) {
-  const out = [], seen = new Set();
+  const out = [], h = profile && Array.isArray(profile.history) ? profile.history : [];
+  const joue = id => h.reduce((n, e, i) => (e && e.g === id ? i : n), -1);
   for (const g of gamesFor(profile && profile.classe)) {
     /* v2.6 : un jeu qui n'a de sens qu'avec un contenu de l'adulte (la dictée : une liste de mots) n'entre pas sinon */
     if (typeof g.ready === 'function' && !g.ready(profile)) continue;
     for (const axis of axesOf(g, profile && profile.classe)) {
-      if (!axis || seen.has(axis)) continue;
-      seen.add(axis);
-      out.push(typeof g.due === 'function' ? { axis, game: g.id, dueOf: g.due } : { axis, game: g.id });
+      if (!axis) continue;
+      const c = typeof g.due === 'function' ? { axis, game: g.id, dueOf: g.due } : { axis, game: g.id }, i = out.findIndex(o => o.axis === axis);
+      if (i < 0) out.push(c);
+      else if (joue(c.game) < joue(out[i].game)) out[i] = c;          /* v2.20 : deux jeux pour une compétence, le moins récemment joué */
     }
   }
   return out;

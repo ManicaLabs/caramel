@@ -99,7 +99,7 @@ export const NUM_WHOLE = 100;                 /* 0 à 100 : un clip par nombre *
    (+ s, sauf -s -x -z ; -eau → -eaux). */
 const plurals = list => list.flatMap(w => [w, /[sxz]$/.test(w) ? w : /eau$/.test(w) ? w + 'x' : w + 's']);
 /* noms féminins comptés : « une pomme », « vingt-et-une réponses » (aussi js/core/piper-tts.js, prepare) */
-export const FEM_WORDS = new Set(plurals(['pomme', 'étoile', 'réponse', 'dizaine', 'centaine', 'unité', 'minute', 'seconde',
+export const FEM_WORDS = new Set(plurals(['moitié', 'sorte', 'demi-heure', 'brique', 'goutte', 'main', 'carafe', 'pomme', 'étoile', 'réponse', 'dizaine', 'centaine', 'unité', 'minute', 'seconde',
   'heure', 'carotte', 'fraction', 'retenue', 'part', 'botte', 'poule', 'boîte', 'brosse', 'chèvre', 'barre', 'pile', 'ligne',
   'colonne', 'tenue', 'place', 'ferme', 'selle', 'question', 'partie', 'étape', 'mission', 'semaine', 'notion', 'famille',
   'histoire', 'phrase', 'série', 'médaille', 'carte', 'erreur', 'chenille', 'abeille', 'vache', 'graine', 'oie', 'poire',
@@ -116,15 +116,17 @@ export const FEM_WORDS = new Set(plurals(['pomme', 'étoile', 'réponse', 'dizai
   'oreille', 'planche', 'lampe', 'guirlande', 'enveloppe', 'brochette', 'chèvre', 'vitre', 'bûche', 'gourde', 'gomme',
   'règle', 'trousse', 'craie', 'cartouche', 'framboise', 'myrtille', 'noisette', 'part', 'portion', 'parcelle', 'rangée',
   'haie', 'clôture', 'barrière', 'mare', 'rivière', 'montagne', 'colline', 'forêt', 'île', 'école', 'ville', 'rue', 'piste',
-  'semence', 'récolte', 'citerne', 'tonne', 'livre', 'centime',
+  'semence', 'récolte', 'citerne', 'tonne', 'livre',
+  'face', 'arête', 'base', 'diagonale', 'paire', 'façon', 'baguette',
   /* adjectifs des énoncés (« 7 sont rousses » : « une rousse ») */ 'rousse', 'grise', 'blanche', 'noire', 'brune']));
 /* noms masculins qui commencent par une voyelle ou un h muet : « un‿œuf », « un‿euro » (la liaison en [n] ne se fait que
    si « un » est écrit en lettres ; jamais devant un h aspiré : hibou, haricot, hamburger, hérisson… ne sont pas ici) */
-export const MASC_VOWEL = new Set(plurals(['œuf', 'euro', 'enclos', 'âne', 'an', 'arbre', 'oiseau', 'objet', 'enfant', 'élève',
+export const MASC_VOWEL = new Set(plurals(['hectomètre', 'hectolitre', 'adulte', 'œuf', 'euro', 'enclos', 'âne', 'an', 'arbre', 'oiseau', 'objet', 'enfant', 'élève',
   'escargot', 'éléphant', 'agneau', 'abricot', 'ananas', 'aigle', 'avion', 'arrosoir', 'oignon', 'ours', 'os', 'orage',
   'épi', 'étage', 'insecte', 'outil', 'ordinateur', 'ami', 'animal', 'anniversaire', 'atelier', 'élastique', 'écureuil',
   'homme', 'hôtel', 'hectare', 'oursin', 'ouvrier', 'exercice', 'essai', 'écran', 'étui', 'igloo', 'iceberg', 'accessoire',
-  'aliment', 'arc-en-ciel', 'autocollant', 'album', 'abri', 'arbuste', 'épouvantail', 'entrepôt', 'avocat', 'éclair']));
+  'aliment', 'arc-en-ciel', 'autocollant', 'album', 'abri', 'arbuste', 'épouvantail', 'entrepôt', 'avocat', 'éclair',
+  'angle', 'axe', 'hexagone', 'article']));
 const FEM_ONE = new Set([1, 21, 31, 41, 51, 61, 81]);
 /* « neuf ans », « neuf heures » : [nœv] (le phonémiseur ne le fait qu'avec le mot écrit) */
 const NEUF_V = /^(ans?|heures?)$/;
@@ -253,6 +255,12 @@ const SRC = [
     { id: 'cameleon', text: 'Quand les mots s’accordent, le caméléon change de couleur : trouve la bonne réponse !' },
     { id: 'jardin', text: 'Dans mon jardin, chaque bonne réponse fait ouvrir une fleur !' },
     { id: 'radio', text: 'Écoute bien l’histoire à la radio, puis réponds à mes questions !' },
+    { id: 'detective', text: 'Un dossier vient d’arriver : lis bien le texte, puis cherche les indices avec moi !' },
+    { id: 'horloge', text: 'C’est moi qui garde l’horloge du village : règle bien les aiguilles, et la cloche sonne !' },
+    { id: 'mesures', text: 'Bienvenue dans ma grange : mesure, pèse, verse, et trouve la bonne réponse !' },
+    { id: 'envolees', text: 'Le vent adore emporter les lettres de mes mots : regarde-les bien, puis remets-les à leur place !' },
+    { id: 'cerfs', text: 'Bienvenue à l’atelier : trouve les bonnes figures, et mon cerf-volant montera dans le ciel !' },
+    { id: 'epicerie', text: 'Ma petite épicerie est ouverte : compte bien les pièces, et rends la monnaie avec moi !' },
     /* l'orchestre se présente lui-même (js/games/orchestre.js) */
     { id: 'orchestre', text: 'L’orchestre t’attend ! 🎻' },
     { id: 'orchestre-n', text: '{N} dirige les musiciens. À chaque bonne réponse, une note s’ajoute à ta mélodie : à la fin, l’orchestre la joue pour toi !',
@@ -466,7 +474,12 @@ const SRC = [
     { id: 'intro', text: 'Je pars en mission au ranch ! Écoute bien, puis aide-moi à trouver la réponse.' },
     { id: 'schema', text: 'Regarde le dessin : le point d’interrogation, c’est ce qu’on cherche.' },
     { id: 'combien-de-piquets-la-tempet-1miiy', text: 'Combien de piquets la tempête a-t-elle cassés ?' },
-    { id: 'combien-de-litres-de-lait-la-38h6t', text: 'Combien de litres de lait la ferme avait-elle au début ?' },
+    { id: 'laiterie-avant-la-vente', text: 'Combien de litres de lait la laiterie avait-elle avant la vente ?' },
+    { id: 'cooperative-avant-la-vente', text: 'Combien de kilos de blé la coopérative avait-elle avant la vente ?' },
+    { id: 'ble-produit-l-an-dernier', text: 'Combien de kilos de blé la ferme a-t-elle produits l’an dernier ?' },
+    { id: 'ble-produit-cette-annee', text: 'Combien de kilos de blé la ferme a-t-elle produits cette année ?' },
+    { id: 'ble-dans-le-camion', text: 'Combien de kilos de blé reste-t-il dans le camion ?' },
+    { id: 'ble-des-champs', text: 'Combien de kilos de blé le fermier récolte-t-il en tout ?' },
     { id: 'combien-la-marchande-lui-ren-1b5qc', text: 'Combien la marchande lui rend-elle ?' },
     { id: 'combien-de-litres-de-lait-la-exe8v', text: 'Combien de litres de lait la ferme a-t-elle produits l’an dernier ?' },
     { id: 'combien-d-euros-lui-manque-t-1h8c5', text: 'Combien d’euros lui manque-t-il ?' },
@@ -490,7 +503,7 @@ const SRC = [
     { id: 'il-y-a-deux-groupes-de-visit-1ff7k', text: 'Il y a deux groupes de visiteurs : ceux du samedi et ceux du dimanche. On cherche combien il y en a en tout.' },
     { id: 'combien-coute-le-van-1m4tu', text: 'Combien coûte le van ?' },
     { id: 'combien-de-pommes-y-a-t-il-d-1dqu5', text: 'Combien de pommes y a-t-il dans le panier ?' },
-    { id: 'combien-de-fers-a-cheval-pos-1tz6v', text: 'Combien de fers à cheval pose-t-il en tout ?' },
+    { id: 'fers-a-cheval-en-tout', text: 'Combien de fers à cheval faut-il en tout ?' },
     { id: 'combien-de-kilos-de-ble-rest-1ptnt', text: 'Combien de kilos de blé reste-t-il dans le silo ?' },
     { id: 'combien-de-kilos-le-cheval-p-1xiju', text: 'Combien de kilos le cheval pèse-t-il de plus que le poney ?', say: 'Combien de kilos le cheval pèse-t-il de plusse que le poney ?' },
     { id: 'on-compare-deux-poids-on-che-1064u', text: 'On compare deux poids : on cherche l’écart.' },

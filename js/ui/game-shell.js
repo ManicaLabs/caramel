@@ -66,7 +66,13 @@ export const GAME_HELLO = Object.freeze({
   riviere: 'Chaque groupe de mots est une pierre : touche la bonne, et je traverse la rivière !',
   cameleon: 'Quand les mots s’accordent, le caméléon change de couleur : trouve la bonne réponse !',
   jardin: 'Dans mon jardin, chaque bonne réponse fait ouvrir une fleur !',
-  radio: 'Écoute bien l’histoire à la radio, puis réponds à mes questions !'
+  radio: 'Écoute bien l’histoire à la radio, puis réponds à mes questions !',
+  detective: 'Un dossier vient d’arriver : lis bien le texte, puis cherche les indices avec moi !',
+  horloge: 'C’est moi qui garde l’horloge du village : règle bien les aiguilles, et la cloche sonne !',
+  mesures: 'Bienvenue dans ma grange : mesure, pèse, verse, et trouve la bonne réponse !',
+  envolees: 'Le vent adore emporter les lettres de mes mots : regarde-les bien, puis remets-les à leur place !',
+  cerfs: 'Bienvenue à l’atelier : trouve les bonnes figures, et mon cerf-volant montera dans le ciel !',
+  epicerie: 'Ma petite épicerie est ouverte : compte bien les pièces, et rends la monnaie avec moi !'
 });
 /* l'enfant a déjà joué à ce jeu : une partie dans son historique, ou pour la course une histoire déjà lue (⭐ de la v11
    comprises). Les profils d'avant la 2.2.1 n'ont pas de « déjà vu » : la phrase ne leur est pas montrée pour autant. */

@@ -43,7 +43,7 @@
 import { h, svg, clear, loadCSS, dayStr, daysBetween, parseDay, fmtNum, frTypo, weekKey, deNom, sha256Hex } from '../core/util.js';
 import * as store from '../core/store.js';
 import * as router from '../router.js';
-import { radarTemplate, AXES, CLASSES, SUBJECTS } from '../core/axes.js';
+import { radarTemplate, fullTemplate, OFF_RADAR, AXES, CLASSES, SUBJECTS } from '../core/axes.js';
 import { currentValues, referenceValues, inProgress } from '../core/radar-model.js';
 import { mclmExpected, mclmTarget } from '../core/levels.js';
 import { weakKeys } from '../core/leitner.js';
@@ -858,7 +858,7 @@ function briefCard(p, { fresh, playedAny, classe }) {
     : 'pas encore de partie');
   /* compétences : en progrès (tendance) et à travailler (sous ⊕⊕, l'attendu de la classe) ; mêmes libellés que le
      détail par compétence (officiels au CM2) */
-  const tpls = ['fr', 'ma'].map(s => radarTemplate(classe, s));
+  const tpls = ['fr', 'ma'].map(s => fullTemplate(classe, s));
   const axesAll = tpls.flatMap(t => t.axes.map(a => ({ ...a, label: axisLabel(t.official ? a : { ...a, label: AXES[a.id] ? AXES[a.id].label : a.label }) })));
   const vals = Object.assign({}, ...tpls.map(t => currentValues(p, t)));
   const sk = id => (p.skills && p.skills[id]) || null;
@@ -871,7 +871,7 @@ function briefCard(p, { fresh, playedAny, classe }) {
   const upShown = new Set(upAll.slice(0, 2).map(a => a.id));
   if (playedAny) {
     const shown = upAll.slice(0, 2).map(name);
-    if (upAll.length > 2) shown.push(frTypo('et ' + (upAll.length - 2) + (upAll.length - 2 > 1 ? ' autres' : ' autre') + ' (✨ sur les radars)'));
+    if (upAll.length > 2) shown.push(frTypo('et ' + (upAll.length - 2) + (upAll.length - 2 > 1 ? ' autres' : ' autre') + (upAll.slice(2).some(a => OFF_RADAR.includes(a.id)) ? '' : ' (✨ sur les radars)')));
     row('En progrès', shown.length ? items(shown) : 'pas de progression nette pour l’instant');
   }
   let weak = played.filter(a => isNum(vals[a.id]) && vals[a.id] < 2 - 1e-9);
@@ -1040,7 +1040,7 @@ function axisTable(p) {
     h('p', { class: 'pa-note pa-axes-note' }, frTypo('« fiche » : valeur de l’évaluation, pas encore travaillée dans un jeu.')));
   keepOpen(card, 'axes');
   for (const subject of ['fr', 'ma']) {
-    const tpl = radarTemplate(classe, subject);
+    const tpl = fullTemplate(classe, subject);
     const vals = currentValues(p, tpl);
     const ref = referenceValues(p, subject) || {};
     const head = h('div', { role: 'row', class: 'pa-tr pa-thead' },
