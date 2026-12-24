@@ -14,6 +14,13 @@
 .kit-keys .key.ok { grid-column: 1 / -1; font-size: 1.55rem; }
 .kit-keys .key.del { font-size: 1.35rem; }
 .kit-keys .key.kit-comma { font-size: 2.2rem; padding-bottom: .35em; }   /* virgule bien visible */
+/* .kit-4r : quatre rangées au lieu de cinq (v2.21) ; sur un petit téléphone, l'aide affichée poussait le ✓ sous l'écran */
+.kit-4r .kit-keys { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.kit-4r .kit-keys .key.del { grid-area: 1 / 4; }
+.kit-4r .kit-keys > :is(:not(.key), .kit-comma) { grid-area: 2 / 4; }      /* le 🎤, la virgule ou la case vide */
+.kit-4r .kit-keys .key.kit-comma { padding-block: 0 .3em; line-height: .6; }
+.kit-4r .kit-keys .key.ok { grid-area: 3 / 4 / 5 / 5; }
+.kit-4r .kit-keys [data-k="0"] { grid-area: 4 / 1 / 5 / 4; }
 .kit-keys .key.is-pressed { transform: translateY(2px); box-shadow: 0 1px 0 var(--pink-200); background: var(--pink-50); }
 .kit-keys .key.ok:active, .kit-keys .key.ok.is-pressed { box-shadow: 0 1px 0 var(--amber-500); background: var(--amber-300); }
 .kit-key-gap { visibility: hidden; }          /* case vide quand il n'y a pas de virgule */

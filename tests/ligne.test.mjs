@@ -165,18 +165,17 @@ function checkItem(it, A, ctx = `A=${A}`) {
   }
   /* explication : égalités vraies, et elle donne la réponse */
   const nEq = checkEqualities(it.explain, `${ctx} explain ${it.key}`);
-  const fromZero = /après 0\b/.test(it.explain) && !/\b0 \+/.test(it.explain);
+  const fromZero = /(après|partir de) 0\b/.test(it.explain) && !/\b0 \+/.test(it.explain);
   if (d.snap && !fromZero && (it.kind !== 'fraction' || d.value > 1)) assert.ok(nEq >= 1, `${ctx} l'explication montre le calcul : ${it.explain}`);
   assert.ok(d.value > 0, `${ctx} jamais de cible sur l'origine 0`);
   assert.ok(!/(^|[^\d,])0 [+−] /.test(it.explain), `${ctx} pas de « 0 + … » : ${it.explain}`);
   checkEqualities(it.hint, `${ctx} hint ${it.key}`);
   assert.ok(tokens(it.explain).includes(d.text), `${ctx} l'explication donne ${d.text} : ${it.explain}`);
-  /* l'indice ne donne pas la réponse (sauf si elle se confond avec le pas ou figure dans la consigne) */
+  /* l'indice ne donne pas la réponse, même quand elle se confond avec le pas (24/12/2026 : « on avance de 1/6 », réponse 1/6) */
   if (d.mode === 'lire') {
-    const step = it.kind === 'fraction' ? `1/${d.den}` : fmtNum(plane.minor);
     /* les nombres de l'indice, hors comptes d'intervalles (« il y a 10 petits intervalles », « en 4 parts ») */
-    const h = it.hint.replace(/il y a \d+ (petits )?intervalles/g, '').replace(/en \d+ parts/g, '').replace(/en \d+ pour/g, '');
-    assert.ok(!tokens(h).includes(d.text) || d.text === step, `${ctx} l'indice révèle ${d.text} : ${it.hint}`);
+    const h = it.hint.replace(/il y a \d+ (petits |grands )?(intervalles|bonds)/g, '').replace(/en \d+( parts| pour|\.)/g, '');
+    assert.ok(!tokens(h).includes(d.text), `${ctx} l'indice révèle ${d.text} : ${it.hint}`);
   }
 }
 function checkBounds(it, A, ctx) {
@@ -333,6 +332,16 @@ test('ligne : explications détaillées (exemples)', () => {
     if (/^Le drapeau est \d+ petits? piquets? (après|avant) \d+\u202f: \d+ [+−] \d+ = \d+\.$/.test(it.explain)) found++;
   }
   assert.ok(found >= 3, 'explication de comptage au CP');
+  /* textes courts, comme dans les autres jeux (aide 110, explication 160) ; au-delà : seulement les très grands nombres du CM2 */
+  let n = 0, longs = 0;
+  for (let s = 0; s < 3000; s++) {
+    const A = 5.6 * (s % 113) / 112, it = L.gen(A, makeRng(`court${s}`));
+    n++;
+    if (it.explain.length > 160) { longs++; assert.ok(A >= 3.9 && it.explain.length <= 230, `A=${A} (${it.explain.length}) ${it.explain}`); }
+    assert.ok(it.hint.length <= 118, `A=${A} (${it.hint.length}) ${it.hint}`);
+    assert.ok(A >= 1 || !/\bfont\b/.test(it.explain), `au CP, le compte suffit : ${it.explain}`);
+  }
+  assert.ok(longs < n * 0.05, `${longs} explications trop longues sur ${n}`);
   /* décimaux : lecture en unités de numération */
   const it = L.gen(3.3, makeRng(4), { kind: 'decimal', mode: 'lire' });
   assert.match(it.explain, /(dixième|centième)s?\)\.$/);

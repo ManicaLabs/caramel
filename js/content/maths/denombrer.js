@@ -128,17 +128,18 @@ const TIRE = {
 
 /* ================= COMPTER ================= */
 function indice(o, c, { rangees, desordre }) {
-  const trop = rangs(c).find(r => c[r] > 10), vides = rangs(c).filter((r, i) => i && !c[r]), n = valeur(c), seuls = o[1][1] ? ' seules' : ' seuls';
-  if (rangs(c).length === 1) return rangees ? `Chaque rangée pleine contient ${nb(5, o[1][0])} : compte de cinq en cinq.`
+  const trop = rangs(c).find(r => c[r] > 10), vides = rangs(c).filter((r, i) => i && !c[r]), n = valeur(c), seuls = o[1][1] ? ' seules' : ' seuls', garde = 'Un zéro garde chaque place vide.';
+  if (rangs(c).length === 1) return rangees ? (n < 10 ? `La première rangée contient ${nb(5, o[1][0])} : continue à compter après cinq.`
+    : `Chaque rangée pleine contient ${nb(5, o[1][0])} : compte de cinq en cinq${n % 5 ? `, puis ajoute ${n % 5 > 1 ? `les ${o[1][0]}s qui restent` : 'ce qui reste'}` : ''}.`)
     : `Touche chaque ${o[1][0]} une seule fois en comptant.`;
   if (trop) {
     const [p, f] = o[trop * 10];
-    return `Avec ${nb(10, o[trop][0])}${trop > 1 ? '' : seuls}, tu ${LIENS.includes(p) ? 'fais' : 'remplis'} ${un(f)} ${p}.`;
+    return `Avec ${nb(10, o[trop][0])}, tu peux encore ${LIENS.includes(p) ? 'faire' : 'remplir'} ${un(f)} ${p}.`;
   }
-  if (desordre) return 'Cherche d’abord les plus gros paquets, puis les plus petits.';
+  if (desordre) return `Cherche d’abord les plus gros paquets, puis les plus petits.${vides.length ? ' ' + garde : ''}`;
   if (n < 20) return `${o[10][1] ? 'Une' : 'Un'} ${o[10][0]}, c’est déjà 10 : continue à compter après 10.`;
   if (rangs(c)[0] === 10) return `Compte les ${o[10][0]}s de dix en dix.${c[1] ? ` Ajoute ensuite les ${o[1][0]}s${seuls}.` : ''}`;
-  if (vides.length) return vides.length > 1 ? 'Il y a des places vides : un zéro garde chaque place vide.' : `Une place est vide. Un zéro garde la place ${PLACE[vides[0]]}.`;
+  if (vides.length) return vides.length > 1 ? garde : `Une place est vide. Un zéro garde la place ${PLACE[vides[0]]}.`;
   return `Compte les ${o[rangs(c)[0]][0]}s, puis les paquets plus petits.`;
 }
 function pourquoi(o, c, { rangees }) {
@@ -175,7 +176,7 @@ const preparer = (tire, sans) => ({ rng }) => {
   return { id: `${n}:${objet}:${sans ? 's' + haut * 10 : 'c'}`, ui: 'geste', answer: n, prompt, say: `${prompt} ${rappel(o, Object.fromEntries(prises.map(r => [r, 1])))}`,
     hint: sans ? `${nb(10, moyen)} de ${fmtNum(haut)}, c’est déjà ${nb(haut * 10, o[1][0])}.`
       : haut === 10 ? `Cherche combien il y a de dizaines dans ${n}. ${capFirst(un(o[10][1]))} ${moyen}, c’est une dizaine.`
-        : `Regarde chaque chiffre de ${fmtNum(n)} : il compte les paquets à prendre.${/0/.test(n) ? ' Un zéro veut dire : aucun.' : ''}`,
+        : `Regarde chaque chiffre de ${fmtNum(n)} : il te dit combien de paquets prendre.${/0/.test(n) ? ' Un zéro veut dire : aucun.' : ''}`,
     explain: `${quoi}, c’est ${detail(o, c)}.`, data: { objet, n, prises, ...(sans ? { sans: haut * 10 } : {}) } };
 };
 const MANQUE = rng => rng.pick([() => ({ 10: rng.int(11, 14), 1: rng.int(0, 3) }), () => ({ 100: rng.int(11, 13), 10: rng.int(0, 2), 1: rng.int(0, 2) })])();
@@ -188,7 +189,7 @@ const paquets = (tailles, de, a) => ({ rng }) => {
   do { n = rng.int(de, a); } while (n % taille === 0 && rng.chance(0.8));
   const bon = Math.floor(n / taille), reste = n % taille;
   return { id: `${n}:${objet}:p${taille}`, ui: 'pave', answer: bon,
-    prompt: `${nb(n, nom)} : combien de ${p}s de ${fmtNum(taille)} ${f ? 'pleines' : 'pleins'} ?`,
+    prompt: `${nb(n, nom)} : combien de ${p}s de ${fmtNum(taille)} remplis-tu ?`,
     say: `Tu as ${nb(n, nom)}. Combien peux-tu remplir de ${p}s de ${fmtNum(taille)} ?`,
     hint: bon < 10 ? `Pour remplir ${un(f)} ${p}, il faut ${nb(taille, nom)}. Combien de fois est-ce possible ?`
       : `${nb(taille * 10, nom)} remplissent déjà ${nb(10, p)} : ne les oublie pas.`,

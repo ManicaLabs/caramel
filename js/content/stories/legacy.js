@@ -1,25 +1,25 @@
 /* ============ HISTOIRES v11 (27) — « La course de Caramel » ============
    Copie VERBATIM du tableau STORIES de la v11.3 (commit c5bd8d1, index.html) : mêmes ids
    (les ⭐ migrées y sont attachées), emoji, titres, cibles de Zip, paliers need, décors et textes,
-   au caractère près (vérifié par tests/stories.test.mjs). Seul le champ v11 « best » disparaît
-   (les ⭐ vivent dans profile.wallet.stars) ; deux champs s'ajoutent :
+   au caractère près, sauf les phrases reformulées depuis (vérifié par tests/stories.test.mjs).
+   Seul le champ v11 « best » disparaît (les ⭐ vivent dans profile.wallet.stars) ; deux champs s'ajoutent :
      lvl   = niveau absolu A de lecture (0 = rentrée CP … 5 = fin CM2, cf. core/levels.js) ;
      world = monde de la carte (cf. WORLDS dans ./index.js).
    Textes lus à voix haute : ni apostrophe ni trait d'union (contrainte reco vocale, CDC v11 §8).
    Jetons de template : {P} héros · {N} compagnon · {leM}/{LeM}/{sonM}/{SonM}/{duM} · {ilM}/{IlM}
    {El}/{el}/{fiere} (genre du héros) · {contentM}{surprisM}{legerM}{rassureM}{fascineM} (genre de la monture).
-   NE PAS MODIFIER les textes : toute retouche casserait la parité v11 (et les ⭐ déjà gagnées). */
+   Les ⭐ tiennent aux ids : ne jamais en changer. Une phrase retouchée se note dans V2_REWRITES (tests/stories.test.mjs). */
 
 export const LEGACY_STORIES = [
   /* ---------- Premiers galops 🐣 (ex-CE1 v11) · lvl 1,2 → 1,7 ---------- */
   { id:'ce1-carotte', emoji:'🥕', title:'La carotte du matin', target:30, need:0, lvl:1.2, world:'galops',
     theme:{ sky:['#7dd3fc','#bae6fd'], ground:['#86efac','#4ade80'], obstacle:'🌿',
       decos:[{e:'☀️',x:88,top:5,s:1.6},{e:'🏡',x:8,top:16,s:1.9},{e:'🐔',x:64,bot:5,s:1},{e:'🥕',x:34,bot:6,s:.9}] },
-    text:"{P} ouvre la grande porte de la ferme. {SonM} {N} attend près du pré. {El} lui donne une carotte orange. {N} croque la carotte très fort. {IlM} est {contentM}. Ensuite, {ils} partent jouer dans le pré vert." },
+    text:"{P} ouvre la grande porte de la ferme. {SonM} {N} attend près du pré. {P} lui donne une carotte orange. {N} croque la carotte très fort. {IlM} est {contentM}. Ensuite, {ils} partent jouer dans le pré vert." },
   { id:'ce1-bain', emoji:'🛁', title:'Le grand bain', target:33, need:0, lvl:1.3, world:'galops',
     theme:{ sky:['#bae6fd','#e0f2fe'], ground:['#86efac','#4ade80'], obstacle:'🫧',
       decos:[{e:'☀️',x:88,top:5,s:1.5},{e:'🫧',top:10,s:1.1,drift:26},{e:'🪣',x:70,bot:5,s:1.1},{e:'💦',x:22,top:24,s:1}] },
-    text:"Ce matin, {N} est {pleinM} de boue. {P} prépare un grand bain tiède. {El} frotte le dos, les jambes et la tête. {N} secoue tout son corps et envoie des gouttes partout ! {P} rit très fort. Maintenant, {leM} est {toutM} propre et {toutM} {douxM}." },
+    text:"Ce matin, {N} est {pleinM} de boue. {P} prépare un grand bain tiède. {El} lui frotte le dos, les jambes et la tête. {N} secoue tout son corps et envoie des gouttes partout ! {P} rit très fort. Maintenant, {leM} est {toutM} propre et {toutM} {douxM}." },
   { id:'ce1-verger', emoji:'🍏', title:'Les pommes du verger', target:36, need:0, lvl:1.4, world:'galops',
     theme:{ sky:['#93c5fd','#bfdbfe'], ground:['#86efac','#22c55e'], obstacle:'🍏',
       decos:[{e:'🌳',x:10,top:18,s:2},{e:'🌳',x:80,top:20,s:1.8},{e:'🍏',x:46,top:26,s:1},{e:'🐝',top:12,s:1,drift:28}] },
@@ -42,7 +42,7 @@ export const LEGACY_STORIES = [
   { id:'pomme', emoji:'🍎', title:'{N} {leM}', target:40, need:0, lvl:2, world:'trot',
     theme:{ sky:['#7dd3fc','#bae6fd'], ground:['#86efac','#4ade80'], obstacle:'🌿',
       decos:[{e:'☀️',x:88,top:5,s:1.6},{e:'☁️',top:6,s:1.4,drift:38},{e:'☁️',top:20,s:1.1,drift:55},{e:'🌼',x:8,bot:6,s:1},{e:'🌻',x:68,bot:5,s:1.1}] },
-    text:"{P} arrive à la ferme ce matin. {SonM} {N} attend près de la barrière. {El} brosse {sonM} doucement et lui donne une pomme bien rouge. {N} remue la queue car {ilM} est {contentM}. Ensuite, {P} pose la selle et met son casque pour la promenade." },
+    text:"{P} arrive à la ferme ce matin. {SonM} {N} attend près de la barrière. {El} brosse {sonM} doucement et lui donne une pomme bien rouge. {N} fait un petit saut car {ilM} est {contentM}. Ensuite, {P} pose la selle et met son casque pour la promenade." },
   { id:'foret', emoji:'🌳', title:'Promenade en forêt', target:44, need:0, lvl:2.07, world:'trot',
     theme:{ sky:['#93c5fd','#bfdbfe'], ground:['#4ade80','#16a34a'], obstacle:'🌿',
       decos:[{e:'🌳',x:6,top:24,s:1.9},{e:'🌲',x:84,top:22,s:1.9},{e:'🐦',top:10,s:1,drift:30},{e:'🍄',x:58,bot:5,s:.9}] },
@@ -76,7 +76,7 @@ export const LEGACY_STORIES = [
   { id:'neige', emoji:'❄️', title:'La neige magique', target:62, need:12, lvl:2.57, world:'grand-galop',
     theme:{ sky:['#e0f2fe','#f8fafc'], ground:['#f1f5f9','#cbd5e1'], obstacle:'❄️',
       decos:[{e:'⛄',x:82,bot:6,s:1.8},{e:'❄️',top:8,s:1,drift:24},{e:'❄️',top:22,s:1.2,drift:36},{e:'🌨️',x:10,top:6,s:1.3}] },
-    text:"Ce matin, la ferme est toute blanche. La neige tombe doucement du ciel gris. {N} souffle des petits nuages de vapeur avec son nez. {P} lance une boule de neige, et {leM} saute pour la toucher du bout du museau. Ensuite, {ils} dessinent des traces rigolotes dans la poudre blanche, puis {ils} rentrent bien au chaud." },
+    text:"Ce matin, la ferme est toute blanche. La neige tombe doucement du ciel gris. {N} souffle de petits nuages de vapeur avec son nez. {P} lance une boule de neige, et {leM} saute pour la toucher du bout du museau. Ensuite, {ils} dessinent des traces rigolotes dans la poudre blanche, puis {ils} rentrent bien au chaud." },
   { id:'montagne', emoji:'⛰️', title:'Le sommet de la montagne', target:64, need:15, lvl:2.64, world:'grand-galop',
     theme:{ sky:['#bfdbfe','#dbeafe'], ground:['#d6d3d1','#a8a29e'], obstacle:'🪨',
       decos:[{e:'🏔️',x:8,top:10,s:2.2},{e:'⛰️',x:68,top:14,s:2},{e:'🦅',top:8,s:1.2,drift:30},{e:'🌲',x:44,top:28,s:1.3}] },
@@ -116,17 +116,17 @@ export const LEGACY_STORIES = [
   { id:'cm1-chouette', emoji:'🦉', title:'La chouette blanche', target:84, need:41, lvl:3.48, world:'emerite',
     theme:{ sky:['#1e293b','#334155'], ground:['#14532d','#052e16'], obstacle:'🌿',
       decos:[{e:'🦉',x:78,top:14,s:1.6},{e:'🌲',x:8,top:18,s:2},{e:'🌲',x:30,top:22,s:1.6},{e:'🌕',x:60,top:6,s:1.2}] },
-    text:"Un soir, {P} rentre tard par le sentier de la forêt. La lumière baisse, les ombres des arbres deviennent longues et mystérieuses. Une chouette blanche se pose alors sur une branche basse et hulule doucement, comme pour dire bonjour. Chaque fois que {leM} avance, la chouette vole un peu plus loin et attend. {P} comprend que la chouette montre le chemin. {Ils} suivent leur guide entre les fougères, passent un vieux tronc couché, et retrouvent enfin la lumière chaude de la ferme. Avant de partir, la chouette fait trois grands cercles dans le ciel étoilé. {P} promet de revenir la saluer, et {N} hoche la tête, comme pour promettre aussi." },
+    text:"Un soir, {P} et {N} rentrent tard par le sentier de la forêt. La lumière baisse, les ombres des arbres deviennent longues et mystérieuses. Une chouette blanche se pose alors sur une branche basse et hulule doucement, comme pour dire bonjour. Chaque fois que {leM} avance, la chouette vole un peu plus loin et attend. {P} comprend que la chouette montre le chemin. {Ils} suivent leur guide entre les fougères, passent un vieux tronc couché, et retrouvent enfin la lumière chaude de la ferme. Avant de partir, la chouette fait trois grands cercles dans le ciel étoilé. {P} promet de revenir la saluer, et {N} hoche la tête, comme pour promettre aussi." },
   { id:'cm1-riviere', emoji:'🌉', title:'La rivière en colère', target:90, need:45, lvl:3.62, world:'emerite',
     theme:{ sky:['#bfdbfe','#dbeafe'], ground:['#60a5fa','#2563eb'], obstacle:'🪨',
       decos:[{e:'🌉',x:12,top:16,s:1.8},{e:'🌊',top:26,s:1.1,drift:30},{e:'🪨',x:70,bot:6,s:1},{e:'🌲',x:88,top:20,s:1.5}] },
-    text:"Au printemps, la rivière déborde et emporte le petit pont de bois. De ce côté, impossible de rejoindre le village pour la fête. {P} observe le courant, réfléchit, puis remarque un endroit où la rivière devient large et peu profonde. Prudemment, {N} entre dans la rivière fraîche, un pas après un autre. Les cailloux roulent sous ses pattes, mais {ilM} garde son calme et son équilibre. Au milieu, le courant pousse plus fort, alors {P} serre les jambes et garde le cap. {Ils} atteignent enfin la rive opposée, avec une grande fierté. Au village, tout le monde applaudit les {herosD} du jour, et la fête peut commencer." },
+    text:"Au printemps, la rivière a débordé et a emporté le petit pont de bois. Maintenant, elle est redevenue calme, mais, de ce côté, impossible de rejoindre le village pour la fête. {P} observe le courant, réfléchit, puis remarque un endroit où la rivière devient large et peu profonde. Prudemment, {N} entre pas à pas dans la rivière fraîche. Les cailloux roulent sous ses pattes, mais {ilM} garde son calme et son équilibre. Au milieu, le courant pousse un peu, alors {P} serre les jambes et garde le cap. {Ils} atteignent enfin la rive opposée, avec une grande fierté. Au village, tout le monde applaudit les {herosD} du jour, et la fête peut commencer." },
   { id:'cm1-phare', emoji:'🗼', title:'La lumière du phare', target:95, need:50, lvl:3.76, world:'emerite',
     theme:{ sky:['#fda4af','#fecdd3'], ground:['#fde68a','#fbbf24'], obstacle:'🌊',
       decos:[{e:'🗼',x:84,top:8,s:2},{e:'⛵',top:22,s:1.2,drift:40},{e:'🌅',x:10,top:8,s:1.5},{e:'🐚',x:40,bot:5,s:.9}] },
-    text:"Cet été, {P} et {N} découvrent un vieux phare posé au bout de la falaise. Le gardien, un vieil homme au sourire doux, raconte que la lampe ne fonctionne plus depuis des semaines. Or, ce soir, un bateau de pêcheurs doit rentrer au port dans la nuit noire. {P} propose son aide aussitôt. Ils montent ensemble le grand escalier en colimaçon, portent la nouvelle ampoule, et resserrent chaque vis avec patience. Quand la nuit tombe, une immense lumière balaie enfin la mer. Au loin, le bateau répond par trois coups de corne joyeux. Le gardien serre la main à {P}, caresse doucement {N}, et leur offre le plus beau des mercis : un coucher de soleil depuis le sommet du phare." },
+    text:"Cet été, {P} et {N} découvrent un vieux phare posé au bout de la falaise. Le gardien, un vieil homme au sourire doux, raconte que la lampe ne fonctionne plus depuis des semaines. Or, ce soir, un bateau de pêcheurs doit rentrer au port dans la nuit noire. {P} propose son aide aussitôt. Ils montent ensemble le grand escalier en colimaçon, qui tourne comme une coquille, portent la nouvelle ampoule, et resserrent chaque vis avec patience. Quand la nuit tombe, une immense lumière balaie enfin la mer. Au loin, le bateau répond par trois coups de corne joyeux. Le gardien serre la main à {P}, caresse doucement {N}, et leur offre le plus beau des mercis : un ciel rempli de mille étoiles, vu depuis le sommet du phare." },
   { id:'cm1-aurore', emoji:'🌌', title:'Les lumières du nord', target:100, need:55, lvl:3.9, world:'emerite',
     theme:{ sky:['#0f172a','#1e1b4b'], ground:['#f1f5f9','#cbd5e1'], obstacle:'❄️',
       decos:[{e:'🌌',x:20,top:6,s:1.6},{e:'⭐',x:60,top:10,s:1},{e:'🌠',top:8,s:1.2,drift:18},{e:'❄️',x:80,top:20,s:1}] },
-    text:"Une légende raconte que, une nuit par an, le ciel du nord se remplit de couleurs dansantes. Cette nuit est arrivée. {P} prépare deux couvertures chaudes, un thermos de chocolat, et guide {N} vers le sommet de la colline. Le froid pique les joues, mais le spectacle mérite chaque pas. Vers minuit, un premier ruban vert ondule entre les étoiles, puis un voile rose, puis un fleuve violet qui traverse tout le ciel. {N} lève la tête, {fascineM}, les yeux remplis de lumière. {P} murmure que certaines merveilles se méritent avec de la patience. {Ils} restent là longtemps, dans un silence heureux, pendant que le ciel peint pour {eux} le plus beau tableau du monde." }
+    text:"Selon une légende, une nuit par an, le ciel du nord se remplit de couleurs dansantes. Cette nuit est arrivée. {P} prépare deux couvertures chaudes, un thermos de chocolat, et guide {N} vers le sommet de la colline. Le froid pique les joues, mais le spectacle mérite chaque pas. Vers minuit, un premier ruban vert ondule entre les étoiles, puis un voile rose, puis un fleuve violet qui traverse tout le ciel. {N} lève la tête, {fascineM}, les yeux remplis de lumière. {P} murmure que certaines merveilles se méritent avec de la patience. {Ils} restent là longtemps, dans un silence heureux, pendant que le ciel peint pour {eux} le plus beau tableau du monde." }
 ];

@@ -705,14 +705,19 @@ const SRC = [
     'écris seulement son chiffre des unités et garde les dizaines en retenue.',
     'N’oublie pas la retenue écrite en haut de la colonne.', 'Ajoute les chiffres de la colonne.',
     /* tables : astuces et explications (js/content/maths/faits.js) */
-    'Pense à tes dix doigts : lève-en', 'Combien en reste-t-il de baissés ?', 'donc le nombre qui manque est', 'De', 'à',
+    'Lève', 'doigts.', 'doigt.', 'Sur tes dix doigts, combien restent baissés ?', 'donc le nombre qui manque est', 'De', 'à',
     'c’est le double', 'c’est le double de', 'il y a', 'Donc', 'dizaines.', 'unités.', 'dizaines et',
     /* pommes : « Ajouter 1, c'est trouver le nombre qui vient juste après. » (js/content/maths/procedures.js) */
     'Ajouter', 'Enlever', { id: 'trouver-apres-f', text: 'c’est trouver le nombre qui vient juste après.' },
     { id: 'trouver-avant-f', text: 'c’est trouver le nombre qui vient juste avant.' }, 'Juste après', 'Juste avant', 'vient',
     /* clôture : astuces et explications (js/content/maths/ligne.js) */
-    'Entre', 'petits intervalles :', 'chaque petit piquet vaut', 'Le drapeau est', 'petits piquets après', 'petit piquet après',
-    'petits piquets avant', 'piquets après', 'est entre', 'il faut avancer de', 'petits piquets font'
+    'Entre', 'petits intervalles :', 'd’un petit piquet au suivant, on avance de', 'petits bonds.', 'À chaque bond, on avance de', 'à partir de', 'Le drapeau est', 'petits piquets après', 'petit piquet après',
+    'petits piquets avant', 'piquets après', 'est entre', 'il faut avancer de', 'il faut reculer de', 'petits piquets.', 'petit piquet.', 'petits piquets font',
+    'On avance de', 'à chaque petit piquet', 'à chaque petit piquet.', 'à chaque piquet', 'à chaque piquet.', 'à chaque piquet, petit ou grand.', 'petit piquet avant', 'piquet après', 'piquet avant',
+    'piquets avant', 'piquets.', 'piquet.', 'piquets font', 'c’est le nombre', 'bonds.', 'intervalles :', 'intervalles.', 'est plus grand que', 'est plus petit que', 'continue après', 'cherche avant',
+    'D’un piquet au suivant, on passe de', 'd’un piquet au suivant, on avance de', 'de combien avance-t-on ?', 'De combien avance-t-on à chaque bond ?', 'De combien avance-t-on à chaque piquet ?',
+    'De combien avance-t-on de', 'deux piquets voisins ?', 'Compte ensuite jusqu’au drapeau.', 'Trouve les piquets', 'est entre les deux.', 'Le milieu de ces deux piquets vaut',
+    'est un peu avant le milieu, plus près de', 'est un peu après le milieu, plus près de'
   ])
 ];
 
@@ -740,7 +745,7 @@ function numberEntries() {
 
 /* v2.15, le Train des sons (js/content/fr/sons.js) : consignes, mots, lettres et syllabes isolées. Une syllabe seule trompe Piper
    (« dan » lu [dan], « to » [tu], « é » « e accent aigu ») : ses phonèmes sont alors donnés entre [[ ]] */
-const SYL_SAY = { be: 'bˈə', bre: 'bʁˈə', che: 'ʃˈə', gne: 'ɲˈə', gre: 'ɡʁˈə', vre: 'vʁˈə', dan: 'dˈɑ̃', fan: 'fˈɑ̃', man: 'mˈɑ̃', do: 'dˈo', to: 'tˈo', 'lèy': 'lˈɛj',
+const SYL_SAY = { be: 'bˈə', bre: 'bʁˈə', che: 'ʃˈə', gne: 'ɲˈə', gi: 'ɡˈi', gre: 'ɡʁˈə', vre: 'vʁˈə', dan: 'dˈɑ̃', fan: 'fˈɑ̃', man: 'mˈɑ̃', do: 'dˈo', to: 'tˈo', 'lèy': 'lˈɛj',
   'vèy': 'vˈɛj', reuy: 'ʁˈœj', nours: 'nˈuʁs', ros: 'ʁˈɔs', tus: 'tˈys', gnon: 'ɲˈɔ̃', 'gné': 'ɲˈe', 'é': 'ˈe' };
 const capital = s => s.charAt(0).toUpperCase() + s.slice(1);
 const TRAIN = [
@@ -854,7 +859,7 @@ const SKIP = 1000;
 /* nombre suivi du nom qu'il compte (même groupe, sans ponctuation entre eux) : les clips des nombres sont enregistrés
    seuls (« six » [sis]) ; devant une consonne, six, huit, dix → variante -pc (« six pommes » [si]) ; devant une voyelle,
    la liaison (« trois unités » [z], « vingt euros » [t], « un intervalle » [n]) n'est pas enregistrée → téléphone */
-const NOUN_C = /^(pommes?|réponses?|dizaines?|centaines?|milliers?|petits?|piquets?|doigts|minutes?|secondes?|carottes?|fractions?)$/;
+const NOUN_C = /^(pommes?|réponses?|dizaines?|centaines?|milliers?|petits?|piquets?|bonds?|doigts|minutes?|secondes?|carottes?|fractions?)$/;
 const NOUN_V = /^(unités?|intervalles?|euros?|étoiles?|heures?|ans)$/;
 const END_C = /(^|[\s-])(six|huit|dix)$/;
 const END_V = /(^|[\s-])(un|deux|trois|six|dix|vingts?|cents?)$/;

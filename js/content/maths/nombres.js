@@ -124,11 +124,43 @@ export function moteur(axe, notions, gabarits) {
   };
 }
 /* bonne réponse et mauvaises, mélangées : n choix au plus, de valeurs (val) et d'étiquettes toutes différentes ; fausses est
-   dans l'ordre de préférence (les vraies erreurs d'abord) */
-export function qcm(rng, bonne, fausses, n = 4, val = c => c.value) {
-  const out = [bonne];
-  for (const f of fausses) if (out.length < n && !out.some(c => val(c) === val(f) || c.label === f.label)) out.push(f);
-  return rng.shuffle(out);
+   dans l'ordre de préférence (les vraies erreurs d'abord) : la première est toujours gardée, puis les suivantes, tant que rien ne
+   trahit la bonne réponse à qui choisit sans lire la question :
+   · son rang parmi les nombres proposés est tiré au sort (la première erreur reste de son côté), sinon elle est presque toujours au
+     milieu ;
+   · duo { coupe: c => [haut, bas], colle: (haut, bas) => choix ou null }, pour une réponse en deux morceaux (fraction, heures et
+     minutes, euros et centimes) : quand chaque erreur n'a qu'un morceau de faux, la bonne réponse est celle qui ressemble le plus
+     aux autres (92 % des fractions de la clôture, 82 % des heures, avant la v2.21). Les erreurs sont donc croisées entre elles */
+export function qcm(rng, bonne, fausses, n = 4, val = c => c.value, duo = null) {
+  const lot = [], ajoute = f => { if (f && ![bonne, ...lot].some(c => val(c) === val(f) || c.label === f.label)) lot.push(f); };
+  fausses.forEach(ajoute);
+  if (duo) { const m = lot.slice(0, 5).map(duo.coupe); for (const [haut] of m) for (const [, bas] of m) ajoute(duo.colle(haut, bas)); }
+  const ordre = c => [val(c), c.value, c.v].find(Number.isFinite), apres = lot.length && ordre(lot[0]) < ordre(bonne) ? 1 : 0;
+  const vise = rng.int(apres, n - 2 + apres);
+  let garde = lot.slice(0, n - 1), essais = 0, trouve = false;
+  for (const l of combinaisons(lot, n - 1)) {
+    if (++essais > 400) break;
+    if (duo && ressemble([bonne, ...l].map(duo.coupe)) > 1 / n + 1e-9) continue;
+    const ici = l.filter(c => ordre(c) < ordre(bonne)).length === vise;
+    if (ici || !trouve) garde = l;
+    if (ici) break;
+    trouve = true;
+  }
+  return rng.shuffle([bonne, ...garde]);
+}
+/* duo des heures et minutes (value en minutes), des minutes et secondes (value en secondes) ; plus de 59 à droite : une écriture impossible
+   (1 h 75), dont la value est le texte */
+export const duo60 = choix => ({ coupe: c => (typeof c.value === 'number' ? [Math.floor(c.value / 60), c.value % 60] : c.value.match(/\d+/g).map(Number)),
+  colle: (g, d) => (d < 60 ? (g || d ? choix(60 * g + d) : null) : g ? choix(choix(60 * g + 59).label.replace(/59(?!.*59)/, d)) : null) });
+/* k éléments d'une liste, dans l'ordre de préférence ; le premier y est toujours */
+function* combinaisons(l, k, i = 1, pris = l.slice(0, 1)) {
+  if (pris.length === Math.min(k, l.length)) yield pris;
+  else for (; i < l.length; i++) yield* combinaisons(l, k, i + 1, [...pris, l[i]]);
+}
+/* chance de trouver la première réponse en prenant celle qui a le plus de morceaux en commun avec les autres */
+function ressemble(m) {
+  const points = m.map(a => m.reduce((s, b) => s + (a[0] === b[0]) + (a[1] === b[1]), 0)), max = Math.max(...points);
+  return points[0] === max ? 1 / points.filter(p => p === max).length : 0;
 }
 
 /* ================= MOTS ET RANGS ================= */
@@ -200,7 +232,9 @@ function morceaux(r) {
 function pisteChiffres(n) {
   const r = n % 100, s = n % 1000;
   if (n === 0) return 'C’est le nombre qui veut dire : rien du tout.';
-  if (n <= 10) return `Compte sur tes doigts jusqu’à ${spell(n)}.`;
+  if (n === 1) return 'C’est le premier nombre quand on compte.';
+  if (n < 10) return `Compte les touches, une par une, jusqu’à ${spell(n)}.`;
+  if (n === 10) return 'Dix, c’est une dizaine toute seule : il faut deux chiffres.';
   if (n <= 16) return `${capFirst(spell(n))} vient juste après ${spell(n - 1)}.`;
   if (n < 20) return `${capFirst(spell(n))}, c’est dix et encore ${spell(n - 10)}.`;
   if (n < 70) return `Trouve d’abord les dizaines : ${spell(n - n % 10)}, c’est ${nb(Math.floor(n / 10), 'dizaine')}.`;
@@ -216,6 +250,7 @@ function pisteChiffres(n) {
   if (n >= 1e6) return 'Après les millions, il faut deux groupes de trois chiffres. Des zéros gardent les places vides.';
   if (s === 0) return 'Il n’y a rien après mille : il faut quand même trois zéros.';
   if (s < 100) return 'Après mille, il faut toujours trois chiffres : un zéro garde la place des centaines.';
+  if (r === 0) return `Écris les milliers, puis ${spell(s)} : ce nombre a déjà ses trois chiffres.`;
   if (r < 10 || s % 10 === 0) return 'Après mille, il faut toujours trois chiffres : un zéro garde la place vide.';
   if (r >= 70) return 'Écris les milliers, puis trois chiffres. ' + morceaux(r);
   return 'Écris les milliers, laisse un espace, puis écris trois chiffres.';
@@ -224,7 +259,7 @@ function pisteChiffres(n) {
 function pourquoiChiffres(n) {
   const f = fmtNum(n), t = f.split('\u202f');
   if (n < 10) return `C’est ${f}. Ce nombre s’écrit avec un seul chiffre.`;
-  if (n >= 1e6) return `C’est ${f} : ${nb(Number(t[0]), 'million')}, puis ${t[1]}, puis ${t[2]}. Il faut toujours trois chiffres par groupe.`;
+  if (n >= 1e6) return `C’est ${f} : ${nb(Number(t[0]), 'million')}, puis ${t[1]}, puis ${t[2]}. Après les millions, chaque groupe a trois chiffres.`;
   if (n >= 1000) return `C’est ${f} : ${t[0]} pour les milliers, puis ${t[1]}. Après mille, il faut toujours trois chiffres.`;
   const base = n < 80 ? 60 : 80;
   return `C’est ${f} : ${n >= 70 && n < 100 && n !== 80 ? `${base} plus ${n - base}, c’est ` : ''}${dire(chiffres(n))}.`;
@@ -233,11 +268,13 @@ function pourquoiChiffres(n) {
 function pisteMots(n) {
   const r = n % 100;
   if (n <= 20) return 'Compte dans ta tête jusqu’à ce nombre.';
+  if (n >= 1e4 && String(n).slice(1).includes('0')) return n < 1e6 ? 'Lis le nombre avant l’espace, puis dis mille. Lis ensuite la fin : un zéro ne se dit pas.'
+    : 'Lis les millions, puis les milliers, puis la fin. Un groupe de trois zéros ne se dit pas.';
   if (n > 100 && String(n).slice(1).includes('0') && n % 1000) return 'Un zéro ne se dit pas : il garde une place. Lis les rangs un par un.';
-  if (r >= 70 && r < 80) return 'Avec 7 dizaines, on dit soixante. Continue avec dix, onze, douze…';
-  if (r >= 90) return 'Avec 9 dizaines, on dit quatre-vingts. Continue avec dix, onze, douze…';
+  if (r >= 70 && r < 80) return 'De 70 à 79, on dit soixante, puis on continue : dix, onze, douze…';
+  if (r >= 90) return 'De 90 à 99, on dit quatre-vingts, puis on continue : dix, onze, douze…';
   if (n === 80) return 'Pense à quatre fois vingt.';
-  if (r >= 80) return 'Avec 8 dizaines, on dit quatre-vingts. Ajoute les unités.';
+  if (r >= 80) return 'De 80 à 89, on dit quatre-vingts, puis on ajoute les unités.';
   if (n < 100) return n % 10 ? `Lis d’abord les dizaines : ${nb(Math.floor(n / 10), 'dizaine')}, c’est ${spell(n - n % 10)}.`
     : 'Compte de dix en dix jusqu’à ce nombre.';
   if (n < 1000) return 'Lis les centaines, les dizaines, puis les unités.';
@@ -269,9 +306,10 @@ const mots = (tire, max) => ({ rng }) => {
     n = tire(rng);
     faux = confusions(n, max).filter(v => spell(v).length <= LONGUEUR);
   } while (spell(n).length > LONGUEUR || faux.length < 3);
-  const choix = v => ({ label: spell(v), value: v });
+  const choix = v => ({ label: spell(v), value: v }), k = [10, 100, 1000, 1e6].filter(k => k < n).pop() || 10;      /* « quarante | deux », « cinq-cent-six mille | trois » */
   return { id: String(n), ui: 'choix', prompt: 'Comment s’écrit ce nombre en lettres ?', answer: n,
-    choices: qcm(rng, choix(n), rng.shuffle(faux.slice(0, 5)).map(choix)), nommer: false,
+    choices: qcm(rng, choix(n), rng.shuffle(faux.slice(0, 5)).map(choix), 4, c => c.value, { coupe: c => [Math.floor(c.value / k), c.value % k],
+      colle: (g, d) => { const v = g * k + d; return v && v <= max && spell(v).length <= LONGUEUR ? choix(v) : null; } }), nommer: false,
     hint: pisteMots(n), explain: pourquoiMots(n), data: { n, texte: fmtNum(n) } };
 };
 
@@ -325,7 +363,6 @@ const echange = palier => ({ rng }) => {
     rang === 1 ? `C’est ${fmtNum(n)} : ${reste[0]} plus ${c}.` : `C’est ${fmtNum(n)}. ${nb(c, ...RANG.get(rang))} font ${fmtNum(c * rang)}, puis on ajoute ${frList(reste)}.`);
 };
 
-const ORDINAL = ['', 'premier', 'deuxième', 'troisième', 'quatrième', 'cinquième', 'sixième', 'septième', 'huitième', 'neuvième'];
 /* le chiffre des dizaines : chiffres tous différents, une seule bonne réponse */
 const chiffreDes = palier => ({ rng }) => {
   const { max, tete } = PALIERS[palier];
@@ -338,14 +375,15 @@ const chiffreDes = palier => ({ rng }) => {
   const faux = [...(long < 4 ? [rang === 10 ** (long - 1) ? bon * rang : Math.floor(n / rang), long < 3 && ch[0].n * 10] : []),
     ...ch.filter(c => c.rang !== rang).sort((x, y) => Math.abs(ch.indexOf(x) - i) - Math.abs(ch.indexOf(y) - i)).map(c => c.n)];
   if (long < 3) faux.push(n);
-  const [, pl] = RANG.get(rang), choix = v => ({ label: fmtNum(v), value: v });
+  const [, pl] = RANG.get(rang), choix = v => ({ label: fmtNum(v), value: v }), bloc = rang < 1e6 ? 1e3 : 1e6;      /* 83 624 : 83, c'est 8 dizaines de milliers et 3 milliers */
   return { id: `${n}:c${rang}`, ui: 'choix', prompt: `Quel est le chiffre des ${pl} ?`, say: `Dans ${fmtNum(n)}, quel est le chiffre des ${pl} ?`,
     answer: bon, choices: qcm(rng, choix(bon), faux.filter(v => v !== false).map(choix)),
     hint: rang === 1 ? 'Les unités sont tout à droite du nombre.' : rang === 10 ? 'Pars de la droite : d’abord les unités, puis les dizaines.'
       : long < 5 ? `Pars de la droite : les unités, les dizaines, ${rang === 100 ? 'puis les centaines' : 'les centaines, puis les milliers'}.`
         : long < 7 ? 'L’espace t’aide : juste à gauche, il y a les milliers, puis les dizaines de milliers.'
-          : 'Les espaces t’aident : à droite les unités, au milieu les milliers, à gauche les millions.',
-    explain: n < 10000 ? `C’est ${bon}. Dans ${fmtNum(n)}, il y a ${dire(ch)}.` : `C’est ${bon} : c’est le ${ORDINAL[long - i]} chiffre en partant de la droite.`,
+          : 'Les espaces t’aident : les millions, les milliers, puis la fin. Dans chaque groupe, les unités sont à droite.',
+    explain: `C’est ${bon}. Dans ${fmtNum(n)}, ${n < 10000 ? `il y a ${dire(ch)}`
+      : `le groupe des ${RANG.get(bloc)[1]} est ${fmtNum(n).split('\u202f').at(bloc < 1e6 ? -2 : 0)} : ${dire(ch.filter(c => c.rang >= bloc && c.rang < bloc * 1000))}`}.`,
     data: { n, texte: fmtNum(n), rang, question: 'chiffre' } };
 };
 /* combien de dizaines en tout : 4 735 → 473 */
@@ -355,8 +393,11 @@ const nombreDe = palier => ({ rng }) => {
   let n;
   do { n = PALIERS[palier].tire(rng); } while (n < rang * 11 || n === max);
   const bon = Math.floor(n / rang), reste = n % rang, pl = RANG.get(rang)[1];
+  let gros = rang * 10;                                         /* un rang que ce nombre possède : 600 600 n'a pas de dizaine de milliers */
+  while (Math.floor(n / gros) % 10 === 0) gros *= 10;
+  if (gros / rang === bon) gros = rang * 10;                    /* 1 008 : « 1 millier contient 100 dizaines » donnerait la réponse */
   return { id: `${n}:t${rang}`, ui: 'pave', prompt: `Combien de ${pl} y a-t-il en tout ?`, say: `Dans ${fmtNum(n)}, combien de ${pl} y a-t-il en tout ?`,
-    answer: bon, hint: `On ne veut pas seulement le chiffre : 1 ${RANG.get(rang * 10)[0]} contient déjà 10 ${pl}.`,
+    answer: bon, hint: `Un seul chiffre ne suffit pas : 1 ${RANG.get(gros)[0]} contient déjà ${fmtNum(gros / rang)} ${pl}.`,
     explain: `Il y en a ${fmtNum(bon)} : dans ${fmtNum(n)}, il y a ${dire([{ n: bon, rang }])}${reste ? ` et ${nb(reste, 'unité')}` : ''}.`,
     data: { n, texte: fmtNum(n), rang, question: 'nombre' } };
 };
@@ -367,7 +408,7 @@ const cartes = (de, a) => ({ rng }) => {
   const grand = rng.chance(0.5), ch = rng.sample([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], rng.int(de, a)).sort((x, y) => (grand ? y - x : x - y));
   const zero = !ch[0];
   if (zero) ch.splice(0, 2, ch[1], 0);
-  const n = Number(ch.join('')), sens = grand ? 'grand' : 'petit', prompt = `Avec ces chiffres, écris le plus ${sens} nombre.`;
+  const n = Number(ch.join('')), sens = grand ? 'grand' : 'petit', prompt = `Avec tous ces chiffres, écris le plus ${sens} nombre.`;
   let tuiles;
   do { tuiles = rng.shuffle(ch.map(String)); } while (tuiles.join('') === String(n));
   return { id: `${n}:${sens}`, ui: 'tuiles', prompt, answer: ch.map(String), data: { n, sens, tuiles },

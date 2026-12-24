@@ -271,7 +271,7 @@ test('calendrier : notions, familles, verrous ; chaque notion se redemande (3 qu
     assert.match(id, FAM_RE); assert.match(n.fam, FAM_RE);
     assert.ok(FAMILIES[n.fam], n.fam); assert.ok(Number.isFinite(atLevel(n.at)) && n.note && n.src, id);
     const rng = makeRng(id), parType = new Map();
-    for (let i = 0; i < 80; i++) { const it = gen(5.6, rng, { notion: id }); assert.equal(it.notions[0], id); const l = parType.get(it.kind) || new Map(); l.set(it.key, String(it.answer)); parType.set(it.kind, l); }
+    for (let i = 0; i < 160; i++) { const it = gen(5.6, rng, { notion: id }); assert.equal(it.notions[0], id); const l = parType.get(it.kind) || new Map(); l.set(it.key, String(it.answer)); parType.set(it.kind, l); }
     for (const [k, l] of parType) assert.ok(l.size >= 3 && new Set(l.values()).size >= 2, `${id} ${k} : ${l.size}`);
   }
   for (const f of Object.values(FAMILIES)) assert.ok(f.child && f.adult && f.icon && !/["']/.test(f.child + f.adult));

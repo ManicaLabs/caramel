@@ -146,6 +146,9 @@ test('typographie : les égalités ne se coupent pas en fin de ligne ; astuces e
   assert.equal(keepMath('47 + 10 = 57, puis 57 − 1 = 56.'), `47${NBSP}+${NBSP}10${NBSP}=${NBSP}57, puis 57${NBSP}−${NBSP}1${NBSP}=${NBSP}56.`);
   assert.equal(keepMath('(2 × 6) + (7 × 5)'), `(2${NBSP}×${NBSP}6)${NBSP}+${NBSP}(7${NBSP}×${NBSP}5)`);
   assert.equal(keepMath(keepMath('3 + 4 = 7')), keepMath('3 + 4 = 7'));
+  /* un calcul plus long que la bulle passe à la ligne avant un signe, jamais au milieu d'un nombre */
+  assert.equal(keepMath('2\u202F000 × 300 = 6 × 100\u202F000 = 600\u202F000.'),
+    `2\u202F000 ×${NBSP}300 =${NBSP}6 ×${NBSP}100\u202F000 =${NBSP}600\u202F000.`);
   for (const it of ITEMS) {
     assert.ok(!/'/.test(it.hint + it.explain), 'apostrophe droite : ' + it.hint);
     assert.ok(it.hint.length > 0 && it.hint.length < 200);

@@ -28,7 +28,7 @@
    d'opération (explication), compagnon discret (quiet) quand le micro est voulu, allumé d'office s'il l'était dans un
    autre jeu de la séance (autoStart). */
 
-import { h, svg, clear, frTypo } from '../core/util.js';
+import { h, svg, clear, frTypo, longMath } from '../core/util.js';
 import { createVoiceAnswer } from '../ui/voice-answer.js';
 import * as L from './operations-logic.js';
 
@@ -78,7 +78,7 @@ function setNumText(el, text) {
   if (last < str.length) el.append(str.slice(last));
 }
 /* « 8 + 1 de retenue = 9 » ne se coupe pas autour d'un signe : espaces insécables de part et d'autre */
-const keepMath = s => String(s || '').replace(/ ([+−×÷=<>≤≥]) /g, '\u00A0$1\u00A0');
+const keepMath = s => longMath(String(s || '').replace(/ ([+−×÷=<>≤≥]) /g, '\u00A0$1\u00A0'));
 function supportsAnim(el) { return !!(el && typeof el.animate === 'function'); }
 
 /* ---------- petit crayon posé sur la feuille (décor) ---------- */

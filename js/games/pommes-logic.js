@@ -8,7 +8,7 @@
    - décor : silhouette de pomme (chemin SVG pour une largeur et une hauteur données), places des
      pommes dans le panier, mise en page de la scène (pomme-carte, panier, compagnon sans chevauchement). */
 
-import { fmtNum } from '../core/util.js';
+import { fmtNum, longMath } from '../core/util.js';
 
 export const HOLE = '…';                 /* « … » : la case à remplir dans item.prompt */
 export const NNBSP = '\u202F';               /* espace fine insécable (séparateur de milliers) */
@@ -85,9 +85,9 @@ export function promptAria(prompt) {
   return s.replace(/\u202F/g, ' ') + ' ?';
 }
 
-/* « 24 + 24 = 48 » ne se coupe pas en fin de ligne (espaces insécables autour des opérateurs) */
+/* « 24 + 24 = 48 » ne se coupe pas en fin de ligne (espaces insécables autour des opérateurs), sauf un calcul trop long (longMath) */
 export function keepMath(text) {
-  return String(text || '').replace(/(\d|\)) ([+−×÷=≈<>]) (?=[\d(])/g, '$1' + NBSP + '$2' + NBSP);
+  return longMath(String(text || '').replace(/(\d|\)) ([+−×÷=≈<>]) (?=[\d(])/g, '$1' + NBSP + '$2' + NBSP));
 }
 
 /* explication du générateur → phrases (une par ligne à l'écran ; la conclusion « Donc … » est mise en valeur) */

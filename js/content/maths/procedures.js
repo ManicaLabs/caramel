@@ -368,7 +368,7 @@ def('plusPassage', {
     const n = p.a, k = p.b, U = n % 10, a = 10 - U, t = n + a, rest = k - a;
     if (U < 2 || rest < 1) return null;
     return { prompt: `${f(n)} + ${k} = ${HOLE}`, answer: n + k, lo: 0.45, nums: [n, n + k], ardoise: [t, n + k],
-      hint: 'Va d’abord jusqu’à la dizaine suivante, puis ajoute ce qui reste.',
+      hint: 'Va d’abord jusqu’à la dizaine suivante, puis ajoute ce qu’il reste à ajouter.',
       explain: `${f(n)} + ${a} = ${f(t)}. Il reste ${rest} à ajouter, car ${k} = ${a} + ${rest}. `
         + `${f(t)} + ${rest} = ${f(n + k)}. Donc ${f(n)} + ${k} = ${f(n + k)}.` };
   }
@@ -378,14 +378,14 @@ def('plusPassage', {
 def('dizMoins', {
   from: 0.5, to: 2, w: 0.8,
   sample(A, rng) {
-    const D = rng.int(2, Math.floor(maxInt(A) / 10)), k = rng.int(2, 9);
+    const D = rng.int(2, Math.floor(maxInt(A) / 10)), k = rng.int(3, 9);      /* − 2 : plus simple en reculant de 1, puis de 1 (moins2) */
     return `${10 * D}-${k}`;
   },
   build(ops) {
     const p = bin(ops, '-'); if (!p || !isInt(p.a) || p.a % 10 || p.a < 20 || !(p.b >= 1 && p.b <= 9) || !isInt(p.b)) return null;
     const n = p.a, k = p.b, D = n / 10;
     return { prompt: `${f(n)} − ${k} = ${HOLE}`, answer: n - k, lo: 0.5, nums: [n, n - k],
-      hint: 'Casse une dizaine : elle vaut 10 unités. Enlève les unités à ces 10.',
+      hint: `Casse une dizaine : elle vaut 10 unités. Enlève ${k} à ces 10 unités.`,
       explain: `${f(n)}, c’est ${nb(D, 'dizaine')}. Je casse une dizaine : ${nb(D - 1, 'dizaine')} et 10 unités. `
         + `10 − ${k} = ${10 - k}. Il reste ${du(D - 1, 10 - k)}. Donc ${f(n)} − ${k} = ${f(n - k)}.` };
   }
@@ -541,7 +541,7 @@ def('moinsPassage', {
     const p = bin(ops, '-'); if (!p || !isInt(p.a) || p.a < 21 || !(p.b >= 2 && p.b <= 8)) return null;
     const n = p.a, k = p.b, U = n % 10; if (U < 1 || U >= k) return null;
     return { prompt: `${f(n)} − ${k} = ${HOLE}`, answer: n - k, lo: 1.4, nums: [n, n - k], ardoise: [n - U, n - k],
-      hint: 'Descends d’abord jusqu’à la dizaine juste en dessous, puis enlève ce qui reste.',
+      hint: 'Descends d’abord jusqu’à la dizaine juste en dessous, puis enlève ce qu’il reste à enlever.',
       explain: `${f(n)} − ${U} = ${f(n - U)}. Il reste ${k - U} à enlever, car ${k} = ${U} + ${k - U}. `
         + `${f(n - U)} − ${k - U} = ${f(n - k)}. Donc ${f(n)} − ${k} = ${f(n - k)}.` };
   }
@@ -578,8 +578,8 @@ function timesPowBuild(ops, P) {
   const lo = P === 10 ? (n < 100 ? 1.15 : 2) : P === 100 ? 2.1 : 3.2;
   const name = P === 10 ? 'dizaines' : P === 100 ? 'centaines' : 'milliers';
   return { prompt: `${q.expr} = ${HOLE}`, answer: r, lo, nums: [n, r],
-    hint: `Multiplier par ${f(P)} : chaque chiffre prend une valeur ${f(P)} fois plus grande. Les unités deviennent des ${name}.`,
-    explain: `Chaque chiffre prend une valeur ${f(P)} fois plus grande : ${shiftPhrase(n, p)}. Donc ${q.expr} = ${f(r)}.` };
+    hint: `Chaque chiffre prend une valeur ${f(P)} fois plus grande : les unités deviennent des ${name}.`,
+    explain: `Chaque chiffre vaut ${f(P)} fois plus : ${shiftPhrase(n, p)}. Donc ${q.expr} = ${f(r)}.` };
 }
 def('fois10', { from: 1.15, to: 3.6, w: 0.7, news: [1.15, 2], sample: (A, rng) => timesPowSample(A, rng, 10, A < 2 ? 99 : 99999), build: ops => timesPowBuild(ops, 10) });
 def('fois100', { from: 2.1, to: 3.6, w: 0.6, sample: (A, rng) => timesPowSample(A, rng, 100, A < 3.4 ? 99 : 9999), build: ops => timesPowBuild(ops, 100) });
@@ -675,7 +675,7 @@ def('produitRonds', {
     if (X.lead < 2 || X.lead > 9 || Y.lead < 2 || Y.lead > 9 || X.p < 1 || Y.p < 1 || X.p > 3 || Y.p > 3) return null;
     const ab = X.lead * Y.lead, P = POW[X.p + Y.p], r = ab * P;
     return { prompt: `${q.expr} = ${HOLE}`, answer: r, lo: 4.1, nums: [q.x, q.y, r], ardoise: [ab, r],
-      hint: 'Écris chaque nombre comme un chiffre multiplié par dix, cent ou mille. Multiplie les chiffres avec les tables, puis les nombres ronds entre eux.',
+      hint: `${f(q.x)} = ${X.lead} × ${f(POW[X.p])} et ${f(q.y)} = ${Y.lead} × ${f(POW[Y.p])}. Calcule ${X.lead} × ${Y.lead}, puis ${f(POW[X.p])} × ${f(POW[Y.p])}, et multiplie les deux résultats.`,
       explain: `${f(q.x)} = ${X.lead} × ${f(POW[X.p])} et ${f(q.y)} = ${Y.lead} × ${f(POW[Y.p])}. `
         + `${X.lead} × ${Y.lead} = ${ab} et ${f(POW[X.p])} × ${f(POW[Y.p])} = ${f(P)}. Donc ${q.expr} = ${ab} × ${f(P)} = ${f(r)}.` };
   }
@@ -709,8 +709,8 @@ def('compl100', {
     const explain = t === 100
       ? `${U} + ${a} = 10, donc ${f(n)} + ${a} = 100.`
       : `${f(n)} + ${a} = ${f(t)}, puis ${f(t)} + ${f(100 - t)} = 100. En tout, on a ajouté ${a} + ${f(100 - t)} = ${f(r)}. Donc ${f(n)} + ${f(r)} = 100.`;
-    return { prompt: `${f(n)} + ${HOLE} = 100`, answer: r, lo: 2.4, nums: [n, 100], ardoise: [t, 100],
-      hint: 'Avance d’abord jusqu’à la dizaine suivante, puis jusqu’à 100.', explain };
+    return { prompt: `${f(n)} + ${HOLE} = 100`, answer: r, lo: 2.4, nums: [n, 100], ardoise: t === 100 ? [100] : [t, 100],
+      hint: t === 100 ? 'La dizaine suivante, c’est déjà 100. Combien d’unités manque-t-il ?' : 'Avance d’abord jusqu’à la dizaine suivante, puis jusqu’à 100.', explain };
   }
 });
 
@@ -798,8 +798,11 @@ function decAddBuild(ops, mode) {
   if (mode === 'ret' && (dg + k < 10 || digitAt(x, r + 1) === 9)) return null;
   const sgn = mode === 'moins' ? '−' : '+';
   const head = `${nbR(dg, r)} ${sgn} ${nbR(k, r)} = ${nbR(mode === 'moins' ? dg - k : dg + k, r)}`;
-  const body = mode !== 'ret' ? head
-    : dg + k === 10 ? `${head}, c’est 1 ${rk(r + 1, 1)}` : `${head}, c’est 1 ${rk(r + 1, 1)} et ${nbR(dg + k - 10, r)}`;
+  const u = digitAt(x, r + 1), long = fmtNum(res, ndec(x));
+  const body = (mode !== 'ret' ? head
+    : (dg + k === 10 ? `${head}, c’est 1 ${rk(r + 1, 1)}` : `${head}, c’est 1 ${rk(r + 1, 1)} et ${nbR(dg + k - 10, r)}`)
+      + (r < 0 ? `. ${nbR(u, r + 1)} + 1 ${rk(r + 1, 1)} = ${nbR(u + 1, r + 1)}` : '. Après la virgule, rien ne change'))
+    + (long === f(res) ? '' : `. On trouve ${long}, et ${long} = ${f(res)}`);                       /* 5,21 − 0,01 : 5,20, donc 5,2 */
   return { prompt: `${f(x)} ${sgn} ${f(y)} = ${HOLE}`, answer: res, lo: mode === 'plus' ? 3.3 : mode === 'moins' ? 3.35 : 4.2,
     nums: [x, y, res], slow: true,
     hint: mode === 'ret' ? `Ajoute les ${rk(r)} : 10 ${rk(r)} font 1 ${rk(r + 1, 1)}.` : `Repère le chiffre des ${rk(r)} : c’est le seul qui change.`,
@@ -826,7 +829,7 @@ def('decFois', {
     const r = mulD(x, P);
     return { prompt: `${q.expr} = ${HOLE}`, answer: r, lo: P === 10 ? 3.3 : 4, nums: [x, r], slow: true,
       hint: `Multiplier par ${f(P)} : chaque chiffre prend une valeur ${f(P)} fois plus grande.`,
-      explain: `Chaque chiffre prend une valeur ${f(P)} fois plus grande : ${shiftPhrase(x, Math.round(Math.log10(P)))}. Donc ${q.expr} = ${f(r)}.` };
+      explain: `Chaque chiffre vaut ${f(P)} fois plus : ${shiftPhrase(x, Math.round(Math.log10(P)))}. Donc ${q.expr} = ${f(r)}.` };
   }
 });
 def('decDiv', {
@@ -847,7 +850,7 @@ def('decDiv', {
     const r = dv(sc(x, dx), dr);
     return { prompt: `${f(x)} ÷ ${f(P)} = ${HOLE}`, answer: r, lo: P === 10 && dx <= 1 ? 3.4 : 4.1, nums: [x, r], slow: true,
       hint: `Diviser par ${f(P)} : chaque chiffre prend une valeur ${f(P)} fois plus petite.`,
-      explain: `Chaque chiffre prend une valeur ${f(P)} fois plus petite : ${shiftPhrase(x, -Math.round(Math.log10(P)))}. Donc ${f(x)} ÷ ${f(P)} = ${f(r)}.` };
+      explain: `Chaque chiffre vaut ${f(P)} fois moins : ${shiftPhrase(x, -Math.round(Math.log10(P)))}. Donc ${f(x)} ÷ ${f(P)} = ${f(r)}.` };
   }
 });
 
@@ -875,7 +878,9 @@ def('sommeDec', {
         + `${f(ia + ib)} + ${f(sf)} = ${f(s)}. Donc ${f(a)} + ${f(b)} = ${f(s)}.`;
     }
     return { prompt: `${f(a)} + ${f(b)} = ${HOLE}`, answer: s, lo: 4, nums: [a, b, s], slow: true,
-      hint: 'Ajoute les unités entre elles, puis les dixièmes entre eux, puis assemble les deux résultats.', explain };
+      hint: !fa || !fb ? `${f(fa ? b : a)}, c’est ${nbR(fa ? b : a, 0)} : ajoute-${(fa ? b : a) > 1 ? 'les' : 'la'} aux unités de ${f(fa ? a : b)}. Les dixièmes ne changent pas.`
+        : addD(fa, fb) < 1 ? 'Ajoute les unités entre elles, puis les dixièmes entre eux.'
+          : 'Ajoute les unités, puis les dixièmes. Attention : dix dixièmes font une unité de plus.', explain };
   }
 });
 
@@ -927,16 +932,17 @@ def('div8', { from: 4.4, to: 5.6, w: 0.5, news: [4.4, 5], sample: (A, rng) => `$
 
 /* ----- ordres de grandeur (QCM à 4 choix) ----- */
 const roundTo = (x, u) => Math.round(x / u) * u;
+const A_LA = { 10: 'à la dizaine', 100: 'à la centaine', 1000: 'au millier', 10000: 'à la dizaine de milliers', 100000: 'à la centaine de milliers' };
 const lead1 = x => { const p = Math.floor(Math.log10(x)); const P = Math.pow(10, p); return { r: Math.round(x / P) * P, P }; };
-function estChoicesMul(E, rng, cap) {
-  /* E × 10^j pour 4 exposants consécutifs contenant 0 ; choix entiers, ≤ cap si possible */
+function estChoicesMul(E, rng, cap, D = Infinity) {
+  /* E × 10^j pour 4 exposants consécutifs contenant 0 ; choix entiers, ≤ cap si possible ; deux au moins sous le dividende D */
   const wins = [];
   for (let s = -3; s <= 0; s++) {
     const vals = [0, 1, 2, 3].map(j => E * Math.pow(10, s + j));
     if (vals.every(v => isInt(Math.round(v * 1e6) / 1e6) && v >= 1)) wins.push(vals.map(v => Math.round(v)));
   }
-  const fit = wins.filter(w => w.every(v => v <= cap));
-  const pool = fit.length ? fit : wins;
+  const fit = wins.filter(w => w[1] <= D && w.every(v => v <= cap)), ok = wins.filter(w => w[1] <= D);
+  const pool = fit.length ? fit : ok.length ? ok : wins;
   return pool.length ? (rng ? rng.pick(pool) : pool[0]) : null;
 }
 function estChoicesAdd(E, u, rng) {
@@ -996,7 +1002,7 @@ function estimBuild(ops, rng, A) {
     const hasDec = ndec(a) + ndec(b) > 0, big = Math.max(a, b) >= 100;
     return { prompt: `${f(a)} × ${f(b)} ≈ ${HOLE}`, answer: E, choices: ch, lo: hasDec ? 4.4 : big ? 4.2 : 3.5,
       nums: [a, b, ...ch, mulExact(a, b)], slow: true,
-      hint: 'Arrondis chaque nombre à un nombre rond (un seul chiffre non nul), puis multiplie ces nombres ronds.',
+      hint: `Arrondis ${f(a)} ${A_LA[la.P]}, et ${f(b)} ${A_LA[lb.P]}. Multiplie ensuite ces nombres ronds.`,
       explain: `${f(a)} ≈ ${f(la.r)} et ${f(b)} ≈ ${f(lb.r)}. ${f(la.r)} × ${f(lb.r)} = ${f(E)}. Donc ${f(a)} × ${f(b)} ≈ ${f(E)}.` };
   }
   if ((m = /^(\d+)\/(\d)$/.exec(ops))) {
@@ -1004,7 +1010,7 @@ function estimBuild(ops, rng, A) {
     if (d < 2) return null;
     const E = lead1(D / d).r;
     if (Math.abs(D / d - E) / E > 0.06 || D === d * E) return null;
-    const ch = estChoicesMul(E, rng, cap); if (!ch) return null;
+    const ch = estChoicesMul(E, rng, cap, D); if (!ch) return null;
     return { prompt: `${f(D)} ÷ ${d} ≈ ${HOLE}`, answer: E, choices: ch, lo: D >= 1000 ? 4.2 : 3.5, nums: [D, ...ch, d * E], slow: true,
       hint: `Cherche un nombre rond qui, multiplié par ${d}, donne presque ${f(D)}.`,
       explain: `${d} × ${f(E)} = ${f(d * E)}, et ${f(D)} est proche de ${f(d * E)}. Donc ${f(D)} ÷ ${d} ≈ ${f(E)}.` };

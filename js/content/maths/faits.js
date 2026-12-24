@@ -189,12 +189,12 @@ function mulHint(x, y) {
     case 1: return 'Multiplier par 1 ne change pas le nombre.';
     case 10: return `× 10 : les unités deviennent des dizaines.`;
     case 2: return `× 2, c’est le double : ${n} + ${n}.`;
-    case 5: return `× 5, c’est la moitié de × 10 : calcule ${n} × 10, puis prends la moitié.`;
-    case 9: return `× 9, c’est × 10 moins une fois : calcule ${n} × 10, puis enlève ${n}.`;
+    case 5: return `5 fois ${n}, c’est la moitié de 10 fois ${n} : calcule ${n} × 10, puis prends la moitié.`;
+    case 9: return `9 fois ${n}, c’est 10 fois ${n} moins une fois ${n} : calcule ${n} × 10, puis enlève ${n}.`;
     case 4: return `× 4, c’est le double du double : double ${n}, puis double encore.`;
     case 3: return `× 3, c’est ${n} + ${n} + ${n} : le double de ${n}, plus ${n}.`;
-    case 8: return `× 8, c’est le double de × 4 : calcule ${n} × 4, puis double.`;
-    case 6: return `× 6, c’est × 5 plus une fois : calcule ${n} × 5, puis ajoute ${n}.`;
+    case 8: return `8 fois ${n}, c’est le double de 4 fois ${n} : calcule ${n} × 4, puis prends le double.`;
+    case 6: return `6 fois ${n}, c’est 5 fois ${n} et encore une fois ${n} : calcule ${n} × 5, puis ajoute ${n}.`;
     case 7: return '7 × 7, c’est 7 × 5 plus 7 × 2.';
     case 25: return 'Compte de 25 en 25 sur tes doigts : un doigt pour chaque 25.';
     case 20: case 30: case 60: return `${n} × ${t}, c’est ${n} × ${t / 10} dizaines.`;
@@ -271,7 +271,7 @@ function addHintHole(k, c) {
   const m = c - k;
   if (m === 0) return `Que faut-il ajouter à ${k} pour rester à ${c} ?`;
   if (k === 0) return 'Ajouter 0 ne change pas le nombre.';
-  if (c === 10) return `Pense à tes dix doigts : lève-en ${k}. Combien en reste-t-il de baissés ?`;
+  if (c === 10) return `Lève ${k} ${k > 1 ? 'doigts' : 'doigt'}. Sur tes dix doigts, combien restent baissés ?`;
   if (m === 10 && k === 10) return '20, c’est 2 dizaines : il y en a déjà une dans 10.';
   if (m === 10) return `Regarde les unités de ${k} et de ${c} : ce sont les mêmes. Il manque donc des dizaines : combien ?`;
   if (k === 10) return `Dans ${c}, il y a une dizaine et combien d’unités ?`;
@@ -282,7 +282,7 @@ function addExplainHole(eqText, k, c, m) {
   const head = `${eqText}, donc le nombre qui manque est ${m}.`;
   const unites = n => `${n} ${n > 1 ? 'unités' : 'unité'}`;
   if (m === 0 || k === 0) return `${head} Ajouter 0 ne change rien.`;
-  if (c === 10) return `${head} ${k} et ${m} font 10.`;
+  if (c === 10) return head;
   if (m === 10 && k === 10) return `${head} 20, c’est 2 dizaines.`;
   if (m === 10) return `${head} ${c}, c’est une dizaine et ${unites(k)}.`;
   if (k === 10) return `${head} ${c}, c’est une dizaine et ${unites(m)}.`;
@@ -323,7 +323,7 @@ function halfTexts(n) {
   }
   const split = (x, y) => ({ hint: `Coupe ${f(n)} en ${f(x)} et ${f(y)}, puis prends la moitié de chaque morceau.`,
     explain: `La moitié de ${f(n)} est ${f(h)} : la moitié de ${f(x)} est ${f(x / 2)}, la moitié de ${f(y)} est ${f(y / 2)}, et ${f(x / 2)} + ${f(y / 2)} = ${f(h)}.` });
-  if (n <= 20) return { hint: `Cherche le nombre qui, ajouté à lui-même, donne ${n}.`, explain: `La moitié de ${n} est ${h}, car ${h} + ${h} = ${n}.` };
+  if (n <= 20) return { hint: `Quel nombre faut-il prendre deux fois pour faire ${n} ?`, explain: `La moitié de ${n} est ${h}, car ${h} + ${h} = ${n}.` };
   if (n === 100 || n === 1000 || n === 1200) {
     const unit = n === 100 ? 10 : 100, word = n === 100 ? 'dizaines' : 'centaines', k = n / unit;
     return { hint: `${f(n)}, c’est ${k} ${word} : prends la moitié de ${k} ${word}.`,
@@ -354,14 +354,17 @@ const numOf = (I, e) => (e >= 0 ? I * 10 ** e : I / 10 ** -e);
 const decimalsOf = (I, e) => Math.max(0, -e);
 const JW = ['', 'd’un rang', 'de deux rangs', 'de trois rangs'];
 const MULT_RANK = { 1: 'dizaines', 2: 'centaines', 3: 'milliers' };
+/* un rang que ce nombre possède vraiment : les unités, sinon son dernier chiffre non nul (71 500 : les centaines) ou, sous 1, son premier
+   (0,04 : « les centièmes deviennent des dixièmes ») */
+const rangVu = (I, e) => { if (e > 0) return e; const s = String(I), top = e + s.length - 1; return top >= 0 && e <= 0 && s[top] !== '0' ? 0 : top; };
 
 function p10Texts(I, e, j, op) {
   const x = numOf(I, e), m = 10 ** j;
   const res = op === '×' ? numOf(I, e + j) : numOf(I, e - j);
-  const eq = `${f(x)} ${op} ${f(m)} = ${f(res)}`;
+  const eq = `${f(x)} ${op} ${f(m)} = ${f(res)}`, vu = rangVu(I, e);
   const hint = op === '×'
-    ? `× ${f(m)} : chaque chiffre avance ${JW[j]} vers la gauche (les unités deviennent des ${MULT_RANK[j]}).`
-    : `÷ ${f(m)} : chaque chiffre recule ${JW[j]} vers la droite (les ${MULT_RANK[j]} deviennent des unités).`;
+    ? `× ${f(m)} : chaque chiffre glisse ${JW[j]} vers la gauche (les ${RANKS[vu][1]} deviennent des ${RANKS[vu + j][1]}).`
+    : `÷ ${f(m)} : chaque chiffre glisse ${JW[j]} vers la droite (les ${RANKS[vu][1]} deviennent des ${RANKS[vu - j][1]}).`;
   let explain;
   if (op === '×' && e >= 0) explain = `${eq} : ${f(x)} ${x > 1 ? 'unités deviennent' : 'unité devient'} ${f(x)} ${x > 1 ? MULT_RANK[j] : MULT_RANK[j].slice(0, -1)}.`;
   else if (op === '÷' && e - j >= 0) explain = `${eq} : ${f(x)}, c’est ${f(res)} ${res > 1 ? MULT_RANK[j] : MULT_RANK[j].slice(0, -1)}.`;

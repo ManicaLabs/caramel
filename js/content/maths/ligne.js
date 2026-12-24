@@ -77,8 +77,9 @@
    « lire » au pavé : saisie attendue fmtNum(value) (comparer parseNum(saisie) à answer, marge 1e-9).
    « placer » : answer = value ; le jeu compare la position posée avec data.tolerance. */
 
-import { fmtNum, frTypo } from '../../core/util.js';
+import { fmtNum, frTypo, firstFit, HINT_MAX, EXPLAIN_MAX } from '../../core/util.js';
 import { spell } from '../../core/numbers-fr.js';
+import { qcm } from './nombres.js';
 
 export const axis = 'ma.ligne';
 export const KINDS = ['entier', 'decimal', 'fraction'];
@@ -473,130 +474,165 @@ function allSmall(plane, from, to) {
 }
 const prefixZoom = (spec, s) => (spec.zoom ? `Dans la partie agrandie, ${s.charAt(0).toLowerCase()}${s.slice(1)}` : s);
 
-/* étiquettes espacées : le pas se déduit d'un partage */
-function stepSentence(plane) {
-  const L1 = plane.labels[0], L2 = plane.labels[plane.labels.length - 1];
-  const m = Math.round((L2 - L1) / plane.sU);
-  const gap = L1 === 0 ? '' : `, et ${fu(L2)} − ${fu(L1)} = ${fu(L2 - L1)}`;
-  return `Entre ${fu(L1)} et ${fu(L2)}, il y a ${m} petits intervalles${gap} : chaque petit piquet vaut ${fu(L2 - L1)} ÷ ${m} = ${fu(plane.sU)}.`;
+/* étiquettes espacées : le pas se déduit d'un partage, en deux temps quand un seul serait trop dur
+   (0,4 ÷ 16 : d'abord un grand intervalle, 0,4 ÷ 4 = 0,1, puis un petit, 0,1 ÷ 4) → [grands, petits dans un grand] ou [] */
+function twoSteps(plane) {
+  const n = Math.round((plane.labels[plane.labels.length - 1] - plane.labels[0]) / plane.majorU), p = Math.round(plane.majorU / plane.sU);
+  return n > 1 && p > 1 && n * p !== 10 ? [n, p] : [];
 }
-function hintRead(spec) {
+function stepSentences(plane) {
+  const L1 = plane.labels[0], L2 = plane.labels[plane.labels.length - 1];
+  const m = Math.round((L2 - L1) / plane.sU), [n, p] = twoSteps(plane), M = plane.majorU;
+  if (n) {
+    const un = `${fu(L2 - L1)} ÷ ${n} = ${fu(M)}`, deux = `${fu(M)} ÷ ${p} = ${fu(plane.sU)}`;
+    return [`Entre ${fu(L1)} et ${fu(L2)}, il y a ${n} grands intervalles : ${un}. Chacun est partagé en ${p} : ${deux}.`,
+      `${n} grands intervalles : ${un}. Chacun est partagé en ${p} : ${deux}.`];
+  }
+  const s = `Entre ${fu(L1)} et ${fu(L2)}, il y a ${m} petits intervalles`, calc = `${fu(L2 - L1)} ÷ ${m} = ${fu(plane.sU)}`;
+  const gap = L1 === 0 ? '' : `, et ${fu(L2)} − ${fu(L1)} = ${fu(L2 - L1)}`;
+  return [`${s}${gap} : d’un petit piquet au suivant, on avance de ${calc}.`, `${s} : ${calc} à chaque petit piquet.`];
+}
+/* le pas, dit par l'écart entre deux piquets ; au CP, par bonds (l'animal saute de piquet en piquet) */
+function gapSentence(plane, L1, L2, A) {
+  const m = Math.round((L2 - L1) / plane.sU), small = plane.majorU !== plane.sU;
+  if (A < 1) return `De ${fu(L1)} à ${fu(L2)}, il y a ${m} ${small ? 'petits ' : ''}bonds. À chaque bond, on avance de ${stepText(plane.sU)}.`;
+  const s = `Entre ${fu(L1)} et ${fu(L2)}, il y a ${m} ${small ? 'petits ' : ''}intervalles : `, step = `on avance de ${stepText(plane.sU)}`;
+  const tiny = plane.majorU > 2 * plane.sU;             /* un seul petit piquet entre deux grands : le « petit piquet suivant » serait deux pas plus loin */
+  return firstFit(HINT_MAX, `${s}d’un ${piquet(1, tiny)} au suivant, ${step}.`, `${s}${step} à chaque ${piquet(1, tiny)}.`);
+}
+const hintTwoSteps = (L1, L2, n, p) => firstFit(HINT_MAX, `Entre ${fu(L1)} et ${fu(L2)}, il y a ${n} grands intervalles : calcule un grand, puis partage-le en ${p}.`,
+  `Il y a ${n} grands intervalles : calcule un grand, puis partage-le en ${p}.`);
+function hintRead(spec, A) {
   const plane = spec.zoom || spec, v = spec.valueU;
   if (spec.policy === 'adjacent') {
-    const [L1, L2] = plane.labels;
-    return `Calcule l’écart entre ${fu(L1)} et ${fu(L2)}, écrits sur deux piquets voisins : c’est le pas d’un piquet au suivant. Compte ensuite les piquets jusqu’au drapeau.`;
+    const [L1, L2] = plane.labels, s = `D’un piquet au suivant, on passe de ${fu(L1)} à ${fu(L2)} : de combien avance-t-on ?`;
+    return firstFit(HINT_MAX, `${s} Compte ensuite jusqu’au drapeau.`, s);
   }
   if (spec.policy === 'spaced') {
     const L1 = plane.labels[0], L2 = plane.labels[plane.labels.length - 1];
     const m = Math.round((L2 - L1) / plane.sU);
-    const gap = L1 === 0 ? fu(L2) : `l’écart ${fu(L2)} − ${fu(L1)}`;
-    return `Entre ${fu(L1)} et ${fu(L2)}, il y a ${m} petits intervalles : partage ${gap} en ${m} pour trouver ce que vaut chaque petit piquet.`;
+    const [n, p] = twoSteps(plane);
+    if (n) return hintTwoSteps(L1, L2, n, p);
+    const s = L1 === 0 ? `Entre 0 et ${fu(L2)}, il y a ${m} petits intervalles : partage ${fu(L2)} en ${m}`
+      : `Il y a ${m} petits intervalles : calcule ${fu(L2)} − ${fu(L1)}, puis partage en ${m}`;
+    return firstFit(HINT_MAX, `${s} pour savoir de combien on avance.`, `${s}.`);
   }
   const [L1, L2] = bracket(plane.labels, v);
-  const m = Math.round((L2 - L1) / plane.sU);
-  if (plane.majorU === plane.sU) return prefixZoom(spec, `Entre ${fu(L1)} et ${fu(L2)}, il y a ${m} intervalles : d’un piquet au suivant, on avance de ${stepText(plane.sU)}.`);
-  return prefixZoom(spec, `Entre ${fu(L1)} et ${fu(L2)}, il y a ${m} petits intervalles : chaque petit piquet vaut ${stepText(plane.sU)}.`);
+  if (v === plane.sU) {                       /* un pas après 0 : dire le pas donnerait la réponse */
+    const m = Math.round((L2 - L1) / v);
+    return A < 1 ? `De ${fu(L1)} à ${fu(L2)}, il y a ${m} bonds. De combien avance-t-on à chaque bond ?`
+      : `Entre ${fu(L1)} et ${fu(L2)}, il y a ${m} intervalles. De combien avance-t-on à chaque piquet ?`;
+  }
+  return gapSentence(plane, L1, L2, A);      /* zoom : les deux plaquettes citées sont allumées sur la clôture */
 }
-/* « Le drapeau est 3 petits piquets après 40 : 40 + 3 = 43. » (placer : « 47 = 40 + 7 : il faut avancer… ») */
-function countSentence(plane, L, v, placer) {
+/* « Le drapeau est 3 petits piquets après 40 : 40 + 3 = 43. » (placer : « 47 = 40 + 7 : à partir de 40, il faut avancer… ») ;
+   known : la phrase d'avant a déjà dit de combien on avance ; bref : seulement le calcul */
+function countSentence(plane, L, v, placer, known, bref) {
   const sU = plane.sU, k = Math.round(Math.abs(v - L) / sU), after = v > L;
   const small = allSmall(plane, L, v), w = piquet(k, small);
   const D = k * sU, op = after ? '+' : '−';
-  const stepIs = small ? `chaque petit piquet vaut ${fu(sU)}` : `on avance de ${fu(sU)} à chaque piquet`;
+  const stepIs = `on avance de ${fu(sU)} à chaque ${piquet(1, small)}`, St = stepIs.charAt(0).toUpperCase() + stepIs.slice(1);
   if (placer) {
-    if (L === 0) return `Il faut avancer de ${k} ${w} après 0` + (sU === U ? '.' : k === 1 ? ` (${stepIs}).` : ` : ${k} ${w} font ${fu(D)} (${stepIs}).`);
-    const move = after ? `avancer de ${k} ${w} après ${fu(L)}` : `reculer de ${k} ${w} avant ${fu(L)}`;
-    return `${fu(v)} = ${fu(L)} ${op} ${fu(D)} : il faut ${move}` + (sU === U ? '.' : ` (${stepIs}).`);
+    const end = sU === U || known ? '.' : `. ${St}.`;
+    if (L === 0) return `À partir de 0, il faut avancer de ${k} ${w}` + (sU === U || k === 1 ? end : ` : ${k} ${w} font ${fu(D)}${end}`);
+    return `${known ? 'Et ' : ''}${fu(v)} = ${fu(L)} ${op} ${fu(D)} : à partir de ${fu(L)}, il faut ${after ? 'avancer' : 'reculer'} de ${k} ${w}${end}`;
   }
   const where = `Le drapeau est ${k} ${w} ${after ? 'après' : 'avant'} ${fu(L)}`;
+  if (bref && L !== 0) return `${where} : ${fu(L)} ${op} ${fu(D)} = ${fu(v)}.`;
+  if (known && k > 1) return `${where}, et ${k} ${w} font ${fu(D)} : ${L === 0 ? `c’est le nombre ${fu(v)}` : `${fu(L)} ${op} ${fu(D)} = ${fu(v)}`}.`;
   if (L === 0) {
     /* compter depuis 0 : « 0 + 200 = 200 » n'apprend rien ; on dit ce que font les piquets */
     if (sU === U) return `${where} : c’est le nombre ${fu(v)}.`;
     if (k === 1) return `${where}, et ${stepIs} : c’est le nombre ${fu(v)}.`;
-    const St0 = stepIs.charAt(0).toUpperCase() + stepIs.slice(1);
-    return `${where}. ${St0}, donc ${k} ${w} font ${fu(D)} : c’est le nombre ${fu(v)}.`;
+    return `${where}. ${St}, donc ${k} ${w} font ${fu(D)} : c’est le nombre ${fu(v)}.`;
   }
   if (sU === U) return `${where} : ${fu(L)} ${op} ${k} = ${fu(v)}.`;
   if (k === 1) return `${where}, et ${stepIs} : ${fu(L)} ${op} ${fu(sU)} = ${fu(v)}.`;
-  const St = stepIs.charAt(0).toUpperCase() + stepIs.slice(1);
   return `${where}. ${St}, donc ${k} ${w} font ${fu(D)} : ${fu(L)} ${op} ${fu(D)} = ${fu(v)}.`;
 }
+/* ce qui dit le pas avant de compter : par l'écart entre deux piquets voisins, par un partage, ou rien (déjà lisible) */
+function stepsBefore(spec) {
+  const plane = spec.zoom || spec, [L1, L2] = plane.labels;
+  return spec.policy === 'adjacent' ? [`${fu(L2)} − ${fu(L1)} = ${fu(L2 - L1)} : d’un piquet au suivant, on avance de ${fu(L2 - L1)}.`]
+    : spec.policy === 'spaced' ? stepSentences(plane) : [];
+}
+/* le pas puis le compte : toutes les tournures, de la plus complète à la plus courte */
+const told = (steps, counts, end = s => s) => counts.flatMap(c => (steps.length ? steps.map(s => `${s} ${c}`) : [c])).map(end);
 function explainRead(spec, A) {
   const plane = spec.zoom || spec, v = spec.valueU;
-  const L = anchorOf(plane.labels, v, plane.sU, A);
-  const parts = [];
-  if (spec.policy === 'adjacent') {
-    const [L1, L2] = plane.labels;
-    parts.push(`${fu(L2)} − ${fu(L1)} = ${fu(L2 - L1)} : d’un piquet au suivant, on avance de ${fu(L2 - L1)}.`);
-  } else if (spec.policy === 'spaced') parts.push(stepSentence(plane));
-  parts.push(prefixZoom(spec, countSentence(plane, L, v, false)));
-  const s = parts.join(' ');
+  const L = anchorOf(plane.labels, v, plane.sU, A), steps = stepsBefore(spec);
+  const counts = [[steps.length > 0], [true], [true, true]].map(o => prefixZoom(spec, countSentence(plane, L, v, false, ...o)));
   /* lecture en unités de numération (CM1 : « quatre unités et dix-sept centièmes »), si elle reste courte */
-  return spec.kind === 'decimal' && v < 100 * U ? s.replace(/\.$/, '') + ` (${decWords(v)}).` : s;
+  const words = spec.kind === 'decimal' && v < 100 * U ? told(steps, counts, s => s.replace(/\.$/, '') + ` (${decWords(v)}).`) : [];
+  return firstFit(EXPLAIN_MAX, ...words, ...told(steps, counts));
 }
 function hintPlace(spec) {
   const plane = spec.zoom || spec, v = spec.valueU, labels = plane.labels;
-  const step = plane.majorU === plane.sU ? `On avance de ${stepText(plane.sU)} à chaque piquet.` : `Chaque petit piquet vaut ${stepText(plane.sU)}.`;
+  const below = labels.filter(L => L < v).pop(), above = labels.find(L => L > v);
+  /* un grand piquet sur le chemin compte aussi : on le dit */
+  const small = plane.majorU !== plane.sU, big = small && !(below !== undefined ? allSmall(plane, below, above === undefined ? v : above - plane.sU) : allSmall(plane, above, v));
+  const [step, bref] = [stepText(plane.sU), fu(plane.sU)].map(t => `On avance de ${t} à chaque ${big ? 'piquet, petit ou grand' : piquet(1, small)}.`);
   if (spec.estimation) {
     const g1 = Math.floor((v - plane.minU) / plane.sU) * plane.sU + plane.minU;
-    return `${step} Trouve les piquets ${fu(g1)} et ${fu(g1 + plane.sU)} : ${fu(v)} est entre les deux.`;
+    const s = `Trouve les piquets ${fu(g1)} et ${fu(g1 + plane.sU)} : ${fu(v)} est entre les deux.`;
+    return firstFit(HINT_MAX, `${step} ${s}`, s);
   }
-  const below = labels.filter(L => L < v).pop(), above = labels.find(L => L > v);
-  let where;
-  if (below !== undefined && above !== undefined) where = `${fu(v)} est entre ${fu(below)} et ${fu(above)}.`;
-  else if (below !== undefined) where = `${fu(v)} est plus grand que ${fu(below)} : continue après ${fu(below)}.`;
-  else where = `${fu(v)} est plus petit que ${fu(above)} : cherche avant ${fu(above)}.`;
-  let how = step;
-  if (spec.policy === 'adjacent') how = `Calcule l’écart entre ${fu(labels[0])} et ${fu(labels[1])}, écrits sur deux piquets voisins : c’est le pas d’un piquet au suivant.`;
+  let where, near;                                           /* near : la même chose, plus court */
+  if (below !== undefined && above !== undefined) [where, near] = [`${fu(v)} est entre ${fu(below)} et ${fu(above)}.`, `Cherche entre ${fu(below)} et ${fu(above)}.`];
+  else if (below !== undefined) [where, near] = [`${fu(v)} est plus grand que ${fu(below)} : continue après ${fu(below)}.`, `Continue après ${fu(below)}.`];
+  else [where, near] = [`${fu(v)} est plus petit que ${fu(above)} : cherche avant ${fu(above)}.`, `Cherche avant ${fu(above)}.`];
+  let how = [step, bref];
+  if (spec.policy === 'adjacent') how = [`De combien avance-t-on de ${fu(labels[0])} à ${fu(labels[1])}, deux piquets voisins ?`];
   else if (spec.policy === 'spaced') {
-    const L1 = labels[0], L2 = labels[labels.length - 1], m = Math.round((L2 - L1) / plane.sU);
-    how = `Entre ${fu(L1)} et ${fu(L2)}, il y a ${m} petits intervalles : partage ${L1 === 0 ? fu(L2) : `l’écart ${fu(L2)} − ${fu(L1)}`} en ${m} pour trouver le pas.`;
+    const L1 = labels[0], L2 = labels[labels.length - 1], m = Math.round((L2 - L1) / plane.sU), [n, p] = twoSteps(plane);
+    const s = n ? `Entre ${fu(L1)} et ${fu(L2)}, il y a ${n} grands intervalles : calcule un grand, puis partage-le en ${p}`
+      : `Entre ${fu(L1)} et ${fu(L2)}, il y a ${m} petits intervalles : partage ${L1 === 0 ? fu(L2) : 'l’écart'} en ${m}`;
+    how = n ? [`${s}.`] : [`${s} pour savoir de combien on avance.`, `${s}.`];
+    if (below === L1 && above === L2) near = '';
   }
-  return prefixZoom(spec, `${where} ${how}`);
+  /* étiquettes espacées : le partage passe avant l'endroit où chercher */
+  const lead = spec.policy === 'spaced' ? [where, near, ''] : [where, near];
+  return firstFit(HINT_MAX, ...how.flatMap(h => lead.map(w => prefixZoom(spec, `${w} ${h}`.trim()))));
 }
 function explainPlace(spec, A) {
   const plane = spec.zoom || spec, v = spec.valueU;
   if (spec.estimation) {
     const g1 = Math.floor((v - plane.minU) / plane.sU) * plane.sU + plane.minU, g2 = g1 + plane.sU, mid = (g1 + g2) / 2;
+    if (spec.kind === 'decimal') {                               /* les deux piquets écrits avec autant de chiffres que le nombre cherché */
+      const d = (String(val(v)).split('.')[1] || '').length, long = g => (fu(g) === fmtNum(val(g), d) ? fu(g) : `${fu(g)} = ${fmtNum(val(g), d)}`);
+      return `Écris ${long(g1)} et ${long(g2)} : ${fu(v)} est entre les deux, ${v === mid ? 'juste au milieu' : `plus près de ${fu(v < mid ? g1 : g2)}`}.`;
+    }
     const base = `${fu(v)} est entre ${fu(g1)} et ${fu(g2)}. Le milieu de ces deux piquets vaut ${fu(mid)}`;
-    if (v === mid) return `${base} : ${fu(v)} est juste au milieu.`;
+    if (v === mid) return `${fu(v)} est entre ${fu(g1)} et ${fu(g2)}, juste au milieu : de chaque côté, l’écart est de ${fu(v - g1)}.`;
     return v < mid ? `${base} : ${fu(v)} est un peu avant le milieu, plus près de ${fu(g1)}.`
       : `${base} : ${fu(v)} est un peu après le milieu, plus près de ${fu(g2)}.`;
   }
-  const L = anchorOf(plane.labels, v, plane.sU, A);
-  const parts = [];
-  if (spec.policy === 'adjacent') {
-    const [L1, L2] = plane.labels;
-    parts.push(`${fu(L2)} − ${fu(L1)} = ${fu(L2 - L1)} : d’un piquet au suivant, on avance de ${fu(L2 - L1)}.`);
-  } else if (spec.policy === 'spaced') parts.push(stepSentence(plane));
-  parts.push(prefixZoom(spec, countSentence(plane, L, v, true)));
-  return parts.join(' ');
+  const L = anchorOf(plane.labels, v, plane.sU, A), steps = stepsBefore(spec);
+  return firstFit(EXPLAIN_MAX, ...told(steps, [prefixZoom(spec, countSentence(plane, L, v, true, steps.length > 0))]));
 }
 
 /* ---------- fractions : textes ---------- */
 function fracHint(spec, mode) {
   const { den, labels, num } = spec;
   const [L1, L2] = spec.policy === 'spaced' ? [labels[0], labels[labels.length - 1]] : bracket(labels, num / den);
-  const m = (L2 - L1) * den;
-  const unit = L2 - L1 === 1
-    ? `Entre ${L1} et ${L2}, il y a ${m} petits intervalles : l’unité est partagée en ${den} parts égales, donc chaque petit piquet vaut 1/${den}.`
-    : `Entre ${L1} et ${L2}, il y a ${m} petits intervalles : chaque unité est partagée en ${den} parts égales, donc chaque petit piquet vaut 1/${den}.`;
-  if (mode === 'lire') return unit;
-  if (num < den) return `${unit} Compte ${num} ${piquet(num, true)} à partir de 0.`;
-  if (spec.startI === 0) return `${unit} Compte ${num} piquets à partir de 0.`;
-  const E = Math.floor(num / den);
-  return `${unit} ${den}/${den} = 1, donc ${fracText(num, den)} = ${E} + ${fracText(num - E * den, den)}.`;
+  /* l'indice ne dit pas combien de piquets compter */
+  if (mode !== 'lire' && num >= den) return `On avance de 1/${den} à chaque petit piquet, et ${den}/${den} = 1. Combien de fois peux-tu faire 1 avec ${fracText(num, den)} ?`;
+  const s = `Entre ${L1} et ${L2}, ${L2 - L1 === 1 ? 'l’unité' : 'chaque unité'} est partagée en ${den} parts égales`;
+  return mode === 'lire' && num === 1 ? `${s}. Combien de parts y a-t-il de 0 au drapeau ?`          /* dire le pas donnerait la réponse */
+    : `${s} : on avance de 1/${den} à chaque ${den === 2 ? 'piquet' : 'petit piquet'}.`;
 }
 function fracExplain(spec, mode) {
   const { den, num, labels } = spec;
   const E = Math.floor(num / den), k = num - E * den, words = fracWords(num, den);
-  const pre = E > 0 && !labels.includes(E) ? `Les grands piquets marquent les nombres entiers : celui juste avant vaut ${E}. ` : '';
+  const pre = E > 0 && !labels.includes(E) ? `Le grand piquet juste avant vaut ${E}. ` : '';
   if (mode === 'placer') {
-    if (E === 0) return `${fracText(num, den)} (${words}), c’est ${num} fois 1/${den} : il faut avancer de ${num} ${piquet(num, true)} après 0.`;
-    return `${pre}${fracText(num, den)} = ${E} + ${fracText(k, den)} : il faut avancer de ${k} ${piquet(k, true)} après ${E}.`;
+    if (E === 0) return `${fracText(num, den)} (${words}), c’est ${num} fois 1/${den} : à partir de 0, il faut avancer de ${num} ${piquet(num, true)}.`;
+    const w = fracText(E * den, den);
+    return `${pre}${fracText(num, den)} = ${w} + ${fracText(k, den)} et ${w} = ${E} : à partir de ${E}, il faut avancer de ${k} ${piquet(k, true)}.`;
   }
   if (E === 0) return `Le drapeau est ${num} ${piquet(num, true)} après 0 : c’est ${fracText(num, den)} (${words}).`;
-  return `${pre}Le drapeau est ${k} ${piquet(k, true)} après ${E} : ${E} + ${fracText(k, den)} = ${fracText(num, den)} (${words}).`;
+  const whole = fracText(E * den, den);
+  return `${pre}Le drapeau est ${k} ${piquet(k, true)} après ${E}, et ${E} = ${whole} : ${whole} + ${fracText(k, den)} = ${fracText(num, den)} (${words}).`;
 }
 
 /* ========== CHOIX (QCM à 6) ========== */
@@ -642,18 +678,11 @@ function fracChoices(rng, spec, A) {
   if (den > 2) cands.push([num, den - 1]);
   if (!cycle2 && num > 1) cands.push([num, 1]);          /* « 3/1 » (Repères CM2) */
   cands.push([num + 2, den], [num - 2, den], [1, den], [num, 2 * den]);
-  const out = [], seenV = [v];
-  const take = ([n, d]) => {
-    if (out.length >= N_CHOICES - 1 || n < 1 || d < 1 || d > maxDen || (n === 1 && d === 1) || (cycle2 && (d < 2 || n >= d))) return;
-    const x = n / d;
-    if (seenV.some(y => Math.abs(y - x) < 1e-9)) return;
-    seenV.push(x); out.push([n, d]);
-  };
-  cands.forEach(take);
+  const choix = (n, d) => (n < 1 || d < 1 || d > maxDen || n === d || (cycle2 && (d < 2 || n > d)) ? null : { label: fracText(n, d), value: n / d, num: n, den: d });
   const extra = [];
   for (let d = 2; d <= 12; d++) for (let n = 1; n <= (cycle2 ? d - 1 : 3 * d); n++) extra.push([n, d]);
-  rng.shuffle(extra).forEach(take);
-  return rng.shuffle([[num, den], ...out]).map(([n, d]) => ({ label: fracText(n, d), value: n / d, num: n, den: d }));
+  const faux = [...rng.shuffle(cands.slice(0, 3)), ...cands.slice(3), ...rng.sample(extra, 8)].map(f => choix(...f));
+  return qcm(rng, choix(num, den), faux, N_CHOICES, c => c.value, { coupe: c => [c.num, c.den], colle: choix });
 }
 
 /* ========== NOTION (calendrier) ========== */
@@ -690,7 +719,7 @@ function itemFromLine(spec, A, mode, rng) {
     axis, kind: spec.kind, key: `${axis}:${mode}:${keyNum(spec.minU)}-${keyNum(spec.maxU)}:${keyNum(v)}`, A: r3(A), notion: lineNotion(data),
     prompt: mode === 'lire' ? frTypo('Quel nombre se cache sous le drapeau ?') : `Place ${text} sur la clôture.`,
     answer: val(v),
-    hint: frTypo(mode === 'lire' ? hintRead(spec) : hintPlace(spec)),
+    hint: frTypo(mode === 'lire' ? hintRead(spec, A) : hintPlace(spec)),
     explain: frTypo(mode === 'lire' ? explainRead(spec, A) : explainPlace(spec, A)),
     leitner: false, data
   };

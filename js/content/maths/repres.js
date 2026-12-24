@@ -125,7 +125,17 @@ function lire(x) {
 }
 
 /* choix écrits : { label, v } → { label, value: label } ; v (valeur) sert seulement à écarter deux écritures égales */
-const parmi = (rng, bon, faux) => qcm(rng, bon, faux.filter(c => c.v !== bon.v), 4, c => c.v).map(({ label }) => ({ label, value: label }));
+const parmi = (rng, bon, faux) => qcm(rng, bon, faux.filter(c => c.v !== bon.v), 4, c => c.v, duoEcrit(bon)).map(({ label }) => ({ label, value: label }));
+/* « 4 + 6/100 », « 11,18 », « 406/100 » : deux morceaux autour du premier signe ; la valeur se relit, en millièmes pour rester exacte */
+const duoEcrit = bon => {
+  const signe = [' + ', ',', '/'].find(s => bon.label.includes(s));
+  if (!signe) return null;
+  return { coupe: c => { const [g, ...d] = c.label.split(signe); return [g, d.join(signe)]; },
+    colle: (g, d) => { const label = g + signe + d, v = d && vaut(label); return Number.isFinite(v) && v !== bon.v ? { label, v } : null; } };
+};
+const vaut = t => t.split(' + ').reduce((s, m) => { const [a, b = 1] = m.replace(/[\s\u00A0\u202F]/g, '').replace(',', '.').split('/'); return s + a * 1000 / b; }, 0) / 1000;
+/* fractions : haut et bas ; ok écarte celles que l'enfant ne connaît pas encore */
+const duoF = ok => ({ coupe: f => [f.num, f.den], colle: (num, den) => (ok(F(num, den)) ? choixF(F(num, den)) : null) });
 
 /* ================= COMPARER ================= */
 const SIGNES = { '<': 'plus petit', '>': 'plus grand', '=': 'égal' };
@@ -168,7 +178,7 @@ const extremeEntiers = palier => ({ A, rng }) => {
       : max <= 100 ? 'Regarde d’abord les dizaines. Si elles sont pareilles, regarde les unités.'
         : 'Compte les chiffres. Compare ensuite en partant de la gauche.',
     (x, y) => (max <= 20 ? `C’est ${x.v}. Quand on compte, on le dit en ${sens === 'max' ? 'dernier' : 'premier'}.`
-      : `C’est ${fmtNum(x.v)}, puis vient ${fmtNum(y.v)} : ${raison(x.v, y.v)}.`));
+      : `C’est ${fmtNum(x.v)}. Il est plus ${sens === 'max' ? 'grand' : 'petit'} que ${fmtNum(y.v)} : ${raison(x.v, y.v)}.`));
 };
 const cote = n => ({ txt: fmtNum(n), dit: fmtNum(n), k: String(n), v: n });
 /* 37 et 73 ; 30 + 5 et 53 ; une fois sur quatre, deux écritures du même nombre (30 + 5 et 35) */
@@ -254,8 +264,9 @@ function raisonDec(x, y) {
   if (court.d === long.d) return `mêmes unités, mais ${nb(apres(x), NOM[x.d])}, c’est ${plusMoins(x.n - y.n)} que ${apres(y)}`;
   return `${nb(k, NOM[court.d])} ${k > 1 ? 'font' : 'fait'} ${nb(k * 10 ** (long.d - court.d), NOM[long.d])}`;
 }
-const conseilDec = palier => (palier === 'dec1' ? 'Compare d’abord les unités, puis les dixièmes.'
-  : 'Compare les unités, puis les dixièmes. Le plus long n’est pas toujours le plus grand.');
+/* « avant la virgule » et non « les unités » : 10 a 0 pour chiffre des unités, et pourtant 10 est plus grand que 9,9 */
+const conseilDec = palier => 'Compare d’abord ce qui est avant la virgule, puis les dixièmes.'
+  + (palier === 'dec1' ? '' : ' Le plus long n’est pas toujours le plus grand.');
 const signeDecimaux = palier => ({ rng }) => {
   const [x, y] = PAIRES[palier](rng, rng.int(0, 19)).map(z => ({ txt: virgule(z), dit: lire(z), k: cleD(z), v: z.v, z }));
   return signe(rng, x, y, x.k, conseilDec(palier), (g, d) => raisonDec(g.z, d.z));
@@ -265,15 +276,16 @@ const extremeDecimaux = palier => ({ rng }) => {
   while (liste.length < 4) for (const z of PAIRES[palier](rng, e)) if (liste.length < 4 && !liste.some(w => w.v === z.v)) liste.push(z);
   return extreme(rng, liste.map(z => ({ label: virgule(z), value: z.v, v: z.v })), sens, quelNombre(sens), conseilDec(palier), (a, b) => {
     const [x, y] = [a, b].map(w => liste.find(z => z.v === w.v));
-    return `C’est ${lire(x)}, puis il y a ${lire(y)} : ${raisonDec(x, y)}.`;
+    return `C’est ${lire(x)}. C’est ${plusMoins(x.v - y.v)} ${que(lire(y))}${x.v < 1 && y.v < 1 && x.d === y.d ? '' : ` : ${raisonDec(x, y)}`}.`;
   });
 };
 
 /* ================= FRACTION ET DESSIN ================= */
 /* vraies erreurs : parts blanches, parts blanches prises pour le total, une part de trop ou de moins, puis des fractions
    courantes ; unitaire : rien que des numérateurs 1 (CE1-P2) */
+const permise = (dens, unitaire) => g => g.num > 0 && g.num < g.den && dens.includes(g.den) && (!unitaire || g.num === 1);
 function erreurs(rng, { num, den }, dens, unitaire) {
-  const ok = g => g.num > 0 && g.num < g.den && dens.includes(g.den) && (!unitaire || g.num === 1);
+  const ok = permise(dens, unitaire);
   const proches = [F(den - num, den), F(num, den - num), F(num, den + 1), F(num + 1, den), F(num - 1, den), F(num, den - 1)];
   const courantes = [F(1, 2), F(1, 3), F(1, 4), F(2, 3), F(3, 4), F(1, 5), F(2, 5), F(1, 6), F(1, 8)];
   return [proches, courantes].flatMap(l => rng.shuffle(l.filter(ok)));
@@ -281,7 +293,7 @@ function erreurs(rng, { num, den }, dens, unitaire) {
 const colorie = n => (n > 1 ? `${n} sont coloriées` : 'une seule est coloriée');
 const figure = (sens, dens, unitaire) => ({ rng }) => {
   const den = rng.pick(dens), f = F(unitaire || den === 2 ? 1 : rng.int(2, den - 1), den), forme = rng.pick(['barre', 'tarte']);
-  const commun = { id: `${cle(f)}:${forme}`, ui: 'choix', answer: ecrit(f), choices: qcm(rng, choixF(f), erreurs(rng, f, dens, unitaire).map(choixF), 4, val) };
+  const commun = { id: `${cle(f)}:${forme}`, ui: 'choix', answer: ecrit(f), choices: qcm(rng, choixF(f), erreurs(rng, f, dens, unitaire).map(choixF), 4, val, duoF(permise(dens, unitaire))) };
   return sens === 'lire' ? { ...commun, prompt: `Quelle fraction de la ${forme} est coloriée ?`,
     hint: 'Compte toutes les parts, puis les parts coloriées.',
     explain: `Il y a ${den} parts pareilles. ${capFirst(colorie(f.num))} : c’est ${dit(f)}.`, data: { forme, ...f }
@@ -305,10 +317,10 @@ const egales = (bases, dens) => ({ rng }) => {
     prompt: 'Quel nombre faut-il pour que ce soit égal ?', say: `${Dit(x)}, c’est combien de ${parts(y.den)} ?`, ...commun,
     data: { forme: 'trou', texte: `${ecrit(x)} = ?/${y.den}`, ...x, den2: y.den } };
   /* ajouter le même nombre en haut et en bas ; ne changer que le bas ou que le haut ; se tromper d'une part */
+  const ok = f => f.num > 0 && f.den > 1 && (f.den <= 12 || dens.includes(f.den)) && val(f) !== val(x) && (bases === GRANDES || f.num < f.den);
   const faux = [F(x.num + y.den - x.den, y.den), F(x.num, y.den), F(y.num, x.den), F(y.num + 1, y.den), F(y.num - 1, y.den),
-    F(y.num, y.den + 1), F(y.num, y.den + 2), F(1, 3), F(2, 3), F(1, 4)]
-    .filter(f => f.num > 0 && f.den > 1 && val(f) !== val(x) && (bases === GRANDES || f.num < f.den));
-  return { id: `${cle(b)}:c-${cle(x)}-${y.den}`, ui: 'choix', answer: ecrit(y), choices: qcm(rng, choixF(y), faux.map(choixF), 4, val),
+    F(y.num, y.den + 1), F(y.num, y.den + 2), F(1, 3), F(2, 3), F(1, 4)].filter(ok);
+  return { id: `${cle(b)}:c-${cle(x)}-${y.den}`, ui: 'choix', answer: ecrit(y), choices: qcm(rng, choixF(y), faux.map(choixF), 4, val, duoF(ok)),
     prompt: `Quelle fraction est égale à ${ecrit(x)} ?`, say: `Quelle fraction est égale à ${dit(x)} ?`, ...commun, data: { forme: 'choix', ...x } };
 };
 
@@ -320,7 +332,7 @@ const aColorier = (id, forme, f, { parts = f.den, formes = 1, fin = ecrit(f), ..
 const colorier = (dens, unitaire) => ({ rng }) => {
   const den = rng.pick(dens), f = F(unitaire || den === 2 ? 1 : rng.int(2, den - 1), den), forme = rng.pick(FORMES);
   return aColorier(cle(f), forme, f, { prompt: `Colorie ${ecrit(f)} de la ${forme}.`, say: `Colorie ${dit(f)} de la ${forme}.`,
-    hint: 'En bas, c’est le nombre de parts. En haut, c’est combien il faut en colorier.',
+    hint: 'En bas, c’est le nombre de parts. En haut, c’est le nombre de parts à colorier.',
     explain: `${Dit(f)} : ${den} parts pareilles, et ${colorie(f.num)}.` });
 };
 /* « 1/2 » d'une barre de 8 parts : des groupes pareils */
@@ -371,10 +383,10 @@ const LIRE = {
 /* mauvaises réponses, par forme d'arrivée : de vraies erreurs, puis des voisins */
 const FAUX = {
   /* virgule mal placée ; zéros oubliés (3,05 → 3,5) ; barre prise pour une virgule (37/100 → 37,100) */
-  virgule: x => {
+  virgule: (x, de) => {
     const court = String(apres(x)).replace(/0/g, ''), L = court.length;
     return [aVirgule(x.n, x.d === 1 ? 2 : x.d - 1), aVirgule(x.n, x.d + 1), aVirgule(entiere(x) * 10 ** L + Number(court), L),
-      { label: `${fmtNum(x.n)},${10 ** x.d}`, v: x.n + 0.1 }, aVirgule(x.n + 1, x.d), aVirgule(x.n + 10, x.d)];
+      de === 'fraction' ? { label: `${fmtNum(x.n)},${10 ** x.d}`, v: x.n + 0.1 } : aVirgule(entiere(x) * 10 ** (x.d + 1) + apres(x), x.d + 1), aVirgule(x.n + 1, x.d), aVirgule(x.n + 10, x.d)];
   },
   /* mauvais dénominateur ; virgule prise pour une barre (0,37 → 3/7 ; 0,6 → 1/6 ; 3,45 → 3/45) ; unités oubliées */
   fraction: x => {
@@ -389,7 +401,7 @@ const FAUX = {
   /* rangs échangés, tout en dixièmes, un rang de décalage */
   rangs: x => {
     const r = rangsDec(x), avec = rang => plus(...tete(x), ...r.map(([c, p]) => [c, rang(p)]));
-    return [avec(p => (p === 10 ? 100 : p / 10)), avec(() => 10), avec(p => (p < 1000 ? p * 10 : 100)),
+    return [avec(p => (p === 10 ? 100 : p === 100 ? 10 : p)), avec(() => 10), avec(p => (p < 1000 ? p * 10 : 10)),
       plus(entiere(x) + 1, ...r), plus(...tete(x), [r[0][0] % 9 + 1, r[0][1]], ...r.slice(1))];
   }
 };
@@ -410,13 +422,15 @@ const ecritures = d => ({ rng }) => {
   const x = D(e * p + f, d), un = direRangs(x).length === 1;    /* un seul chiffre après la virgule qui ne soit pas zéro */
   const formes = ['virgule', 'fraction', ...(e ? ['somme'] : []), ...(d > 1 && (e || !un) ? ['rangs'] : [])];
   const [de, vers] = rng.sample(formes, 2), source = ECRIRE[de](x), bon = ECRIRE[vers](x);
-  const detail = `${nb(f, NOM[d])}, c’est ${un ? 'moins qu’une unité' : frList(direRangs(x))}`;
+  const detail = `${nb(f, NOM[d])}, c’est ${frList(direRangs(x))}.`, tout = frList([nb(e, 'unité'), ...chiffresApres(x).map((c, i) => nb(c, NOM[i + 1]))]);
   return {
-    id: `${cleD(x)}:${de}-${vers}`, ui: 'choix', answer: bon.label, choices: parmi(rng, bon, rng.shuffle(FAUX[vers](x))),
+    id: `${cleD(x)}:${de}-${vers}`, ui: 'choix', answer: bon.label, choices: parmi(rng, bon, rng.shuffle(FAUX[vers](x, de))),
     prompt: `Quelle écriture est égale à ${source.label} ?`,
     say: de === 'virgule' ? 'Quelle écriture montre le même nombre ?' : `Quelle écriture est égale à ${LIRE[de](x)} ?`,
     hint: conseilEcriture(d, de, vers),
-    explain: (e ? `${nb(x.n, NOM[d])}, c’est ${lire(x)}.${vers === 'rangs' && !un ? ` ${detail}.` : ''}` : `${detail} : il y a 0 unité.`)
+    explain: (!e ? `${nb(f, NOM[d])}, c’est ${tout}.`                                       /* 7 centièmes : 0 unité, 0 dixième et 7 centièmes */
+      : [de, vers].includes('fraction') ? `${nb(x.n, NOM[d])}, c’est ${lire(x)}.${vers === 'rangs' && !un ? ` ${detail}` : ''}`
+        : `${un ? '' : detail + ' '}En tout : ${tout}.`)                                    /* 3 + 73/100 : le nombre 373 n'est pas à l'écran */
       + (vers === 'virgule' && chiffresApres(x).includes(0) ? ' Un zéro garde la place vide.' : ''),
     data: { de, vers, texte: source.label }
   };
@@ -446,15 +460,15 @@ function decimal(rng, d, q = 0, e = 0) {
   do { n = rng.int(e, 19) * 10 ** d + rng.int(1, 10 ** d - 1); } while (n % 10 ** (d - q) === 0 || n % 10 === 0);
   return D(n, d);
 }
-/* 180 dixièmes → 18 unités ; 150 centièmes → 1 unité et 5 dixièmes */
-const simple = (n, d) => (d && n % 10 === 0 ? simple(n / 10, d - 1) : D(n, d));
-/* de k à k + 1 unités, dixièmes ou centièmes : « 17,9 et 18 » */
-const entre = (k, q = 0) => { const t = [k, k + 1].map(n => fmtNum(n / 10 ** q)).join(' et '); return { label: t, value: t }; };
+/* de k à k + 1 unités, dixièmes ou centièmes, toujours avec q chiffres après la virgule : « 17,9 et 18,0 », « 5,19 et 5,20 » */
+const entre = (k, q = 0) => { const t = [k, k + 1].map(n => fmtNum(n / 10 ** q, q)).join(' et '); return { label: t, value: t, v: k }; };
+/* voir qcm ; « 11 et 12 » et « 12 et 13 » ont un nombre en commun : ces moitiés-là donnent un morceau en commun aux seuls voisins */
+const encadrements = (rng, bon, faux, q = 0) => qcm(rng, entre(bon, q), faux.filter(k => k >= 0).map(k => entre(k, q)), 4, c => c.value, { coupe: c => [Math.floor(c.v / 2), Math.ceil(c.v / 2)], colle: () => null });
 const encadreEntiers = d => ({ rng }) => {
   const x = decimal(rng, d), e = entiere(x);
   return {
-    id: `${cleD(x)}:u`, ui: 'choix', answer: entre(e).value, choices: qcm(rng, entre(e), [apres(x), e + 1, e ? e - 1 : 3, e + 10, e + 2].map(k => entre(k))),
-    prompt: `Encadre ${virgule(x)} par deux entiers qui se suivent.`, say: `Entre quels entiers qui se suivent se trouve ${lire(x)} ?`,
+    id: `${cleD(x)}:u`, ui: 'choix', answer: entre(e).value, choices: encadrements(rng, e, [apres(x), e + 1, e - 1, e + 10, e + 2, e - 2, e + 3]),
+    prompt: `Encadre ${virgule(x)} par deux entiers qui se suivent.`, say: `${capFirst(lire(x))}, c’est entre quels entiers qui se suivent ?`,
     hint: 'Les unités sont avant la virgule. Cherche l’entier juste avant, puis l’entier juste après.',
     explain: `${lire(x)}, c’est plus que ${e} et moins que ${e + 1}.`, data: { texte: virgule(x), a: 'unite' }
   };
@@ -462,28 +476,28 @@ const encadreEntiers = d => ({ rng }) => {
 const encadreFraction = ({ rng }) => {
   const den = rng.int(2, 10), e = rng.int(1, 5), f = F(e * den + rng.int(1, den - 1), den), [bas, haut] = [e, e + 1].map(k => F(k * den, den));
   return {
-    id: `${cle(f)}:u`, ui: 'choix', answer: entre(e).value, choices: qcm(rng, entre(e), [...rng.shuffle([e - 1, e + 1, f.num, den]), e + 2].map(k => entre(k))),
-    prompt: `Encadre ${ecrit(f)} par deux entiers qui se suivent.`, say: `Entre quels entiers qui se suivent se trouve ${dit(f)} ?`,
+    id: `${cle(f)}:u`, ui: 'choix', answer: entre(e).value, choices: encadrements(rng, e, [...rng.shuffle([e - 1, e + 1, f.num, den]), e + 2, e - 2, e + 3]),
+    prompt: `Encadre ${ecrit(f)} par deux entiers qui se suivent.`, say: `${Dit(f)}, c’est entre quels entiers qui se suivent ?`,
     hint: `${Dit(F(den, den))} font 1. Combien de fois peux-tu faire 1 ?`,
     explain: `${Dit(bas)} font ${e}, et ${dit(haut)} font ${e + 1}.`, data: { texte: ecrit(f), a: 'unite' }
   };
 };
-/* 17,995 au dixième : 17,9 et 18 */
+/* 17,995 au dixième : 17,9 et 18,0 */
 const encadreRang = ({ rng }) => {
   const q = rng.int(1, 2), d = q === 2 ? 3 : rng.int(2, 3), x = decimal(rng, d, q, 1), b = Math.floor(x.n / 10 ** (d - q)), [a, quoi] = RANGS[q];
-  const faux = rng.shuffle([b + 1, b - 1, b - b % 10 + chiffresApres(x)[q]]).concat(b + 2, b + 3).filter(k => k !== b);
+  const faux = rng.shuffle([b + 1, b - 1, b - b % 10 + chiffresApres(x)[q]]).concat(b + 2, b - 2, b + 3);
   return {
-    id: `${cleD(x)}:${a}`, ui: 'choix', answer: entre(b, q).value, choices: qcm(rng, entre(b, q), faux.map(k => entre(k, q))),
+    id: `${cleD(x)}:${a}`, ui: 'choix', answer: entre(b, q).value, choices: encadrements(rng, b, faux, q),
     prompt: `Encadre ${virgule(x)} ${quoi}.`, say: `Encadre ${lire(x)} ${quoi}.`,
     hint: `Garde ${q === 1 ? 'un seul chiffre' : 'deux chiffres'} après la virgule, puis ajoute un ${NOM[q]}.`,
-    explain: `C’est plus ${que(lire(simple(b, q)))}, et moins ${que(lire(simple(b + 1, q)))}.`, data: { texte: virgule(x), a }
+    explain: `C’est plus ${que(lire(D(b, q)))}, et moins ${que(lire(D(b + 1, q)))}.`, data: { texte: virgule(x), a }
   };
 };
 const arrondir = (d, q = 0) => ({ rng }) => {
   let x, b;                                                     /* pas de retenue au dixième ni au centième (4,96 → 5,0) */
   do { x = decimal(rng, d, q, 1); b = Math.floor(x.n / 10 ** (d - q)); } while (q && b % 10 === 9);
   const c = chiffresApres(x)[q], monte = c >= 5, bon = monte ? b + 1 : b, [a, quoi] = RANGS[q];
-  const choix = (n, r = q) => ({ label: fmtNum(n / 10 ** r), value: n / 10 ** r });
+  const choix = (n, r = q) => ({ label: fmtNum(n / 10 ** r, r), value: n / 10 ** r });
   /* l'autre voisin ; un rang trop loin (5,78 → 5,8) ; un rang trop tôt (4,37 → 4) ; plus loin */
   const faux = [choix(monte ? b : b + 1), ...(d > q + 1 ? [choix(Math.round(x.n / 10 ** (d - q - 1)), q + 1)] : []),
     ...(q ? [choix(Math.floor(b / 10), q - 1)] : []), choix(bon + 1), choix(b - 1), choix(bon + 2)];
@@ -492,7 +506,7 @@ const arrondir = (d, q = 0) => ({ rng }) => {
     id: `${cleD(x)}:${a}`, ui: 'choix', answer: bon / 10 ** q, choices: qcm(rng, choix(bon), faux),
     prompt: `Arrondis ${virgule(x)} ${quoi}.`, say: `Arrondis ${lire(x)} ${quoi}.`,
     hint: `Regarde le chiffre des ${NOM[q + 1]}s : à partir de cinq, on passe ${q ? `au ${NOM[q]}` : 'à l’entier'} du dessus.`,
-    explain: `C’est ${q ? lire(simple(bon, q)) : bon} : le chiffre des ${NOM[q + 1]}s est ${c}, donc on ${vers}.`,
+    explain: `C’est ${q ? lire(D(bon, q)) : bon} : le chiffre des ${NOM[q + 1]}s est ${c}, donc on ${vers}.`,
     data: { texte: virgule(x), a }
   };
 };

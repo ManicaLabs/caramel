@@ -78,7 +78,7 @@
    'fr.conjug:futur.irr' ; variation du radical ; accord du participe ; construction du sujet ; « reconnaître le
    temps »), item.notions = toutes ; notionOfKey(clé Leitner) → notion principale de la clé. */
 
-import { frTypo, capFirst, clamp } from '../../core/util.js';
+import { frTypo, capFirst, clamp, firstFit, HINT_MAX, EXPLAIN_MAX } from '../../core/util.js';
 import { A_MAX } from '../../core/levels.js';
 import { notion as calNotion } from '../calendar.js';
 import {
@@ -414,7 +414,7 @@ const FR = {
   ],
   sonner: [
     { s: 'bell', c: ['très fort', 'à toute volée'], l: ['au loin', 'dans le village'], inv: 1 },
-    { s: 'clock', c: ['très fort', 'sans arrêt'], l: ['dans la maison', 'dans la chambre'] }
+    { s: 'clock', c: ['très fort'], l: ['dans la maison', 'dans la chambre'] }
   ],
   voler: [
     { s: 'bird', l: ['au-dessus du lac', 'dans le ciel', 'au-dessus des toits'], inv: 1 },
@@ -501,7 +501,7 @@ const FR = {
     { s: 'cat', c: ['sur le toit', 'sur la table', 'sur l’armoire'] }
   ],
   rentrer: [
-    { s: 'K', c: ['de l’école', 'du parc', 'de la piscine'], l: ['à la maison'], nopre: 1 },
+    { s: 'K', c: ['de l’école', 'du parc', 'de la piscine', 'à la maison'] },
     { s: 'A', c: ['du travail', 'du marché', 'tard'] },
     { s: 'sheep', l: ['à la bergerie'], nopre: 1 },
     { s: 'hen', l: ['au poulailler'], nopre: 1 }
@@ -581,7 +581,8 @@ const FR = {
   /* ----- 2e groupe ----- */
   finir: [
     { s: 'H', c: ['le puzzle', 'un dessin', 'le goûter', 'la course', 'un livre', 'le travail'] },
-    { s: 'show', c: ['tard', 'très tard'], state: 1 }
+    { s: [gn('le film', 'm', 's', { pl: 'les films' }), gn('le match', 'm', 's', { pl: 'les matchs' }), gn('le spectacle', 'm', 's'), gn('la fête', 'f', 's'),
+      gn('les matchs', 'm', 'p')], c: ['tard', 'très tard'], state: 1 }
   ],
   choisir: [
     { s: 'H', c: ['un livre', 'une glace à la fraise', 'un poney', 'le bleu', 'un jeu', 'une couleur'], once: 1 }
@@ -659,7 +660,8 @@ const FR = {
     { s: 'bird', c: ['voler très haut'] }
   ],
   voir: [
-    { s: 'H', c: ['un arc-en-ciel', 'la mer', 'un écureuil', 'des étoiles filantes', 'un château', 'les montagnes', 'un renard'] },
+    { s: 'H', c: ['la mer', 'un château', 'les montagnes'] },
+    { s: 'H', c: ['un arc-en-ciel', 'un écureuil', 'des étoiles filantes', 'un renard'], once: 1 },
     { s: 'cat', c: ['une souris', 'un oiseau'] }
   ],
   vouloir: [
@@ -768,7 +770,7 @@ const CUES = {
   present: ['Maintenant', 'En ce moment', 'Aujourd’hui'],
   presentH: ['Chaque matin', 'Tous les jours', 'Le mercredi', 'D’habitude', 'Le dimanche'],
   imparfait: ['Autrefois', 'Il y a longtemps', 'À cette époque'],
-  futur: ['Demain', 'Plus tard', 'La semaine prochaine', 'L’été prochain', 'Bientôt', 'Dans deux jours'],
+  futur: ['Demain', 'Plus tard', 'La semaine prochaine', 'Bientôt', 'Dans deux jours'],
   passe_compose: ['Hier', 'Hier soir', 'La semaine dernière', 'Dimanche dernier', 'Samedi dernier'],
   passe_simple: ['Ce jour-là', 'Soudain', 'Tout à coup', 'Un matin', 'Le lendemain', 'Ce soir-là'],
   plus_que_parfait: ['La veille', 'Quelques jours plus tôt', 'Un peu plus tôt']
@@ -782,7 +784,7 @@ const CUE_OK = {
   'Le mercredi': ['present', 'imparfait', 'futur'], 'D’habitude': ['present', 'imparfait'], 'Le dimanche': ['present', 'imparfait', 'futur'],
   'Autrefois': PAST, 'Il y a longtemps': PAST, 'À cette époque': ['imparfait', 'passe_simple', 'plus_que_parfait', 'passe_compose'],
   'Demain': ['futur', 'present'], 'Plus tard': ['futur'], 'La semaine prochaine': ['futur', 'present'],
-  'L’été prochain': ['futur', 'present'], 'Bientôt': ['futur', 'present'], 'Dans deux jours': ['futur', 'present'],
+  'Bientôt': ['futur', 'present'], 'Dans deux jours': ['futur', 'present'],
   'Hier': PAST, 'Hier soir': PAST, 'La semaine dernière': PAST, 'Dimanche dernier': PAST, 'Samedi dernier': PAST,
   'Ce jour-là': PAST, 'Soudain': ['passe_simple', 'passe_compose', 'present'], 'Tout à coup': ['passe_simple', 'passe_compose', 'present'],
   'Un matin': ['passe_simple', 'passe_compose', 'imparfait'], 'Le lendemain': [...PAST, 'futur'], 'Ce soir-là': PAST,
@@ -950,6 +952,8 @@ function pluralOf(s) {
   return s.pl || null;
 }
 
+/* noms qui contiennent les autres : jamais dans une paire (une mésange est un oiseau) */
+const GENERIC = new Set(['l’oiseau', 'la plante', 'le train', 'le bateau']);
 /* construit un sujet : struct ∈ pron | name | gn | cdn | multi | multi2 ; person imposée */
 function makeSubject(rng, frame, person, struct, opts = {}) {
   const pool = poolOf(frame.s);
@@ -992,7 +996,7 @@ function makeSubject(rng, frame, person, struct, opts = {}) {
       const pair = rng.sample(NAMES, 2);
       [a, b] = pair;
     } else {
-      const sing = pool.gn.filter(x => x.n === 's');
+      const sing = pool.gn.filter(x => x.n === 's' && !GENERIC.has(x.t));
       if (sing.length < 2) return null;
       [a, b] = rng.sample(sing, 2);
     }
@@ -1082,28 +1086,23 @@ function pronounFor(person, g, form) {
   return p.endsWith('’') ? p : p + ' ';
 }
 /* ---------- indices : une STRATÉGIE en deux temps, jamais la réponse (revue D2-04) ----------
-   (1) repérer le sujet et chercher le pronom qui le remplace (la question est posée à l'enfant) ;
+   (1) repérer le sujet, ou son mot principal, et le pronom qui le remplace (la question est posée à l'enfant) ;
    (2) rappeler le tableau COMPLET des terminaisons du temps, dans l'ordre je, tu, il, nous, vous, ils,
        ou la règle générale (temps composés, participe passé).
    Jamais la terminaison de la personne visée seule, jamais un modèle conjugué, jamais un des choix :
    aucun mot des indices n'est une forme conjuguée d'un verbe de la banque (« est », « a », « peut »,
    « trouve »…). La terminaison précise et la forme juste sont dans l'explication (endingFact). */
 const dashList = ends => ends.map(e => '-' + e).join(', ');
-const ASK_PRONOUN = 'Quel pronom le remplace ?';
-const HEAD_RULE = 'Quel pronom remplace son mot principal ?';           /* complément du nom : le noyau commande l'accord */
-/* (1) le sujet, selon la construction de la phrase ; codpron : { pro, cod } */
+/* (1) le sujet, selon la construction de la phrase ; codpron : { pro } */
 function subjectStep(spec, extra = {}) {
   const { subj, struct } = spec;
-  const s = q(subj.t);
-  const ask = subj.kind === 'pron' ? '' : ' ' + (subj.kind === 'cdn' ? HEAD_RULE : ASK_PRONOUN);
-  switch (struct) {
-    case 'inv': case 'invcdn': return 'Ici, le sujet se cache après le verbe : ' + s + '.' + ask;
-    case 'q': case 'qcdn': return 'Dans cette question, le sujet se cache après le verbe : ' + s + '.' + ask;
-    case 'dial': return 'Repère qui parle : le sujet se cache après le verbe (' + s + ').' + ask;
-    case 'pluriel': return 'Au pluriel, ' + (spec.model.kind === 'pron' ? '' : 'le sujet ') + q(spec.model.t) + ' se transforme en ' + s + '.' + ask;
-    case 'codpron': return 'Piège : ' + q(extra.pro) + ' remplace ' + q(extra.cod.t) + ', pas le sujet. Repère le sujet : ' + s + '.' + ask;
-    default: return (subj.kind === 'multi' || subj.kind === 'multi2' ? 'Repère tout le sujet : ' : 'Repère le sujet : ') + s + '.' + ask;
-  }
+  const s = q(subj.t) + '.';
+  if (subj.kind === 'cdn') return 'Repère le mot principal du sujet : ' + s;             /* le noyau commande l'accord */
+  if (['inv', 'q'].includes(struct)) return 'Le sujet se cache après le verbe : ' + s;
+  if (struct === 'dial') return 'Repère qui parle, après le verbe : ' + s;
+  if (struct === 'codpron') return 'Repère le sujet : ' + q(subj.t) + ', pas ' + q(extra.pro) + '.';
+  return (struct === 'pluriel' ? 'Le sujet au pluriel : ' : subj.kind === 'multi' || subj.kind === 'multi2' ? 'Repère tout le sujet : ' : 'Repère le sujet : ') + s
+    + (subj.kind === 'pron' ? '' : ' Quel pronom le remplace ?');
 }
 /* marques du présent d'un verbe irrégulier quand elles suivent le modèle -s/-x, -s/-x, -t/-d, -ons, -ez,
    -ent (prendre : -s, -s, -d, -ons, -ez, -ent) ; null sinon (être, avoir, aller, faire, dire : à réciter) */
@@ -1130,85 +1129,87 @@ function endingTable(verb, tense) {
   if (tense === 'passe_simple') return psMarks(verb);
   return null;
 }
-/* (2) le tableau complet du temps (« Au futur : -ai, -as, -a, -ons, -ez, -ont. ») ou la règle générale */
-function tableStep(verb, tense, A) {
+/* (2) le tableau complet du temps (« Au futur : -ai, -as, -a, -ons, -ez, -ont. ») ou la règle générale ;
+   bare : sans la famille du verbe ni le nom du temps composé (affiché à côté de la phrase) */
+function tableStep(verb, tense, A, bare) {
   if (isCompound(tense)) {
-    const tn = tense === 'passe_compose' ? 'Au passé composé' : 'Au plus-que-parfait';
-    const auxT = tense === 'passe_compose' ? 'au présent' : 'à l’imparfait';
-    return tn + ' : auxiliaire ' + q(auxOf(verb)) + ' ' + auxT + ' + participe passé'
-      + (isEtreVerb(verb) && A >= LEVELS.etreFull - 1e-9 ? ', accordé avec le sujet.' : '.');
+    return (bare ? q(cap(auxOf(verb))) : cap(TENSE_AT[tense]) + ' : auxiliaire ' + q(auxOf(verb))) + ' ' + AUX_AT[tense] + ' + participe passé'
+      + (isEtreVerb(verb) && A >= LEVELS.etreFull - 1e-9 ? ' accordé.' : '.');
   }
   const table = endingTable(verb, tense);
-  if (!table) return q(cap(verb)) + ', verbe irrégulier : récite son ' + TENSE_LABEL[tense]
-    + ' dans ta tête (je…, tu…, il…) et arrête-toi à la bonne personne.';
+  if (!table) return (bare || A < 1 ? 'Récite ' : 'Verbe irrégulier : récite ') + q(verb) + ' ' + TENSE_AT[tense] + ' dans ta tête (je…, tu…, il…).';
   const grp = groupOf(verb);
-  const who = tense === 'futur' || tense === 'imparfait' ? ''
+  const who = bare || tense === 'futur' || tense === 'imparfait' ? ''
     : grp === 1 || (tense === 'passe_simple' && verb === 'aller') ? ', verbes en -er'
     : grp === 2 ? ', verbes comme ' + q(modelVerb(verb, MODEL2)) : ', ' + q(verb);
   return cap(TENSE_AT[tense]) + who + ' : ' + dashList(table) + '.';
 }
+const AUX_AT = { passe_compose: 'au présent', plus_que_parfait: 'à l’imparfait' };
 /* futur à radical irrégulier (aller → ir-, faire → fer-, venir → viendr-…) : signalé, jamais donné */
 function futurStemStep(verb, tense) {
   const grp = groupOf(verb);
   if (tense !== 'futur' || (grp !== 0 && grp !== 3)) return '';
   const st = simpleForm(verb, 'futur', '1s').slice(0, -2);
-  return st !== (verb.endsWith('re') ? verb.slice(0, -1) : verb) ? ' Attention : au futur, ' + q(verb) + ' change de radical.' : '';
+  return st !== (verb.endsWith('re') ? verb.slice(0, -1) : verb) ? ' ' + q(cap(verb)) + ' change de radical.' : '';
 }
 /* règle de variation du radical (CM1), rappelée pour le verbe à ce temps quelle que soit la personne */
 function variantStep(verb, tense, A) {
   if (A < LEVELS.verb.g1var - 1e-9 || !variantOf(verb) || isCompound(tense) || PERSONS.every(p => isPlainForm(verb, tense, p))) return '';
   switch (variantOf(verb)) {
-    case 'ger': return ' Verbes en -ger : on écrit ge devant a ou o (son « je »).';
-    case 'cer': return ' Verbes en -cer : on écrit ç devant a ou o (son « se »).';
-    case 'll': case 'tt': return ' ' + q(cap(verb)) + ' double sa consonne devant un e muet et au futur.';
-    case 'è': return ' Le e du radical se change en è devant un e muet et au futur.';
-    case 'yer': return ' Le y se change en i devant un e muet et au futur.';
-    case 'envoyer': return tense === 'futur' ? ' Attention : au futur, ' + q('envoyer') + ' change de radical.' : ' Le y se change en i devant un e muet.';
+    case 'ger': return ' On écrit ge devant a ou o.';
+    case 'cer': return ' On écrit ç devant a ou o.';
+    case 'll': case 'tt': return ' ' + q(cap(verb)) + ' double sa consonne devant un e muet.';
+    case 'è': return ' Le e se change en è devant un e muet.';
+    case 'yer': return ' Le y se change en i devant un e muet.';
+    case 'envoyer': return tense === 'futur' ? ' ' + q(cap(verb)) + ' change de radical.' : ' Le y se change en i devant un e muet.';
     default: return '';
   }
 }
-/* indice des sous-types 'forme' et 'accord' */
+/* indice des sous-types 'forme', 'accord' et 'terminaison' : les deux temps, puis ce qui change dans le radical */
 function formHint(spec, A, extra) {
   const { verb, tense } = spec;
-  return frTypo(subjectStep(spec, extra) + ' ' + tableStep(verb, tense, A) + futurStemStep(verb, tense) + variantStep(verb, tense, A));
+  const steps = bare => subjectStep(spec, extra) + ' ' + tableStep(verb, tense, A, bare);
+  const notes = spec.kind === 'terminaison' ? '' : futurStemStep(verb, tense) + variantStep(verb, tense, A);
+  return firstFit(HINT_MAX, steps() + notes, steps(true) + notes, steps(), steps(true), steps(true).replace('pronom le remplace', 'pronom'));
 }
+/* « des voisins » dans « la jument des voisins » */
+const restOf = subj => subj.t.slice(subj.t.indexOf(subj.head) + subj.head.length).trim();
 /* explication : le lien sujet → pronom et la terminaison précise de la personne visée */
 function pronounBridge(subj) {
   return subj.kind === 'pron' ? '' : ' ' + q(cap(subj.t)) + ', c’est ' + q(pronOfSubj(subj)) + '.';
 }
-function endingFact(verb, tense, person, g) {
-  const pr = q(PRON_OF(person, g));
-  if (isCompound(tense)) {                          /* temps composé : la forme précise de l'auxiliaire */
-    const r = conjugate(verb, tense, person, { g });
-    return ' Avec ' + pr + ', l’auxiliaire ' + q(auxOf(verb)) + ' ' + (tense === 'passe_compose' ? 'au présent' : 'à l’imparfait')
-      + ' donne ' + q(r.aux) + '.';
-  }
+/* de qui parle la terminaison : tous les verbes (futur, imparfait), les verbes en -er, ou ce verbe-là seulement */
+const enderOf = (verb, tense) => (tense === 'futur' || tense === 'imparfait' ? 'le verbe'
+  : groupOf(verb) === 1 || endingTable(verb, tense) === ENDINGS_PS1 ? 'un verbe en -er' : q(verb));
+/* temps simple : la terminaison de la personne visée, ou le verbe récité en entier (être, avoir, aller, faire, dire) ;
+   bare : le pronom vient d'être dit */
+function endingFact(verb, tense, person, g, bare) {
   const table = endingTable(verb, tense);
-  if (!table) return '';
-  return ' ' + cap(TENSE_AT[tense]) + ', avec ' + pr + ', le verbe se termine par -' + table[PERSONS.indexOf(person)] + '.';
+  if (!table) return ' ' + q(cap(verb)) + ' ' + TENSE_AT[tense] + ' : ' + PERSONS.map(p => { const f = simpleForm(verb, tense, p); return pronounFor(p, 'm', f) + f; }).join(', ') + '.';
+  return ' ' + cap(TENSE_AT[tense]) + (bare ? '' : ', avec ' + q(PRON_OF(person, g))) + ', ' + enderOf(verb, tense) + ' se termine par -' + table[PERSONS.indexOf(person)] + '.';
+}
+/* temps composé, en deux morceaux : l'auxiliaire, puis le participe passé (accordé avec être ; avec avoir, l'astuce qui l'écrit) */
+const auxFact = (verb, tense, aux) => 'l’auxiliaire ' + q(auxOf(verb)) + ' ' + AUX_AT[tense] + ' donne ' + q(aux) + '.';
+function partFact(verb, r, person, g, A) {
+  const pp = q(r.participle);
+  if (isEtreVerb(verb) && A >= LEVELS.etreFull - 1e-9) {
+    return ' Le participe passé s’accorde avec le sujet (' + (g === 'f' ? 'féminin ' : 'masculin ') + (person.endsWith('p') ? 'pluriel' : 'singulier') + ') : ' + pp + '.';
+  }
+  if (groupOf(verb) === 1 && !isEtreVerb(verb)) return ' On dirait ' + q(r.aux + ' vendu') + ' : donc ' + pp + ', avec -é.';
+  return ' Participe passé : ' + pp + (/[st]$/.test(r.participle) ? ', avec le ' + r.participle.slice(-1) + ' de ' + q(agree(r.participle, 'f', 's')) : '') + '.';
 }
 /* explication des variations du radical (CM1) */
 function variantNote(verb, tense, person) {
   if (isPlainForm(verb, tense, person)) return '';
   switch (variantOf(verb)) {
-    case 'ger': return ' Avec les verbes en -ger, on ajoute un e devant a ou o pour garder le son « je ».';
-    case 'cer': return ' Avec les verbes en -cer, on met une cédille sous le c devant a ou o pour garder le son « se ».';
-    case 'll': case 'tt': return ' Devant un e muet (et au futur), ' + q(verb) + ' double sa consonne.';
-    case 'è': return ' Devant un e muet (et au futur), le e du radical devient è.';
-    case 'yer': return ' Devant un e muet (et au futur), le y devient i.';
+    case 'ger': return ' On écrit ge devant a ou o pour garder le son « je ».';
+    case 'cer': return ' On écrit ç devant a ou o pour garder le son « se ».';
+    case 'll': case 'tt': return ' Devant un e muet, ' + q(verb) + ' double sa consonne.';
+    case 'è': return ' Devant un e muet, le e du radical devient è.';
+    case 'yer': return ' Devant un e muet, le y devient i.';
     case 'envoyer': return tense === 'futur' ? ' Au futur, ' + q('envoyer') + ' devient ' + q('enverr-') + '.' : ' Devant un e muet, le y devient i.';
     default: return '';
   }
-}
-/* forme irrégulière à retenir (3e groupe, être, avoir) */
-function isIrregularForm(verb, tense, person) {
-  const grp = groupOf(verb);
-  if (isCompound(tense) || grp === 1 || grp === 2) return false;
-  if (tense === 'futur' || tense === 'imparfait') return false;
-  const i = PERSONS.indexOf(person);
-  const f = simpleForm(verb, tense, person);
-  if (tense === 'present') return !([/[sx]$/, /[sx]$/, /[td]$/, /ons$/, /ez$/, /ent$/][i].test(f));
-  return false;
 }
 /* « Les enfants joueront », « J’ai mangé », « La fermière les appelle » */
 function clause(s, form, verbPre = '') {
@@ -1299,6 +1300,8 @@ function randomSpec(A, rng, kind) {
     if (groupOf(verb) !== 1 && A < LEVELS.verb.irr - 1e-9) return null;
     persons = persons.filter(p => stemEnding(verb, tense, p));
   }
+  /* « tu choisis un jeu » : on lirait un présent, pas un passé simple */
+  if (kind === 'sujet' && tense === 'passe_simple') persons = persons.filter(p => simpleForm(verb, 'present', p) !== simpleForm(verb, tense, p));
   if (!persons.length) return null;
   const person = pickW(rng, persons, p => (p === '3p' ? 1.5 : p === '3s' ? 1.3 : 1)
     * nearW(A, Math.max(tenseLevel(tense, p), verbLevel(verb, tense, p))));
@@ -1429,7 +1432,7 @@ function pickCue(rng, spec, prob) {
   const t = spec.tense;
   if (t === 'imparfait' && spec.frame.once) return null;               /* « Autrefois, vous choisissiez un jeu » */
   let list = (CUES[t] || []).slice();
-  if (t === 'present' && !spec.frame.once) list = list.concat(CUES.presentH);
+  if (t === 'present' && !spec.frame.once) list = list.concat(poolOf(spec.frame.s).humans ? CUES.presentH : CUES.presentH.filter(c => !/^Le /.test(c)));   /* pas de « Le dimanche, l’écureuil… » */
   if (!list.length) return null;
   /* verbe d'état : pas d'évènement soudain */
   if (spec.frame.state) list = list.filter(c => !['Soudain', 'Tout à coup', 'Un matin'].includes(c)).concat(t === 'passe_simple' ? ['À cette époque'] : []);
@@ -1489,9 +1492,11 @@ function verbSlot(sent, form, verbPre = '') {
 }
 /* position du sujet dans la phrase complète */
 function subjSpan(full, subj, from = 0) {
-  for (const t of uniq([subj.t, subj.t === 'je' ? 'j’' : null].filter(Boolean))) {
-    const i = full.toLowerCase().indexOf(t.toLowerCase(), from);
-    if (i >= 0) return [i, i + t.length];
+  const low = full.toLowerCase(), lettre = c => !!c && /\p{L}/u.test(c);
+  for (const t of subj.t === 'je' ? ['je', 'j’'] : [subj.t.toLowerCase()]) {
+    for (let i = low.indexOf(t, from); i >= 0; i = low.indexOf(t, i + 1)) {
+      if (!lettre(low[i - 1]) && (t === 'j’' || !lettre(low[i + t.length]))) return [i, i + t.length];      /* « j’ai jeté » : pas le « je » de « jeté » */
+    }
   }
   return null;
 }
@@ -1583,12 +1588,18 @@ function buildForme(rng, spec, A) {
   const full = sentence.before + answer + sentence.after;
   const choices = shuffleChoices(rng, answer, distract);
   const hint = formHint(spec, A);
-  const r = conjugate(verb, tense, person, { g });
-  const comp = isCompound(tense) ? ' (auxiliaire ' + q(auxOf(verb)) + ' ' + (tense === 'passe_compose' ? 'au présent' : 'à l’imparfait')
-    + ' + participe passé ' + q(r.participle) + ')' : '';
-  const note = isIrregularForm(verb, tense, person) ? ' C’est une forme irrégulière à retenir.' : variantNote(verb, tense, person);
-  const explain = frTypo(clause(subj, answer) + ' : ' + q(verb) + ' ' + TENSE_AT[tense] + ', ' + PERSON_LABEL[person] + comp + '.'
-    + pronounBridge(subj) + endingFact(verb, tense, person, g) + note);
+  const said = clause(subj, answer), bridge = pronounBridge(subj);
+  const id = said + ' : ' + q(verb) + ' ' + TENSE_AT[tense] + ', ' + PERSON_LABEL[person] + '.';
+  let explain;
+  if (isCompound(tense)) {
+    const r = conjugate(verb, tense, person, { g }), aux = auxFact(verb, tense, r.aux), part = partFact(verb, r, person, g, A);
+    const link = bridge ? bridge.slice(0, -1) + ' : ' + aux : ' Avec ' + q(PRON_OF(person, g)) + ', ' + aux;
+    explain = firstFit(EXPLAIN_MAX, id + link + part, said + '.' + link + part, link.trim() + part, said + '.' + part);
+  } else {
+    const fact = endingFact(verb, tense, person, g), note = variantNote(verb, tense, person);
+    explain = !endingTable(verb, tense) ? firstFit(EXPLAIN_MAX, said + '.' + bridge + fact, said + '.' + fact)      /* le verbe récité suffit ; au CP, pas de « 2e personne du pluriel » */
+      : firstFit(EXPLAIN_MAX, id + bridge + fact + note, said + '.' + bridge + fact + note, id + bridge + fact, said + '.' + bridge + fact, said + '.' + fact);
+  }
   return Object.assign(itemBase(spec), {
     prompt: frTypo('Conjugue le verbe ' + TENSE_AT[tense] + '.'), answer, choices, hint, explain,
     data: baseData(spec, sentence, { form: answer, full, indicator: cue, dialogue: sent.dial,
@@ -1597,6 +1608,7 @@ function buildForme(rng, spec, A) {
 }
 
 /* ---------- terminaison ---------- */
+const SANS_FEMININ = ['bondir', 'atterrir', 'obéir'];
 function buildTerminaison(rng, spec, A) {
   const { verb, tense, person, g, subj } = spec;
   const se = stemEnding(verb, tense, person);
@@ -1611,6 +1623,7 @@ function buildTerminaison(rng, spec, A) {
   if (compound) {
     aux = conjugate(verb, tense, person, { g }).aux;
     const vraies = l => l.filter(e => paradigm(verb).has(se.stem + e));     /* « plongent », pas « plongait » */
+    if (SANS_FEMININ.includes(verb)) return null;                    /* « bondie » ne se dit pas : l'astuce du féminin tomberait à plat */
     distract = grp === 1
       ? pickDistractors(rng, answer, [{ list: ['er', 'ez'], max: 2 }, { list: vraies(['ait', 'ais', 'ent']), max: 3 }])
       : pickDistractors(rng, answer, [{ list: ['is', 'it'], max: 2 }, { list: ['ir', 'issent'], max: 3 }]);
@@ -1628,14 +1641,18 @@ function buildTerminaison(rng, spec, A) {
   const choices = rng.shuffle([answer, ...distract]).map(v => ({ label: '-' + v, value: v }));
   /* indice : jamais la tuile juste ni un modèle conjugué ; temps simples : sujet + tableau complet */
   const hint = compound
-    ? 'Après l’auxiliaire ' + q(aux) + ', on écrit le participe passé (pas l’infinitif). ' + (grp === 1
-      ? 'Astuce : remplace le verbe par ' + q('vendre') + ' ou ' + q('vendu') + ' : lequel convient ?'
-      : 'Astuce : mets-le au féminin dans ta tête ; entends-tu un « s » ou un « t » à la fin ?')
-    : subjectStep(spec) + ' ' + tableStep(verb, tense, A);
-  const explain = clause(subj, form) + ' : on écrit ' + q(se.stem) + ' + ' + q('-' + answer) + ' (' + q(verb) + ' ' + TENSE_AT[tense] + ', '
-    + PERSON_LABEL[person] + ').';
+    ? 'Après ' + q(aux) + ', on écrit le participe passé. ' + (grp === 1
+      ? 'Essaie ' + q('vendre') + ' ou ' + q('vendu') + ' : lequel convient ?'
+      : 'Dis-le au féminin : entends-tu un « s » ou un « t » à la fin ?')
+    : formHint(spec, A);
+  const said = clause(subj, form), bridge = pronounBridge(subj), ecrit = 'on écrit ' + q(se.stem) + ' + ' + q('-' + answer);
+  const explain = compound
+    ? firstFit(EXPLAIN_MAX, said + ' : ' + (grp === 1 ? 'on dirait ' + q(aux + ' vendu') + ', donc ' + ecrit + ', pas ' + q('-er') + '.'
+      : 'au féminin, ' + q(agree(se.stem + answer, 'f', 's')) + ', sans s ni t : ' + ecrit + '.'))
+    : firstFit(EXPLAIN_MAX, said + ' : ' + ecrit + ' (' + q(verb) + ' ' + TENSE_AT[tense] + ', ' + PERSON_LABEL[person] + ').' + bridge,
+      said + ' : ' + ecrit + '.' + bridge);
   return Object.assign(itemBase(spec), {
-    prompt: frTypo('Choisis la bonne terminaison ' + TENSE_AT[tense] + '.'), answer, choices, hint: frTypo(hint), explain: frTypo(explain),
+    prompt: frTypo('Choisis la bonne terminaison ' + TENSE_AT[tense] + '.'), answer, choices, hint: frTypo(hint), explain,
     data: baseData(spec, sentence, { form, stem: se.stem, ending: answer, aux: aux || null, full, indicator: cue, subjectSpan: subjSpan(full, subj) })
   });
 }
@@ -1666,19 +1683,26 @@ function buildTemps(rng, spec, A) {
   const underline = [parts.before.length, parts.before.length + form.length];
   const choices = rng.shuffle(names).map(t => ({ label: TENSE_THE[t], value: t }));
   let hint;
-  if (isCompound(tense)) hint = 'Le verbe souligné est en deux mots : un auxiliaire (' + q('avoir') + ' ou ' + q('être') + ') et un participe passé. '
-    + 'Regarde à quel temps est l’auxiliaire.';
+  if (isCompound(tense)) {
+    hint = names.includes('passe_compose') && names.includes('plus_que_parfait')
+      ? 'Le verbe est en deux mots. Auxiliaire au présent : passé composé ; à l’imparfait : plus-que-parfait.'
+      : 'Le verbe est en deux mots. Quel temps s’écrit en deux mots ?';
+  }
   else if (names.includes('passe_simple') && (tense === 'passe_simple' || tense === 'imparfait'))
-    hint = 'Le verbe est en un seul mot et il parle du passé. À l’imparfait, on trouve -ais, -ait, -aient… ; au passé simple, -a, -it, -ut, -èrent, -irent…';
-  else hint = 'Le verbe est en un seul mot. Essaie de commencer la phrase par ' + q('Hier') + ', ' + q('Aujourd’hui') + ' ou ' + q('Demain') + ' : lequel va le mieux ?';
+    hint = 'Regarde la fin du verbe. À l’imparfait : -ais, -ait, -aient… Au passé simple : -a, -it, -ut, -èrent, -irent…';
+  else {
+    const reperes = q('Hier') + ', ' + q('Aujourd’hui') + ' ou ' + q('Demain');
+    hint = names.includes('passe_compose') ? 'Commence par ' + reperes + '. Puis regarde : le verbe est-il en un mot ou en deux ?'
+      : 'Commence la phrase par ' + reperes + ' : lequel va le mieux ?';
+  }
   const i = PERSONS.indexOf(person);
   const why = {
-    present: 'le verbe ' + q(verb) + ' est conjugué au présent',
+    present: 'c’est le présent',
     imparfait: 'la terminaison -' + ENDINGS_IMP[i] + ' est la marque de l’imparfait',
     futur: 'on entend le r du futur, et la terminaison est -' + ENDINGS_FUT[i],
-    passe_compose: 'auxiliaire ' + q(auxOf(verb)) + ' au présent + participe passé : c’est le passé composé',
-    passe_simple: 'c’est une terminaison du passé simple',
-    plus_que_parfait: 'auxiliaire ' + q(auxOf(verb)) + ' à l’imparfait + participe passé : c’est le plus-que-parfait'
+    passe_compose: 'auxiliaire ' + q(auxOf(verb)) + ' au présent + participe passé, c’est le passé composé',
+    passe_simple: 'la terminaison -' + psMarks(verb)[i] + (names.includes('futur') && ENDINGS_FUT.includes(psMarks(verb)[i]) ? ', sans le r du futur,' : '') + ' est celle du passé simple',
+    plus_que_parfait: 'auxiliaire ' + q(auxOf(verb)) + ' à l’imparfait + participe passé, c’est le plus-que-parfait'
   }[tense];
   const explain = q(form) + ' : ' + why + ' (verbe ' + q(verb) + ', ' + PERSON_LABEL[person] + ').';
   const sentence = { before: parts.before, after: parts.after, text, underline };
@@ -1714,16 +1738,20 @@ function buildAccord(rng, spec, A) {
   const full = sentence.before + answer + sentence.after;
   const choices = shuffleChoices(rng, answer, distract);
   const hint = formHint(spec, A);
-  let trapNote = '';
-  if (subj.kind === 'cdn') trapNote = ' Le groupe ' + q(subj.t.slice(subj.t.indexOf(subj.head) + subj.head.length).trim()) + ' complète le nom '
-    + q(subj.head) + ' : ce n’est pas lui qui commande l’accord.';
-  else if (subj.kind === 'multi') trapNote = ' Deux noms reliés par ' + q('et') + ' : le verbe est au pluriel.';
-  else if (subj.kind === 'multi2') trapNote = ' ' + q(cap(subj.t)) + ' peut être remplacé par ' + q(pronOfSubj(subj)) + '.';
-  if (spec.struct === 'q' || spec.struct === 'qcdn') trapNote += ' Dans une question, le sujet peut être placé après le verbe.';
-  else if (spec.struct === 'inv' || spec.struct === 'invcdn' || spec.struct === 'dial') trapNote += ' Ici, le sujet est placé après le verbe.';
-  const fact = endingFact(verb, tense, person, g);
-  const explain = frTypo(clause(subj, answer) + ' : le verbe s’accorde avec ' + q(subj.t) + (subj.kind === 'pron' ? '' : ' (' + pronOfSubj(subj) + ')')
-    + (fact && !isCompound(tense) ? '.' : ', ' + TENSE_AT[tense] + '.') + trapNote + fact + variantNote(verb, tense, person));
+  const pr = pronOfSubj(subj);
+  const why = subj.kind === 'cdn' ? 'le verbe s’accorde avec ' + q(subj.head) + ' (' + pr + '), pas avec ' + q(restOf(subj))
+    : subj.kind === 'multi' ? 'deux noms reliés par ' + q('et') + ', donc le pluriel (' + pr + ')'
+    : subj.kind === 'multi2' ? q(subj.t) + ' peut être remplacé par ' + q(pr)
+    : 'le verbe s’accorde avec ' + q(subj.t) + (subj.kind === 'pron' ? '' : ' (' + pr + ')');
+  const base = clause(subj, answer) + ' : ' + why + '.' + (sent.order === 'vs' && subj.kind !== 'cdn' ? ' Le sujet est placé après le verbe.' : '');
+  let explain;
+  if (isCompound(tense)) {
+    const r = conjugate(verb, tense, person, { g }), part = partFact(verb, r, person, g, A), aux = ' Avec ' + q(PRON_OF(person, g)) + ', ' + auxFact(verb, tense, r.aux);
+    explain = firstFit(EXPLAIN_MAX, base + aux + part, base + part, base + part.replace('s’accorde avec le sujet', 'aussi'), base);
+  } else {
+    const fact = endingFact(verb, tense, person, g), note = variantNote(verb, tense, person);
+    explain = firstFit(EXPLAIN_MAX, base + fact + note, base + fact, base + endingFact(verb, tense, person, g, true), ...(endingTable(verb, tense) ? [] : [base]));
+  }
   let model = null;
   if (spec.struct === 'pluriel') {
     const mForm = formOf(verb, tense, '3s', { g });
@@ -1731,7 +1759,7 @@ function buildAccord(rng, spec, A) {
     model = mParts.before + mForm + mParts.after;
   }
   return Object.assign(itemBase(spec), {
-    prompt: frTypo(spec.struct === 'pluriel' ? 'Mets la phrase au pluriel : choisis la bonne forme du verbe.' : 'Choisis le verbe bien accordé avec son sujet.'),
+    prompt: frTypo(spec.struct === 'pluriel' ? 'Mets la phrase au pluriel.' : 'Choisis le verbe bien accordé avec son sujet.'),
     answer, choices, hint, explain,
     data: baseData(spec, sentence, { form: answer, full, indicator: cue, model, dialogue: sent.dial,
       subjectSpan: subjSpan(full, subj, sent.order === 'vs' ? sentence.before.length + answer.length : 0) })
@@ -1750,9 +1778,10 @@ function buildCodpron(rng, spec, A) {
   const sentence = finalize(cap(cod.t) + ', ' + subj.t + ' ' + (pro.endsWith('’') ? pro : pro + ' '), '.');
   const full = sentence.before + answer + sentence.after;
   const choices = shuffleChoices(rng, answer, distract);
-  const hint = formHint(spec, A, { pro, cod });
-  const explain = frTypo(clause(subj, answer, pro) + ' : le verbe s’accorde avec le sujet ' + q(subj.t) + ' (' + pronOfSubj(subj) + '), pas avec '
-    + q(pro) + ', qui est un pronom complément.' + endingFact(verb, tense, person, g) + variantNote(verb, tense, person));
+  const hint = formHint(spec, A, { pro });
+  const base = clause(subj, answer, pro) + ' : le verbe s’accorde avec ' + q(subj.t) + ' (' + pronOfSubj(subj) + '), pas avec ' + q(pro);
+  const fact = endingFact(verb, tense, person, g);
+  const explain = firstFit(EXPLAIN_MAX, base + ', qui remplace ' + q(cod.t) + '.' + fact, base + '.' + fact, base + '.' + endingFact(verb, tense, person, g, true));
   return Object.assign(itemBase(spec), {
     prompt: frTypo('Choisis le verbe bien accordé avec son sujet.'), answer, choices, hint, explain,
     data: baseData(spec, sentence, { form: answer, full, cod: { text: cod.t, g: cod.g, n: cod.n }, pronoun: pro,
@@ -1800,14 +1829,23 @@ function buildSujet(rng, spec, A) {
   const sentence = { before: frTypo(sent.lead ? cap(sent.lead) + ' ' : ''), after: frTypo(' ' + form + (sent.after ? ' ' + sent.after : '') + sent.end) };
   const full = sentence.before + labelOf(subj) + sentence.after;
   const withGN = A >= LEVELS.struct.pre - 1e-9 && four.some(c => c.kind !== 'pron');
-  /* indice : la marque de personne à observer et le tableau du temps, sans citer aucun sujet proposé */
-  let look;
-  if (isCompound(tense)) look = 'Regarde bien l’auxiliaire ' + q(conjugate(verb, tense, person, { g }).aux) + ' : sa forme change selon la personne.';
-  else if (endingTable(verb, tense)) look = 'La fin du verbe ' + q(form) + ' indique la personne. ' + tableStep(verb, tense, A);
-  else look = 'La forme ' + q(form) + ' indique la personne : récite la conjugaison du verbe ' + q(verb) + ' ' + TENSE_AT[tense] + ' dans ta tête.';
-  const hint = frTypo(look + ' Essaie chaque sujet devant le verbe.' + (withGN ? ' Pour un groupe de mots, pense au pronom qui le remplace.' : ''));
-  const explain = frTypo(q(form) + ' va avec ' + q(subj.t) + (subj.kind !== 'pron' ? ' (' + pronOfSubj(subj) + ')' : '') + ' : '
-    + q(verb) + ' ' + TENSE_AT[tense] + ', ' + PERSON_LABEL[person] + '.' + endingFact(verb, tense, person, g));
+  /* indice : essayer chaque sujet, avec la marque de personne à observer ou le tableau du temps, sans citer aucun sujet proposé */
+  const essai = 'Essaie chaque sujet' + (withGN ? ' (ou son pronom)' : '') + ' devant ' + q(form);
+  const memePersonne = four.some(c => c !== subj && personOf(c) === person);      /* « le poulain » et « la jument » : seul l'accord du participe départage */
+  const hint = isCompound(tense) ? firstFit(HINT_MAX, essai + (memePersonne ? '. Regarde l’auxiliaire, puis la fin du participe passé.' : '. L’auxiliaire change selon la personne.'),
+    essai + '. Regarde aussi la fin du participe passé.')
+    : endingTable(verb, tense) ? firstFit(HINT_MAX, essai + '. ' + tableStep(verb, tense, A), essai + '. ' + tableStep(verb, tense, A, true))
+    : firstFit(HINT_MAX, essai + ' et récite ' + q(verb) + ' ' + TENSE_AT[tense] + ' dans ta tête.');
+  const va = q(form) + ' va avec ' + q(subj.t) + (subj.kind !== 'pron' ? ' (' + pronOfSubj(subj) + ')' : '');
+  const id = va + ' : ' + q(verb) + ' ' + TENSE_AT[tense] + ', ' + PERSON_LABEL[person] + '.';
+  let explain;
+  if (isCompound(tense)) {
+    const r = conjugate(verb, tense, person, { g }), part = partFact(verb, r, person, g, A), aux = ' Avec ' + q(PRON_OF(person, g)) + ', ' + auxFact(verb, tense, r.aux);
+    explain = memePersonne ? firstFit(EXPLAIN_MAX, va + '.' + aux + part, va + '.' + part) : firstFit(EXPLAIN_MAX, id + aux, va + '.' + aux);
+  } else {
+    const fact = endingFact(verb, tense, person, g);
+    explain = !endingTable(verb, tense) ? frTypo(va + '.' + fact) : firstFit(EXPLAIN_MAX, id + fact, va + '.' + fact);
+  }
   return Object.assign(itemBase(spec), {
     prompt: frTypo('Choisis le sujet qui va avec le verbe.'), answer: subj.t, choices, hint, explain,
     data: baseData(spec, sentence, { form, full, indicator: cue, cue: null,
@@ -1831,23 +1869,21 @@ function buildParticipe(rng, spec, A) {
   const full = sentence.before + answer + sentence.after;
   const choices = shuffleChoices(rng, answer, distract);
   const gTxt = (subj.g === 'f' ? 'féminin' : 'masculin') + ' ' + (subj.n === 'p' ? 'pluriel' : 'singulier');
-  const add = answer === pp ? 'le participe passé ne change pas' : 'on ajoute ' + q('-' + answer.slice(pp.length));
-  /* indice : (1) le sujet et ses questions ; (2) la règle générale de l'accord avec être, jamais le participe */
-  const who = (subj.kind === 'multi' ? 'Repère tout le sujet : ' : 'Repère le sujet : ') + q(subj.t) + '.'
-    + (subj.kind === 'cdn' ? ' Son mot principal commande l’accord.' : '');
-  const hint = frTypo(who + ' Masculin ou féminin ? Singulier ou pluriel ? Avec l’auxiliaire ' + q('être')
-    + ', le participe passé s’accorde avec le sujet (féminin : on ajoute -e ; pluriel : -s).');
-  const headNote = subj.kind === 'cdn' ? ' Le groupe ' + q(subj.t.slice(subj.t.indexOf(subj.head) + subj.head.length).trim())
-    + ' complète le nom ' + q(subj.head) + ' : ce n’est pas lui qui commande l’accord.' : '';
-  const explain = frTypo(clause(subj, answer, r.aux) + ' : avec ' + q('être') + ', le participe passé s’accorde avec le sujet ' + q(subj.t) + ' ('
-    + gTxt + (subj.mixed ? ' : un nom masculin et un nom féminin donnent le masculin pluriel' : '') + ') : ' + add + '.' + headNote);
+  const add = answer === pp ? 'il ne change pas' : 'on ajoute ' + q('-' + answer.slice(pp.length));
+  /* indice : la règle générale de l'accord avec être et le sujet à regarder, jamais le participe */
+  const cdn = subj.kind === 'cdn', marks = ' Féminin : -e ; pluriel : -s.', deux = 'Repère tout le sujet : ' + q(subj.t) + '. Quel pronom le remplace : ' + q('ils') + ' ou ' + q('elles') + ' ?';
+  const hint = subj.kind === 'multi' ? firstFit(HINT_MAX, deux + marks, deux) : firstFit(HINT_MAX, 'Avec ' + q('être') + ', le participe passé s’accorde avec le ' + (cdn ? 'mot principal du sujet : ' : 'sujet : ') + q(subj.t) + '.' + marks,
+    subjectStep(spec).replace(/ Quel pronom.*$/, '') + marks);
+  const said = clause(subj, answer, r.aux) + ' : ';
+  const rule = 'avec ' + q('être') + ', le participe passé s’accorde avec ' + (cdn ? q(subj.head) : 'le sujet');
+  const explain = subj.mixed ? firstFit(EXPLAIN_MAX, said + rule + ' (un nom masculin et un nom féminin : masculin pluriel) : ' + add + '.', said + 'un nom masculin et un nom féminin donnent le masculin pluriel : ' + add + '.')
+    : firstFit(EXPLAIN_MAX, said + rule + ' (' + gTxt + ')' + (cdn ? ', pas avec ' + q(restOf(subj)) : '') + ' : ' + add + '.', said + rule + ' (' + gTxt + ') : ' + add + '.');
   return Object.assign(itemBase(spec), {
     prompt: frTypo('Choisis le participe passé bien accordé.'), answer, choices, hint, explain,
     data: baseData(spec, sentence, { form: r.form, aux: r.aux, participle: answer, full, indicator: cue, subjectSpan: subjSpan(full, subj) })
   });
 }
 /* « Ces fleurs, je les ai ramassées. » / « Mes cousines ont ramassé des fleurs. » */
-const AVOIR_RULE = 'Avec l’auxiliaire « avoir », le participe passé ne s’accorde jamais avec le sujet, mais avec le COD placé avant le verbe.';
 function buildParticipeCod(rng, spec, A) {
   const { verb, tense, person, subj, cod } = spec;
   const pp = pastParticiple(verb);
@@ -1861,16 +1897,15 @@ function buildParticipeCod(rng, spec, A) {
     const lead = cap(cod.t) + ', ' + subj.t + ' ' + (pro === 'les' ? 'les ' : 'l’') + r.aux + ' ';
     sentence = finalize(lead, loc + '.');
     const gTxt = (cod.g === 'f' ? 'féminin' : 'masculin') + ' ' + (cod.n === 'p' ? 'pluriel' : 'singulier');
-    hint = AVOIR_RULE + ' Ici, ' + q(pro) + ' remplace ' + q(cod.t) + ' : masculin ou féminin ? Singulier ou pluriel ?';
-    explain = lead.trim() + ' ' + answer + ' : le COD ' + q(pro) + ' (' + cod.t + ', ' + gTxt + ') est placé avant le verbe, donc le participe passé s’accorde avec lui'
-      + (answer === pp ? ' (au masculin singulier, il ne change pas).' : ' : on ajoute ' + q('-' + answer.slice(pp.length)) + '.');
+    hint = 'Avec ' + q('avoir') + ', le participe passé s’accorde avec le COD placé avant le verbe : ' + q(pro) + ' (' + cod.t + ').';
+    explain = lead.trim() + ' ' + answer + ' : le participe passé s’accorde avec le COD ' + q(pro) + ' (' + gTxt + '), placé avant le verbe : '
+      + (answer === pp ? 'il ne change pas.' : 'on ajoute ' + q('-' + answer.slice(pp.length)) + '.');
   } else {
     r = conjugate(verb, tense, person, {});
     answer = r.participle;
     sentence = finalize((subj.t === 'je' ? 'j’' : subj.t + ' ') + r.aux + ' ', ' ' + cod.indef + loc + '.');
-    hint = AVOIR_RULE + ' Ici, où se place le COD ?';
-    explain = clause(subj, r.form) + ' ' + cod.indef + ' : avec ' + q('avoir') + ', on n’accorde pas avec le sujet, et le COD ' + q(cod.indef)
-      + ' est placé après le verbe : le participe passé ne s’accorde pas.';
+    hint = 'Avec ' + q('avoir') + ', le participe passé s’accorde seulement avec un COD placé avant le verbe. Où est le COD ?';
+    explain = clause(subj, r.form) + ' ' + cod.indef + ' : le COD ' + q(cod.indef) + ' est placé après le verbe, donc le participe passé ne s’accorde pas.';
   }
   const distract = pickDistractors(rng, answer, [{ list: variants, max: 3 }]);
   if (distract.length < 3) return null;
@@ -2002,4 +2037,4 @@ export function keyLabel(key) {
 
 /* données exposées pour les tests (lecture seule) */
 export const _internals = Object.freeze({ FR, QUESTIONS, COD, CUES, CUE_OK, CLASS, P, NAMES, KIDS, ADULTS, soundKey, errorForms, LEVELS,
-  hintParts: { subjectStep, tableStep, endingTable, presentMarks, psMarks, endingFact }, itemLevel });
+  itemLevel });

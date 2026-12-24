@@ -128,6 +128,9 @@ const jusqua = (tire, ok) => { for (let i = 0; i < 5000; i++) { const x = tire()
 /* un prix à virgule entre a et b, au pas donné ; une fois sur cinq, « … ,05 » : le zéro qu'on oublie */
 const virgule = (rng, a, b, pas = 5) => jusqua(() => (rng.chance(0.2) ? 100 * rng.int(Math.floor(a / 100), Math.floor(b / 100)) + 5 : pas * rng.int(Math.ceil(a / pas), Math.floor(b / pas))), v => v >= a && v <= b && v % 100);
 const coute = l => l.map((a, i) => (i ? `${i === l.length - 1 ? 'et ' : ''}${nom(a.id)} ${a.texte}` : `${Nom(a.id)} coûte ${a.texte}`)).join(', ') + '.';
+/* euros et centimes (voir qcm) ; on ne croise pas 62 €, l'erreur de qui ajoute 2 € et 60 centimes : « 62 € et 60 centimes » serait absurde */
+const duo = (choix, v) => { const [e0, r0] = part(v);          /* « 6 € » à côté de « 6 € et 20 centimes » : la bonne serait la plus longue */
+  return { coupe: c => part(c.value), colle: (e, r) => ((e || r) && (e || !e0) && (r || !r0) && Math.abs(e - e0) < 5 ? choix(100 * e + r) : null) }; };
 /* de vraies erreurs : la première toujours, les autres au hasard ; la bonne réponse n'est ainsi ni la plus grande ni la plus petite d'habitude */
 const erreurs = (rng, premiere, autres) => [...premiere, ...rng.shuffle(autres)].filter(v => v > 0);
 
@@ -141,9 +144,10 @@ const GROS = 'Commence par la plus grosse valeur, puis ajoute les autres.';
 const compter = (forme, prises, n1, n2, min, max) => ({ A, rng }) => {
   const argent = tas(rng, prises, n1, n2, min, max, varie), s = somme(argent), [e, r] = part(s), E = somme(argent.filter(x => x >= 100)), C = s - E;
   const q = { id: argent.join('-'), ui: 'pave', prompt: 'Combien d’argent y a-t-il ?', answer: s / 100, hint: GROS, data: { argent, vrac: A >= 0.5 && rng.chance(0.65) } };
+  const echange = ecrit => `Il y a ${ecrit(s)} : ${E ? `${E / 100}${NB}€ et ` : ''}${C} centimes, et 100 centimes font 1${NB}€.`;
   if (forme === 'choix') {
     /* erreurs visées : compter les pièces au lieu de leur valeur, en oublier une, se tromper de 1 */
-    const c = v => ({ label: prix(v), value: v, dit: lettres(v) }), faux = erreurs(rng, [100 * argent.length], [s - argent[argent.length - 1], s + 100, s + 100, s - 100, s + 200]);
+    const c = v => ({ label: prix(v), value: v, dit: lettres(v) }), faux = erreurs(rng, [100 * argent.length], [s - argent[argent.length - 1], s + 100, s - 100, s + 200, s - 200]);
     return { ...q, ui: 'choix', answer: s, choices: qcm(rng, c(s), faux.map(c), 3), hint: 'Lis le nombre écrit : une pièce de 2 € compte pour 2.', explain: `Il y a ${prix(s)} : on compte ${compte(argent.map(x => x / 100))}.` };
   }
   if (forme === 'euros') return { ...q, explain: `Il y a ${prix(s)} : on compte ${compte(argent.map(x => x / 100))}.`, data: { ...q.data, unite: '€' } };
@@ -151,11 +155,11 @@ const compter = (forme, prises, n1, n2, min, max) => ({ A, rng }) => {
   if (forme === 'mixte') {
     /* erreurs visées : ajouter euros et centimes ensemble, les échanger, oublier une pièce */
     const c = v => ({ label: clair(v), value: v }), tout = somme(argent.map(x => (x < 100 ? x : x / 100)));
-    return { ...q, ui: 'choix', answer: s, choices: qcm(rng, c(s), erreurs(rng, [100 * tout], [s - argent[argent.length - 1], tout, s + 100, s + 10]).map(c)),
-      hint: 'Compte d’abord les euros. Compte ensuite les centimes, à part.', explain: `Il y a ${clair(s)} : les euros d’un côté, les centimes de l’autre.` };
+    return { ...q, ui: 'choix', answer: s, choices: qcm(rng, c(s), erreurs(rng, [100 * tout], [s - argent[argent.length - 1], tout, s + 100, s + 10]).map(c), 4, x => x.value, duo(c, s)),
+      hint: 'Compte d’abord les euros. Compte ensuite les centimes, à part.', explain: C >= 100 ? echange(clair) : `Il y a ${clair(s)} : les euros d’un côté, les centimes de l’autre.` };
   }
   return { ...q, hint: 'Compte les euros, puis les centimes. 100 centimes font 1 €.', data: { ...q.data, unite: '€', decimal: true },
-    explain: C >= 100 ? `Il y a ${prix(s)} : ${E / 100}${NB}€ et ${C} centimes, et 100 centimes font 1${NB}€.` : `Il y a ${prix(s)} : ${e}${NB}€ devant la virgule, ${cts(r)} après.` };
+    explain: C >= 100 ? echange(prix) : `Il y a ${prix(s)} : ${r ? `${e}${NB}€ devant la virgule, ${cts(r)} après` : 'des euros, et aucun centime'}.` };
 };
 
 /* ================= COMPARER ================= */
@@ -226,7 +230,7 @@ const rendre = (tire, choix) => ({ A, rng }) => {
   if (!choix) return q;
   /* erreurs visées : ne pas enlever l'euro entamé (5 − 3,68 = 2,32), garder les centimes du prix (2,68), se tromper de dizaine, enlever 1 € de trop */
   const faux = erreurs(rng, [r + 100], [100 * (D - e) + k, r + 10, r - 100, r - 10]);
-  return { ...q, ui: 'choix', prompt: 'Combien faut-il rendre au client ?', say: `${coute([a])} Le client donne ${prix(d)}. Combien faut-il lui rendre ?`, choices: qcm(rng, c(r), faux.map(c)), data: { articles: [a], argent: [d], saut } };
+  return { ...q, ui: 'choix', prompt: 'Combien faut-il rendre au client ?', say: `${coute([a])} Le client donne ${prix(d)}. Combien faut-il lui rendre ?`, choices: qcm(rng, c(r), faux.map(c), 4, x => x.value, duo(c, r)), data: { articles: [a], argent: [d], saut } };
 };
 /* le client prend deux articles, ou plusieurs fois le même */
 const rendrePanier = plusieurs => ({ rng }) => {

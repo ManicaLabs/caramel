@@ -45,7 +45,7 @@ test('branché : voix du téléphone (agree puis bigNumbers) et voix fluide (agr
 /* mots relevés après un nombre dans les exercices (07/10/2026) qui ne sont ni féminins ni masculins à voyelle : noms
    masculins à consonne (rien à changer) et mots qui ne sont pas des noms. Un mot NOUVEAU fait échouer le test : le
    ranger dans FEM_WORDS, MASC_VOWEL ou ici. */
-const OTHER = new Set(('et petits fois en pour litres kg est le piquets jusqu’à sachets monte à dixièmes devient sous écrit sur ' +
+const OTHER = new Set(('bonds doigt doigts remplis-tu et petits fois en pour litres kg est le piquets jusqu’à sachets monte à dixièmes devient sous écrit sur ' +
   'chiffres plus chevaux petit rubans sacs au centièmes poneys milliers moutons moins visiteurs aux h seaux cm de vaut gâteaux ' +
   'millier degrés bancs kilos ne chiens chats la fers dixième sont groupes autres font partagé vient paquets lapins puis millièmes apportés ' +
   'pas devant tours mardi mercredi tapis avec centième dans intervalles qui chiffre sachet blancs légumes goûters noirs piquet ' +

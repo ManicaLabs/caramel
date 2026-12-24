@@ -244,7 +244,9 @@
 /* ---------- petits écrans en hauteur ---------- */
 @media (max-height: 700px) and (max-width: 899px) {
   .tb { --tb-gap: 6px; --tb-help-h: 66px; }
+  .tb-stage { min-height: 184px; }      /* indice long + « Pas encore appris » : le ✓ reste à l'écran */
   .tb-help .kit-bubble-body { font-size: .95rem; }
+  .tb-help .kit-bubble:has(.kit-later) .kit-bubble-ava, .tb-help .kit-bubble:has(.kit-later) .kit-bubble-body::before { display: none; }      /* une ligne de gagnée */
 }
 
 /* ---------- grand écran : scène à gauche, pavé à droite ---------- */
@@ -274,7 +276,10 @@
   .tb-stage { grid-area: stage; min-height: 0; }
   .tb-help { grid-area: help; }
   .tb-pad { grid-area: pad; align-self: center; }
-  .tb-learn { top: 0; }
+  .tb-pad:has(.tb-learn) { align-self: stretch; }      /* l'explication a toute la colonne */
+  .tb-learn { top: 0; gap: 8px; }
+  .tb-learn .kit-bubble .kit-bubble-body { font-size: .98rem; line-height: 1.3; padding: 8px 14px; }
+  .tb-learn .kit-bubble .kit-bubble-ava, .tb-learn .kit-bubble .kit-bubble-body::before { display: none; }
   .tb-keypad .kit-keys .key, .tb-mic { min-height: 48px; }
 }
 

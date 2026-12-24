@@ -8,8 +8,8 @@
    sur le temps (choix, sujet, trou) avec des variantes « couleur seule » en mouvement réduit / animations douces. */
 
 .orc {
-  flex: 1; min-height: 0; width: 100%; max-width: 760px; margin: 0 auto;
-  display: flex; flex-direction: column; gap: 8px; padding-top: 2px;
+  position: relative; flex: 1; min-height: 0; align-self: center; width: calc(100% + 12px); max-width: 772px; padding: 2px 6px 6px;   /* 6 px de marge : ✓ et contour des boutons entiers */
+  display: flex; flex-direction: column; gap: 8px;
   overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
 }
 .orc::-webkit-scrollbar { display: none; }
@@ -46,7 +46,7 @@
 
 /* ---------- scène ---------- */
 .orc-stage {
-  flex: 0 1 auto; width: 100%; aspect-ratio: 360 / 214; min-height: 72px; max-height: 270px;
+  flex: 0 1 auto; width: 100%; aspect-ratio: 360 / 214; min-height: 48px; max-height: 270px;
   position: relative; container-type: size; display: grid; place-items: center;
 }
 .orc-stage-in { position: relative; width: 100%; height: 100%; }
@@ -283,7 +283,6 @@
 @media (max-height: 700px) {
   .orc { gap: 6px; }
   .orc-staff { width: min(100%, 300px); }
-  .orc-stage { min-height: 52px; }
   .orc-card { padding: 8px 12px 10px; }
   .orc-prompt { font-size: .94rem; }
   .orc-tags { margin-top: 5px; }
@@ -294,6 +293,12 @@
   .orc-grid { gap: 8px; }
   .orc-grid .choice.read { min-height: 52px; font-size: 1.15rem; }
   .orc-grid.is-tiles .choice.read { font-size: 1.4rem; }
+}
+
+@media (max-height: 600px) and (orientation: portrait) {
+  .orc-sentence { font-size: 1.35rem; line-height: 1.35; margin-top: 4px; }
+  .orc-grid .choice.read { min-height: 46px; padding: 4px 10px; }
+  .orc-ok { min-height: 48px; }
 }
 
 /* ---------- écrans hauts : plus de place pour les doigts et les yeux ---------- */
@@ -311,7 +316,7 @@
 }
 /* paysage large (PC, tablette couchée) : décor à gauche, phrase et choix à droite */
 @media (min-width: 900px) and (min-aspect-ratio: 5/4) {
-  .orc { flex-direction: row; align-items: stretch; gap: 24px; max-width: 980px; padding-top: 6px; }
+  .orc { flex-direction: row; align-items: stretch; gap: 24px; max-width: 992px; padding-top: 6px; }
   .orc-left { display: flex; flex-direction: column; gap: 12px; flex: 1.08 1 0; min-width: 0; }
   .orc-right { display: flex; flex-direction: column; gap: 10px; flex: 1 1 0; min-width: 0; }
   .orc-staff { width: 100%; }
@@ -320,6 +325,31 @@
   /* PC : la phrase, l'aide et les choix restent groupés (place de la bulle réservée : rien ne saute), D3-15 */
   .orc-help, .orc-help:empty { display: flex; min-height: 136px; justify-content: flex-start; }
   .orc-bottom { margin-top: 12px; }
+}
+/* téléphone couché : portée et scène à gauche, phrase et choix à droite, toujours à l'écran ; l'aide se pose au bas de la scène */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
+  .orc { display: grid; grid-template: auto minmax(52px, 1fr) / minmax(0, 1fr) minmax(0, 1.2fr); gap: 6px 14px; max-width: none; padding-top: 0; }
+  .orc-left { display: contents; }
+  .orc-staff { grid-area: 1 / 1; }
+  .orc-stage { grid-area: 2 / 1; aspect-ratio: auto; min-height: 0; max-height: none; }
+  .orc-right { grid-area: 1 / 2 / -1; display: flex; flex-direction: column; gap: 6px; }
+  .orc-help, .orc-help:empty { position: absolute; left: 6px; bottom: 6px; width: calc((100% - 26px) / 2.2); min-height: 0; }
+  .orc .orc-help .kit-bubble .kit-bubble-ava, .orc .orc-help .kit-bubble .kit-bubble-body::before { display: none; }
+  .orc-card { flex: 1 0 auto; display: flex; flex-flow: row wrap; align-items: center; align-content: center; gap: 3px 6px; padding: 4px 12px 5px; }
+  .orc-card .orc-tags, .orc-card .orc-model, .orc-card .orc-sentence { margin-top: 0; }      /* étiquette sur la ligne de la consigne quand elle y tient */
+  .orc-model, .orc-sentence { flex: 0 0 100%; }
+  .orc-model { padding: 3px 10px; }
+  .orc-sentence { font-size: 1.35rem; line-height: 1.4; }
+  .orc-bottom { margin-top: 0; }
+  .orc-grid .choice.read { min-height: 48px; padding: 4px 10px; }
+  .orc-ok, .orc-go, .orc-skip { min-height: 48px; }
+  .orc-voice-ear { bottom: 2px; transform: translateX(-50%); }
+}
+/* petit téléphone, bulle d'aide ouverte : elle prend la place de la scène ; le 🎤 passe à gauche de la portée */
+@media (orientation: portrait) and (max-height: 700px), (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
+  .orc:has(.kit-bubble--hint, .kit-bubble--soft) .orc-stage { grid-area: 1 / 1; position: absolute; inset: 0 0 auto; height: 46px; min-height: 0; }
+  .orc:has(.kit-bubble--hint, .kit-bubble--soft) .orc-stage-in { display: none; }
+  .orc:has(.va-mic):has(.kit-bubble--hint, .kit-bubble--soft) .orc-staff { width: calc(100% - 52px); align-self: end; justify-self: end; }
 }
 @media (hover: hover) and (pointer: fine) {
   .orc-grid .choice:hover:not(:disabled) { border-color: var(--pink-400); }

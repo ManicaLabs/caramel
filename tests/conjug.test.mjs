@@ -81,7 +81,8 @@ function checkItem(it, A, ctx = '') {
   assert.equal(why, null, where + ' indice révélateur ' + why + ' : ' + it.hint);
   const wrong = citesWrongChoice(it);
   assert.equal(wrong, null, where + ' indice trompeur (cite « ' + wrong + ' ») : ' + it.hint);
-  assert.ok(it.hint.length <= 270, where + ' indice trop long (' + it.hint.length + ') : ' + it.hint);
+  assert.ok(it.hint.length <= 135, where + ' indice trop long (' + it.hint.length + ') : ' + it.hint);
+  assert.ok(it.explain.length <= 170, where + ' explication trop longue (' + it.explain.length + ') : ' + it.explain);
   const full = d.full || d.sentence.text;
   assert.ok(/^[«A-ZÀÂÉÈÊÎÔÛÇ]/.test(full), where + ' majuscule : ' + full);
   assert.ok(/[.?!»]$/.test(full), where + ' ponctuation finale : ' + full);
@@ -507,12 +508,12 @@ test('conjug : calibrage — moyenne de item.A − A ≥ −0,25 pour A = 2 → 
 });
 
 test('conjug : calibrage fin — moyenne ≥ −0,25 en tout point de la grille A = 2,0 → 5,0 (pas de 0,1)', () => {
-  const bad = [];
+  const bad = [];                                             /* 1 500 tirages : ± 0,01 de hasard (à A = 5, −0,237 sur 20 000) */
   for (let i = 20; i <= 50; i++) {
     const A = i / 10;
     let sum = 0;
-    for (let s = 0; s < 200; s++) sum += G.gen(A, makeRng('fin:' + A + ':' + s)).A - A;
-    if (sum / 200 < calibMin(A)) bad.push(`${A} : ${(sum / 200).toFixed(3)}`);
+    for (let s = 0; s < 1500; s++) sum += G.gen(A, makeRng('fin:' + A + ':' + s)).A - A;
+    if (sum / 1500 < calibMin(A) - 0.01) bad.push(`${A} : ${(sum / 1500).toFixed(3)}`);
   }
   assert.equal(bad.length, 0, 'moyennes < −0,25 : ' + bad.join(', '));
 });
@@ -685,7 +686,7 @@ test('conjug : indices — ni révélateurs ni trompeurs, tableaux complets et j
       PERSONS.forEach((p, i) => assert.ok(formOf(it.data.verb, it.data.tense, p).endsWith(list[i]),
         `${where} ${it.key} : « -${list[i]} » ne termine pas ${it.data.verb} (${p}) : ${it.hint}`));
       const e = list[PERSONS.indexOf(it.data.person)];
-      if (it.kind !== 'terminaison') assert.ok(it.explain.includes('le verbe se termine par -' + e + '.'), `${where} ${it.key} : explication sans la terminaison -${e} : ${it.explain}`);
+      if (it.kind !== 'terminaison') assert.ok(it.explain.includes(' se termine par -' + e + '.'), `${where} ${it.key} : explication sans la terminaison -${e} : ${it.explain}`);
     }
     stats[it.kind] = (stats[it.kind] || 0) + 1;
     n++;
@@ -699,4 +700,35 @@ test('conjug : indices — ni révélateurs ni trompeurs, tableaux complets et j
     check(G.fromKey(key, 5, makeRng('indice:' + key)), 'fromKey');
   }
   assert.ok(n > 3000 && Object.keys(stats).length === KINDS.length, `${n} items ${JSON.stringify(stats)}`);
+});
+
+test('conjug : défauts trouvés à la relecture du 24/12/2026', () => {
+  const NB = '\u202f', un = (A, kind, ok) => { for (let s = 0; s < 6000; s++) { const it = G.gen(A, makeRng('rel' + kind + s), { kind }); if (ok(it)) return it; } return null; };
+  for (let s = 0; s < 1500; s++) {
+    const cp = G.gen(0.5, makeRng('cp' + s));
+    assert.ok(!/personne|irréguli/.test(cp.hint + cp.explain), 'CP, mots de grammaire trop durs : ' + cp.hint + ' / ' + cp.explain);
+    const t = G.gen(2.5 + (s % 3), makeRng('tps' + s), { kind: 'temps' });
+    assert.ok(!/À quel temps est l’auxiliaire/.test(t.hint), 'l’aide enverrait vers « le présent »');
+    const su = G.gen(5, makeRng('suj' + s), { kind: 'sujet' }), d = su.data;
+    if (d.tense === 'passe_simple') assert.notEqual(d.form, formOf(d.verb, 'present', d.person, { g: d.g }), 'on lirait un présent : ' + d.full);
+  }
+  /* la terminaison d'un seul verbe n'est pas une règle générale ; celle du futur et de l'imparfait l'est */
+  const veux = G.fromKey('fr.conjug:vouloir|present|2s', 2.8, makeRng('veux'));
+  assert.ok(veux.explain.includes(`«${NB}vouloir${NB}» se termine par -x.`), veux.explain);
+  /* temps composé : l'explication dit aussi le participe passé */
+  const fem = un(4.2, 'accord', it => it.data.tense === 'passe_compose' && it.data.g === 'f' && it.data.person === '3s' && isEtreVerb(it.data.verb));
+  assert.match(fem.explain, /participe passé (s’accorde avec le sujet|aussi) \(féminin singulier\)/);
+  /* « le merle et la mésange », jamais « l'oiseau et la mésange » */
+  for (let s = 0; s < 1500; s++) assert.ok(!/l’oiseau et|et l’oiseau/i.test(G.gen(4.4, makeRng('ois' + s)).data.subject || ''));
+});
+
+test('conjug : textes courts, comme dans les autres jeux (aide 110, explication 160)', () => {
+  let n = 0, longs = 0;
+  for (const A of GRID) for (let s = 0; s < 60; s++) {
+    const it = G.gen(A, makeRng('court:' + A + ':' + s));
+    n++;
+    if (it.hint.length > 110 || it.explain.length > 160) longs++;
+    assert.ok(it.prompt.length <= 60, it.prompt);
+  }
+  assert.ok(longs < n * 0.12, `${longs} textes trop longs sur ${n}`);      /* le reste : sujets longs au passé simple (CM2) */
 });

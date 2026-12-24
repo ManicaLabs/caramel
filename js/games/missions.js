@@ -259,7 +259,7 @@ function createMissions(root, ctx) {
     kp = ctx.kit.keypad({ decimal, maxLen: L.MAX_LEN, onSubmit: onTyped, onChange: () => { if (cur && !cur.resolved && helpIn.querySelector('.kit-bubble--good')) showIdle(); } });
     kpDecimal = decimal;
     kp.answer.classList.add('mi-box');
-    kp.el.classList.add('mi-keypad');
+    kp.el.classList.add('mi-keypad', 'kit-4r');
     ansLine.insertBefore(kp.answer, unitEl);
     pad.appendChild(kp.el);
   }

@@ -828,6 +828,7 @@ function createCloture(root, ctx) {
     } else if (D.mode === 'lire') {
       kp = K.keypad({ decimal: D.fmt === 'dec', maxLen: L.keypadLen(item.answer), onSubmit: s => onKeypad(s) });
       answer.classList.add('is-keypad');
+      kp.el.classList.add('kit-4r');
       answer.append(kp.el);
     } else {
       prevBtn = h('button', { class: 'btn-icon cl-nudge', type: 'button', 'aria-label': 'Reculer la carotte' }, chevron(-1));
@@ -980,12 +981,14 @@ function createCloture(root, ctx) {
       if (b.parentNode !== floatEl) floatEl.append(b);
       if (b.offsetHeight <= room) { placeVoiceBar(); return; }
     }
+    /* couché, la réponse est à droite : c'est la colonne de la clôture (dont help est le bas) qui peut déborder */
+    const fits = () => Math.max(answer.getBoundingClientRect().bottom, help.getBoundingClientRect().bottom) <= wrap.getBoundingClientRect().bottom + 1;
     if (b.parentNode !== help) help.append(b);
-    if (answer.getBoundingClientRect().bottom <= wrap.getBoundingClientRect().bottom + 1) { placeVoiceBar(); return; }
+    if (fits()) { placeVoiceBar(); return; }
     head.append(b);
     head.classList.add('has-bubble');
     for (const cls of ['is-tight', 'is-tighter']) {       /* indice très long sur un tout petit écran */
-      if (answer.getBoundingClientRect().bottom <= wrap.getBoundingClientRect().bottom + 1) break;
+      if (fits()) break;
       b.classList.add(cls);
     }
     placeVoiceBar();
@@ -1375,7 +1378,8 @@ function createCloture(root, ctx) {
     root.append(wrap);
     try {
       if (document.fonts && document.fonts.load) {
-        await Promise.race([document.fonts.load('600 16px Fredoka'), new Promise(r => setTimeout(r, 1200))]);
+        /* Andika : la bulle d'aide se place d'après sa hauteur ; police arrivée après coup → texte plus large, ✓ sous l'écran */
+        await Promise.race([Promise.all(['600 16px Fredoka', '16px Andika'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 1200))]);
         widths.clear();
       }
     } catch (_) {}

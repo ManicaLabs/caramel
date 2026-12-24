@@ -333,8 +333,8 @@ test('faits : couverture par palier (≥ 200 clés quand le programme le permet)
 test('faits : stratégies attendues dans les indices', () => {
   const hintOf = (k, A = 2.5) => { for (let s = 0; s < 40; s++) { const it = F.fromKey(k, A, makeRng(s)); if (it.kind === 'mul') return it; } return null; };
   assert.match(hintOf('ma.faits:7x8').hint, /double de/);
-  assert.match(hintOf('ma.faits:6x9').hint, /× 10 moins une fois/);
-  assert.match(hintOf('ma.faits:5x7').hint, /moitié de × 10/);
+  assert.match(hintOf('ma.faits:6x9').hint, /10 fois 6 moins une fois 6/);
+  assert.match(hintOf('ma.faits:5x7').hint, /moitié de 10 fois 7/);
   assert.match(F.fromKey('ma.faits:7x8', 1, makeRng(2)).explain, /5, 6, 7, 8 → 56 = 7 × 8/);
   const add = F.fromKey('ma.faits:add:6+7', 0.6, makeRng(1));
   if (add.kind === 'add' && add.data.hole === 'c') assert.match(add.hint, /double de 6, plus 1/);

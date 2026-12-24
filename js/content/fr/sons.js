@@ -13,6 +13,7 @@
    Dernière syllabe entendue en « e » (lu-ne, to-ma-te) : une syllabe à l'écrit, aucune à l'oreille selon les régions ; ces mots
    ne servent donc jamais à compter, situer, recoller ni faire rimer (m.muet).
    Images : emoji 12 ou avant (téléphones anciens), un seul nom d'enfant possible ; la voix nomme toujours l'image.
+   Pas de mot dont une syllabe, seule sur une tuile ou dite à part, est un gros mot (flocon, balcon).
 
    ---------- ITEM ----------
    Contrat commun (axis, kind, key, A, prompt, answer, choices, hint, explain, leitner: false, notion). En plus :
@@ -109,7 +110,10 @@ export const MOTS = Object.freeze(`
 🐢 tor-tue tor-tu 2
 🌵 cac-tus kak-tus 2
 🌋 vol-can vol-kan 2
-❄️ flo-con flo-kon 3
+🦀 cra-be kra-be 3
+🔔 clo-che klo-che 3
+🧊 gla-çon gla-son 3
+🦩 fla-mant fla-man 3
 ⏰ ré-veil ré-vèy 4
 🚕 ta-xi tak-si 3
 🦎 lé-zard lé-zar 2
@@ -297,8 +301,10 @@ const PHONO_GEN = {
     return comparer('debut', ref, bon, faux, rng, 0.1, { aide: [syl(ref.son[0])], explain: cap(ref.w) + ' et ' + bon.w + ' commencent pareil.' });
   },
   place(A, rng) {
-    const m = rng.pick(ORAL.filter(x => (x.syl.length === 2 || (x.syl.length === 3 && A >= 0.2)) && new Set(x.son).size === x.son.length));
-    const i = rng.int(0, m.syl.length - 1);
+    /* une syllabe qu'on n'entend que là : pas le « a » de a-vo-cat, qu'on entend aussi dans « ca » */
+    const rangs = x => x.son.map((s, i) => i).filter(i => !x.son.some((t, j) => j !== i && t.includes(x.son[i])));
+    const m = rng.pick(ORAL.filter(x => (x.syl.length === 2 || (x.syl.length === 3 && A >= 0.2)) && rangs(x).length > 1));
+    const i = rng.pick(rangs(m));
     return base('fr.phono', 'place', 'situer', m.syl.length === 2 ? 0.1 : 0.3, m.w + '-' + i, {
       ui: 'wagon', prompt: 'Où entends-tu cette syllabe ?', say: [mot(m), P.place, syl(m.son[i])], answer: i,
       hint: P.placeAide, hintSay: [P.placeAide, ...morceaux(m)],
@@ -347,7 +353,7 @@ const LETTRES_GEN = {
   casse(A, rng) {
     const l = rng.pick(LETTRES_DITES.filter(x => A >= 0.3 || !RARES.includes(x)));
     return base('fr.lettres', 'casse', 'casse', RARES.includes(l) ? 0.3 : 0.1, l, {
-      ui: 'choix', prompt: P.casse, say: [P.casse], answer: l, choices: quatre(rng, l),
+      ui: 'choix', prompt: P.casse, say: [P.casse], answer: l, choices: quatre(rng, l, l === 'i' ? 'l' : ''),      /* « I » et « l » se ressemblent trop */
       hint: P.casseAide, hintSay: [P.casseAide], explain: T('La petite lettre de « ' + l.toUpperCase() + ' », c’est « ' + l + ' ».'), explainSay: [lettre(l), P.forme], rightSay: [lettre(l)],
       data: { look: 'lettre', texte: l.toUpperCase() } });
   },
@@ -377,8 +383,10 @@ const LETTRES_GEN = {
 };
 
 /* ================= fr.ecrire_syll : écrire une syllabe ================= */
-/* la première syllabe s'écrit comme elle s'entend : pas de c, g ni s qui changent de son, aucune lettre muette */
-const ECRIRE = MOTS.filter(m => m.syl.length > 1 && /^(ch|[bdfjlmnprstv]|[cg](?=[aourl]))[rl]?(ou|on|an|in|oi|[aéiou])$/.test(m.syl[0]));
+/* la première syllabe s'écrit comme elle s'entend : pas de c, g ni s qui changent de son, aucune lettre muette ; ni « tak » pour
+   « ta-xi », ni « krè » pour « cra-yon », qu'aucune tuile ne permet d'écrire */
+const ECRIRE = MOTS.filter(m => m.syl.length > 1 && /^(ch|[bdfjlmnprstv]|[cg](?=[aourl]))[rl]?(ou|on|an|in|oi|[aéiou])$/.test(m.syl[0])
+  && m.syl[0].replace('oi', 'wa').replace(/c(?!h)/, 'k') === m.son[0]);
 const palierSyl = s => (/^(ch)?[^aeiouéh]?[rl](?!$)[aéiouo]/.test(s) && /^[bcdfgptv][rl]/.test(s) ? 2 : /ch|ou|on|an|in|oi/.test(s) ? 1 : 0);
 const SYLL_KINDS = { syllabe: { lo: 0, poids: 1, notion: 'simple' } };
 const SYLL_GEN = {

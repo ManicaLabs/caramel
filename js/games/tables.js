@@ -211,7 +211,7 @@ function createTables(root, ctx) {
       const gap = kp.el.querySelector('.kit-key-gap');
       if (gap) gap.replaceWith(micBtn);
     }
-    kp.el.classList.add('tb-keypad');
+    kp.el.classList.add('tb-keypad', 'kit-4r');
     pad.prepend(kp.el);
   }
 
@@ -467,7 +467,7 @@ function createTables(root, ctx) {
 
   /* ---------- bulles ---------- */
   function idleText() {
-    return frTypo(!voice.supported ? 'Tape la réponse sur le pavé.'
+    return frTypo(!voice.supported || (kpDecimal && !voice.on) ? 'Tape la réponse sur le pavé.'      /* pavé à virgule : pas de 🎤 */
       : !voice.on ? 'Tape la réponse, ou touche 🎤 et dis-la.'
         : cur && !cur.info.voice ? 'Pour ce calcul, tape la réponse.'
           : 'Dis ta réponse, ou tape-la sur le pavé.');

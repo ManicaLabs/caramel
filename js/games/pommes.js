@@ -510,7 +510,7 @@ function createPommes(root, ctx) {
     kp = ctx.kit.keypad({ decimal, maxLen: L.MAX_LEN, onSubmit: onTyped, onChange: onTypedChange });
     kpDecimal = decimal;
     kp.answer.classList.add('pm-hole');
-    kp.el.classList.add('pm-keypad');
+    kp.el.classList.add('pm-keypad', 'kit-4r');
     pad.prepend(kp.el);
   }
   function dropGrid() { if (grid) { grid.el.remove(); grid = null; } }

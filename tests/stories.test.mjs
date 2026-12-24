@@ -56,7 +56,19 @@ const V2_TOKENS = { ils: 'ils', Ils: 'Ils', eux: 'eux', tousD: 'tous', assisD: '
 const V2_REWRITES = [
   ['Elle touche doucement {N} sur la tête avec sa baguette magique.', 'Elle touche la tête de {N} avec sa baguette magique.'],
   ['dans le pré, et {N} se couche tout près.', 'dans le pré, tout près de {N}.'],
-  ['Le gardien serre la main à {P},', 'Le gardien serre la main de {P},']
+  ['Le gardien serre la main à {P},', 'Le gardien serre la main de {P},'],
+  /* v2.21, relecture : pronom ambigu, idée fausse (une queue qui remue), rivière en crue qu'on traverse, coucher de soleil en pleine nuit… */
+  ['{P} lui donne une carotte orange.', '{El} lui donne une carotte orange.'],
+  ['{El} lui frotte le dos,', '{El} frotte le dos,'],
+  ['{N} fait un petit saut car {ilM}', '{N} remue la queue car {ilM}'],
+  ['souffle de petits nuages', 'souffle des petits nuages'],
+  ['Un soir, {P} et {N} rentrent tard', 'Un soir, {P} rentre tard'],
+  ['la rivière a débordé et a emporté le petit pont de bois. Maintenant, elle est redevenue calme, mais, de ce côté,', 'la rivière déborde et emporte le petit pont de bois. De ce côté,'],
+  ['{N} entre pas à pas dans la rivière fraîche.', '{N} entre dans la rivière fraîche, un pas après un autre.'],
+  ['le courant pousse un peu,', 'le courant pousse plus fort,'],
+  ['en colimaçon, qui tourne comme une coquille,', 'en colimaçon,'],
+  ['un ciel rempli de mille étoiles, vu depuis', 'un coucher de soleil depuis'],
+  ['Selon une légende, une nuit par an,', 'Une légende raconte que, une nuit par an,']
 ];
 const V11_FORMS = t => V2_REWRITES.reduce((x, [v2, v11]) => x.replace(v2, v11), t)
   .replace(/\{(\w+)\}/g, (all, k) => (k in V2_TOKENS ? V2_TOKENS[k] : all));
@@ -162,7 +174,7 @@ test('27 histoires v11 copiées verbatim (ids, titres, cibles, paliers, décors,
   v11.forEach((o, i) => {
     const s = LEGACY_STORIES[i];
     for (const k of ['emoji', 'title', 'target', 'need']) assert.strictEqual(s[k], o[k], `${o.id}.${k}`);
-    /* v2 : seuls les jetons d'accord ajoutés diffèrent ; revenus à leur forme v11, le texte est identique */
+    /* seuls diffèrent les jetons d'accord ajoutés et les reformulations ci-dessus ; revenu à sa forme v11, le texte est identique */
     assert.strictEqual(V11_FORMS(s.text), o.text, `${o.id}.text`);
     assert.deepEqual(JSON.parse(JSON.stringify(s.theme)), o.theme, o.id + '.theme');
   });
@@ -275,6 +287,9 @@ test('37 questions bien formées (4 choix distincts, réponse valide, passage ci
   }
   for (const k of Object.keys(types)) assert.ok(types[k] >= 5, 'type ' + k);
   for (const n of pos) assert.ok(n >= 7, 'bonnes réponses réparties : ' + pos);
+  /* v2.21 : la bonne réponse était la plus longue 22 fois sur 37 : on la trouvait sans lire */
+  const plusLongue = STORIES.filter(s => s.q.choices.every((c, i) => i === s.q.answer || c.length < s.q.choices[s.q.answer].length)).map(s => s.id);
+  assert.ok(plusLongue.length <= 9, 'bonne réponse la plus longue : ' + plusLongue);
   /* CM1 + CM2 : majorité d'inférences */
   const cm = STORIES.filter(s => s.world === 'emerite' || s.world === 'legende');
   assert.ok(cm.filter(s => s.q.type === 'inference').length > cm.length / 2);

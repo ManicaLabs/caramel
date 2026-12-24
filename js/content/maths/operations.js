@@ -893,17 +893,18 @@ function makeItem(kind, spec, method, A) {
       ops = spec.terms.map(ascii).join('+');
       prompt = spec.terms.map(t => euro(t, spec.unit)).join(' + ');
       const D = Math.max(...spec.terms.map(t => parse(t).dec));
-      hint = D ? 'Pose virgule sous virgule. Calcule colonne par colonne en commençant par la droite, sans oublier les retenues.'
-        : 'Calcule colonne par colonne en commençant par les unités, sans oublier les retenues.';
+      hint = (D ? 'Pose virgule sous virgule. Calcule colonne par colonne en commençant par la droite' : 'Calcule colonne par colonne en commençant par les unités')
+        + (data.steps.some(s => s.type === 'carry') ? ', sans oublier les retenues.' : '.');
       const res = euro(data.result, spec.unit);
-      explain = spec.terms.length === 2 ? `${prompt} = ${res}. Vérifie : ${res} − ${euro(spec.terms[1], spec.unit)} = ${euro(spec.terms[0], spec.unit)}.` : `${prompt} = ${res}.`;
+      explain = spec.terms.length === 2 && lo >= 1 ? `${prompt} = ${res}. Vérifie : ${res} − ${euro(spec.terms[1], spec.unit)} = ${euro(spec.terms[0], spec.unit)}.` : `${prompt} = ${res}.`;
     } else if (kind === 'sub') {
       data = buildSub(spec.a, spec.b, method, spec.unit); lo = levelSub(spec.a, spec.b, spec.unit);
       ops = `${ascii(spec.a)}-${ascii(spec.b)}`;
       prompt = `${euro(spec.a, spec.unit)} − ${euro(spec.b, spec.unit)}`;
-      hint = method === 'cassage'
+      const [pa, pb] = [parse(spec.a), parse(spec.b)], D = Math.max(pa.dec, pb.dec), court = pa.dec < pb.dec ? pa : pb;
+      hint = (!D ? '' : 'Pose virgule sous virgule' + (court.dec < D ? ` : ${fs(court.str)}, c’est ${fs(padTo(court, D))}. ` : '. ')) + (method === 'cassage'
         ? 'Calcule colonne par colonne en commençant par la droite. Si le chiffre du haut est trop petit, casse 1 dizaine (ou 1 centaine…) du nombre du haut.'
-        : 'Calcule colonne par colonne en commençant par la droite. Si le chiffre du haut est trop petit, ajoute 10 en haut et 1 en bas dans la colonne suivante.';
+        : 'Calcule colonne par colonne en commençant par la droite. Si le chiffre du haut est trop petit, ajoute 10 en haut, et 1 en bas dans la colonne de gauche.');
       if (data) { const res = euro(data.result, spec.unit); explain = `${prompt} = ${res}. Vérifie : ${res} + ${euro(spec.b, spec.unit)} = ${euro(spec.a, spec.unit)}.`; }
     } else if (kind === 'mul') {
       const swapped = spec.top !== spec.x;
@@ -912,12 +913,13 @@ function makeItem(kind, spec, method, A) {
       const show = s => euro(s, parse(s).dec ? spec.unit : null);
       prompt = `${show(spec.x)} × ${show(spec.y)}`;
       const nb = parse(spec.bot).s.length, dec = parse(spec.top).dec;
-      hint = (nb === 1 ? 'Multiplie chaque chiffre du haut par le chiffre du bas, de droite à gauche, sans oublier les retenues.'
-        : 'Une ligne par chiffre du bas : écris d’abord les 0 de la règle des 0, puis multiplie. Additionne enfin les lignes.')
-        + (dec ? ' Place la virgule à la fin.' : '');
+      hint = (dec ? 'Calcule d’abord sans la virgule. ' : '') + (nb === 1 ? 'Multiplie chaque chiffre du haut par le chiffre du bas, de droite à gauche, sans oublier les retenues.'
+        : `Fais une ligne par chiffre du bas. Pour les dizaines, écris d’abord un 0${nb > 2 ? ' ; pour les centaines, écris deux 0' : ''}. Additionne ensuite les lignes.`)
+        + (dec ? ` Remets enfin la virgule : ${dec} ${pl(dec, 'chiffre', 'chiffres')} après elle, comme dans ${fs(spec.top)}.` : '');
       if (data) {
         const res = euro(data.result, spec.unit);
-        explain = dec ? `${prompt} = ${res} : on a calculé ${f(parse(spec.top).s)} × ${f(spec.bot)} = ${f(BigInt(parse(spec.top).s) * BigInt(spec.bot))}, puis placé la virgule.`
+        const N = parse(spec.top).s, NP = f(BigInt(N) * BigInt(spec.bot)), nom = spec.unit && dec === 2 ? 'centimes' : rk(-dec);
+        explain = dec ? `${fs(spec.top)}${spec.unit ? `${NNBSP}€` : ''}, c’est ${f(N)} ${nom}. ${f(N)} × ${f(spec.bot)} = ${NP}, et ${NP} ${nom}, c’est ${res}. Donc ${prompt} = ${res}.`
           : `${prompt} = ${res}.`;
       }
     } else {
@@ -926,9 +928,10 @@ function makeItem(kind, spec, method, A) {
       if (data) { lo = levelDiv(spec.n, decimal, data.qDec); delete data.qDec; }
       ops = `${ascii(spec.n)}/${spec.d}`;
       prompt = `${fs(spec.n)} ÷ ${spec.d}`;
-      hint = 'Dans la potence : combien de fois le diviseur ? Multiplie, soustrais, puis abaisse le chiffre suivant.'
-        + (decimal ? ' Quand il n’y a plus de chiffre à abaisser et qu’il reste quelque chose, mets la virgule au quotient et continue avec des 0.' : '');
-      if (data) explain = decimal ? `${prompt} = ${fs(data.result)}. Vérifie : ${fs(data.result)} × ${spec.d} = ${fs(spec.n)}.`
+      const q0 = data && data.steps.find(s => s.type === 'quotient');
+      hint = `${q0 ? q0.prompt : ''} Multiplie, soustrais, puis abaisse le chiffre suivant.${!decimal ? ''
+        : parse(spec.n).dec ? ' Avant d’abaisser les dixièmes, mets la virgule au quotient.' : ' S’il reste quelque chose à la fin, mets la virgule au quotient et abaisse un 0.'}`;
+      if (data) explain = data.remainder === '0' ? `${f(spec.n)} = ${spec.d} × ${f(data.result)} : le quotient est ${f(data.result)}, et il ne reste rien.` : decimal ? `${prompt} = ${fs(data.result)}. Vérifie : ${fs(data.result)} × ${spec.d} = ${fs(spec.n)}.`
         : `${f(spec.n)} = ${spec.d} × ${f(data.result)} + ${data.remainder}, et ${data.remainder} < ${spec.d} : le quotient est ${f(data.result)}, le reste ${data.remainder}.`;
     }
   } catch (_) { return null; }

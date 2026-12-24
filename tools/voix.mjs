@@ -54,8 +54,9 @@ export const MANIFEST = 'js/content/voice-manifest.js';
    ranch » (162 phrases, ≈ 1,5 Mo) et le déménagement — des phrases longues (≈ 10 Ko chacune), JAMAIS téléchargées
    d'avance (commonIds ne les compte pas) : chacune n'est chargée que la première fois qu'elle est dite. Hors précache,
    téléchargé phrase par phrase */
-export const BUDGET = 6.5 * 1024 * 1024;   /* v2.6 : + la dictée et les poésies (≈ 35 phrases, ≈ 330 Ko) ; v2.13 : + 35 accessoires
-                                             (70 clips, ≈ 400 Ko) — jamais téléchargés d'avance ; v2.15 : + les mots, syllabes et lettres du Train des sons */
+export const BUDGET = 7 * 1024 * 1024;     /* v2.6 : + la dictée et les poésies (≈ 35 phrases, ≈ 330 Ko) ; v2.13 : + 35 accessoires
+                                             (70 clips, ≈ 400 Ko) — jamais téléchargés d'avance ; v2.15 : + les mots, syllabes et lettres du Train des sons ;
+                                             v2.21 : + 34 morceaux de la clôture (≈ 175 Ko) */
 const RATE = 22050;
 const ENC = Object.freeze(['-q:a', '9', '-cutoff', String(Math.round(7000 * YOUTH))]);   /* LAME V9, passe-bas 9,3 kHz */
 /* réglages Piper de l'échantillon validé par le parent (voix/1-siwis.mp3), voix d'enfant comprise (PARAMS.youth) */

@@ -57,6 +57,11 @@ export function parseNum(str) {
   if (!/^-?\d+(\.\d+)?$/.test(s)) return NaN;
   return Number(s);
 }
+/* calcul rendu insécable mais plus long qu'une bulle : la ligne peut passer avant un signe, sinon elle coupait un nombre (« 600 / 000 ») */
+export const longMath = s => s.replace(/[^ ]{25,}/g, m => m.replace(/\u00A0([+−×÷=≈<>≤≥])/g, ' $1'));
+/* textes d'aide : la première tournure qui tient en `max` signes, sinon la dernière (les donner de la plus complète à la plus courte) */
+export const HINT_MAX = 110, EXPLAIN_MAX = 160;
+export const firstFit = (max, ...versions) => { const L = versions.map(frTypo); return L.find(t => t.length <= max) || L[L.length - 1]; };
 /* typographie française : espace fine insécable avant ; : ! ? » et après « */
 export function frTypo(s) {
   return String(s)

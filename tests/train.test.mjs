@@ -31,6 +31,7 @@ test('banque : mots uniques, autant de syllabes écrites qu’entendues, une ima
     assert.ok(m.n >= 1 && m.n <= 4, m.w);
     assert.equal(m.syl.flatMap(graphiesDe).join(''), m.w, m.w + ' : graphies');
     for (const s of m.son) assert.equal(sonsDe(s).join(''), s, m.w + ' : sons de « ' + s + ' »');
+    assert.ok(![...m.syl, ...m.son].some(s => /^(con|kon|cul|pute?|bite?)$/.test(s)), m.w + ' : une syllabe est un gros mot');
     assert.ok(!/[ïâêîôûœç]/.test(m.son.join('')), m.w + ' : une syllabe entendue s’écrit sans accent circonflexe');
   }
 });
@@ -63,7 +64,7 @@ test('à l’oreille : une seule bonne réponse possible (début, fin, premier s
     const m = it.data.mot;
     if (it.axis === 'fr.phono') assert.ok(!m.muet || ['debut', 'son'].includes(kind), it.key + ' : e muet');
     if (!['debut', 'fin', 'son', 'place'].includes(kind)) continue;
-    if (kind === 'place') { assert.equal(m.son.filter(s => s === m.son[it.answer]).length, 1, it.key); continue; }
+    if (kind === 'place') { assert.equal(m.son.filter(s => s.includes(m.son[it.answer])).length, 1, it.key + ' : entendue dans deux wagons'); continue; }
     const bon = MOT[it.answer], faux = it.choices.map(c => c.mot).filter(x => x !== bon);
     if (kind === 'debut') assert.equal(bon.son[0], m.son[0], it.key);
     if (kind === 'fin') assert.equal(lastSyl(bon), lastSyl(m), it.key);
@@ -88,9 +89,11 @@ test('lettres et syllabes : aucune autre réponse juste parmi les choix', () => 
     }
     if (kind === 'syllabe') {
       assert.equal(it.answer.join(''), it.data.mot.syl[0], it.key);
+      assert.equal(it.answer.join('').replace('oi', 'wa').replace(/c(?!h)/, 'k'), it.data.mot.son[0], it.key + ' : la voix dit autre chose que ce qu’on écrit');
       assert.equal(it.answer.join('') + it.data.reste, it.data.mot.w);
       assert.ok(!it.data.tuiles.some(t => /^(eau|au)$/.test(t)), it.key);
     }
+    if (kind === 'casse' && it.answer === 'i') assert.ok(it.choices.every(c => c.value !== 'l'), 'I et l se confondent');
     if (kind === 'ordre') assert.notEqual(it.data.tuiles.join(), it.answer.join(), it.key + ' : déjà dans l’ordre');
   }
 });

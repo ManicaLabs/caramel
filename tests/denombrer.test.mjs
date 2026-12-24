@@ -92,11 +92,11 @@ test('préparer un colis : toujours possible avec les paquets proposés, sans en
 test('combien de paquets pleins : division refaite ; un paquet qui se remplit', () => {
   const tailles = new Set();
   for (const it of de('combien_de_paquets')) {
-    const { objet, n, taille } = it.data, [mot, f] = OBJETS[objet][taille];
+    const { objet, n, taille } = it.data, [mot] = OBJETS[objet][taille];
     tailles.add(taille);
     assert.ok(it.answer * taille <= n && (it.answer + 1) * taille > n && it.answer >= 1, it.key);
     assert.ok(!['botte', 'bouquet'].includes(mot), it.prompt);
-    assert.ok(it.prompt.endsWith((f ? 'pleines' : 'pleins') + '\u202F?'), it.prompt);
+    assert.ok(it.prompt.includes(`combien de ${mot}s de `), it.prompt);
     const reste = n - it.answer * taille;
     assert.ok(reste ? it.explain.includes(`Il reste ${String(reste).replace(/(\d)(\d{3})$/, '$1\u202F$2')}\u00A0`) : it.explain.endsWith('Il ne reste rien.'), it.explain);
   }

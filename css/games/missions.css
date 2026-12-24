@@ -162,7 +162,14 @@
 .mi-learn-head { margin: 0; text-align: center; font-weight: 700; color: var(--soft-ink); font-size: 1.05rem; }
 .mi-steps {
   flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0; padding: 8px 12px; list-style: none;
-  background: var(--orange-50); border: 2px solid var(--orange-300); border-radius: var(--r-m);
+  border: 2px solid var(--orange-300); border-radius: var(--r-m);
+  background:                                     /* ombre en haut ou en bas seulement s'il reste des étapes à voir de ce côté */
+    linear-gradient(var(--orange-50) 40%, transparent) top / 100% 24px no-repeat local,
+    linear-gradient(transparent, var(--orange-50) 60%) bottom / 100% 24px no-repeat local,
+    linear-gradient(color-mix(in srgb, var(--orange-300) 70%, transparent), transparent) top / 100% 14px no-repeat scroll,
+    linear-gradient(transparent, color-mix(in srgb, var(--orange-300) 70%, transparent)) bottom / 100% 14px no-repeat scroll,
+    var(--orange-50);
+  background-color: var(--orange-50);             /* sans color-mix (vieux navigateurs), le dégradé entier est ignoré : garder le fond */
 }
 .mi-step-row { display: grid; grid-template-columns: 30px 1fr; gap: 8px; align-items: start; padding: 6px 0; }
 .mi-step-row + .mi-step-row { border-top: 1px dashed color-mix(in srgb, var(--orange-300) 70%, transparent); }
@@ -184,7 +191,7 @@
   .mi-help .kit-bubble-body { font-size: .97rem; }
 }
 @media (min-height: 780px) {
-  .mi { --mi-help-h: 100px; }                    /* place pour un indice de quatre lignes sans couvrir la rangée d'outils */
+  .mi { --mi-help-h: 116px; }                    /* place pour un indice de quatre lignes sans couvrir la rangée d'outils */
 }
 @media (max-height: 700px) {
   /* petit écran : pas de ligne d'aide au repos ; une bulle (indice, étape) se pose au-dessus des réponses, sur la
@@ -202,7 +209,7 @@
 /* ---------- téléphone couché (v2.9.4) : l'énoncé à gauche sur toute la hauteur, la réponse à droite ---------- */
 @media (orientation: landscape) and (max-height: 519px) and (min-width: 560px) {
   .mi, .mi.is-read { --mi-fs: clamp(1rem, min(2.3vw, 4.7dvh), 1.25rem); }
-  .mi { --mi-key: clamp(38px, calc((100dvh - 156px) / 5), 48px); }      /* 5 rangées de touches sous « Dessin » */
+  .mi { --mi-key: clamp(38px, calc((100dvh - 156px) / 4), 48px); }      /* 4 rangées de touches sous « Dessin » */
   .mi-pad .kit-keypad, .mi-pad .keypad { gap: 4px; }
   .mi .mi-voice { height: 42px; }
   .mi .mi-voice .va-mic { width: 42px; height: 42px; min-height: 42px; }
@@ -237,6 +244,36 @@
   .mi.is-learning .mi-card { max-height: none; }
   .mi.is-answer .mi-stage { display: none; }
   .mi.is-answer .mi-pet { display: grid; }
+}
+
+/* ---------- indice et explication, sur téléphone (v2.21) : la bulle prend sa vraie place et « Dessin » s'efface quand le dessin
+   est montré (après une étape juste ou un message du 🎤, il reste : c'est là qu'il sert). Posée par-dessus, elle cachait la case
+   de réponse ; téléphone couché, elle passait derrière les touches ---------- */
+@media (max-height: 779px) and (max-width: 759px), (orientation: landscape) and (max-height: 519px) {
+  .mi:has(.kit-bubble--hint, .kit-bubble--soft) .mi-draw.is-on,
+  .mi:has(.kit-bubble--hint, .kit-bubble--soft) .mi-voice:not(:has(.va-mic, .mi-draw:not(.hidden, .is-on))),
+  .mi:has(.mi-keypad:not(.hidden)):has(.kit-bubble--hint, .kit-bubble--soft) .mi-voice:not(:has(.mi-draw:not(.hidden, .is-on))) { display: none; }      /* avec des choix, le 🎤 reste */
+  .mi-help:has(.kit-bubble--hint, .kit-bubble--soft) { height: auto; }
+  .mi-help:has(.kit-bubble--hint, .kit-bubble--soft) .mi-help-in { position: static; }
+  .mi .mi-help .kit-bubble.has-later .kit-bubble-ava, .mi .mi-help .kit-bubble.has-later .kit-bubble-body::before { display: none; }      /* une ligne de gagnée pour le dessin */
+}
+@media (orientation: landscape) and (max-height: 519px) and (min-width: 560px) {
+  .mi:has(.kit-bubble--hint, .kit-bubble--soft) { --mi-key: clamp(38px, calc((100dvh - 200px) / 4), 48px); }
+  .mi:has(.kit-bubble--hint, .kit-bubble--soft) .mi-choices .choice { min-height: 58px; }
+  .mi .mi-help .kit-bubble .kit-bubble-ava, .mi .mi-help .kit-bubble .kit-bubble-body::before { display: none; }
+  .mi-help .kit-bubble-body { font-size: .92rem; line-height: 1.3; padding: 6px 12px; }
+  /* 🌱 en haut de la carte, qui lui garde une bande : posée sur l'énoncé, elle cachait un nombre */
+  .mi-help:has(.mi-later), .mi-help:has(.mi-later) .mi-help-in { display: contents; }
+  .mi-help .kit-bubble.has-later { grid-area: help; }
+  .mi-later { grid-area: card; align-self: start; justify-self: end; z-index: 1; margin: -3px 8px 0 0; }
+  .mi:has(.mi-later) .mi-card { padding-top: 48px; }
+  .mi.is-learning .mi-pad { align-self: stretch; }      /* les quatre étapes défilent dans leur cadre ; avant, les premières sortaient par le haut */
+  .mi-learn { gap: 6px; }
+  .mi-learn-head { font-size: .95rem; }
+  .mi-steps { padding: 2px 10px; }
+  .mi-step-row { padding: 4px 0; }
+  .mi-step-txt { font-size: .93rem; line-height: 1.28; }
+  .mi .mi-learn-ok { min-height: 50px; padding-block: 6px; }
 }
 
 /* ---------- mouvement réduit ---------- */

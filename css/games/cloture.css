@@ -210,6 +210,22 @@
   .cl-prompt { font-size: 1.32rem; }
   .cl-choices .choice { font-size: 1.4rem; }
 }
+/* téléphone couché (v2.21) : la clôture à gauche, la réponse à droite, comme les tables ; avant, le pavé était sous l'écran */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
+  .cl {
+    display: grid; column-gap: 14px;
+    grid-template-columns: minmax(0, 1.5fr) minmax(240px, 1fr); grid-template-rows: auto minmax(min-content, 1fr) auto;
+    grid-template-areas: 'head answer' 'scene answer' 'help answer';
+  }
+  .cl-head { grid-area: head; }
+  .cl-prompt { font-size: 1.2rem; }
+  .cl-scene { grid-area: scene; margin: 6px 0 0; border-radius: var(--r-l); }
+  .cl-help { grid-area: help; }
+  .cl-answer { grid-area: answer; align-self: center; margin: 0; padding-top: 0; }
+  .cl-answer .kit-keypad:has(> .va-mic) > .kit-answer { margin-left: 68px; }      /* pavé à virgule : le 🎤 est à gauche de la case */
+  .cl-place { gap: 8px; }
+  .cl-ok { padding-inline: 6px; font-size: 1.1rem; white-space: nowrap; }
+}
 @media (hover: hover) and (pointer: fine) {
   .cl-scene.is-placing { cursor: crosshair; }
 }
@@ -245,6 +261,12 @@ html.motion-soft .cl-mount-flip { transition: none; }
 .cl-head > .kit-bubble.is-tight .kit-bubble-body { font-size: .93rem; line-height: 1.32; padding: 8px 12px; }
 .cl-head > .kit-bubble.is-tighter .kit-bubble-body { font-size: .86rem; line-height: 1.26; padding: 6px 10px; }
 .cl-head > .kit-bubble.is-tight .kit-bubble-ava { width: 36px; height: 36px; font-size: 1.2rem; }
+/* dernier cran : l'ampoule s'efface et le pavé se serre (44 px, la largeur d'un doigt), pour que le ✓ reste à l'écran */
+.cl-head > .kit-bubble.is-tighter .kit-bubble-ava, .cl-head > .kit-bubble.is-tighter .kit-bubble-body::before, .cl-head > .kit-bubble.is-tighter .kit-bubble-body::after { display: none; }
+.cl:has(.is-tighter) .cl-answer.is-keypad { padding-top: 6px; }
+.cl:has(.is-tighter) .kit-keypad, .cl:has(.is-tighter) .kit-keys { gap: 6px; }
+.cl:has(.is-tighter) .kit-keys .key { min-height: 44px; }
+.cl:has(.is-tighter) .kit-answer { min-height: 46px; }
 
 /* « 🌱 Pas encore appris » (v2.5) : la bulle posée sur l'herbe ne capte pas les touches, sauf la pastille */
 .cl-float .kit-later { pointer-events: auto; }

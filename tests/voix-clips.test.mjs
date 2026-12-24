@@ -36,7 +36,7 @@ const ok = (t, p) => {
   return r;
 };
 
-test('inventaire ↔ manifeste ↔ fichiers : chaque phrase a son clip à jour, rien d’orphelin, ≤ BUDGET (6,5 Mo)', () => {
+test('inventaire ↔ manifeste ↔ fichiers : chaque phrase a son clip à jour, rien d’orphelin, ≤ BUDGET (7 Mo)', () => {
   const ids = V.LINES.map(e => e.id);
   assert.equal(new Set(ids).size, ids.length, 'identifiants uniques');
   for (const id of ids) assert.match(id, /^[a-z0-9][a-z0-9.-]*$/, 'nom de fichier sûr : ' + id);
@@ -73,10 +73,10 @@ test('ce que Piper lit : français des clips (prononciation, emoji muets, ni pr�
   /* « plus » des calculs : [plys] (espeak lit « plus » [ply]) */
   assert.equal(V.synthText(V.LINE_BY_ID['m.plus']), 'plusse');
   /* … et partout où « plus » ajoute : « combien plus 7 », « 2 plus combien », « Une de plus » [plys] ; « un peu plus
-     tard », « il n’a plus faim », « choisis plus petit », « le plus-que-parfait » (v2.4) gardent [ply] */
+     tard », « il n’a plus faim », « choisis plus petit », « plus près », « le plus-que-parfait » (v2.4) gardent [ply] */
   for (const e of V.LINES) {
     if (!/\bplus\b/.test(e.text)) continue;
-    if (/plus tard|n’a plus|plus petit|plus-que-parfait/.test(e.text)) assert.match(V.synthText(e), /\bplus( tard| faim| petit|-que-parfait)/, e.id);
+    if (/plus tard|n’a plus|plus petit|plus grand|plus près|plus-que-parfait/.test(e.text)) assert.match(V.synthText(e), /\bplus( tard| faim| petit| grand| près|-que-parfait)/, e.id);
     else assert.doesNotMatch(V.synthText(e), /\bplus\b/, e.id + ' : « plusse »');
   }
   assert.equal(V.synthText(V.LINE_BY_ID['m.combien-plus']), 'combien plusse');
@@ -250,8 +250,8 @@ test('jamais faux : symbole inconnu → téléphone, « six pommes » [si], liai
   assert.deepEqual(ids('Tu as trouvé 6 réponses du premier coup !'), ['m.tu-as-trouve', 'n6-pc', 'm.reponses-du-premier-coup-f']);
   assert.deepEqual(ids('Il te manque 8\u00A0🍎.'), ['m.il-te-manque', 'n8-pc', 'm.pommes-f']);
   assert.deepEqual(ids('Il te manque 118\u00A0🍎.'), ['m.il-te-manque', 'n100', 'n18-pc', 'm.pommes-f']);
-  assert.deepEqual(ids('Entre 0 et 10, il y a 10 petits intervalles : chaque petit piquet vaut 1.'),
-    ['m.entre', 'n0', 'm.et', 'n10', 'm.il-y-a', 'n10-pc', 'm.petits-intervalles', 'm.chaque-petit-piquet-vaut', 'n1-f']);
+  assert.deepEqual(ids('Entre 0 et 10, il y a 10 petits intervalles : d’un petit piquet au suivant, on avance de 1.'),
+    ['m.entre', 'n0', 'm.et', 'n10', 'm.il-y-a', 'n10-pc', 'm.petits-intervalles', 'm.d-un-petit-piquet-au-suivant-on-avance-d', 'n1-f']);
   assert.deepEqual(ids('Place 6 sur la clôture.'), ['m.place', 'n6', 'm.sur-la-cloture-f'], 'pas un nom : [sis]');
   assert.deepEqual(V.numberClips('6000'), ['n6-pc', 'mille-f']);
   assert.deepEqual(V.numberClips('10000', { end: 'c' }), ['n10-pc', 'mille']);

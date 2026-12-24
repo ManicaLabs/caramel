@@ -116,6 +116,7 @@ const sceau = x => hashSeed(JSON.stringify(x)).toString(36);
 /* ce que la voix dit : les nombres en lettres (« 1 » n'est jamais écrit devant un mot féminin) */
 const parle = t => t.replace(/\d+/g, n => spell(Number(n)));
 const nombres = (rng, bon, faux, plus = '') => { const m = n => ({ label: n + plus, value: n }); return qcm(rng, m(bon), faux.filter(n => n >= 0).map(m)); };
+const proches = (rng, n) => rng.shuffle([n - 3, n - 2, n - 1, n + 1, n + 2, n + 3]).filter(x => x > 0);
 const mots = (rng, bon, faux) => { const m = t => ({ label: t, value: t }); return qcm(rng, m(bon), faux.map(m)); };
 const majuscule = s => s[0].toUpperCase() + s.slice(1);
 const habits = (rng, n) => { const c = rng.shuffle(COULEURS), m = rng.shuffle(MOTIFS); return Array.from({ length: n }, (_, i) => ({ c: c[i % 6], m: m[i % 3] })); };
@@ -186,7 +187,7 @@ const combien = (solides, quois) => ({ A, rng }) => {
     sommets: [v.pts.length, v.vus.filter(Boolean).length, 'de sommets', 'Un sommet, c’est une pointe. Il peut y en avoir un caché derrière.', 'sommets', 'caché'] };
   const [n, vus, de, hint, mot, cache] = T[quoi], k = n - vus;
   return { id: `${s}:${quoi}-${dims.join('x').replace(/\./g, '_')}`, ui: 'choix', prompt: `Combien ${de} a ${nom} ?`, answer: n, hint,
-    choices: nombres(rng, n, [vus, ...rng.shuffle(quois.length > 1 ? Object.keys(T).filter(q => q !== quoi).map(q => T[q][0]) : [n - 2, n - 1, n + 1, n + 2]), n + 1, n + 2, n - 1]),
+    choices: nombres(rng, n, [vus, ...(quois.length > 1 ? rng.shuffle(Object.keys(T).filter(q => q !== quoi).map(q => T[q][0])) : []), ...proches(rng, n)]),
     explain: !k ? `${majuscule(nom)} a ${n} ${mot} : on les voit tous.` : `${majuscule(nom)} a ${n} ${mot} : on en voit ${vus}, et ${k > 1 ? `${k} sont ${cache}s` : quoi === 'sommets' ? 'un est caché' : 'une est cachée'}.`, data: { forme: 'compter', s, dims, quoi, caches } };
 };
 const nature = sujets => ({ A, rng }) => {
@@ -213,14 +214,14 @@ const somme = h => h.flat().reduce((s, n) => s + n, 0), nb = (n, s) => `${n} ${s
 const empile = ({ A, rng }) => {
   let h, n, vus;
   do { h = piles(rng, 3, 2, 3); n = somme(h); vus = cubes(h).filter(c => c.dessus || c.devant || c.cote).length; } while (vus === n || n < 6 || n > (A < 4 ? 11 : 15));
-  return { id: `pile${n}:${h.flat().join('')}`, ui: 'choix', prompt: 'Combien de cubes y a-t-il ?', say: 'Combien de cubes y a-t-il ? Il n’y a pas de trou.', answer: n, choices: nombres(rng, n, [vus, ...rng.shuffle([n - 2, n - 1, n + 1, n + 2])]),
+  return { id: `pile${n}:${h.flat().join('')}`, ui: 'choix', prompt: 'Combien de cubes y a-t-il ?', say: 'Combien de cubes y a-t-il ? Il n’y a pas de trou.', answer: n, choices: nombres(rng, n, [vus, ...proches(rng, n)]),
     hint: 'Compte pile par pile. Sous un cube, il y a toujours un autre cube, ou le sol.', explain: `Il y a ${n} cubes : on en voit ${vus}, et ${n - vus > 1 ? `${n - vus} sont cachés` : 'un est caché'}.`, data: { h } };
 };
 const complete = ({ rng }) => {
   let h, n, B, r;
   do { B = rng.pick([[3, 2, 2], [3, 2, 3], [3, 3, 2], [2, 2, 3], [3, 3, 3]]); h = piles(rng, B[0], B[1], B[2]); n = somme(h); r = B[0] * B[1] * B[2] - n; } while (h[B[1] - 1][0] !== B[2] || r < 3 || r > 12);
   const etage = B[0] * B[1];
-  return { id: `boite${B.join('')}:${h.flat().join('')}`, ui: 'choix', prompt: 'Combien de cubes manque-t-il dans la boîte ?', answer: r, choices: nombres(rng, r, [n, ...rng.shuffle([r - 2, r - 1, r + 1, r + 2])]),
+  return { id: `boite${B.join('')}:${h.flat().join('')}`, ui: 'choix', prompt: 'Combien de cubes manque-t-il dans la boîte ?', answer: r, choices: nombres(rng, r, [n, ...proches(rng, r)]),
     hint: `Cherche d’abord combien de cubes remplissent un étage. Il y a ${B[2]} étages.`, explain: `Il en manque ${r} : la boîte pleine a ${etage * B[2]} cubes, et il y en a déjà ${n}. Un étage a ${etage} cubes, et il y a ${B[2]} étages.`, data: { h, boite: B } };
 };
 
