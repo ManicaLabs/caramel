@@ -159,3 +159,16 @@ test('branchements : avant toute lecture des données, jamais de relance pendant
   assert.match(html, /role="progressbar" aria-label="Chargement de Caramel" aria-valuemin="0" aria-valuemax="100"/);
   assert.match(html, /class="boot-txt" role="status">Caramel arrive…</);
 });
+
+test('écran de chargement : l’animal du dernier enfant, sinon l’icône ; la même clé des deux côtés', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8'), home = readFileSync(new URL('../js/ui/home.js', import.meta.url), 'utf8');
+  const code = /<img class="boot-horse"[^>]*>\s*<script>([\s\S]*?)<\/script>/.exec(html)[1];
+  const joue = pet => { const img = { src: 'icon.svg', width: 112, style: {} };
+    new Function('localStorage', 'document', code)({ getItem: k => (k === 'caramel-pet' ? pet : null) }, { querySelector: () => img }); return img; };
+  assert.equal(joue(null).src, 'icon.svg');
+  const img = joue('<svg xmlns="http://www.w3.org/2000/svg"><g class="é"/></svg>');
+  assert.ok(img.src.startsWith('data:image/svg+xml,%3Csvg') && img.width === 150);
+  img.onerror();
+  assert.ok(img.src === 'icon.svg' && img.width === 112, 'image illisible : l’icône revient');
+  assert.match(home, /localStorage\.setItem\('caramel-pet', new XMLSerializer\(\)/);
+});

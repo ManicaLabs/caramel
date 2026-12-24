@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#fff1f5">
 <meta name="color-scheme" content="light">
 <meta name="description" content="Le compagnon qui fait progresser en lecture et en maths, du CP au CM2">
-<meta name="caramel-version" content="2.20.0">
+<meta name="caramel-version" content="2.20.1">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Caramel">
@@ -78,6 +78,18 @@
 <main id="app">
   <div class="boot">
     <img class="boot-horse" src="icon.svg" width="112" height="112" alt="">
+    <script>
+      /* l'animal du dernier enfant (dessin gardé par js/ui/home.js) à la place de l'icône ; image illisible : l'icône */
+      (function () {
+        try {
+          var pet = localStorage.getItem('caramel-pet'), img = document.querySelector('.boot-horse');
+          if (!pet) return;
+          img.onerror = function () { img.onerror = null; img.style.borderRadius = ''; img.width = img.height = 112; img.src = 'icon.svg'; };
+          img.style.borderRadius = '0'; img.width = img.height = 150;
+          img.src = 'data:image/svg+xml,' + encodeURIComponent(pet);
+        } catch (e) {}
+      })();
+    </script>
     <div class="boot-bar" role="progressbar" aria-label="Chargement de Caramel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="10"><i></i></div>
     <p class="boot-txt" role="status">Caramel arrive…</p>
   </div>

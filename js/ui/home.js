@@ -89,6 +89,28 @@ function petSVG(p, size, expr = 'neutral', mood = '', opts = {}) {
   return avatarOf(p, size, mood, opts);
 }
 
+/* l'animal de l'enfant sur l'écran de chargement (v2.20.1 : index.html lit 'caramel-pet' avant que l'appli n'existe).
+   Image seule, sans css/ui/mount.css : on retire ce que cette feuille cache (les autres expressions), et on cadre au
+   plus près du dessin (chapeaux et ailes dépassent du cadre habituel) */
+let keptLook = '';
+function keepForBoot(q, look) {
+  if (look === keptLook) return;
+  keptLook = look;
+  setTimeout(() => {
+    const box = h('div', { 'aria-hidden': 'true', style: 'position:fixed;visibility:hidden;pointer-events:none', html: petSVG(q, 112, 'happy') });
+    try {
+      const svg = box.querySelector('svg');
+      if (!svg) return;
+      document.body.appendChild(box);
+      for (const e of [...svg.querySelectorAll('*')].filter(e => getComputedStyle(e).display === 'none')) e.remove();
+      const b = svg.getBBox();
+      svg.setAttribute('viewBox', [b.x - 3, b.y - 3, b.width + 6, b.height + 6].map(n => Math.round(n)).join(' '));
+      svg.setAttribute('height', '112');
+      localStorage.setItem('caramel-pet', new XMLSerializer().serializeToString(svg));
+    } catch (_) { /* pas de stockage : l'icône de Caramel reste */ } finally { box.remove(); }
+  }, 900);
+}
+
 const HOME = {
   /* opts.switching : remontage pendant la bascule « Qui joue ? » (pas d'entrée en cascade, avatar partagé) */
   async mount(root, params, query, opts = {}) {
@@ -182,7 +204,7 @@ const HOME = {
       const q = store.getProfile(); if (!q) return;
       hello.textContent = frTypo('Bonjour ' + q.name + ' !');
       const look = [q.id, q.companion.type, q.companion.equip.worn.join(','), stageOf(q.companion)].join('|');
-      if (look !== shownLook) { shownLook = look; setAvatar(ava, petSVG(q, 54, 'neutral', '', { view: 'portrait' })); }
+      if (look !== shownLook) { shownLook = look; setAvatar(ava, petSVG(q, 54, 'neutral', '', { view: 'portrait' })); keepForBoot(q, look); }
       const th = themeOf(q.settings && q.settings.theme);
       if (sticker.textContent !== th.sticker) sticker.textContent = th.sticker;
       sticker.hidden = !th.sticker;

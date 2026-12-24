@@ -447,6 +447,9 @@ docs/CDC-v2.md
 
 ## 18. Journal de livraison
 
+### v2.20.1 (24/12/2026) — ton animal t'attend
+- L'écran de chargement montre l'animal de l'enfant, avec sa tenue (accord du parent). À la première ouverture, ou si l'image est illisible : l'icône de Caramel.
+
 ### v2.20.0 (24/12/2026) — les mises à jour toutes seules, écrire, tracer et payer
 Contient aussi la 2.19.0 ci-dessous (jamais publiée seule). Trois jeux de plus : 22 pour apprendre.
 

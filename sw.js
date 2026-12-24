@@ -21,9 +21,9 @@
    - Rappels quotidiens (periodicsync 'caramel-daily', enregistré par js/core/notifs.js) et notificationclick. */
 
 /* ASSETS:START */
-const VERSION = '2.20.0';
+const VERSION = '2.20.1';
 const ASSETS = {
-  'index.html': '1f8bfa026a8d9102',
+  'index.html': '29541d468ca85719',
   'manifest.webmanifest': 'a04e19e114a5b0de',
   'favicon-32.png': 'c1c0da5ec78765d6',
   'icon-192.png': '5fe589d49344336a',
@@ -215,7 +215,7 @@ const ASSETS = {
   'js/ui/game-ctx.js': '1fe3ca5c6c5fda7d',
   'js/ui/game-header.js': 'db889d6f39edf349',
   'js/ui/game-shell.js': 'abad4e9c47c95af6',
-  'js/ui/home.js': '6f5369bdbeccf591',
+  'js/ui/home.js': 'b301e2962ac344ad',
   'js/ui/import-eval.js': '0a174acb93c17e4e',
   'js/ui/install.js': 'efcf6755b59caee0',
   'js/ui/kit.js': '9b6ec2f7d11b2964',
