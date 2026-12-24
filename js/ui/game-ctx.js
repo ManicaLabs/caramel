@@ -194,6 +194,8 @@ export function buildCtx({ game, makeManche, manche: first, mode = 'libre', head
       refresh();
       return it;
     },
+    /* à montrer résolu avant item, la première fois qu'une notion arrive (v2.17) ; null : rien à montrer */
+    exemple(item) { return ended ? null : manche.exemple(item); },
     report(item, outcome) {
       if (ended) return { ignored: true };
       const fb = manche.report(item, outcome);

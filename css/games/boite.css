@@ -55,6 +55,30 @@
 }
 .bo-rep .bo-paquet { --p: 62px; }
 
+/* préparer un colis : ce qu'il contient (toucher un paquet l'enlève), ce qu'on peut y mettre */
+.bo-prepare { min-height: min(250px, 100cqh - 150px); grid-template-rows: auto 1fr; }
+.bo-tete { display: flex; align-items: center; justify-content: center; gap: 16px; }
+.bo-ote { padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: 1; }
+.bo-ote:active { transform: scale(.9); }
+.bo-prepare .is-rangs { gap: 0; }
+.bo-prepare .bo-seul { min-width: 44px; display: inline-block; padding: 5px 0; text-align: center; font-size: calc(var(--p, 54px) * .56); }
+.bo-vide { max-width: 230px; text-align: center; text-wrap: balance; color: #7a5a36; font: 600 1.05rem/1.4 var(--font-ui); }
+.bo-compte { display: grid; padding: 2px 10px 3px; border-radius: 12px; background: #ffe7a6; text-align: center; font: 600 .82rem/1.2 var(--font-ui); }
+.bo-compte b { font-size: 1.35rem; line-height: 1.1; }
+.bo-compte.is-right { background: #dff8d8; color: #1f6b2c; }
+.bo-prises { display: flex; justify-content: center; gap: 10px; }
+.bo-prise { flex: 1 1 0; max-width: 132px; min-height: 72px; display: grid; place-items: center; border: 3px solid var(--n-outline); border-radius: 18px; background: var(--n-card, #fff); color: var(--n-outline); box-shadow: 0 4px 0 #d8a765; font-size: 1.1rem; }
+.bo-prise:active { transform: translateY(3px); box-shadow: 0 1px 0 #d8a765; }
+.bo-prise .bo-paquet { --p: 52px; } .bo-prise .bo-seul { font-size: 2rem; }
+
+/* des cartes-chiffres à ranger */
+.bo-cases { display: flex; justify-content: center; gap: 6px; padding-top: 30px; }
+.bo-case { width: 50px; height: 62px; display: grid; place-items: center; padding: 0; border-radius: 12px; border: 3px dashed #c9a06a; background: #fff6e0; color: var(--n-outline); font: 700 2rem/1 var(--font-read); font-variant-numeric: tabular-nums; }
+.bo-case.is-mis { border-style: solid; border-color: var(--n-outline); background: #ffe27a; }
+.bo-case.is-right { border-color: #57b84f; background: #dff8d8; color: #1f6b2c; }
+.bo-case.is-mille { margin-left: 12px; }
+.bo-cases.is-long { gap: 4px; } .is-long .bo-case { width: min(42px, 10.4cqw); height: 54px; font-size: 1.6rem; } .is-long .bo-case.is-mille { margin-left: 8px; }
+
 .ex-boite .choices:has(> :nth-child(3):last-child) .choice { padding: 6px 3px; font-size: 1.12rem; line-height: 1.15; }
 
 /* ---------- le pré ---------- */
@@ -75,5 +99,8 @@
   .bo-ecoute { width: 60px; height: 60px; font-size: 1.6rem; } .bo-nombre.is-long { padding-top: 26px; }
   .bo-colis { padding: 6px; gap: 5px; } .bo-duo { gap: 10px; } .bo-tas { --p: 46px; } .bo-tas.is-moyen { --p: 38px; } .bo-tas.is-gros { --p: 31px; gap: 4px 6px; } .bo-duo .bo-tas { --p: 34px; } .bo-duo .bo-tas.is-moyen { --p: 29px; }
   .bo .kit-answer { font-size: 1.5rem; padding: 1px 12px; } .bo-rep .bo-paquet { --p: 48px; }
+  .bo-place:has(.bo-prepare) { place-items: start center; } .bo-prepare .bo-reste { font-size: 1.7rem; }
+  .bo-prepare .is-rangs { display: flex; } .bo-prepare .bo-seul { min-width: 30px; padding: 3px 0; } .bo-prepare .bo-cachet { bottom: auto; top: -8px; }
 }
+@media (max-height: 700px) { .bo-prise { min-height: 60px; } }
 @media (orientation: landscape) and (max-height: 560px) { .bo-nombre { font-size: 2.3rem; } .bo-nombre.is-long { font-size: 1.9rem; } }

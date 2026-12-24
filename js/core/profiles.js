@@ -239,16 +239,18 @@ function normCal(v) {
    profile.seen = { tour: true, games: { <id de jeu>: true } } : la visite guidée de l'accueil et la phrase du compagnon à
    la 1re partie de chaque jeu ne viennent qu'UNE fois par enfant. Champ facultatif : absent = rien vu (les profils
    d'avant la 2.2.1 voient la visite une fois, l'accueil ayant changé en 2.2 ; la phrase d'un jeu déjà joué, elle,
-   n'est pas montrée : game-shell.js, playedBefore). Clés : 'tour' | 'game:<id>'.
+   n'est pas montrée : game-shell.js, playedBefore). Clés : 'tour' | 'game:<id>' | 'ex:<notion>' (v2.17, seen.ex : l'exemple
+   résolu de cette notion a été montré, core/manche.js).
    again (facultatif) = true : un parent a demandé « Revoir la visite guidée » ; les phrases des jeux reviennent alors
    aussi pour les jeux déjà joués. */
-const SEEN_ID_RE = /^[a-z][a-z0-9_-]{0,23}$/;
+const SEEN_ID_RE = /^[a-z][a-z0-9_-]{0,23}$/, SEEN_EX_RE = /^[a-z]{2}\.[a-z_]+:[A-Za-z0-9_.-]{1,40}$/;
 function normSeen(v) {
   const s = isObj(v) ? v : {};
   const games = {};
   if (isObj(s.games)) for (const [k, x] of Object.entries(s.games)) if (SEEN_ID_RE.test(k) && x === true) games[k] = true;
   const out = { tour: s.tour === true, games };
   if (has(s, 'again')) out.again = s.again === true;
+  if (has(s, 'ex')) out.ex = Object.fromEntries(Object.entries(isObj(s.ex) ? s.ex : {}).filter(([k, x]) => SEEN_EX_RE.test(k) && x === true));
   return withExtras(out, s);
 }
 export function hasSeen(p, key) {
@@ -256,8 +258,8 @@ export function hasSeen(p, key) {
   if (!s) return false;
   const k = String(key || '');
   if (k === 'tour') return s.tour === true;
-  const m = /^game:(.+)$/.exec(k);
-  return !!(m && isObj(s.games) && s.games[m[1]] === true);
+  const m = /^(game|ex):(.+)$/.exec(k), t = m && (m[1] === 'ex' ? s.ex : s.games);
+  return isObj(t) && t[m[2]] === true;
 }
 /* à appeler dans store.mutateProfile ; on = false oublie (« Revoir la visite guidée ») */
 export function markSeen(p, key, on = true) {
@@ -265,8 +267,11 @@ export function markSeen(p, key, on = true) {
   const s = p.seen = normSeen(p.seen);
   const k = String(key || '');
   if (k === 'tour') { s.tour = !!on; return p; }
-  const m = /^game:(.+)$/.exec(k);
-  if (m && SEEN_ID_RE.test(m[1])) { if (on) s.games[m[1]] = true; else delete s.games[m[1]]; }
+  const m = /^(game|ex):(.+)$/.exec(k), ex = !!m && m[1] === 'ex';
+  if (m && (ex ? SEEN_EX_RE : SEEN_ID_RE).test(m[2])) {
+    const t = ex ? (s.ex = s.ex || {}) : s.games;
+    if (on) t[m[2]] = true; else delete t[m[2]];
+  }
   return p;
 }
 

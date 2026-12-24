@@ -30,7 +30,8 @@ import { completeBlock, finishDay } from './session.js';
 import { cheer } from './care.js';
 import { addApples, bumpStreak, bumpWeek } from './economy.js';
 import { snapshotIfNeeded } from './radar-model.js';
-import { fillTemplate } from './profiles.js';
+import { CLASSES } from './axes.js';
+import { fillTemplate, hasSeen, markSeen } from './profiles.js';
 import { getProfile, mutateProfile } from './store.js';
 import { PET } from '../content/companion-data.js';
 import { generatorSync } from '../content/index.js';
@@ -43,6 +44,7 @@ const LEITNER_AXES = ['ma.faits', 'fr.conjug'];        /* générateurs rejouant
 const P_LEITNER = 0.4, P_LEITNER_REVISION = 0.7;
 /* part des clés dues : grandit avec l'arriéré pour ne pas laisser les révisions s'accumuler (0,4 → 0,8 max) */
 const pLeitner = (dueCount, revision) => Math.min(0.8, (revision ? P_LEITNER_REVISION : P_LEITNER) + dueCount / 50);
+const EXEMPLES = 2;                                    /* exemples résolus par manche, au plus (v2.17) */
 const TRIES = 5;                                       /* essais pour éviter une clé déjà vue */
 const TRIES_CAL = 40, LOWER = [0.2, 0.4, 0.7, 1];      /* essais pour éviter une notion verrouillée, puis niveaux plus bas */
 const UNCAPPED_AXES = ['fr.fluence'];                  /* la course : des textes, pas des notions (niveau selon θ, comme avant) */
@@ -120,6 +122,7 @@ export function createManche({
   const seedV = seed === undefined || seed === null ? clock() : seed;
   const rng = makeRng(seedV);
   const rngCal = makeRng(String(seedV) + '|calendrier');   /* tirage « Déjà vu en classe » : n'altère pas la suite des items */
+  const rngExemple = makeRng(String(seedV) + '|exemple');  /* de même */
   const rngLeitner = rng.fork('leitner');              /* tirages Leitner indépendants des items */
   const gameRng = rng.fork('jeu');                     /* aléa propre au jeu (ctx.rng) */
   const startedAt = clock();
@@ -133,6 +136,7 @@ export function createManche({
   const postponed = new WeakSet();                     /* items repoussés (« Pas encore appris ») */
   let activeMs = 0, mark = startedAt;
   const seen = new Set();                              /* clés servies dans la manche */
+  let exemples = 0, optsVues = {};                     /* exemples montrés ; options du dernier tirage */
   const feedbacks = new WeakMap();                     /* item déjà rapporté → son retour */
   const jokered = new WeakSet();                       /* items sur lesquels un joker a servi */
 
@@ -194,6 +198,7 @@ export function createManche({
     const genOpts = { classe: p.classe, ...o, avoid: new Set([...seen, ...(o.avoid ? [...o.avoid] : [])]) };   /* classe : affinage du générateur */
     delete genOpts.leitner; delete genOpts.lasse;
     if (cal.locked.size) genOpts.locked = cal.locked;  /* générateur qui sait écarter des notions (contrat du calendrier) */
+    optsVues = genOpts;
     /* 2) « Déjà vu en classe » : un tirage au niveau de l'enfant, gardé seulement s'il porte sur une notion débloquée */
     if (!item && !o.kind && cal.vu.size && A > cal.cap + 1e-9) {
       let it = null;
@@ -235,6 +240,22 @@ export function createManche({
     index++;
     current = item;
     return item;
+  }
+
+  /* « Un exemple d'abord » (v2.17) : une notion de cette année ou de la précédente arrive pour la première fois → une autre question,
+     du même type et de la même notion, à montrer résolue avant item. Ni comptée ni rapportée ; null s'il n'y a rien à montrer. */
+  function exemple(item) {
+    const p = getProfile(pid), id = notionsOfItem(item)[0], n = calNotion(id);
+    if (!p || !n || item.assist || exemples >= EXEMPLES || n.level < CLASSES.indexOf(p.classe) - 1 || hasSeen(p, 'ex:' + id)) return null;
+    for (let i = 0; i < TRIES_CAL; i++) {
+      const it = genFor(item.axis).gen(item.A, rngExemple, { ...optsVues, kind: item.kind, avoid: new Set(seen) });
+      if (!it || it.kind !== item.kind || notionsOfItem(it)[0] !== id || seen.has(it.key) || String(it.answer) === String(item.answer)) continue;
+      exemples++;
+      seen.add(it.key);
+      write(pp => { markSeen(pp, 'ex:' + id); });
+      return { ...it, axis: item.axis };
+    }
+    return null;
   }
 
   /* ---------- rapport d'un item ---------- */
@@ -455,7 +476,7 @@ export function createManche({
 
   return {
     gameId, axis: mainAxis, mode, blockIdx: bIdx, kind, count: total, offset: off, today, rng: gameRng, profileId: pid,
-    nextItem, report, useHint, finish, abort, canLater, postpone,
+    nextItem, exemple, report, useHint, finish, abort, canLater, postpone,
     get hintsLeft() { return hints; },
     get laterUsed() { return laterUsed; },
     get adj() { return adj; },

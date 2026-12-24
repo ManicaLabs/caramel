@@ -5,7 +5,7 @@
 
 import { h, clear } from '../core/util.js';
 import { defineGame } from './exercice.js';
-import { mots, auvent } from './scene.js';
+import { mots, auvent, aCocher, rangs } from './scene.js';
 
 const COULEUR = { nom: '#8fd3f4', verbe: '#ff8a80', déterminant: '#ffd166', adjectif: '#a7dd8f', pronom: '#cdb4f6', adverbe: '#ffb56b',
   préposition: '#8fe0d0', 'conjonction de coordination': '#f7a8c4' };
@@ -16,8 +16,10 @@ const CAGEOT = `<svg viewBox="0 0 92 58" fill="none" stroke="#4a2c1a" stroke-wid
 const maison = (x, y, w, mur, toit) => `<path d="M${x},140V${y}H${x + w}V140Z" fill="${mur}"/><path d="M${x - 6},${y}L${x + w / 2},${y - w * 0.52}L${x + w + 6},${y}Z" fill="${toit}"/><path d="M${x + w * 0.2},${y + 14}h${w * 0.2}v16h${-w * 0.2}zM${x + w * 0.6},${y + 14}h${w * 0.2}v16h${-w * 0.2}z" fill="#fff" opacity=".6"/>`;
 const PLACE = `<svg viewBox="0 0 390 140" preserveAspectRatio="xMidYMax slice" focusable="false">${maison(8, 76, 70, '#f6e3c3', '#eec09b')}${maison(96, 92, 62, '#f3d9c4', '#e8ae95')}${maison(182, 40, 34, '#f1dfc8', '#c9cfe0')}${maison(226, 84, 74, '#f6e3c3', '#eec09b')}${maison(318, 70, 66, '#f3d9c4', '#e8ae95')}</svg>`;
 
+const pluriel = nature => (/^conj/.test(nature) ? 'conjonctions' : nature + 's');
+
 const scene = api => {
-  const { ctx, F, reduced, onSlot } = api;
+  const { ctx, F, reduced, onSlot, later } = api, coche = aCocher(api);
   const phrase = h('div', { class: 'mc-phrase' });
   const cible = h('div', { class: 'mc-panier' });
   const el = h('div', { class: 'ex-scene mc' }, auvent('#ffb703'), h('div', { class: 'mc-mur' }, h('div', { class: 'mc-place', 'aria-hidden': 'true', html: PLACE }), phrase),
@@ -48,25 +50,25 @@ const scene = api => {
       const { kind, ui, data } = c.item;
       clear(phrase);
       phrase.className = 'mc-phrase' + (kind === 'panier' ? ' ex-ardoise' : ' is-mots');
-      if (ui === 'phrase') data.tokens.forEach((j, i) => phrase.append(h('button', { type: 'button', class: 'mc-mot', dataset: { rang: i }, on: { click: () => onSlot(i) } }, j.t + (j.p || ''))));
+      if (ui === 'geste') { coche.vide(); phrase.append(...data.tokens.map((j, i) => coche.bouton(i, 'mc-mot', j.t + (j.p || '')))); }
+      else if (ui === 'phrase') data.tokens.forEach((j, i) => phrase.append(h('button', { type: 'button', class: 'mc-mot', dataset: { rang: i }, on: { click: () => onSlot(i) } }, j.t + (j.p || ''))));
       else if (data.tokens) phrase.append(...mots(data.tokens, (j, i) => (j.on ? h('b', { class: 'mc-mot is-on', dataset: { rang: i } }, j.t) : F(j.t))));
       else etiquettes(['?', '?', '?']);
-      if (ui === 'phrase') etiquette(data.nature); else if (kind === 'intrus') etiquette('', '?'); else cible.hidden = true;
-      if (ui === 'phrase' && !reduced()) ctx.motion.stagger(phrase.children, b => ctx.motion.enter(b, { from: 'top', dur: 260 }), 35);
+      if (ui === 'geste') etiquette(data.nature, pluriel(data.nature)); else if (ui === 'phrase') etiquette(data.nature); else if (kind === 'intrus') etiquette('', '?'); else cible.hidden = true;
+      if (ui !== 'choix' && !reduced()) ctx.motion.stagger(phrase.children, b => ctx.motion.enter(b, { from: 'top', dur: 260 }), 35);
     },
     label: (x, c) => (c.item.kind === 'panier' ? h('span', { class: 'mc-choix' }, h('span', { 'aria-hidden': 'true', html: panier(COULEUR[x.value]) }), h('span', null, x.label)) : null),
     cols: c => (c.item.kind === 'panier' && c.choices.length === 4 ? 2 : 0),
-    miss(c, i) { const b = mot(i); if (b) { b.classList.add('is-miss'); b.disabled = true; } },
+    valeur: c => (c.item.ui === 'geste' ? coche.valeur() : undefined),
+    miss(c, i) { if (c.item.ui === 'geste') { coche.trie(phrase, rangs(c.item.answer)); return; } const b = mot(i); if (b) { b.classList.add('is-miss'); b.disabled = true; } },
     done(c) {
       const { kind, ui, answer, data } = c.item;
-      if (ui === 'phrase') {
+      if (ui !== 'choix') {                                  /* un mot, ou plusieurs l'un après l'autre */
         for (const b of phrase.children) b.disabled = true;
-        mot(answer).classList.remove('is-miss');
-        mot(answer).classList.add('is-right');
-        range(mot(answer), cible);
+        rangs(answer).map(mot).forEach((m, k) => { m.classList.remove('is-miss'); m.classList.add('is-right'); later(() => range(m, cible), k * 170); });
       } else if (kind === 'intrus') {                        /* les trois qui vont ensemble, et le nom de leur panier */
         etiquettes(c.item.choices.filter(x => x.value !== answer).map(x => x.label));
-        etiquette(data.nature, data.nature === 'conjonction de coordination' ? 'conjonctions' : data.nature + 's');
+        etiquette(data.nature, pluriel(data.nature));
         for (const m of phrase.children) range(m, cible);
       } else range(phrase.querySelector('.is-on'), c.grid.button(answer));
     }

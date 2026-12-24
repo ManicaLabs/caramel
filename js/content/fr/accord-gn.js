@@ -70,8 +70,8 @@ export const FAMILIES = Object.freeze({
   'fr.accord_gn:participe':   { child: 'l’accord du participe passé avec « être »', adult: 'Accord du participe passé avec être', icon: '🦎' }
 });
 export const CALENDAR = Object.freeze({ notions: NOTIONS, families: FAMILIES });
-export const KINDS = ['forme', 'pluriel', 'feminin', 'genre', 'determinant', 'gn'];
-const POIDS = { forme: 4, pluriel: 2, feminin: 2, genre: 2, determinant: 2, gn: 3 };
+export const KINDS = ['forme', 'pluriel', 'feminin', 'genre', 'determinant', 'gn', 'accorde'];
+const POIDS = { forme: 3, pluriel: 2, feminin: 2, genre: 2, determinant: 2, gn: 3, accorde: 4 };
 const { specs, ajoute, at } = registre(axis, NOTIONS);
 
 /* ================= TABLES ================= */
@@ -226,6 +226,15 @@ NOMS.forEach((x, k) => {
       choix: [bon, groupe(x.pl, a[x.g + 's']), groupe(x.nom, a[x.g + 'p']), groupe(x.nom, a[x.g + 's'])] });
   }
 });
+/* accorder tout le groupe : chaque mot part de sa forme du dictionnaire (« des petit maison ») ; le déterminant, lui, est donné */
+NOMS.forEach((x, k) => {
+  for (const n of 'sp') for (const ms of [x.adj[k % x.adj.length], x.adj[(k + 1) % x.adj.length]]) {
+    const a = ADJ[ms], devant = AVANT.has(ms), suite = devant ? a[x.g + n] : formeNom(x, n);
+    if (x.nom === x.pl || (n === 's' && (x.g === 'm' || voyelle(suite)))) continue;
+    ajoute('accorde', slug(x.nom) + ':' + n + ':' + slug(ms), [ID('adjectif'), ID(a.notion), ...(n === 'p' ? [ID(reglePluriel(x.nom)[0])] : [])], x.niv,
+      { x, n, det: choisirDet(x.g, n, suite, k, devant, PAS_A_MOI.has(x.nom)), mots: devant ? [a, x] : [x, a] });
+  }
+});
 /* la fin du mot : inchangée, avec un -s, avec un -x ; debut : ce qui ne change pas (« chev ») */
 function finPluriel(m) {
   const fin = /(?:eau|eu|ou|ail|al)$/.exec(m)[0], debut = m.slice(0, -fin.length);
@@ -244,6 +253,7 @@ ETENDUS.forEach((x, k) => {
     const notions = [ID(compl ? 'etendu.complement' : 'etendu'), ID(x.avant.notion), ID(x.apres.notion)];
     const det = choisirDet(x.g, n, x.avant[x.g + n], k + (n === 'p' ? 1 : 0), true, compl || PAS_A_MOI.has(x.nom)), cle = slug(x.nom) + ':' + n + (compl ? 'c' : 'e');
     ajoute('gn', cle, notions, 3, { x, n, det, compl });
+    if (x.g + n !== 'ms' && !(n === 's' && voyelle(x.avant[x.g + n]))) ajoute('accorde', cle, notions, 3, { x, n, det, compl, mots: [x.avant, x, x.apres] });
     ajoute('forme', cle + ':' + slug(x.apres.ms), notions, 3, { x, n, det, compl, a: x.apres, avant: x.avant });
   }
 });
@@ -317,6 +327,14 @@ const FAIRE = {
         : 'Dis « une » devant chaque mot. Lequel as-tu déjà entendu ? Y en a-t-il une seule ou plusieurs ?',
       explain: regleFeminin(p), data: { sentence: trou(`un ${p.m}, une `), genre: 'f', nombre: 's' } };
   },
+  accorde(s) {
+    const { x, n, det, compl, mots } = s, f = x.g + n, roues = mots.map(m => (m === x ? [x.nom, x.pl] : [...new Set(['ms', 'fs', 'mp', 'fp'].map(k => m[k]))]));
+    const bon = mots.map(m => (m === x ? formeNom(x, n) : m[f])).join(' ');
+    return { ui: 'geste', prompt: 'Touche les mots pour les accorder.', answer: bon,
+      hint: 'Le mot du début en montre un seul, ou plusieurs ? Dis ensuite « un » ou « une » devant le nom.',
+      explain: `${nomAccorde(x, n)}. On écrit « ${groupe(det, bon)} ».`,
+      data: { det, roues, suite: compl || '', genre: x.g, nombre: n } };
+  },
   gn(s, rng) {
     const { x, n, det, compl } = s, ici = x.g + n, m = n === 's' ? 'p' : 's', autreGenre = (x.g === 'm' ? 'f' : 'm') + n;
     const ecrire = (av, nom, ap) => groupe(det, av, nom, ap, compl), nom = formeNom(x, n);
@@ -336,7 +354,7 @@ const FAIRE = {
 export const _specs = specs;
 export const _tables = Object.freeze({ ADJ, NOMS, PAIRES, ETENDUS, PARTICIPES });
 export function _item(s, A, rng) {
-  const { choix: l, prompt, say, hint, explain, ...reste } = FAIRE[s.kind](s, rng);
-  return item(s, { ui: 'choix', prompt: frTypo(prompt), say: frTypo(say), hint: frTypo(hint), explain: frTypo(explain), choices: choix(rng, l), ...reste });
+  const { choix: l, prompt, say = prompt, hint, explain, ...reste } = FAIRE[s.kind](s, rng);
+  return item(s, { ui: 'choix', prompt: frTypo(prompt), say: frTypo(say), hint: frTypo(hint), explain: frTypo(explain), ...(l ? { choices: choix(rng, l) } : {}), ...reste });
 }
 export const gen = (A, rng, opts = {}) => _item(tirer(specs, A, rng, opts, POIDS), A, rng);

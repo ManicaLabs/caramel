@@ -13,6 +13,7 @@
 b.mc-mot { display: inline-block; min-width: 0; min-height: 0; padding: 2px 11px; font-size: 1em; background: var(--n-amber-200); box-shadow: 0 4px 0 var(--n-amber-500); }
 span.mc-mot { display: grid; place-items: center; }
 button.mc-mot:not(:disabled):active { transform: translateY(3px); box-shadow: 0 1px 0 #d8a765; }
+.mc-mot[aria-pressed="true"] { background: var(--n-amber-200); box-shadow: 0 4px 0 var(--n-amber-500); }
 .mc-mot.is-right { background: #cdf3c4; box-shadow: 0 4px 0 #57b84f; }
 .mc-mot.is-miss { opacity: .42; }
 .mc-vol { position: fixed; z-index: 95; pointer-events: none; min-height: 0; background: #fff3b8; }
@@ -44,4 +45,5 @@ button.mc-mot:not(:disabled):active { transform: translateY(3px); box-shadow: 0 
   .mc-mot { padding: 4px 11px; min-height: 48px; }
   .mc-table { margin-top: -30px; } .mc-pet, .mc-cageot { display: none; } .mc-panier { visibility: hidden; }
 }
+@media (orientation: landscape) and (max-height: 560px) { .ex-marche.is-geste .ex-main { flex-grow: 2.2; } }      /* la phrase entière, téléphone couché */
 @media (max-height: 700px) and (orientation: portrait), (orientation: landscape) and (max-height: 560px) { .mc-choix { font-size: 1.08rem; } .mc-choix > :first-child { width: 44px; } }

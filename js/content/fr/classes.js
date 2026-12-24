@@ -27,9 +27,11 @@
      data = { tokens: [{ t, p? }], nature: 'verbe' }.
    intrus (ui 'choix') : quatre mots, trois de même nature ; seulement des mots qui n'ont qu'une nature hors contexte.
      data = { nature: 'nom' } (celle des trois autres mots : à ne montrer qu'après la réponse).
+   tous (ui 'geste') : « Touche tous les noms. » ; 2 à 4 mots de cette nature ; answer = leurs rangs (« 1,4,6 »).
+     data = { tokens: [{ t, p? }], nature: 'nom', nb: 3 }.
    Pose des jetons : joindre() de phrases.js (rien après une apostrophe ou un trait d'union). */
 
-import { frTypo, slug } from '../../core/util.js';
+import { frList, frTypo, slug } from '../../core/util.js';
 import { PHRASES, NATURES, auTemps, cite, nu, sansMajuscule, homographe, niveau, registre, item, tirer } from './phrases.js';
 
 export const axis = 'fr.classes';
@@ -57,8 +59,8 @@ export const FAMILIES = Object.freeze({
   'fr.classes:preposition': { child: 'à reconnaître une préposition', adult: 'Reconnaître la préposition', icon: '🧺' }
 });
 export const CALENDAR = Object.freeze({ notions: NOTIONS, families: FAMILIES });
-export const KINDS = ['panier', 'trouve', 'intrus'];
-const POIDS = { panier: 5, trouve: 3, intrus: 2 };
+export const KINDS = ['panier', 'trouve', 'tous', 'intrus'];
+const POIDS = { panier: 4, trouve: 2, tous: 4, intrus: 2 };
 const { specs, ajoute, at } = registre(axis, NOTIONS);
 
 /* ---------- les natures : codes de la banque, confusions fréquentes, indices (une manipulation, jamais la réponse) ----------
@@ -146,6 +148,23 @@ function pourTrouve(ph, id) {
   return m;
 }
 
+/* « Touche tous les noms. » : 2 à 4 mots, aucun mot discutable dans la phrase */
+function pourTous(ph, id) {
+  const l = ph.mots.filter(m => NAT[id].codes.includes(m.n));
+  if (l.length < 2 || l.length > 4 || ph.mots.some(m => (GENE[id] || '').includes(m.n))) return null;
+  return l.some(m => m.t === 'se' || (m.t.endsWith('’') && (id !== 'determinant' || ph.A < 2))) ? null : l;
+}
+const CHAQUE = {
+  nom: 'chaque mot qui nomme une personne, un animal, un lieu ou une chose',
+  verbe: 'chaque mot qui change quand on passe à hier ou à demain',
+  determinant: 'chaque petit mot qui commence le groupe d’un nom',
+  adjectif: 'chaque mot qui dit comment est une personne, un animal ou une chose',
+  pronom: 'chaque petit mot tout près d’un verbe qui dit de qui ou de quoi on parle',
+  adverbe: 'chaque mot qui ne change jamais et dit comment, quand, où ou à quel point',
+  conjonction: 'chaque petit mot qui relie deux mots ou deux morceaux de la phrase',
+  preposition: 'chaque petit mot qui ne change jamais et qui commence un groupe'
+};
+
 /* intrus : mots d'une seule nature hors contexte, par trios (« chat » oui ; « ferme », « leur », « rire » non) */
 const MOTS = {
   nom: 'cheval jardin agneau maison lapin nuage école bateau fleur forêt chapeau papillon montagne cahier tortue soleil fromage poisson rivière ballon abeille château girafe crayon océan coquelicot chaussure village escargot histoire',
@@ -175,6 +194,8 @@ for (const ph of PHRASES) {
   for (const id of NATS) {
     const m = pourTrouve(ph, id);
     if (m) ajoute('trouve', ph.id + ':' + slug(id), notionsDe(m), ph.A, { ph, m });
+    const l = pourTous(ph, id);
+    if (l) ajoute('tous', ph.id + ':' + slug(id), l.flatMap(notionsDe), ph.A, { ph, id, l });
   }
 }
 for (const id of NATS) {
@@ -213,6 +234,14 @@ const FAIRE = {
       ui: 'phrase', prompt, say: prompt + ' ' + ph.texte, answer: ph.mots.indexOf(m),
       hint: frTypo(NAT[id].trouve || auTemps(ph, 'mot')), explain: frTypo(pourquoi(ph, m)),
       data: { tokens: ph.mots.map(x => ({ t: x.t, ...(x.p ? { p: x.p } : {}) })), nature: nomDe(id) }
+    });
+  },
+  tous(s) {
+    const { ph, id, l } = s, noms = pluriel(nomDe(id)), prompt = `Touche ${/^une/.test(unDe(id)) ? 'toutes' : 'tous'} les ${noms}.`;
+    return item(s, {
+      ui: 'geste', prompt, say: prompt + ' ' + ph.texte, answer: l.map(m => ph.mots.indexOf(m)).join(),
+      hint: frTypo(`Il y en a ${l.length}. Cherche ${CHAQUE[id]}.`), explain: frTypo(`Il y a ${l.length} ${noms} : ${frList(l.map(m => cite(ph.mots.indexOf(m) ? m.t : sansMajuscule(m.t, m.n))))}.`),
+      data: { tokens: ph.mots.map(x => ({ t: x.t, ...(x.p ? { p: x.p } : {}) })), nature: nomDe(id), nb: l.length }
     });
   },
   intrus(s, a, rng) {

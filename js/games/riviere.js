@@ -5,7 +5,7 @@
 
 import { h, clear, capFirst } from '../core/util.js';
 import { defineGame } from './exercice.js';
-import { saute } from './scene.js';
+import { aCocher, rangs, saute } from './scene.js';
 
 /* ce que dit l'étiquette de la bonne pierre, une fois trouvée */
 const ETIQUETTE = { verbe: 'verbe', sujet: 'sujet', objet: 'complément d’objet', circonstanciel: 'complément circonstanciel', attribut: 'attribut du sujet',
@@ -21,7 +21,7 @@ ${arbre(34, 48, 0.72, '#5fbf62')}${arbre(76, 46, 0.52, '#7ed36f')}${arbre(352, 4
 const NENUPHAR = `<svg viewBox="0 0 60 40" fill="none" stroke="#4a2c1a" stroke-width="2.4" stroke-linejoin="round" focusable="false"><path d="M30,24L54,16C60,28 48,38 30,38C12,38 0,30 4,20C8,11 26,10 34,12Z" fill="#6ccb6a"/><path d="M20,22C14,12 20,8 24,10C24,2 32,2 32,10C38,6 42,14 34,22C30,25 24,25 20,22Z" fill="#ffd3e4"/><circle cx="27.5" cy="17" r="3" fill="#ffc93c" stroke="none"/></svg>`;
 
 const scene = api => {
-  const { ctx, F, reduced, onSlot } = api;
+  const { ctx, F, reduced, onSlot, later } = api, coche = aCocher(api);
   const eau = h('div', { class: 'rv-eau', role: 'group', 'aria-label': 'La phrase, groupe par groupe' });
   const loin = h('div', { class: 'rv-loin', 'aria-hidden': 'true', html: RIVE });
   const pres = h('div', { class: 'rv-pres', 'aria-hidden': 'true' });
@@ -29,14 +29,23 @@ const scene = api => {
   const el = h('div', { class: 'ex-scene rv' }, loin,
     h('div', { class: 'rv-lit' }, h('div', { class: 'rv-fleurs', 'aria-hidden': 'true', html: NENUPHAR + NENUPHAR }), eau), pres);
   const pierres = () => [...eau.children];
+  /* remettre dans l'ordre : une pierre vide par groupe, numérotée, puis le groupe posé */
+  function pose({ item: { data }, placed }, k) {
+    clear(eau).append(...placed.map((j, i) => (j === null ? h('span', { class: 'rv-pierre is-vide', 'data-case': '' }, String(i + 1))
+      : h('button', { type: 'button', class: 'rv-pierre', 'data-case': data.tuiles[j], 'aria-label': 'Reprendre : ' + data.tuiles[j], on: { click: () => onSlot(i) } }, data.tuiles[j]))));
+    if (k !== undefined && !reduced()) ctx.motion.enter(eau.children[k], { from: 'top', dur: 220 });
+  }
 
   return {
     el, target: pet,
     show(c) {
       pres.appendChild(pet);
       clear(eau);
-      c.item.data.tokens.forEach((g, i) => {
+      coche.vide();
+      if (c.placed) pose(c);
+      else c.item.data.tokens.forEach((g, i) => {
         const t = F(g.t) + (g.p || '');
+        if (c.item.ui === 'geste') { eau.appendChild(coche.bouton(i, 'rv-pierre', t)); return; }
         eau.appendChild(c.item.ui === 'phrase' ? h('button', { type: 'button', class: 'rv-pierre', dataset: { rang: i }, on: { click: () => onSlot(i) } }, t)
           : h('span', { class: ['rv-pierre', g.on && 'is-on'] }, t));
       });
@@ -46,8 +55,23 @@ const scene = api => {
       }
     },
     cols: c => (c.item.kind === 'fonction' && c.choices.length > 3 ? 2 : 0),
-    miss(c, i) { const b = pierres()[i]; if (b) { b.classList.add('is-miss'); b.disabled = true; } },
+    fill: pose,
+    valeur: c => (c.item.ui === 'geste' ? coche.valeur() : undefined),
+    miss(c, i) { if (c.item.ui === 'geste') { coche.trie(eau, rangs(c.item.answer)); return; } const b = pierres()[i]; if (b) { b.classList.add('is-miss'); b.disabled = true; } },
     done(c) {
+      if (c.placed) {                                        /* il traverse la phrase, pierre après pierre, jusqu'à l'autre rive */
+        clear(eau).append(...c.item.answer.map(t => h('span', { class: 'rv-pierre is-right' }, t)));
+        const l = reduced() ? [] : pierres();
+        [...l, loin].forEach((p, i) => later(() => { if (!l.length || l[0].isConnected) saute(pet, p, reduced, 320, p === loin ? 8 : 24); }, i * 360));      /* rien si la question suivante est déjà là */
+        return;
+      }
+      if (c.item.ui === 'geste') {
+        const l = rangs(c.item.answer);
+        for (const p of pierres()) p.disabled = true;
+        for (const i of l) { const p = pierres()[i]; p.classList.remove('is-miss'); p.classList.add('is-right'); p.appendChild(h('small', null, c.item.data.dit[i])); }
+        saute(pet, pierres()[l.at(-1)], reduced);
+        return;
+      }
       const it = c.item, i = it.ui === 'phrase' ? it.answer : it.data.tokens.findIndex(g => g.on), b = pierres()[i];
       for (const p of pierres()) p.disabled = true;
       b.classList.remove('is-miss', 'is-on');
@@ -56,7 +80,7 @@ const scene = api => {
       b.appendChild(h('small', null, etiquette(it)));
       saute(pet, b, reduced);
     },
-    leave() { ctx.audio.whoosh(); saute(pet, loin, reduced, 420, 8); return 440; }
+    leave() { if (loin.contains(pet)) return 0; ctx.audio.whoosh(); saute(pet, loin, reduced, 420, 8); return 440; }
   };
 };
 

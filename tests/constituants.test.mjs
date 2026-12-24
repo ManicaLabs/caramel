@@ -43,7 +43,9 @@ test('constituants : contrat de l’item, aucune notion avant sa date', () => {
       assert.ok(v.length >= 3 && v.length <= 4 && new Set(v).size === v.length, ou);
       assert.ok(it.choices.every(c => c.label === c.value) && v.includes(it.answer), ou);
       assert.equal(it.data.tokens.filter(t => t.on).length, 1, ou);
-    } else {
+    } else if (it.ui === 'geste') assert.ok(it.kind === 'tous' && /^\d(,\d)+$/.test(it.answer) && !it.data.tokens.some(t => t.on), ou);
+    else if (it.ui === 'tuiles') assert.ok(it.kind === 'ordre' && it.answer.length >= 3 && it.answer.length <= 4, ou);
+    else {
       assert.equal(it.ui, 'phrase', ou);
       assert.ok(Number.isInteger(it.answer) && it.data.tokens[it.answer] && it.data.tokens.length > 1, ou);
       assert.ok(!it.data.tokens.some(t => t.on), ou);
@@ -91,6 +93,25 @@ test('constituants, toucher un groupe : un seul groupe répond à la consigne', 
     /* « Qui fait l'action ? » : pas pour un verbe d'état */
     if (/fait l’action/.test(it.prompt)) assert.ok(!['être', 'avoir'].includes(ph.mots.find(m => m.n === 'v').inf), ph.texte);
   }
+});
+
+test('constituants, ordre et tous : la phrase entière en tuiles mélangées ; tous les compléments, et eux seuls', () => {
+  let circ = 0;
+  for (const s of _specs.filter(x => x.kind === 'ordre' || x.kind === 'tous')) {
+    const it = _item(s, s.L, makeRng(s.key)), fonctions = s.ph.groupes.map(g => g.f);
+    if (it.kind === 'ordre') {
+      assert.equal(it.answer.join(' '), s.ph.texte, it.key);
+      assert.deepEqual([...it.data.tuiles].sort(), [...it.answer].sort(), it.key);
+      assert.ok(it.data.tuiles.join() !== it.answer.join() && it.answer.every((t, i, l) => /\.$/.test(t) === (i === l.length - 1)) && !it.say.includes(it.answer[0]), it.key);
+      if (it.answer.length === 4) assert.ok(fonctions[0] === 'S' && fonctions[1] === 'V', it.key + ' : deux ordres possibles');
+    } else {
+      const codes = it.data.cherche === 'circonstanciel' ? 'LTMW' : 'OELTMW', bons = fonctions.flatMap((f, i) => (codes.includes(f) ? [i] : []));
+      assert.equal(it.answer, bons.join(), it.key);
+      assert.ok(it.hint.startsWith(`Il y en a ${bons.length}.`) && bons.every(i => it.data.dit[i]) && !fonctions.includes('A') | codes.length === 4, it.key);
+      if (codes.length === 4) circ++;
+    }
+  }
+  assert.ok(circ >= 18, String(circ));
 });
 
 test('constituants, fonction : bonne étiquette, mots du programme seulement quand ils sont appris', () => {
@@ -158,7 +179,7 @@ test('constituants : typographie, élisions, ton ; l’indice ne donne pas la r�
       assert.ok(!/\b(faux|fausse|erreur|raté)/i.test(t), ou);
       assert.ok(!/-\u202F»/.test(t), ou);                                    /* « connais- » */
     }
-    const mot = it.ui === 'phrase' ? it.data.tokens[it.answer].t : it.answer;
+    const mot = it.ui === 'phrase' ? it.data.tokens[it.answer].t : String(it.answer);
     assert.ok(!it.hint.toLowerCase().includes(`«\u202F${mot.toLowerCase()}\u202F»`), `${it.key} : ${it.hint}`);
     if (it.kind === 'fonction') assert.ok(!new RegExp(`(^|\\s)${it.answer}(\\s|$)`).test(it.hint), `${it.key} : ${it.hint}`);
   }

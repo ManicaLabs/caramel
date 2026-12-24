@@ -14,6 +14,7 @@
    temps, de lieu, de cause ». Mêmes mots dans les évaluations Repères (« Trouver le complément d'objet de chaque phrase »).
    | Notion (fr.constituants:…) | arrivée | source                                              |
    |----------------------------|---------|-----------------------------------------------------|
+   | phrase                     | CE1-P1  | annee (« identifier la phrase » ; groupes dans l'ordre) |
    | verbe                      | CE1-P1  | annee                                               |
    | sujet                      | CE1-P2  | annee                                               |
    | pronom                     | CE1-P5  | annee (en même temps que le mot « pronom »)         |
@@ -33,15 +34,20 @@
      'objet' | 'circonstanciel' | 'attribut' | 'debut' | 'fin' (le groupe qu'on peut déplacer au début, à la fin).
    fonction (ui 'choix') : un groupe en valeur (on: true) → sa fonction ; 3 choix au CE2 (sujet, verbe, complément),
      4 au CM (complément d'objet, complément circonstanciel ; attribut du sujet à partir du CM2-P2).
-   pronom (ui 'choix') : le sujet en valeur → il, elle, ils, elles. */
+   pronom (ui 'choix') : le sujet en valeur → il, elle, ils, elles.
+   ordre (ui 'tuiles') : remettre les groupes dans l'ordre ; data = { tokens, tuiles } ; answer = les groupes, ponctuation
+     comprise. La majuscule et le point fixent le début et la fin : un seul ordre possible.
+   tous (ui 'geste') : « Touche tous les compléments. » (circonstanciels au CM) ; answer = leurs rangs (« 0,3 ») ;
+     data = { tokens, cherche: 'complement' | 'circonstanciel', dit: { rang: 'où' } } (le petit mot écrit sur chaque pierre trouvée). */
 
-import { capFirst, frTypo, slug } from '../../core/util.js';
+import { capFirst, frList, frTypo, slug } from '../../core/util.js';
 import { PHRASES, FONCTIONS, QUESTIONS, auTemps, cite, nu, sansMajuscule, niveau, registre, item, tirer } from './phrases.js';
 
 export const axis = 'fr.constituants';
 const ID = nom => axis + ':' + nom;
 
 export const NOTIONS = Object.freeze({
+  'fr.constituants:phrase':          { at: 'CE1-P1', fam: 'fr.constituants:phrase', src: 'annee', note: 'les groupes dans l’ordre, la majuscule et le point' },
   'fr.constituants:verbe':           { at: 'CE1-P1', fam: 'fr.constituants:verbe', src: 'annee' },
   'fr.constituants:sujet':           { at: 'CE1-P2', fam: 'fr.constituants:sujet', src: 'annee' },
   'fr.constituants:pronom':          { at: 'CE1-P5', fam: 'fr.constituants:pronom', src: 'annee', note: 'il, elle, ils, elles' },
@@ -55,6 +61,7 @@ export const NOTIONS = Object.freeze({
   'fr.constituants:cause':           { at: 'CM2-P3', fam: 'fr.constituants:objet', src: 'annee', note: 'complément qui dit pourquoi' }
 });
 export const FAMILIES = Object.freeze({
+  'fr.constituants:phrase':      { child: 'à remettre une phrase dans l’ordre', adult: 'Remettre une phrase dans l’ordre', icon: '🚂' },
   'fr.constituants:verbe':       { child: 'à trouver le verbe', adult: 'Trouver le verbe conjugué', icon: '🚂' },
   'fr.constituants:sujet':       { child: 'à trouver le sujet', adult: 'Trouver le sujet (plusieurs noms, sujet inversé)', icon: '🚂' },
   'fr.constituants:pronom':      { child: 'à remplacer le sujet par un pronom', adult: 'Remplacer le sujet par il, elle, ils, elles', icon: '🚂' },
@@ -64,8 +71,8 @@ export const FAMILIES = Object.freeze({
   'fr.constituants:attribut':    { child: 'l’attribut du sujet', adult: 'Attribut du sujet', icon: '🚃' }
 });
 export const CALENDAR = Object.freeze({ notions: NOTIONS, families: FAMILIES });
-export const KINDS = ['verbe', 'sujet', 'complement', 'fonction', 'pronom', 'deplace'];
-const POIDS = { verbe: 2, sujet: 3, complement: 3, fonction: 3, pronom: 2, deplace: 2 };
+export const KINDS = ['ordre', 'verbe', 'sujet', 'complement', 'tous', 'fonction', 'pronom', 'deplace'];
+const POIDS = { ordre: 2, verbe: 2, sujet: 3, complement: 3, tous: 3, fonction: 3, pronom: 2, deplace: 2 };
 const { specs, ajoute, at } = registre(axis, NOTIONS);
 
 /* ---------- lecture d'une phrase ---------- */
@@ -99,6 +106,16 @@ for (const ph of PHRASES) {
   ajoute('verbe', ph.id, [ID('verbe'), ...inverse], ph.A, { ...base, g: V, cherche: 'verbe' });
   ajoute('sujet', ph.id, duSujet, ph.A, { ...base, g: S, cherche: 'sujet' });
   if (nominal(S) && S.gn[0] !== 'x' && !inverse.length) ajoute('pronom', ph.id, [ID('pronom'), ...duSujet], ph.A, { ...base, g: S });
+
+  /* un seul ordre possible : le début et la fin se voient, et au milieu un seul groupe, ou le verbe juste après le sujet */
+  if (ph.texte.endsWith('.') && ph.groupes.every(g => nominal(g) || g === S) && !/[’-]$/.test(S.t) && !inverse.length
+    && (ph.groupes.length === 3 || (ph.groupes.length === 4 && ph.groupes[0] === S && ph.groupes[1] === V && ph.groupes[2].mots[0].n !== 'b'))) ajoute('ordre', ph.id, [ID('phrase')], ph.A, base);
+  const plus = (cherche, codes, notion) => {
+    const l = ph.groupes.filter(g => codes.includes(g.f));
+    if (l.length > 1 && l.every(nominal)) ajoute('tous', ph.id + ':' + cherche, [ID(notion), ...inverse], ph.A, { ...base, l, cherche });
+  };
+  if (!A && ph.A < 3) plus('complement', 'OE' + CIRC, 'complement');
+  if (!ph.groupes.some(g => g.f === 'E')) plus('circonstanciel', CIRC, 'objet');
 
   /* compléments : une question seulement quand un seul groupe convient */
   const chercher = (cherche, g, notion) => { if (g && nominal(g)) ajoute('complement', ph.id + ':' + cherche, [ID(notion), ...inverse], ph.A, { ...base, g, cherche }); };
@@ -149,7 +166,7 @@ function deplacee({ ph, g, cherche }) {
 }
 
 /* ---------- indices : une manipulation, jamais la réponse ---------- */
-const CHOSES = new Set(('vent neige montre barque nuage arbres danse marche pêche lune volets pluie pomme mer chêne rues champignons sentier nuits '
+const CHOSES = new Set(('étoiles vent neige montre barque nuage arbres danse marche pêche lune volets pluie pomme mer chêne rues champignons sentier nuits '
   + 'voiles soleil rivière barques framboisiers feuilles bateau phare plante').split(' '));      /* sujets : « qu’est-ce qui ? » */
 function indiceSujet({ ph, S, V }) {
   const nom = S.mots.find(m => m.n === 'n'), qui = nom && CHOSES.has(nom.t) ? 'qu’est-ce qui' : 'qui est-ce qui';
@@ -182,6 +199,20 @@ const FAIRE = {
   sujet: s => toucher(s, s.ph.A >= 3 ? 'Touche le sujet.' : s.ph.A >= 2 || infinitif(s.V) === 'avoir' ? `Touche le sujet du verbe ${cite(s.V.t)}.`
     : 'Qui fait l’action ? Touche le sujet.', indiceSujet(s), expliqueSujet(s)),
   complement: s => toucher(s, `Touche ${CHERCHE[s.cherche].touche}.`, CHERCHE[s.cherche].hint, expliqueComplement(s, s.cherche)),
+  ordre(s, a, rng) {
+    const { ph } = s, answer = ph.groupes.map(g => g.t + (g.p || '')), prompt = frTypo('Remets la phrase dans l’ordre.');
+    let tuiles;
+    do { tuiles = rng.shuffle(answer); } while (tuiles.join() === answer.join());
+    return item(s, { ui: 'tuiles', prompt, say: prompt, answer, hint: frTypo('La phrase commence par une majuscule. Elle finit par un point.'),
+      explain: frTypo(`La phrase est : ${cite(ph.texte)}`), data: { tokens: jetons(ph), tuiles } });
+  },
+  tous(s) {
+    const { ph, l, cherche } = s, circ = cherche === 'circonstanciel', prompt = `Touche tous les compléments${circ ? ' circonstanciels' : ''}.`, rang = g => ph.groupes.indexOf(g);
+    return item(s, { ui: 'geste', prompt, say: prompt + ' ' + ph.texte, answer: l.map(rang).join(),
+      hint: frTypo(`Il y en a ${l.length}. ${circ ? 'Quels groupes disent où, quand, comment ou pourquoi ?' : 'Trouve d’abord le verbe et son sujet : que reste-t-il ?'}`),
+      explain: frTypo(circ ? `${capFirst(frList(l.map(g => `${cite(bas(g))} dit ${QUESTIONS[g.f]}`)))}.` : `Les compléments sont ${frList(l.map(g => cite(bas(g))))}. Ils complètent « ${bas(s.S)} ${bas(s.V)} ».`),
+      data: { tokens: jetons(ph), cherche, dit: Object.fromEntries(l.map(g => [rang(g), QUESTIONS[g.f] || 'quoi'])) } });
+  },
   deplace: s => toucher(s, `Quel groupe peut passer ${s.cherche === 'fin' ? 'à la fin' : 'au début'} de la phrase ?`,
     `Mets un autre groupe en ${s.cherche === 'fin' ? 'dernier' : 'premier'}. La phrase est-elle encore correcte ?`,
     `On peut dire : « ${deplacee(s)} » C’est le seul groupe qui peut aller ${s.cherche === 'fin' ? 'à la fin' : 'au début'}.`),

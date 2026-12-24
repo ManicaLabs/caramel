@@ -29,14 +29,16 @@
    combien_de_paquets (pave)  : data = { objet, n, taille: 10 | 100 | 1000 }, answer = nombre de paquets pleins.
    comparer           (choix) : data = { objet, collections: [{ nom, …collection }, { nom, … }], sens: 'plus' | 'moins', rappel },
                         answer = le nom de l'animal, ou 'autant'.
+   prepare            (geste) : data = { objet, n, prises: [100, 10, 1], sans? } → composer un colis de n objets avec les paquets proposés ;
+                        sans = la sorte de paquets qui manque (1 000 ou 100). answer = n : toute composition qui fait n est juste.
    objet = clé d'OBJETS (dessin, noms des paquets) ; rappel = « Une botte, c’est 10 carottes. » à garder affiché ('' sans paquet).
    Clé : 'ma.denombrer:<kind>:<nombre>:<objet>…'. */
 
-import { clamp, deNom, fmtNum, frList } from '../../core/util.js';
+import { capFirst, clamp, deNom, fmtNum, frList } from '../../core/util.js';
 import { moteur, nb, qcm } from './nombres.js';
 
 export const axis = 'ma.denombrer';
-export const KINDS = Object.freeze(['compter', 'combien_de_paquets', 'comparer']);
+export const KINDS = Object.freeze(['compter', 'prepare', 'combien_de_paquets', 'comparer']);
 
 const N = (at, fam, src, note) => ({ at, fam: axis + ':' + fam, src, note });
 export const NOTIONS = Object.freeze({
@@ -86,6 +88,8 @@ const rangs = c => Object.keys(c).map(Number).sort((a, b) => b - a);
 const valeur = c => rangs(c).reduce((s, r) => s + c[r] * r, 0);
 const dessins = c => rangs(c).reduce((s, r) => s + c[r], 0);
 const decrire = (o, c) => frList(rangs(c).filter(r => c[r]).map(r => nb(c[r], o[r][0])));
+/* « 2 sacs de 100, 3 sachets de 10 et 4 noisettes » */
+const detail = (o, c) => frList(rangs(c).filter(r => c[r]).map(r => nb(c[r], o[r][0]) + (r > 1 ? ` de ${fmtNum(r)}` : '')));
 const rappel = (o, ...cs) => [1000, 100, 10].filter(r => cs.some(c => c[r]))
   .map(r => `${o[r][1] ? 'Une' : 'Un'} ${o[r][0]}, c’est ${nb(r, o[1][0])}.`).join(' ');
 /* ce qu'il faut dessiner */
@@ -144,7 +148,7 @@ function pourquoi(o, c, { rangees }) {
   if (trop) return `${f} : ${nb(c[trop], o[trop][0])}, c’est ${nb(1, o[trop * 10][0])} et ${nb(c[trop] - 10, o[trop][0])}.`
     + ` Cela fait ${decrire(o, { ...c, [trop * 10]: (c[trop * 10] || 0) + 1, [trop]: c[trop] - 10 })}.`;
   const vides = String(n).slice(1).split('0').length - 1, zero = sortes.find((r, i) => i && !c[r]);
-  return `${f} : ${frList(sortes.filter(r => c[r]).map(r => nb(c[r], o[r][0]) + (r > 1 ? ` de ${fmtNum(r)}` : '')))}.`
+  return `${f} : ${detail(o, c)}.`
     + (n < 101 || !vides ? '' : vides > 1 ? ' Les zéros gardent les places vides.' : ` Le zéro garde la place ${PLACE[zero]}.`);
 }
 const compter = palier => ({ A, rng }) => {
@@ -159,6 +163,22 @@ const compter = palier => ({ A, rng }) => {
     ...(debut ? { choices: qcm(rng, choix(n), [...faux, n + 3].map(choix)) } : {}),
     hint: indice(o, c, { rangees: col.rangees, desordre }), explain: pourquoi(o, c, col), data: { objet, ...col, rappel: rap } };
 };
+
+/* ================= PRÉPARER UN COLIS ================= */
+const TOUCHES = 17;                                     /* paquets à prendre, au plus */
+const preparer = (tire, sans) => ({ rng }) => {
+  const objet = rng.pick(IDS), o = OBJETS[objet];
+  let c;
+  do { c = tire(rng); } while (dessins(c) > TOUCHES || valeur(c) < 11);
+  const n = valeur(c), prises = rangs(c), haut = prises[0], [gros, moyen] = [o[haut * 10], o[haut][0]], quoi = nb(n, o[1][0]);
+  const prompt = sans ? `Sans ${gros[0]} de ${fmtNum(haut * 10)}, prépare ${quoi}.` : `Prépare un colis de ${quoi}.`;
+  return { id: `${n}:${objet}:${sans ? 's' + haut * 10 : 'c'}`, ui: 'geste', answer: n, prompt, say: `${prompt} ${rappel(o, Object.fromEntries(prises.map(r => [r, 1])))}`,
+    hint: sans ? `${nb(10, moyen)} de ${fmtNum(haut)}, c’est déjà ${nb(haut * 10, o[1][0])}.`
+      : haut === 10 ? `Cherche combien il y a de dizaines dans ${n}. ${capFirst(un(o[10][1]))} ${moyen}, c’est une dizaine.`
+        : `Regarde chaque chiffre de ${fmtNum(n)} : il compte les paquets à prendre.${/0/.test(n) ? ' Un zéro veut dire : aucun.' : ''}`,
+    explain: `${quoi}, c’est ${detail(o, c)}.`, data: { objet, n, prises, ...(sans ? { sans: haut * 10 } : {}) } };
+};
+const MANQUE = rng => rng.pick([() => ({ 10: rng.int(11, 14), 1: rng.int(0, 3) }), () => ({ 100: rng.int(11, 13), 10: rng.int(0, 2), 1: rng.int(0, 2) })])();
 
 /* ================= COMBIEN DE PAQUETS PLEINS ================= */
 const paquets = (tailles, de, a) => ({ rng }) => {
@@ -209,6 +229,9 @@ export const gen = moteur(axis, NOTIONS, [
   { kind: 'compter', notions: ['dix'], w: 1.5, make: compter('dix') },
   ...['n59', 'n100', 'n500', 'n1000', 'n5000', 'n10000'].map(p => ({ kind: 'compter', notions: [p], w: 3, make: compter(p) })),
   ...['partiel', 'echange'].map(p => ({ kind: 'compter', notions: [p], w: 1.5, make: compter(p) })),
+  { kind: 'prepare', notions: ['dix'], make: preparer(TIRE.dix) },
+  ...['n59', 'n100', 'n500', 'n1000', 'n5000', 'n10000'].map(p => ({ kind: 'prepare', notions: [p], w: 2, make: preparer(TIRE[p]) })),
+  { kind: 'prepare', notions: ['echange'], w: 1.5, make: preparer(MANQUE, true) },
   { kind: 'combien_de_paquets', notions: ['paquets10'], w: 1.5, make: paquets([10], 20, 99) },
   { kind: 'combien_de_paquets', notions: ['paquets100'], w: 1.5, make: paquets([100], 200, 999) },
   { kind: 'combien_de_paquets', notions: ['paquets.tout'], w: 1.5, make: paquets([10, 100, 100, 1000], 1100, 4999) },

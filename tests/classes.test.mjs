@@ -42,7 +42,8 @@ test('classes : contrat de l’item, une seule bonne réponse, aucune notion ava
       assert.ok(v.length >= 2 && v.length <= 4 && new Set(v).size === v.length, ou);
       assert.ok(it.choices.every(c => c.label === c.value), ou);
       assert.ok(v.includes(it.answer), ou);
-    } else {
+    } else if (it.ui === 'geste') assert.ok(it.kind === 'tous' && /^\d+(,\d+)+$/.test(it.answer) && !it.data.tokens.some(t => t.on), ou);
+    else {
       assert.equal(it.ui, 'phrase', ou);
       assert.ok(Number.isInteger(it.answer) && it.data.tokens[it.answer], ou);
       assert.ok(!it.data.tokens.some(t => t.on), ou);
@@ -100,6 +101,18 @@ test('classes, trouve : un seul mot de cette nature dans la phrase', () => {
     if (it.data.nature === 'verbe') assert.ok(!codes.includes('i'), ph.texte);
     if (/^(dét|prép)/.test(it.data.nature)) assert.ok(!codes.includes('k'), ph.texte);
   }
+});
+
+test('classes, tous : tous les mots de cette nature, et eux seuls ; l’indice dit combien', () => {
+  const vus = new Set();
+  for (const s of _specs.filter(x => x.kind === 'tous')) {
+    const it = _item(s, s.L, makeRng(s.key)), l = it.answer.split(',').map(Number), { nature, nb } = it.data;
+    assert.deepEqual(l, s.ph.mots.flatMap((m, i) => (NATURES[m.n] === nature ? [i] : [])), it.key);
+    assert.ok(l.length === nb && nb >= 2 && nb <= 4 && it.hint.startsWith(`Il y en a ${nb}.`) && it.explain.startsWith(`Il y a ${nb} `), it.key);
+    assert.ok(!(nature === 'verbe' && s.ph.mots.some(m => m.n === 'i')) && !(/^(dét|pré)/.test(nature) && s.ph.mots.some(m => 'kx'.includes(m.n))), 'discutable : ' + it.key);
+    vus.add(nature);
+  }
+  assert.ok(vus.size >= 6, [...vus].join(', '));
 });
 
 test('classes, intrus : trois mots d’une nature, un d’une autre, jamais un mot à deux natures', () => {

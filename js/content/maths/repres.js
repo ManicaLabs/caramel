@@ -27,13 +27,16 @@
    | arrondi.dix  | 5       | arrondir au dixième, au centième : programme de 6e, donc servi seulement après le CM2       |
    Aucune fraction > 1 avant le CM1, même parmi les mauvaises réponses.
 
-   ---------- ITEM : tout est en choix, sauf le numérateur manquant (egales, 'trou' : pavé) ----------
+   ---------- ITEM : tout est en choix, sauf le numérateur manquant (egales, 'trou' : pavé) et colorie (ui 'geste') ----------
    compare   : data { forme: 'max' | 'min' } → 4 nombres ou fractions à comparer (les choix) ;
                data { forme: 'signe', gauche, droite } → afficher « gauche ☐ droite » ; choix <, >, = avec choices[].dit
                (« plus petit que ») à montrer ou à lire sous le signe.
    fraction  : data { forme: 'barre' | 'tarte', den, num } → dessin de den parts pareilles, num coloriées.
    dessin    : data { den, num, dessins: [{ forme, den, num }] } → un dessin par choix, dans l'ordre des choix ; choices[].label
                (la fraction) ne doit PAS être affiché : il sert au lecteur d'écran après la réponse.
+   colorie   : data { forme, num, den, parts, formes, fin } → colorier num/den de la barre ou de la tarte ; parts : parts pareilles dans
+               chaque dessin (un multiple de den : « 1/2 » de 8 parts), formes : 1 ou 2 dessins ; answer = nombre de parts à colorier,
+               n'importe lesquelles ; fin : l'égalité à écrire une fois la réponse trouvée (« 1/2 = 4/8 »).
    egales    : data { forme: 'choix', num, den } ou { forme: 'trou', texte: '3/4 = ?/8', num, den, den2 } (answer = numérateur).
    ecritures : data { de, vers, texte } → afficher texte ; formes : 'virgule' 3,45 · 'fraction' 345/100 · 'somme' 3 + 45/100 ·
                'rangs' 3 + 4/10 + 5/100.
@@ -44,11 +47,12 @@
    Clé : 'ma.repres:<kind>:<nombre ou fraction>:<variante>' (3/4 → 3_4). */
 
 import { capFirst, fmtNum, frList } from '../../core/util.js';
+import { spell } from '../../core/numbers-fr.js';
 import { fracWords } from './ligne.js';
 import { chiffres, confusions, dire, moteur, nb, PALIERS, qcm, RANG } from './nombres.js';
 
 export const axis = 'ma.repres';
-export const KINDS = Object.freeze(['compare', 'fraction', 'dessin', 'egales', 'ecritures', 'encadre', 'arrondi']);
+export const KINDS = Object.freeze(['compare', 'fraction', 'dessin', 'colorie', 'egales', 'ecritures', 'encadre', 'arrondi']);
 
 const N = (at, fam, src, note) => ({ at, fam: axis + ':' + fam, src, note });
 export const NOTIONS = Object.freeze({
@@ -308,6 +312,42 @@ const egales = (bases, dens) => ({ rng }) => {
     prompt: `Quelle fraction est égale à ${ecrit(x)} ?`, say: `Quelle fraction est égale à ${dit(x)} ?`, ...commun, data: { forme: 'choix', ...x } };
 };
 
+/* ================= COLORIER ================= */
+const FORMES = ['barre', 'tarte'], entier = den => F(den, den);
+/* f : la fraction demandée ; parts : dans chaque dessin ; fin : l'égalité écrite après la réponse */
+const aColorier = (id, forme, f, { parts = f.den, formes = 1, fin = ecrit(f), ...textes }) => ({
+  id: `${id}:co-${forme}-${parts}`, ui: 'geste', answer: f.num * parts / f.den, ...textes, data: { forme, ...f, parts, formes, fin } });
+const colorier = (dens, unitaire) => ({ rng }) => {
+  const den = rng.pick(dens), f = F(unitaire || den === 2 ? 1 : rng.int(2, den - 1), den), forme = rng.pick(FORMES);
+  return aColorier(cle(f), forme, f, { prompt: `Colorie ${ecrit(f)} de la ${forme}.`, say: `Colorie ${dit(f)} de la ${forme}.`,
+    hint: 'En bas, c’est le nombre de parts. En haut, c’est combien il faut en colorier.',
+    explain: `${Dit(f)} : ${den} parts pareilles, et ${colorie(f.num)}.` });
+};
+/* « 1/2 » d'une barre de 8 parts : des groupes pareils */
+const colorierEgal = ({ rng }) => {
+  const f = rng.pick(PETITES), total = rng.pick([4, 6, 8, 9, 10, 12].filter(d => d > f.den && d % f.den === 0)), g = F(f.num * total / f.den, total);
+  const forme = rng.pick(FORMES), groupes = n => (n > 1 ? spell(n) + ' groupes' : 'un seul groupe');
+  return aColorier(cle(f), forme, f, { parts: total, fin: `${ecrit(f)} = ${ecrit(g)}`, prompt: `Colorie ${ecrit(f)} de la ${forme}.`, say: `Colorie ${dit(f)} de la ${forme}.`,
+    hint: `Il y a ${total} parts. Fais ${groupes(f.den)} pareils, puis colorie ${groupes(f.num)}.`,
+    explain: `${Dit(f)}, c’est ${dit(g)} : ${nb(g.num, 'part')} sur ${total}.` });
+};
+/* « 5/4 de tarte », « 1,3 » : une forme entière, et un morceau de la deuxième */
+const colorierPlus = ({ rng }) => {
+  const den = rng.int(2, 6), f = F(rng.int(den + 1, 2 * den - 1), den), reste = F(f.num - den, den), forme = rng.pick(FORMES);
+  return aColorier(cle(f), forme, f, { formes: 2, fin: `${ecrit(f)} = 1 + ${ecrit(reste)}`, prompt: `Colorie ${ecrit(f)} de ${forme}.`, say: `Colorie ${dit(f)} de ${forme}.`,
+    hint: `Une ${forme} entière, c’est déjà ${dit(entier(den))}. Continue sur la deuxième.`,
+    explain: `${Dit(entier(den))} font une ${forme} entière, et il faut encore ${dit(reste)}.` });
+};
+const colorierDec = ({ rng }) => {
+  const plus1 = rng.chance(0.4), x = D((plus1 ? 10 : 0) + rng.int(plus1 ? 1 : 2, 9), 1), f = F(x.n, 10), forme = rng.pick(FORMES), fin = `${virgule(x)} = ${ecrit(f)}`;
+  return aColorier(cleD(x), forme, f, plus1 ? { formes: 2, fin, prompt: `Une ${forme}, c’est 1. Colorie ${virgule(x)}.`, say: `Une ${forme}, c’est 1 unité. Colorie ${lire(x)}.`,
+    hint: `Colorie d’abord une ${forme} entière. Les dixièmes de plus sont sur la deuxième.`,
+    explain: `Une ${forme} entière, c’est ${dit(entier(10))}. Avec ${nb(apres(x), 'dixième')} de plus, cela fait ${nb(x.n, 'dixième')}.` }
+    : { fin, prompt: `Colorie ${virgule(x)} de la ${forme}.`, say: `Colorie ${lire(x)} de la ${forme}.`,
+      hint: `La ${forme} est coupée en parts pareilles : chaque part vaut un dixième.`,
+      explain: `${Dit(f)} : 10 parts pareilles, et ${colorie(x.n)}.` });
+};
+
 /* ================= ÉCRITURES D'UN MÊME NOMBRE ================= */
 /* une écriture = { label, v } ; plus(3, [4, 10], [5, 100]) → « 3 + 4/10 + 5/100 » (somme faite en millièmes, donc exacte) */
 const plus = (...termes) => ({ label: termes.map(t => (t[1] ? ecrit(F(...t)) : fmtNum(t))).join(' + '),
@@ -465,18 +505,23 @@ export const gen = moteur(axis, NOTIONS, [
     G('compare', ['signes', p], 2, signeEntiers(p))]),
   G('fraction', ['frac.unit'], 2, figure('lire', CE1, true)),
   G('dessin', ['frac.unit'], 1.5, figure('montrer', CE1, true)),
+  G('colorie', ['frac.unit'], 2, colorier(CE1, true)),
   G('fraction', ['frac'], 2, figure('lire', CE1)),
   G('dessin', ['frac'], 2, figure('montrer', CE1)),
+  G('colorie', ['frac'], 2.5, colorier(CE1)),
   G('compare', ['frac.cmp'], 1.5, memeDen),
   G('compare', ['frac.cmp'], 1.5, memeNum(CE1, [1])),
   G('fraction', ['frac.ce2'], 1.5, figure('lire', CE2)),
   G('dessin', ['frac.ce2'], 1.5, figure('montrer', CE2)),
+  G('colorie', ['frac.egales'], 2.5, colorierEgal),
   G('egales', ['frac.egales'], 3, egales(PETITES, [4, 6, 8, 9, 10, 12])),
   G('compare', ['frac.cmp2'], 1.5, memeNum(CE2, [2, 3, 4, 5])),
   G('compare', ['frac.cmp2'], 1.5, multiples),
   G('egales', ['frac.sup1', 'frac.egales'], 2, egales(GRANDES, [4, 6, 8, 9, 10, 12, 15, 16, 20, 100])),
   G('compare', ['frac.sup1'], 2, aUnEntier),
   G('ecritures', ['frac.sup1'], 2, enMorceaux),
+  G('colorie', ['frac.sup1'], 2, colorierPlus),
+  G('colorie', ['dec1', 'frac.sup1'], 2, colorierDec),
   ...[1, 2, 3].flatMap(d => [
     G('ecritures', ['dec' + d], 3, ecritures(d)),
     G('compare', ['dec' + d], 2, signeDecimaux('dec' + d)),

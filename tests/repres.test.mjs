@@ -31,6 +31,7 @@ test('contrat : champs, clé, niveau, réponse unique parmi des choix tous diff�
     for (const id of it.notions) assert.ok(NOTIONS[id] && it.A >= atLevel(NOTIONS[id].at) - 1e-9, `${id} avant sa date (${it.A})`);
     assert.ok(it.A >= 0 && it.A <= 5.6);
     if (it.ui === 'pave') { assert.ok(it.kind === 'egales' && it.data.forme === 'trou' && Number.isInteger(it.answer) && !it.choices, it.key); continue; }
+    if (it.ui === 'geste') { assert.ok(it.kind === 'colorie' && Number.isInteger(it.answer) && !it.choices, it.key); continue; }
     assert.equal(it.ui, 'choix');
     assert.equal(it.choices.length, it.data.forme === 'signe' ? 3 : 4, it.key);
     assert.equal(new Set(it.choices.map(c => c.label)).size, it.choices.length, it.key);
@@ -78,6 +79,21 @@ test('dessin et fraction : num parts coloriées sur den ; quatre fractions de va
     for (const d of it.data.dessins || [it.data]) assert.ok(['barre', 'tarte'].includes(d.forme));
     assert.ok(it.explain.includes(fracWords(num, den)) || it.explain.toLowerCase().startsWith(fracWords(num, den)), it.explain);
   }
+});
+
+test('colorier : le nombre de parts vaut la fraction demandée ; ni tout, ni rien ; l’égalité écrite à la fin est juste', () => {
+  const vus = new Set();
+  for (const it of de('colorie')) {
+    const { forme, num, den, parts, formes, fin } = it.data;
+    assert.ok(['barre', 'tarte'].includes(forme) && [1, 2].includes(formes) && parts % den === 0 && parts <= 12, it.key);
+    assert.equal(it.answer * den, num * parts, it.key);
+    assert.ok(it.answer > 0 && it.answer < parts * formes && (formes === 1 || it.answer > parts), `${it.key} : ${it.answer}`);
+    assert.ok(egal(lu(it.prompt.match(/\d+(?:[/,]\d+)(?!.*\d)/)[0]), num / den), it.prompt);
+    const v = fin.split(' = ').map(lu);
+    assert.ok(v.every(x => egal(x, num / den)), `${it.key} : ${fin}`);
+    vus.add(parts === den ? (formes > 1 ? 'plus1' : /,/.test(it.prompt) ? 'dec' : 'simple') : 'egale');
+  }
+  assert.equal(vus.size, 4, [...vus].join(' '));
 });
 
 test('fractions égales et écritures : une seule écriture égale à celle de la question', () => {
@@ -149,7 +165,7 @@ test('textes : longueurs, typographie ; tout ce que la voix lit se dit ; l’ind
     }
     const voix = it.say || it.prompt;
     for (const t of [voix, it.hint, it.explain]) assert.ok(!/[/()<>=×÷+?]\s*\d|\d[/,]\d|[/<>=+]|virgule \d/.test(t), 'illisible par la voix : ' + t);
-    const bon = String(it.ui === 'pave' ? it.answer : it.choices.find(c => c.value === it.answer).label);
+    const bon = String(it.ui !== 'choix' ? it.answer : it.choices.find(c => c.value === it.answer).label);
     const dit = /^\d+\/\d+$/.test(bon) ? fracWords(...bon.split('/').map(Number)) : bon;
     if (!['=', '<', '>'].includes(bon)) assert.ok(!new RegExp(`(?<![\\d\\p{L}-])${dit.replace(/[+/.]/g, '\\$&')}(?![\\d\\p{L}-])`, 'iu').test(it.hint), `l’indice donne la réponse : ${it.key} ${it.hint}`);
   }

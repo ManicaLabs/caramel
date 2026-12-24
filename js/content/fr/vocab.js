@@ -5,23 +5,24 @@
    plus tôt qu'ici (synonymes dès le CP, contraires en in- et dé- dès le CE1) ; la progression suivie est celle du CDC §5.2.
    Guide Repères CM2 2026 : intrus d'une famille parmi 4 mots (ex. 29), phrase où le mot a le sens demandé (ex. 28).
 
-   CE QUE L'ÉCRAN REÇOIT (ui 'choix' partout ; clé 'fr.vocab:<kind>:<sujet>[:<variante>]') : data =
+   CE QUE L'ÉCRAN REÇOIT (ui 'choix', sauf paires : voir paires.js ; clé 'fr.vocab:<kind>:<sujet>[:<variante>]') : data =
      categorie  { words: ['une pomme', 'une poire', 'une fraise'] } (champ lexical, au CM2 : mots sans article)
      contraire, synonyme  { word } ; dès le CE2 { word, tokens } : la phrase, le mot en valeur porte on: true
      famille    { word }          intrus  { of: 'categorie' | 'famille' | 'champ' } (les quatre mots sont les choix)
      prefixe, suffixe  { affix } (la question entière est dans prompt)          figure  { expr }
      sens       { word, tokens, mode: 'sens' } : choisir le sens ; { word, sense, mode: 'phrase' } : choisir la phrase
    tokens : [{ t, on?, p? }], une espace entre deux morceaux (jamais d'article élidé avant le mot en valeur).
-   opts : avoid (clés déjà servies : un sujet déjà vu, fruits ou dent, n'est resservi sous aucune forme tant qu'il reste autre
-   chose), kind (type imposé), locked (notions à ne pas utiliser ; ignoré si tout est verrouillé), classe (non utilisée).
+   opts : avoid (un sujet déjà vu, fruits ou dent, n'est resservi sous aucune forme tant qu'il reste autre chose), kind (type
+   imposé), locked (notions à ne pas utiliser ; ignoré si tout est verrouillé).
    À FAIRE RELIRE PAR UN ADULTE : chaque ligne des banques (une seule bonne réponse, vérifiable au dictionnaire). */
 
 import { frTypo, clamp, slug, capFirst, frList } from '../../core/util.js';
 import { A_MAX } from '../../core/levels.js';
 import { atLevel } from '../calendar.js';
+import { relie, trios } from './paires.js';
 
 export const axis = 'fr.vocab';
-export const KINDS = Object.freeze(['categorie', 'contraire', 'synonyme', 'famille', 'intrus', 'prefixe', 'suffixe', 'sens', 'figure']);
+export const KINDS = Object.freeze(['categorie', 'contraire', 'synonyme', 'famille', 'intrus', 'prefixe', 'suffixe', 'sens', 'figure', 'paires']);
 
 /* ================= CALENDRIER DES NOTIONS ================= */
 const N = (at, fam, src, note) => ({ at, fam: 'fr.vocab:' + fam, src, note });
@@ -688,6 +689,7 @@ each(CHAMPS, ([theme, mots, faux, intrus], A) => {
     explain: `${G(answer)} ne va pas avec les autres : ils font penser ${à(theme)}.`, data: { of: 'champ' }
   }));
 });
+BANK.push(...trios(BANK));
 Object.freeze(BANK);
 
 /* ================= TIRAGE ================= */
@@ -714,6 +716,7 @@ export function gen(A, rng, opts = {}) {
 }
 /* entrée de BANK → item (choix mélangés, typographie) */
 export function toItem(e, rng) {
+  if (e.trio) return relie(e, rng);
   const mots = rng.shuffle([e.answer, ...rng.sample(e.wrong, 3)]), say = typeof e.say === 'function' ? e.say(mots) : e.say;
   return {
     axis, kind: e.kind, ui: 'choix', notion: e.notion, notions: [e.notion], key: e.key, A: e.A,

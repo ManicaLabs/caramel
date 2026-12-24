@@ -26,7 +26,7 @@ const feuille = (a, l, c) => `<path transform="rotate(${a})" d="M0,0C${l * 0.3},
 const TOUFFE = `<svg viewBox="0 0 120 110" fill="none" focusable="false">${feuille(8, 112, '#8fd58a')}${feuille(74, 96, '#7cc97a')}${feuille(40, 104, '#9fdf95')}</svg>`;
 
 const scene = api => {
-  const { ctx, F } = api;
+  const { ctx, F, reduced } = api;
   const mot = h('div', { class: 'cm-feuille' });
   const nom = h('b', { class: 'cm-nom' });
   const bete = h('div', { class: 'cm-branche', 'aria-hidden': 'true', html: CAMELEON });
@@ -42,14 +42,32 @@ const scene = api => {
       mot.append(F(s ? s.before.slice(0, s.before.length - d.length) : ''), d ? h('span', { class: 'cm-colle' }, d, trou) : trou, F(s ? s.after : ''));
     }
   }
+  /* accorder tout le groupe : toucher un mot fait tourner ses formes (petit, petite, petits, petites) : toujours de vrais mots */
+  let tours = [];
+  const formes = c => c.item.data.roues.map((l, i) => l[tours[i]]);
+  function groupe(c, fini) {
+    const { det, suite } = c.item.data, bons = c.item.answer.split(' '), l = fini ? bons : formes(c);
+    clear(mot).append(det + ' ', ...l.flatMap((t, i) => [fini ? h('b', { class: 'cm-trou is-right' }, t)
+      : h('button', { type: 'button', class: 'cm-roue', on: { click: e => tourne(c, i, e.currentTarget) } }, h('span', null, t), h('i', { 'aria-hidden': 'true' }, '↻')), ' ']), suite);
+  }
+  function tourne(c, i, b) {
+    if (!api.actif()) return;
+    tours[i] = (tours[i] + 1) % c.item.data.roues[i].length;
+    b.firstChild.textContent = formes(c)[i];
+    ctx.audio.tap();
+    if (!reduced()) ctx.motion.enter(b.firstChild, { from: 'top', dur: 160 });
+  }
   return {
     el, target: bete,
-    show(c) { ecris(c.item); el.dataset.genre = el.dataset.nombre = ''; nom.hidden = true; },
+    valeur: c => (c.item.kind !== 'accorde' ? undefined : tours.some(Boolean) ? formes(c).join(' ') : ''),
+    /* les mots justes ne tournent plus */
+    miss(c) { const bons = c.item.answer.split(' '), l = formes(c); mot.querySelectorAll('.cm-roue').forEach((b, i) => { b.disabled = l[i] === bons[i]; }); },
+    show(c) { if (c.item.kind === 'accorde') { tours = c.item.data.roues.map(() => 0); groupe(c); } else ecris(c.item); el.dataset.genre = el.dataset.nombre = ''; nom.hidden = true; },
     cols: c => (c.item.kind === 'gn' ? 1 : 0),
     label: (x, c) => (debut(c.item) ? '-' + x.label : ''),
     done(c) {
       const { genre, nombre } = c.item.data;
-      ecris(c.item, F(c.item.answer));
+      if (c.item.kind === 'accorde') groupe(c, true); else ecris(c.item, F(c.item.answer));
       el.dataset.genre = genre; el.dataset.nombre = nombre;
       nom.textContent = GENRE[genre] + ' ' + NOMBRE[nombre];
       nom.hidden = false;

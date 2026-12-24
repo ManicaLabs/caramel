@@ -13,7 +13,7 @@ const seuil = A => Math.min(A, Math.max(...DATES) + 0.5) - 1.5 - 1e-9;         /
 const TOUT = _specs.map((s, i) => [5.6, _item(s, 5.6, makeRng('t' + i))]);
 const TIRAGES = [];
 for (let i = 0; i <= 56; i++) for (let g = 0; g < 40; g++) TIRAGES.push([i / 10, gen(i / 10, makeRng(`a${i}-${g}`))]);
-const ITEMS = [...TOUT, ...TIRAGES];
+const TOUS = [...TOUT, ...TIRAGES], ITEMS = TOUS.filter(([, it]) => it.kind !== 'accorde');
 
 /* ---------- l'accord recalculé ---------- */
 /* pluriels et féminins particuliers, écrits à la main ici (le module les calcule autrement) */
@@ -122,6 +122,23 @@ test('accord, pluriel et feminin : le mot donné et la réponse vont ensemble', 
     if (it.kind === 'pluriel') { assert.ok(de.has(g + 's'), donne); assert.equal(det + it.answer, 'des ' + donne.split(' ').slice(1).map(plur).join(' ')); }
     else { assert.equal(det, 'une '); assert.ok(de.has('ms'), donne); assert.ok(PAIRES.some(p => 'un ' + p.m === donne && p.f === it.answer), donne); }
   }
+});
+
+test('accord, tout le groupe : de vraies formes, une seule combinaison bien accordée, jamais juste au départ', () => {
+  const produit = l => l.reduce((r, f) => r.flatMap(x => f.map(y => [...x, y])), [[]]);
+  let n = 0;
+  for (const [A, it] of TOUS.filter(([, it]) => it.kind === 'accorde')) {
+    const { det, roues, genre, nombre } = it.data, ou = `${it.key} (A = ${A})`;
+    assert.ok(it.ui === 'geste' && !it.choices && it.prompt.length <= 60 && it.hint.length <= 110 && it.explain.length <= 160 && it.A >= Math.max(...it.notions.map(date)) - 1e-9, ou);
+    assert.ok(roues.length >= 2 && roues.every(l => l.length > 1 && new Set(l).size === l.length && l.every(m => TRAITS.has(m))), ou);
+    const justes = produit(roues).filter(l => traits(det + ' ' + l.join(' ')).size);
+    assert.ok(justes.some(l => l.join(' ') === it.answer) && traits(det + ' ' + it.answer).has(genre + nombre), ou);
+    assert.deepEqual(justes.map(l => l.join(' ')), [it.answer], ou);
+    assert.notEqual(roues.map(l => l[0]).join(' '), it.answer, ou);
+    assert.ok(it.explain.includes(`${det} ${it.answer}`), it.explain);
+    n++;
+  }
+  assert.ok(n > 400, String(n));
 });
 
 /* demande du parent (24/12/2026) : aucun mot qui n'existe pas, même en mauvaise réponse */

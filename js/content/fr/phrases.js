@@ -205,6 +205,17 @@ const BANQUE = `
 46 S.mp[La/d biche/n et/c son/d faon/n] V[disparurent/v:disparaître] L[derrière/r les/d fougères/n].
 44 T[Depuis/r des/d siècles/n], S.ms[ce/d phare/n] V[guide/v:guider] O[les/d bateaux/n].
 42 S.xp[La/d directrice/n et/c les/d élèves/n] V[ont_planté/v:planter] O[un/d pommier/n] L[devant/r l’/d école/n].
+32 T[Chaque/d matin/n], S.ms[le/d boulanger/n] V[prépare/v:préparer] O[ses/d croissants/n] M[avec/r soin/n].
+32 L[Dans/r la/d forêt/n], S.mp[les/d renards/n] V[chassent/v:chasser] T[pendant/r la/d nuit/n].
+34 T[Le/d dimanche/n], S[nous/s] V[marchons/v:marcher] L[sur/r la/d plage/n].
+34 T[Pendant/r l’/d orage/n], S.ms[le/d chien/n] V[tremblait/v:trembler] L[sous/r la/d table/n].
+36 T[Ce/d soir/n], S.fp[les/d étoiles/n] V[brilleront/v:briller] L[dans/r le/d ciel/n].
+38 T[Avant/r le/d départ/n], S.ms[le/d mécanicien/n] V[vérifie/v:vérifier] O[les/d freins/n] M[avec/r attention/n].
+40 T[Après/r la/d tempête/n], S.mp[les/d marins/n] V[réparent/v:réparer] O[leurs/d voiles/n] L[sur/r le/d quai/n].
+40 L[Dans/r son/d atelier/n], S.ms[le/d sculpteur/n] V[travaillait/v:travailler] M[en/r silence/n].
+42 T[En/r hiver/n], S.mp[les/d hérissons/n] V[dorment/v:dormir] L[sous/r les/d feuilles/n].
+44 L[Derrière/r la/d colline/n], S.fs[une/d rivière/n] V[serpente/v:serpenter] M[avec/r lenteur/n].
+44 T[Au/k printemps/n], S.fp[les/d hirondelles/n] V[construisent/v:construire] O[leurs/d nids/n] L[sous/r les/d toits/n].
 `;
 
 /* jetons { t, p? } → phrase : une espace entre deux jetons, sauf après une apostrophe ou un trait d'union */

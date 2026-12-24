@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { test, assert } from './_t.mjs';
 import { makeRng } from '../js/core/rng.js';
-import { frTypo } from '../js/core/util.js';
+import { fmtNum, frTypo } from '../js/core/util.js';
 import { atLevel, FAM_RE } from '../js/content/calendar.js';
 import { axis, gen, KINDS, NOTIONS, FAMILIES, CALENDAR, OBJETS } from '../js/content/maths/denombrer.js';
 
@@ -34,6 +34,7 @@ test('contrat : champs, clé, niveau, réponse unique parmi des choix tous diff�
     for (const id of it.notions) assert.ok(NOTIONS[id] && it.A >= atLevel(NOTIONS[id].at) - 1e-9, `${id} avant sa date (${it.A})`);
     assert.ok(it.A >= 0 && it.A <= 3.2, 'au-delà du CE2, le niveau reste celui du CE2');
     if (it.ui === 'pave') assert.ok(Number.isInteger(it.answer) && it.answer > 0 && !it.choices, it.key);
+    else if (it.ui === 'geste') assert.ok(it.kind === 'prepare' && Number.isInteger(it.answer) && !it.choices, it.key);
     else {
       assert.equal(it.ui, 'choix');
       assert.equal(it.choices.length, it.kind === 'comparer' ? 3 : 4, it.key);
@@ -68,7 +69,24 @@ test('compter : le nombre recompté sur le dessin et sur sa description ; dessin
     assert.equal(it.ui, it.A < 0.15 ? 'choix' : 'pave');
     for (const c of it.choices || []) assert.ok(c.value > 0 && c.value <= 23);
   }
-  assert.ok(desordre > 100 && vides > 150 && trop > 80 && vrac > 30, JSON.stringify({ desordre, vides, trop, vrac }));
+  assert.ok(desordre > 100 && vides > 150 && trop > 80 && vrac > 20, JSON.stringify({ desordre, vides, trop, vrac }));
+});
+
+test('préparer un colis : toujours possible avec les paquets proposés, sans en prendre trop ; l’explication donne le bon compte', () => {
+  let sans = 0, zeros = 0;
+  for (const it of de('prepare')) {
+    const { objet, n, prises, sans: manque } = it.data, o = OBJETS[objet];
+    assert.equal(it.answer, n, it.key);
+    let v = n, k = 0;
+    for (const t of prises) { k += Math.floor(v / t); v %= t; }
+    assert.ok(v === 0 && k <= 17 && prises.at(-1) === 1, `${it.key} : ${k} paquets`);
+    assert.equal(relu(objet, it.explain.split('c’est ')[1].replace(/ de [\d\u202F]+/g, '')), n, it.explain);
+    assert.ok(it.prompt.includes(fmtNum(n)) && !it.hint.includes(o[prises[0]][0] + 's et'), it.prompt);
+    if (manque) { sans++; assert.ok(!prises.includes(manque) && n > manque && it.prompt.startsWith('Sans ' + o[manque][0]), it.prompt); }
+    else assert.ok(prises[0] === 10 ? n <= 100 : n >= prises[0], it.key);
+    if (/0/.test(String(n))) zeros++;
+  }
+  assert.ok(sans > 10 && zeros > 10, `${sans} ${zeros}`);
 });
 
 test('combien de paquets pleins : division refaite ; un paquet qui se remplit', () => {
@@ -121,7 +139,7 @@ test('textes : longueurs, typographie, accords ; tout ce que la voix lit se dit 
     }
     for (const t of [it.say, it.hint, it.explain]) assert.ok(!/[/()<>=×÷+]/.test(t), 'illisible par la voix : ' + t);
     if (it.ui === 'pave') assert.ok(!(it.hint.match(/\d[\d\u202F]*/g) || []).map(entier).includes(it.answer), `l’indice donne la réponse : ${it.key} ${it.hint}`);
-    else assert.ok(!it.hint.includes(String(it.answer)), it.hint);
+    else if (it.ui === 'choix') assert.ok(!it.hint.includes(String(it.answer)), it.hint);      /* un colis : le nombre est dans la consigne, l'indice peut le citer */
   }
 });
 

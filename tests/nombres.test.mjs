@@ -31,6 +31,7 @@ test('contrat : champs, clé, niveau, réponse unique parmi des choix tous diff�
     for (const id of it.notions) assert.ok(NOTIONS[id] && it.A >= atLevel(NOTIONS[id].at) - 1e-9, `${id} avant sa date (${it.A})`);
     assert.ok(it.A >= 0 && it.A <= 5.6 && it.leitner === false);
     if (it.ui === 'pave') assert.ok(Number.isInteger(it.answer) && it.answer >= 0 && !it.choices && !it.data.decimal, it.key);
+    else if (it.ui === 'tuiles') assert.ok(it.kind === 'cartes' && !it.choices, it.key);
     else {
       assert.equal(it.ui, 'choix');
       assert.ok(it.choices.length === 4, `${it.key} : ${it.choices.length} choix`);
@@ -105,6 +106,22 @@ test('chiffre des / nombre de : réponses recalculées ; les deux questions ne s
     assert.ok(it.say.startsWith(`Dans ${texte}`));
   }
   assert.ok(vus.chiffre > 100 && vus.nombre > 100, JSON.stringify(vus));
+});
+
+test('cartes-chiffres : le plus grand, le plus petit de tous les nombres possibles, jamais un zéro devant', () => {
+  const rangements = l => (l.length < 2 ? [l] : l.flatMap((x, i) => rangements([...l.slice(0, i), ...l.slice(i + 1)]).map(r => [x, ...r])));
+  const vus = new Set();
+  for (const it of de('cartes')) {
+    const { n, sens, tuiles } = it.data, t = [...it.answer].sort();
+    assert.equal(Number(it.answer.join('')), n, it.key);
+    assert.deepEqual([...tuiles].sort(), t, it.key);
+    assert.notEqual(tuiles.join(''), it.answer.join(''), it.key);
+    if (vus.has(it.key)) continue;
+    vus.add(it.key);
+    if (t.length < 7) assert.equal(n, Math[sens === 'grand' ? 'max' : 'min'](...rangements(t).filter(r => r[0] !== '0').map(r => Number(r.join('')))), it.key);
+    assert.ok(it.prompt.includes(`le plus ${sens} nombre`) && it.explain.includes(fmtNum(n)) && !it.hint.includes(fmtNum(n)), it.key);
+  }
+  assert.ok(vus.size > 60, String(vus.size));
 });
 
 test('taille des nombres : celle du programme, à chaque date', () => {

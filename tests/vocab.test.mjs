@@ -8,7 +8,7 @@ import { makeRng } from '../js/core/rng.js';
 import { atLevel, declare } from '../js/content/calendar.js';
 import { axis, gen, toItem, BANK, KINDS, NOTIONS, FAMILIES, CALENDAR } from '../js/content/fr/vocab.js';
 
-const ITEMS = BANK.map((e, i) => toItem(e, makeRng('v' + i)));
+const ITEMS = BANK.filter(e => e.kind !== 'paires').map((e, i) => toItem(e, makeRng('v' + i)));      /* paires : tests/paires.test.mjs */
 const sansTypo = s => s.replace(/[«»\u202f]/g, ' ').replace(/\s+/g, ' ').trim();
 /* une expression citée entre guillemets compte pour un mot */
 const mots = s => sansTypo(s.replace(/«[^»]*»/g, 'mot')).split(' ').filter(w => /[\p{L}\d]/u.test(w));
@@ -27,7 +27,7 @@ test('contrat de l’item, clés uniques, poids du module', () => {
     assert.ok(it.A >= atLevel(NOTIONS[it.notion].at) && it.A <= 5.6, it.key);
     for (const f of ['prompt', 'answer', 'hint', 'explain']) assert.ok(typeof it[f] === 'string' && it[f], it.key + ' : ' + f);
   }
-  for (const k of KINDS) assert.ok(ITEMS.some(it => it.kind === k), 'type jamais servi : ' + k);
+  for (const k of KINDS) assert.ok(BANK.some(e => e.kind === k), 'type jamais servi : ' + k);
   const poids = statSync(new URL('../js/content/fr/vocab.js', import.meta.url)).size;
   assert.ok(poids <= 60000, 'module trop lourd : ' + poids);
 });
@@ -100,7 +100,7 @@ test('catégories : aucun mot montré n’appartient à une mauvaise réponse ; 
 test('contraires et synonymes : la banque ne se contredit pas', () => {
   const nu = s => s.replace(/^(une?|le|la) /, '');
   const syn = new Set(), con = new Set(), P = (a, b) => [nu(a), nu(b)].sort().join('|');
-  for (const e of BANK) if (e.data.word) {
+  for (const e of BANK) if (e.data?.word) {
     if (e.kind === 'synonyme') syn.add(P(e.data.word, e.answer));
     if (e.kind === 'contraire') con.add(P(e.data.word, e.answer));
   }

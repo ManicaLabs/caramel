@@ -156,14 +156,14 @@ Règles communes :
 | 4 | **Le Détective du ranch** | fr.comp_ecrit | texte court (≤ 300 mots en CM) → 3-5 QCM (explicite, inférence, sens en contexte) ; après une erreur, « reviens au texte » surligne l'indice | loupe, indices scintillants |
 | 5 | **Radio Ferme** (✅ v2.16) | fr.comp_oral | le poste lit une histoire entière, que l’enfant peut réécouter, puis pose quatre questions (qui, où, quoi, quand, pourquoi, une consigne à suivre) ; après une erreur, il redit la phrase où se cache la réponse ; aucune voix possible → l’histoire se lit, sans mesurer l’écoute | le compagnon danse devant le poste |
 | 6 | **Les Lettres envolées** | fr.ortho | dictée TTS répétée 2 fois ; on tape (CM) ou on attrape les lettres-ballons dans l'ordre (CP-CE1) ; Leitner sur les mots ratés | ballons → confettis de lettres |
-| 7 | **Le Jardin des mots** (✅ v2.16) | fr.vocab | contraires, catégories, intrus (CP) ; synonymes (CE1) ; familles de mots (CE2) ; préfixes, suffixes, plusieurs sens (CM1) ; expressions (CM2) | une fleur s’ouvre à chaque réussite |
-| 8 | **Le Marché aux mots** (✅ v2.16) | fr.classes | le mot en valeur dans la phrase va dans le bon panier ; toucher le mot demandé ; l’intrus parmi quatre mots | le mot saute dans son panier |
-| 9 | **La Rivière des phrases** (✅ v2.16 ; prévu comme « Le Train de la phrase ») | fr.constituants | chaque pierre porte un morceau de la phrase : toucher le verbe, le sujet, un complément ; le pronom qui remplace, la fonction, le groupe qui se déplace | le compagnon saute sur la bonne pierre |
-| 10 | **Le Caméléon des accords** (✅ v2.16) | fr.accord_gn | genre et nombre d’un groupe, déterminant, pluriel, féminin, bonne forme de l’adjectif, groupe bien écrit parmi 4 | une fois la réponse trouvée, il prend la couleur de l’accord : turquoise au masculin, violet au féminin, à pois au pluriel |
+| 7 | **Le Jardin des mots** (✅ v2.16) | fr.vocab | contraires, catégories, intrus (CP) ; synonymes (CE1) ; familles de mots (CE2) ; préfixes, suffixes, plusieurs sens (CM1) ; expressions (CM2) | une fleur s’ouvre à chaque réussite ; relier trois paires d’un fil (v2.17) |
+| 8 | **Le Marché aux mots** (✅ v2.16) | fr.classes | le mot en valeur dans la phrase va dans le bon panier ; toucher le mot demandé, ou tous les noms (v2.17) ; l’intrus parmi quatre mots | le mot saute dans son panier |
+| 9 | **La Rivière des phrases** (✅ v2.16 ; prévu comme « Le Train de la phrase ») | fr.constituants | chaque pierre porte un morceau de la phrase : toucher le verbe, le sujet, un complément ; le pronom qui remplace, la fonction, le groupe qui se déplace ; remettre la phrase dans l’ordre, toucher tous les compléments (v2.17) | le compagnon saute sur la bonne pierre |
+| 10 | **Le Caméléon des accords** (✅ v2.16) | fr.accord_gn | genre et nombre d’un groupe, déterminant, pluriel, féminin, bonne forme de l’adjectif, groupe bien écrit parmi 4 ; accorder tout le groupe (v2.17) | une fois la réponse trouvée, il prend la couleur de l’accord : turquoise au masculin, violet au féminin, à pois au pluriel |
 | 11 | **Le Chef d'orchestre** | fr.conjug | conjuguer en rythme (sujet sur le temps fort → terminaison) ; identifier le temps parmi 4 ; tempo progressif | musiciens animés |
-| 12 | **La Boîte aux nombres** (✅ v2.16) | ma.nombres, ma.denombrer | dictée de nombres, lettres ↔ chiffres, décompositions, chiffre d’un rang ; compter des colis par paquets de 10, 100 et 1 000, comparer deux collections (CP-CE2) | la lettre part dans la boîte, le drapeau se lève |
+| 12 | **La Boîte aux nombres** (✅ v2.16) | ma.nombres, ma.denombrer | dictée de nombres, lettres ↔ chiffres, décompositions, chiffre d’un rang ; compter des colis par paquets de 10, 100 et 1 000, comparer deux collections (CP-CE2) ; préparer un colis, cartes-chiffres (v2.17) | la lettre part dans la boîte, le drapeau se lève |
 | 13 | **Le Chemin de la clôture** | ma.ligne | Caramel saute de piquet en piquet sur une clôture graduée : lire le nombre pointé ou placer un nombre ; zoom pour les décimaux ; tolérance progressive | saut en arc, zoom caméra |
-| 14 | **Les Formes du nombre** (✅ v2.16) | ma.repres | comparer avec le crocodile < > ; fractions d’une tarte ou d’une barre (CE1), fractions égales (CE2) ; écriture à virgule, encadrer, arrondir à l’entier (CM1) ; millièmes (CM2) | l’ardoise se remplit, le crocodile ouvre la gueule |
+| 14 | **Les Formes du nombre** (✅ v2.16) | ma.repres | comparer avec le crocodile < > ; fractions d’une tarte ou d’une barre (CE1), fractions égales (CE2) ; écriture à virgule, encadrer, arrondir à l’entier (CM1) ; millièmes (CM2) ; colorier une fraction (v2.17) | l’ardoise se remplit, le crocodile ouvre la gueule |
 | 15 | **Le Galop des tables** | ma.faits | runner rythmique : répondre avant l'obstacle ; Leitner par fait (7×8…) ; réponse au clavier **ou à la voix** (grammaire Vosk réduite aux nombres) ; mode zen sans chrono | galop, combo |
 | 16 | **Pommes express** | ma.procedures | série calme de 10 ou sprint de 60 s (opt-in) ; après une erreur, la stratégie est montrée (+9 = +10−1) | compteur de pommes |
 | 17 | **L'Atelier des opérations** | ma.operations | grille de calcul posé interactive, colonne par colonne, retenues guidées | retenues qui s'envolent |
@@ -338,7 +338,7 @@ Un seul téléphone ou une seule tablette pour plusieurs enfants : chacun garde 
     "snapshots": [], "leitner": {}, "history": [], "mclm": [],
     "settings": { "sessionMin": 15, "timers": false, "sound": true, "motion": "full" } } } }
 ```
-`history[]` est plafonné à 500 entrées. `radio` (v2.16, facultatif) : les 8 dernières histoires entendues à Radio Ferme, évitées les fois suivantes.
+`history[]` est plafonné à 500 entrées. `radio` (v2.16, facultatif) : les 8 dernières histoires entendues à Radio Ferme, évitées les fois suivantes. `seen.ex` (v2.17, facultatif) : les notions dont l'exemple résolu a été montré.
 
 ### 13.2 Algorithme (au boot, si `caramel-v3` est absent)
 1. Lire `caramel-save-v2` (v11), sinon `caramel-progress-v1` (v1-v10).
@@ -437,6 +437,23 @@ docs/CDC-v2.md
 5. Avant le push : précache, check, `node tools/voix.mjs --check`, version, mise à jour de ce CDC (§18).
 
 ## 18. Journal de livraison
+
+### v2.17.0 (24/12/2026) — faire, et pas seulement choisir
+**Demande du parent** : « continue d'améliorer ces jeux », après la 2.16. Radio Ferme n'a pas bougé : la famille la relit.
+
+**Un exercice à manipuler dans six jeux**
+- **Formes du nombre** : colorier 3/4 d'une tarte, 7/4 de barre ou 0,8, part par part ou en glissant le doigt (CE1 → CM2).
+- **Boîte aux nombres** : préparer un colis de 58 pommes avec des sachets et des pommes seules, parfois sans les sachets de 100 (CP → CE2) ; former le plus grand ou le plus petit nombre avec des cartes (CE2 → CM2).
+- **Marché aux mots** : toucher tous les noms, tous les verbes, tous les adjectifs… de la phrase.
+- **Rivière des phrases** : remettre la phrase dans l'ordre (dès le CE1), puis le compagnon la traverse ; toucher tous les compléments (CE2 → CM2). Onze phrases de plus.
+- **Caméléon des accords** : accorder tout un groupe en touchant ses mots (dès la fin du CE1, quand l'adjectif est vu en classe) ; 343 groupes.
+- **Jardin des mots** : relier trois contraires, trois mots de même sens ou trois mots de la même famille, en touchant ou en tirant un fil.
+
+**« Un exemple d'abord »** : la première fois qu'une notion arrive (année en cours ou précédente), une question se résout sous les yeux de l'enfant, puis « À moi ! ». Une fois par notion, deux par partie au plus.
+
+**Jamais de mot inventé** (demande du parent du 24/12) : tous les mots montrés existent, même dans les mauvaises réponses ; `tests/accord-gn.test.mjs` le vérifie pour le Caméléon, le seul jeu qui fabriquait des formes.
+
+**Téléphone couché** : la scène prend plus de largeur quand tout s'y passe ; mesuré à onze tailles d'écran.
 
 ### v2.16.0 (24/12/2026) — sept jeux de plus pour apprendre
 **Demande du parent** : « on va devoir travailler de nouveaux jeux pour apprendre et des exercices, car on a 9 jeux pour apprendre contre 29 pour s'amuser ». Après le Train des sons (2.15), sept jeux d'un coup : seize en tout, et plus aucune compétence des fiches, du CP au CM2, sans son jeu.

@@ -12,10 +12,11 @@ const BOITE = `<svg viewBox="0 0 96 112" fill="none" stroke="#4a2c1a" stroke-wid
 <path d="M40,68H54V114H40Z" fill="#a9713f"/><g class="bo-drapeau"><path d="M80,50V20" stroke-width="4.400"/><path d="M80,19H95V31H80Z" fill="#ff6b6b"/></g>
 <path d="M12,74V40C12,22 22,14 36,14H62C76,14 84,24 84,40V74Z" fill="#ffc93c"/><path d="M12,74V40C12,24 21,14 34,14C48,14 56,24 56,40V74Z" fill="#ffdc6b"/><path d="M19,38C20,28 25,22 33,21" stroke="#fff" stroke-width="3.400" opacity=".8"/>
 <path d="M21,44H47V51H21Z" fill="#4a2c1a"/><path d="M19,43H49" stroke-width="4"/><path d="M27,60C31,64 37,64 41,60" stroke-width="2.200"/></svg>`;
+const NBSP = '\u00A0';
 const RANGS = [['milliers', 1000], ['centaines', 100], ['dizaines', 10], ['unites', 1]];
 
 const scene = api => {
-  const { ctx, F, reduced, replay } = api;
+  const { ctx, F, reduced, replay, onSlot, actif } = api;
   const place = h('div', { class: 'bo-place' });
   const boite = h('div', { class: 'bo-boite', html: BOITE });
   const el = h('div', { class: 'ex-scene bo' }, place, h('div', { class: 'bo-sol ex-decor', 'aria-hidden': 'true' }, h('div', { class: 'bo-pet', html: ctx.petSVG(118, '') }), boite));
@@ -43,6 +44,34 @@ const scene = api => {
   }
   const nom = (objet, n) => OBJETS[objet][1][0] + (n > 1 ? 's' : '');
 
+  /* préparer un colis : dedans = les paquets mis (100, 10, 10, 1…) ; compte : après une erreur, le total s'affiche et suit */
+  const PLEIN = 24;
+  let dedans = [], compte = false, demande = null;
+  const somme = () => dedans.reduce((s, t) => s + t, 0);
+  const unPaquet = (objet, t) => { const [n, f] = OBJETS[objet][t]; return `${f ? 'une' : 'un'} ${n}${t > 1 ? ' de ' + fmtNum(t) : ''}`; };
+  function bouge(t, plus) {
+    if (!actif()) return;
+    if (plus && dedans.length >= PLEIN) { ctx.motion.shake(place.firstChild, { dist: 4, dur: 300 }); return; }
+    if (plus) dedans.push(t); else dedans.splice(dedans.indexOf(t), 1);
+    ctx.audio.tap();
+    dresse(demande);
+    const n = [...place.querySelectorAll(`.bo-ote[data-v="${t}"]`)].pop();
+    if (plus) { if (!reduced()) ctx.motion.enter(n, { from: 'top', dur: 220 }); } else (n || place.querySelector('.bo-ote') || document.querySelector('.bo-prise')).focus({ preventScroll: true });
+  }
+  function colis({ objet, prises, n }, r) {
+    const groupes = prises.filter(t => dedans.includes(t)).map(t => h('div', { class: ['bo-groupe', t === 1 && 'is-rangs'] }, dedans.filter(x => x === t).map(() => (r ? paquet(objet, t)
+      : h('button', { type: 'button', class: 'bo-ote', 'data-v': t, 'aria-label': 'Enlever ' + unPaquet(objet, t), on: { click: () => bouge(t, false) } }, paquet(objet, t))))));
+    return h('div', { class: 'bo-objet bo-colis bo-prepare' },
+      h('div', { class: 'bo-tete' }, h('p', { class: 'bo-reste' }, fmtNum(n) + ' ' + OBJETS[objet].emoji), (compte || r) && h('p', { class: ['bo-compte', r && 'is-right'], role: 'status' }, 'Dans le colis ', h('b', null, fmtNum(somme())))),
+      h('div', { class: ['bo-tas', dedans.length > 9 && 'is-moyen', dedans.length > 15 && 'is-gros'] }, groupes.length ? groupes : h('p', { class: 'bo-vide' }, 'Touche ce qu’il faut mettre dans le colis.')));
+  }
+  /* des cartes-chiffres à ranger ; mis : ce que l'enfant a posé */
+  let mis = [];
+  const cases = ({ answer, data }, r) => h('div', { class: ['bo-cases', answer.length > 5 && 'is-long'] }, answer.map((bon, i) => {
+    const t = r ? bon : data.tuiles[mis[i]] ?? '', cls = ['bo-case', t && 'is-mis', r && 'is-right', i && (answer.length - i) % 3 === 0 && 'is-mille'];
+    return t && !r ? h('button', { type: 'button', class: cls, 'data-case': t, 'aria-label': `Reprendre le ${t}`, on: { click: () => onSlot(i) } }, t) : h('span', { class: cls, 'data-case': t }, t || NBSP);
+  }));
+
   function pose(it, r) {
     const d = it.data, rep = it.ui === 'pave' ? h('p', { class: 'bo-rep' }, trou(r)) : null;
     switch (it.kind) {
@@ -50,6 +79,8 @@ const scene = api => {
       case 'lettres': return lettre(h('p', { class: ['bo-mots', d.lettres.length > 44 && 'is-long'] }, F(d.lettres)), rep);
       case 'decomp': return lettre(h('p', { class: ['bo-mots', d.texte.length > 44 && 'is-long'] }, F(d.texte)), rep);
       case 'mots': case 'rang': return lettre(nombre(d, r), rep);
+      case 'cartes': return lettre(cases(it, r));
+      case 'prepare': return colis(d, r);
       case 'combien_de_paquets': return h('div', { class: 'bo-objet bo-colis' }, h('p', { class: 'bo-reste' }, fmtNum(d.n) + ' ' + OBJETS[d.objet].emoji), h('p', { class: 'bo-rep' }, paquet(d.objet, d.taille), ' × ', trou(r)));
       case 'comparer': return h('div', { class: 'bo-objet bo-duo' }, d.collections.map(q => h('div', { class: ['bo-colis', r && r === q.nom && 'is-right'] }, h('b', { class: 'bo-nom' }, q.nom), tas(d.objet, q))));
       default: return h('div', { class: 'bo-objet bo-colis' }, tas(d.objet, d), rep && h('p', { class: 'bo-rep' }, rep.firstChild, ' ' + nom(d.objet, it.answer)));
@@ -60,13 +91,21 @@ const scene = api => {
     el, target: boite,
     show(c) {
       boite.classList.remove('is-pleine');
+      dedans = []; compte = false; demande = c.item; mis = c.placed || [];
       const o = dresse(c.item);
       if (!reduced()) ctx.motion.enter(o, { from: 'top', dur: 320 });
     },
     box(node) { place.querySelector('.bo-trou').replaceWith(node); },
+    fill(c, i) { mis = c.placed; dresse(c.item); if (i !== undefined && !reduced()) ctx.motion.pop(place.querySelectorAll('.bo-case')[i], { scale: 1.12, dur: 200 }); },
+    pose: c => (c.item.kind === 'prepare' ? h('div', { class: 'bo-prises' }, c.item.data.prises.map(t => h('button', { type: 'button', class: 'bo-prise', 'data-v': t, 'aria-label': 'Ajouter ' + unPaquet(c.item.data.objet, t), on: { click: () => bouge(t, true) } },
+      paquet(c.item.data.objet, t)))) : null),
+    valeur: c => (c.item.kind === 'prepare' ? somme() || '' : undefined),
+    miss(c) { compte = true; dresse(c.item); },
     cols: c => (c.item.kind === 'comparer' ? 3 : 0),
     done(c) {
-      const it = c.item, o = dresse(it, it.ui === 'pave' ? fmtNum(it.answer) : String(it.answer));
+      const it = c.item;
+      if (it.kind === 'prepare' && somme() !== it.answer) { let v = it.answer; dedans = it.data.prises.flatMap(t => { const k = Math.floor(v / t); v -= k * t; return Array(k).fill(t); }); }      /* montré : le moins de paquets possible */
+      const o = dresse(it, it.ui === 'pave' ? fmtNum(it.answer) : String(it.answer));
       const cachet = h('span', { class: 'bo-cachet', 'aria-hidden': 'true' }, '✓');
       o.appendChild(cachet);
       if (!reduced()) ctx.motion.pop(cachet, { scale: 1.5, dur: 320 });

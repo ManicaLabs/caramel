@@ -14,6 +14,13 @@
 .cm-nom[hidden] { display: none; }
 .cm-trou { display: inline-block; padding: 0 .3em; border-radius: 12px; border: 2.6px dashed var(--n-ink-4); background: #fffdf6; color: var(--n-ink-3); }
 .cm-colle { white-space: nowrap; } .cm-colle .cm-trou { padding: 0 .12em; margin-left: .08em; border-radius: 9px; }      /* la fin d'un mot */
+.cm-roue {                /* un mot à accorder : il tourne quand on le touche */
+  display: inline-flex; align-items: center; gap: 5px; min-height: 48px; margin: 3px 1px; padding: 2px 8px 2px 12px; vertical-align: middle; border-radius: 14px; border: 2.6px solid var(--n-outline);
+  background: #fffdf6; color: var(--n-ink); font: inherit; line-height: 1.2; box-shadow: 0 4px 0 #a8c88d;
+}
+.cm-roue i { font: 700 .62em/1 var(--font-ui); color: #7a5a36; }
+.cm-roue:not(:disabled):active { transform: translateY(3px); box-shadow: 0 1px 0 #a8c88d; }
+.cm-roue:disabled { background: #dff8d8; border-color: #57b84f; color: #1f6b2c; box-shadow: none; } .cm-roue:disabled i { display: none; }
 .cm-trou.is-right { border: 2.6px solid #57b84f; background: #dff8d8; color: #1f6b2c; }
 .cm-bas { position: relative; flex: none; height: 168px; }
 .cm-bas::before { content: ''; position: absolute; inset: auto 0 0; height: 40px; background: #7ccb74; border-top: 2.6px solid var(--n-outline); }

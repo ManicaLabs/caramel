@@ -9,21 +9,22 @@ import { auvent, fraction, riche } from './scene.js';
 
 const TRAIT = '#4a2c1a', FRUIT = '#ff6b6b', CREME = '#fff6df';
 const svg = (box, corps) => `<svg viewBox="${box}" fill="none" stroke="${TRAIT}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" focusable="false">${corps}</svg>`;
-/* num parts coloriées sur den : une tarte ronde, ou une barre (haute de H) */
-export function dessin({ forme, num, den }, H = 52) {
-  const parts = Array.from({ length: den }, (_, i) => i);
+/* num parts coloriées sur den : une tarte ronde, ou une barre (haute de H) ; libre : { on(part), attr(part) } pour les parts à colorier */
+export function dessin({ forme, num, den }, H = 52, libre = { on: i => i < num, attr: () => '' }) {
+  const parts = Array.from({ length: den }, (_, i) => i), peinte = i => `fill="${libre.on(i) ? FRUIT : CREME}" ${libre.attr(i)}/>`;
   if (forme === 'barre') {
     const w = 200 / den;
-    return svg(`-3 -3 206 ${H + 6}`, parts.map(i => `<path d="M${(i * w).toFixed(2)},0h${w.toFixed(2)}v${H}h${(-w).toFixed(2)}z" fill="${i < num ? FRUIT : CREME}"/>`).join('')
+    return svg(`-3 -3 206 ${H + 6}`, parts.map(i => `<path d="M${(i * w).toFixed(2)},0h${w.toFixed(2)}v${H}h${(-w).toFixed(2)}z" ${peinte(i)}`).join('')
       + (num ? `<path d="M4,6H${(num * w - 4).toFixed(2)}" stroke="#fff" stroke-width="3" opacity=".6"/>` : '') + `<rect width="200" height="${H}" rx="3"/>`);
   }
   const p = i => { const a = (i / den) * 2 * Math.PI - Math.PI / 2; return (50 + 38 * Math.cos(a)).toFixed(2) + ',' + (50 + 38 * Math.sin(a)).toFixed(2); };
   return svg('0 0 100 100', `<circle cx="50" cy="50" r="47" fill="#e9b36a"/><circle cx="50" cy="50" r="42.500" stroke="#c98d4b" stroke-width="3" stroke-dasharray="6 5"/>`
-    + parts.map(i => `<path d="M50,50L${p(i)}A38,38 0 ${den < 2 ? 1 : 0} 1 ${p(i + 1)}Z" fill="${i < num ? FRUIT : CREME}"/>`).join(''));
+    + parts.map(i => `<path d="M50,50L${p(i)}A38,38 0 ${den < 2 ? 1 : 0} 1 ${p(i + 1)}Z" ${peinte(i)}`).join(''));
 }
 /* le plus grand, le plus petit : les réponses rangées par valeur (une fraction porte num et den) */
 export const rangees = (choix, sens) => { const v = x => (x.den ? x.num / x.den : x.value); return [...choix].sort((a, b) => (sens === 'max' ? v(b) - v(a) : v(a) - v(b))); };
-const nomDe = ({ forme, num, den }) => `Une ${forme} en ${den} parts, ${num} ${num > 1 ? 'coloriées' : 'coloriée'}`;
+const nb1 = n => `${n} ${n > 1 ? 'coloriées' : 'coloriée'}`;
+const nomDe = ({ forme, num, den }) => `Une ${forme} en ${den} parts, ${nb1(num)}`;
 /* le crocodile du signe « > » : la gueule s'ouvre à gauche */
 const DENTS = [[17, 13], [25, 17.4], [33, 21.8]].map(([x, y]) => `<path d="M${x},${y}l1.500,6.500l5,-3z"/><path d="M${x},${56 - y}l1.500,-6.500l5,3z"/>`).join('');
 const CROCO = svg('0 -4 70 64', `<path d="M66,28C66,21 60,17 54,15C54,8 46,5 42,10L11,1C4,-1 1,6 7,9L42,28L7,47C1,50 4,57 11,55L54,41C61,39 66,35 66,28Z" fill="#6ccb6a"/><g fill="#fff" stroke-width="1.500">${DENTS}</g><circle cx="48" cy="13" r="5" fill="#fff"/><circle cx="46.600" cy="13" r="2.300" fill="${TRAIT}" stroke="none"/><path d="M11,4.500h.1" stroke-width="3"/>`);
@@ -43,9 +44,44 @@ const scene = api => {
   const barres = (num, den, num2, den2) => (num > den || den2 > 24 ? null
     : h('div', { class: 'fo-barres' }, image({ forme: 'barre', num, den }, 18), image({ forme: 'barre', num: num2, den: den2 }, 18)));
 
+  /* colorier : toucher une part, ou glisser le doigt sur plusieurs ; trace : le geste en cours */
+  let plein = new Set(), trace = null;
+  const rang = p => +p.dataset.i;
+  function peins(p, oui) {
+    if (!api.actif() || plein.has(rang(p)) === oui) return;
+    plein[oui ? 'add' : 'delete'](rang(p));
+    p.setAttribute('fill', oui ? FRUIT : CREME);
+    p.setAttribute('aria-checked', oui);
+    ctx.audio.tap();
+  }
+  const sous = e => { const n = document.elementFromPoint(e.clientX, e.clientY), p = n && n.closest('.fo-part'); return p && mur.contains(p) ? p : null; };
+  const GESTES = {
+    pointerdown(e) { trace = { part: sous(e), oui: null }; },
+    pointermove(e) {
+      const p = trace && e.buttons & 1 && sous(e);
+      if (!p || (trace.oui === null && p === trace.part)) return;
+      if (trace.oui === null) { trace.oui = !plein.has(rang(trace.part || p)); if (trace.part) peins(trace.part, trace.oui); }
+      peins(p, trace.oui);
+    },
+    click(e) {
+      const p = e.target.closest('.fo-part'), glisse = trace && trace.oui !== null;
+      trace = null;
+      if (p && !glisse) peins(p, !plein.has(rang(p)));
+    },
+    keydown(e) { const p = e.target.closest('.fo-part'); if (p && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); peins(p, !plein.has(rang(p))); } }
+  };
+  function feuille({ forme, parts, formes }, fini) {
+    const un = k => { const n = i => k * parts + i; return { on: i => plein.has(n(i)),
+      attr: i => (fini ? '' : `class="fo-part" data-i="${n(i)}" role="checkbox" tabindex="0" aria-checked="${plein.has(n(i))}" aria-label="Part ${n(i) + 1}"`) }; };
+    return h('div', { class: ['fo-feuille', formes > 1 && 'is-deux'], role: fini ? 'img' : 'group', on: fini ? {} : GESTES,
+      'aria-label': `${formes > 1 ? `Deux ${forme}s` : `Une ${forme}`} en ${parts} parts, ${fini ? nb1(plein.size) : 'à colorier'}` },
+    Array.from({ length: formes }, (_, k) => h('div', { class: 'fo-image is-' + forme, html: dessin({ forme, den: parts }, formes > 1 ? 46 : 78, un(k)) })));
+  }
+
   function pose(it, r) {
     const d = it.data;
     switch (it.kind) {
+      case 'colorie': return [feuille(d, r), r && ardoise(nb(d.fin))];
       case 'fraction': return [image(d), r && ardoise(nb(r))];
       case 'dessin': return [ardoise(h('span', { class: 'fo-nb is-seul' }, fraction(d.num, d.den)))];
       case 'egales': {
@@ -67,7 +103,8 @@ const scene = api => {
   const dresse = (it, r) => clear(mur).append(...pose(it, r).filter(Boolean));
   return {
     el, target: mur, rich: riche,
-    show(c) { dresse(c.item); },
+    show(c) { plein = new Set(); trace = null; dresse(c.item); },
+    valeur: () => plein.size || '',
     box(node) { mur.querySelector('.fo-trou').replaceWith(node); },
     hint(c) {
       const { kind, data: d } = c.item, b = kind === 'egales' && d.forme === 'trou' && !mur.querySelector('.fo-barres') && barres(d.num, d.den, 0, d.den2);
@@ -81,8 +118,9 @@ const scene = api => {
     cols: c => (c.item.kind === 'dessin' ? 2 : 0),
     done(c) {
       const it = c.item, bon = (it.choices || []).find(x => x.value === it.answer), r = bon ? String(bon.label) : fmtNum(it.answer);
+      if (it.kind === 'colorie' && plein.size !== it.answer) plein = new Set(Array.from({ length: it.answer }, (_, i) => i));      /* montrée : les premières parts */
       dresse(it, F(r));
-      if (!api.reduced()) for (const n of mur.querySelectorAll('.fo-trou.is-right, .fo-croco')) ctx.motion.pop(n, { scale: 1.2, dur: 360 });
+      if (!api.reduced()) for (const n of mur.querySelectorAll('.fo-trou.is-right, .fo-croco, .fo-feuille .fo-image')) ctx.motion.pop(n, { scale: n.matches('.fo-image') ? 1.06 : 1.2, dur: 360 });
     }
   };
 };

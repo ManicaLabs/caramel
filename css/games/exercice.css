@@ -11,6 +11,9 @@
 .ex-pad { display: flex; flex-direction: column; gap: 10px; min-height: 104px; }
 .ex-pad:empty { min-height: 0; }
 .is-pave .ex-help:empty { min-height: 0; }
+/* on manipule dans la scène : elle prend la place ; une fois juste, le bouton s'efface sans que rien ne bouge */
+.is-geste .ex-help:empty, .is-geste .ex-pad { min-height: 0; }
+.is-geste.is-fait .ex-pad { visibility: hidden; }
 .ex .kit-keypad { gap: 0; }
 .ex-choices .choice { min-height: 72px; font-family: var(--font-read); font-size: clamp(1.25rem, 5.6vw, 1.6rem); padding: 6px 8px; }
 .ex-choices.is-lines .choice { min-height: 58px; font-size: clamp(1.08rem, 4.7vw, 1.3rem); line-height: 1.25; padding: 6px 12px; }
@@ -24,6 +27,7 @@
 }
 .ex-tile:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--n-wood); }
 .ex-tile.is-used { opacity: .22; box-shadow: none; transform: translateY(4px); }
+.is-longues { gap: 8px; } .is-longues .ex-tile { min-height: 50px; padding: 6px 13px; font-size: 1.22rem; line-height: 1.2; }      /* des groupes de mots */
 /* ---------- scènes de la v2.16 (js/games/scene.js) : le cadre, le mot en valeur, la fraction empilée, l'auvent ---------- */
 .ex-scene {
   container-type: size; position: relative; flex: 1 1 auto; min-height: 210px; overflow: hidden; isolation: isolate; display: flex; flex-direction: column;
@@ -82,6 +86,7 @@
 }
 @media (orientation: landscape) and (max-height: 560px) {
   .ex { gap: 12px; }
+  .is-geste .ex-main { flex-grow: 1.5; }      /* tout se passe dans la scène : elle prend la largeur */
   .ex-ask { font-size: 1.15rem; }
   .ex-scene { min-height: 0; }
   .ex-help { min-height: 0; }

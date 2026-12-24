@@ -23,6 +23,17 @@
 .fo-image.is-barre { width: min(310px, 96%); }
 .fo-barres { width: min(300px, 96%); display: grid; gap: 7px; padding: 8px; border-radius: 12px; background: #fffdf6; border: 2.4px solid var(--n-outline); }
 .fo-barres .fo-image { width: 100%; }
+/* à colorier : le plus grand possible ; --reste : l'auvent, le comptoir et l'ardoise */
+.fo-feuille { --reste: 176px; width: 100%; display: flex; justify-content: center; align-items: center; gap: 12px; touch-action: none; }
+.fo-feuille .is-tarte { flex: none; width: min(264px, 74cqw, calc(100cqh - var(--reste))); }
+.fo-feuille.is-deux .is-tarte { width: min(210px, 43cqw, calc(100cqh - var(--reste))); }
+.fo-feuille .is-barre { flex: none; width: min(420px, 93cqw, calc((100cqh - var(--reste)) / .42)); }
+.fo-feuille.is-deux:has(.is-barre) { flex-direction: column; }
+.fo-feuille.is-deux .is-barre { width: min(420px, 93cqw, calc((100cqh - var(--reste) - 12px) / .52)); }
+.fo-feuille:has(+ .ex-ardoise) { --reste: 262px; }
+.fo-feuille.is-deux + .ex-ardoise { font-size: clamp(1.15rem, 5.4vw, 1.6rem); padding: 8px 12px; }      /* sans toucher le compagnon */
+.fo-part { cursor: pointer; transition: fill .12s; }
+.fo-part:focus-visible { outline: none; stroke: var(--focus); stroke-width: 5; }
 .fo-signe { font-size: 1.5em; line-height: 1; }
 .fo-choix { display: grid; place-items: center; }
 .fo-choix.is-tarte { width: 96px; margin: 0 auto; }
@@ -40,10 +51,16 @@
   .fo-table { height: 56px; background: linear-gradient(transparent 24px, var(--n-outline) 24px 27px, #ffb98a 27px 34px, #e08a5a 34px 36px, #f2a273 36px); }
   .fo-pet { width: 82px; bottom: 26px; } .fo-presentoir { width: 74px; bottom: 28px; }
   .fo-image.is-tarte { width: 150px; }
+  .fo-feuille { --reste: 126px; } .fo-feuille:has(+ .ex-ardoise) { --reste: 206px; }
+}
+@container (max-height: 350px) and (min-width: 370px) {      /* téléphone couché : l'ardoise à côté des tartes coloriées */
+  .fo-mur:has(> .fo-feuille + .ex-ardoise):has(.is-tarte) { flex-direction: row; }
+  .fo-feuille:has(.is-tarte):has(+ .ex-ardoise) { --reste: 126px; width: auto; } .fo-feuille.is-deux:has(+ .ex-ardoise) .is-tarte { width: 88px; }
 }
 @container (max-height: 270px) {
   .fo-mur { padding: 4px 10px; gap: 6px; } .fo-ardoise { font-size: 1.6rem; line-height: 1.35; } .fo-nb.is-seul { font-size: 1.25em; }
   .is-pave:not(.is-learn) .fo-barres { display: none; }
   .fo-image.is-tarte { width: 118px; }
+  .fo-feuille { --reste: 112px; } .fo-feuille:has(+ .ex-ardoise) { --reste: 164px; }
 }
 @media (max-height: 700px) and (orientation: portrait), (orientation: landscape) and (max-height: 560px) { .fo-choix.is-tarte { width: 62px; } .fo-choix.is-barre { padding: 6px 2px; } }

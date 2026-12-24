@@ -32,6 +32,8 @@
                      (« 3 centaines et 14 dizaines », « 600 + 30 + 5 ») ; valeur d'une part : n × rang.
    rang            : data { n, texte, rang, question: 'chiffre' | 'nombre' } → afficher data.texte.
                      'chiffre' (choix) = le chiffre des dizaines ; 'nombre' (pave) = combien de dizaines en tout.
+   cartes  (tuiles): data { n, sens: 'grand' | 'petit', tuiles } → ranger des cartes-chiffres toutes différentes pour écrire le plus
+                     grand (le plus petit) nombre possible ; answer = les chiffres dans l'ordre ; jamais de zéro devant.
    Clé : 'ma.nombres:<kind>:<nombre>[:<variante>]' ; opts : avoid, kind, locked, muet (voir `moteur`). */
 
 import { A_MAX } from '../../core/levels.js';
@@ -40,7 +42,7 @@ import { spell } from '../../core/numbers-fr.js';
 import { atLevel } from '../calendar.js';
 
 export const axis = 'ma.nombres';
-export const KINDS = Object.freeze(['dictee', 'lettres', 'mots', 'decomp', 'rang']);
+export const KINDS = Object.freeze(['dictee', 'lettres', 'mots', 'decomp', 'rang', 'cartes']);
 
 const N = (at, fam, src, note) => ({ at, fam: axis + ':' + fam, src, note });
 export const NOTIONS = Object.freeze({
@@ -359,6 +361,20 @@ const nombreDe = palier => ({ rng }) => {
     data: { n, texte: fmtNum(n), rang, question: 'nombre' } };
 };
 
+/* le plus grand, le plus petit nombre avec ces chiffres : ce qui compte, c'est la place ; de 3 à 7 cartes selon la taille des nombres */
+const CARTES = { n1000: [3, 3], n10000: [4, 4], n999999: [5, 6], n1e9: [7, 7] };
+const cartes = (de, a) => ({ rng }) => {
+  const grand = rng.chance(0.5), ch = rng.sample([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], rng.int(de, a)).sort((x, y) => (grand ? y - x : x - y));
+  const zero = !ch[0];
+  if (zero) ch.splice(0, 2, ch[1], 0);
+  const n = Number(ch.join('')), sens = grand ? 'grand' : 'petit', prompt = `Avec ces chiffres, écris le plus ${sens} nombre.`;
+  let tuiles;
+  do { tuiles = rng.shuffle(ch.map(String)); } while (tuiles.join('') === String(n));
+  return { id: `${n}:${sens}`, ui: 'tuiles', prompt, answer: ch.map(String), data: { n, sens, tuiles },
+    hint: zero ? 'Un nombre ne commence pas par un zéro. Mets d’abord le plus petit des autres chiffres.' : `C’est à gauche qu’un chiffre vaut le plus : mets-y le plus ${sens}.`,
+    explain: `C’est ${fmtNum(n)} : ${zero ? 'le zéro ne peut pas être devant, alors il vient juste après.' : `les chiffres vont du plus ${grand ? 'grand au plus petit' : 'petit au plus grand'}.`}` };
+};
+
 const GABARITS = Object.keys(PALIERS).flatMap(p => {
   const { max } = PALIERS[p];
   return [
@@ -370,7 +386,8 @@ const GABARITS = Object.keys(PALIERS).flatMap(p => {
       { kind: 'mots', notions: ['lettres', p], w: 1.5, make: mots(PALIERS[p].tire, max) }] : []),
     ...(max > 1000 ? [
       { kind: 'decomp', notions: ['echange', p], make: echange(p) },
-      { kind: 'rang', notions: ['tout', p], w: 1.2, make: nombreDe(p) }] : [])
+      { kind: 'rang', notions: ['tout', p], w: 1.2, make: nombreDe(p) }] : []),
+    ...(CARTES[p] ? [{ kind: 'cartes', notions: ['chiffre', p], w: 1.5, make: cartes(...CARTES[p]) }] : [])
   ];
 }).concat([['lettres20', 1, 20, 20], ['lettres50', 11, 50, 59], ['lettres', 60, 100, 100]].flatMap(([id, de, a, max]) => {
   const tire = rng => rng.int(de, a);

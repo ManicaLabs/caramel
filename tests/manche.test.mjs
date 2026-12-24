@@ -1,12 +1,13 @@
 import { test, assert, memoryStorage } from './_t.mjs';
 import * as store from '../js/core/store.js';
-import { defaultProfile } from '../js/core/profiles.js';
+import { defaultProfile, hasSeen, normalizeProfile } from '../js/core/profiles.js';
 import { createManche } from '../js/core/manche.js';
 import { ensureToday } from '../js/core/session.js';
 import { skillOf, targetB } from '../js/core/adaptive.js';
 import { absLevel, relLevel } from '../js/core/levels.js';
 import { addDays, weekKey } from '../js/core/util.js';
 import { mancheSize } from '../js/games/index.js';
+import * as vocab from '../js/content/fr/vocab.js';
 
 const D = '2026-10-02';
 const T0 = 1759400000000;
@@ -316,6 +317,30 @@ test('lasse (v2.16) : un autre type de question s’il existe, sinon le même, j
   assert.equal(tire([['lire', 'a'], ['placer', 'b']], 'lire'), 'ma.ligne:b');
   assert.equal(tire([['lire', 'a'], ['placer', 'b']]), 'ma.ligne:a');                                  /* sans l'option : comme avant */
   assert.equal(tire([['lire', 'a'], ['placer', 'vue'], ['lire', 'c']], 'lire'), 'ma.ligne:a');       /* l'autre type est déjà vu : le même */
+});
+
+test('un exemple d’abord (v2.17) : notion de l’année ou de la précédente jamais montrée, même type, autre question ; ni compté ni resservi', () => {
+  const jour = '2027-03-02', manche = () => createManche({ gameId: 'jardin', axis: 'fr.vocab', count: 30, seed: 5, today: jour, generators: { 'fr.vocab': vocab } });
+  setup({ classe: 'CE2', skills: { 'fr.vocab': 2.4 }, today: jour });
+  const m = manche();
+  const montres = [];
+  for (let i = 0; i < 30; i++) {
+    const it = m.nextItem(), id = it.notions[0], neuve = !vocab.NOTIONS[id].at.startsWith('CP') && !hasSeen(store.getProfile(), 'ex:' + id);
+    const avant = m.state, ex = m.exemple(it);
+    if (!neuve || montres.length === 2) { assert.equal(ex, null, id); continue; }
+    if (!ex) continue;                                   /* rien d'autre à montrer sur cette notion */
+    assert.ok(ex.kind === it.kind && ex.notions[0] === id && ex.key !== it.key && ex.answer !== it.answer, ex.key);
+    assert.deepEqual(m.state, avant, 'ni compté ni rapporté');
+    assert.ok(hasSeen(store.getProfile(), 'ex:' + id), 'retenu');
+    assert.equal(m.exemple(it), null, 'une seule fois par notion');
+    montres.push(ex.key);
+  }
+  assert.equal(montres.length, 2, 'deux par manche au plus');
+  /* gardé par la sauvegarde ; une notion déjà montrée ne revient pas à la manche suivante */
+  const vus = Object.keys(normalizeProfile(JSON.parse(JSON.stringify(store.getProfile())), D).seen.ex);
+  assert.equal(vus.length, 2);
+  const m2 = manche();
+  for (let i = 0; i < 30; i++) { const it = m2.nextItem(), ex = m2.exemple(it); assert.ok(!ex || !vus.includes(it.notions[0])); }
 });
 
 test('item servi = copie : un item figé du générateur n’est jamais modifié', () => {

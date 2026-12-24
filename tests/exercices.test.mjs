@@ -49,7 +49,8 @@ test('phrases en jetons : mêmes espaces que la banque ; fractions empilées, mi
 }));
 
 test('chaque question a ce que son écran attend', async () => {
-  const UI = { boite: ['choix', 'pave'], formes: ['choix', 'pave'], marche: ['choix', 'phrase'], riviere: ['choix', 'phrase'], cameleon: ['choix'], jardin: ['choix'], radio: ['choix'] };
+  const UI = { boite: ['choix', 'pave', 'tuiles', 'geste'], formes: ['choix', 'pave', 'geste'], marche: ['choix', 'phrase', 'geste'], riviere: ['choix', 'phrase', 'tuiles', 'geste'],
+    cameleon: ['choix', 'geste'], jardin: ['choix', 'geste'], radio: ['choix'] };
   for (const id of NOUVEAUX) {
     let n = 0;
     for await (const it of questions(id)) {

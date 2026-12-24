@@ -16,6 +16,27 @@ export const fraction = (n, d) => h('span', { class: 'ex-frac' }, h('span', { cl
 /* « 3 + 4/10 » → 3 + la fraction empilée ; « 3 704/1 000 » : l'espace fine fait partie du nombre */
 export const riche = s => String(s).split(/(\d[\d\u202F]*\/\d[\d\u202F]*)/).map((x, i) => (i % 2 ? fraction(...x.split('/')) : x));
 
+/* plusieurs mots ou groupes à toucher (« Touche tous les noms. ») : toucher choisit, retoucher enlève ; réponse = rangs « 1,4 » */
+export const rangs = s => String(s).split(',').map(Number);
+export function aCocher(api) {
+  let pris = new Set();
+  const marque = (b, oui) => b.setAttribute('aria-pressed', oui);
+  return {
+    vide() { pris = new Set(); },
+    bouton: (i, cls, t) => h('button', { type: 'button', class: cls, 'data-rang': i, 'aria-pressed': 'false', on: { click: e => {
+      if (!api.actif()) return;
+      pris[pris.has(i) ? 'delete' : 'add'](i);
+      marque(e.currentTarget, pris.has(i));
+      api.ctx.audio.tap();
+    } } }, t),
+    valeur: () => [...pris].sort((a, b) => a - b).join(),
+    /* après une erreur : ce qui est juste reste choisi, le reste s'efface */
+    trie(el, bons) {
+      for (const i of [...pris]) if (!bons.includes(i)) { const b = el.querySelector(`[data-rang="${i}"]`); pris.delete(i); marque(b, false); b.classList.add('is-miss'); b.disabled = true; }
+    }
+  };
+}
+
 /* auvent rayé d'un étal, centré, assez large pour une tablette ; les bords dépassent du cadre */
 export function auvent(couleur) {
   const L = 38, N = 33, W = L * N, bande = (i, y) => `M${i * L},${y}h${L}`;

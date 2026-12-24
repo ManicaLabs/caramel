@@ -27,6 +27,12 @@ test('« déjà vu » : absent = rien vu (profils d’avant la 2.2.1 compris), n
   markSeen(p, 'tour', false);
   markSeen(p, 'game:pommes', false);
   assert.deepEqual(p.seen, { tour: false, games: {} });
+  /* exemples résolus déjà montrés (v2.17) : une notion à la fois */
+  markSeen(p, 'ex:fr.vocab:sens');
+  markSeen(p, 'ex:nimporte quoi');
+  markSeen(p, 'ex:__proto__');
+  assert.deepEqual([hasSeen(p, 'ex:fr.vocab:sens'), hasSeen(p, 'ex:fr.vocab:champ'), hasSeen(p, 'ex:nimporte quoi')], [true, false, false]);
+  assert.deepEqual(normalizeProfile({ ...p, seen: { ...p.seen, ex: { ...p.seen.ex, 'ma.reperes:x': 'oui', '../': true } } }).seen.ex, { 'fr.vocab:sens': true });
   const q = normalizeProfile({ id: 'p2', name: 'Inès', classe: 'CM2', seen: { tour: 'oui', games: { course: true, tables: 1, 'x y': true }, futur: 3 } });
   assert.deepEqual(q.seen, { tour: false, games: { course: true }, futur: 3 }, 'valeurs illisibles ignorées, clés futures gardées');
   assert.equal(hasSeen(null, 'tour'), false);
