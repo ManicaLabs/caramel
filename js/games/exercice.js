@@ -33,6 +33,7 @@ import { GAME_BY_ID, axesOf } from './index.js';
 const NEXT_MIN_MS = 1500, NEXT_MAX_MS = 8000;   /* juste → suivant : la phrase dite, ni trop tôt ni trop tard */
 const BACK_MS = 650;                            /* tuiles mal placées : visibles, puis rendues */
 const CHECK_MS = 260, REVEAL_MS = 420, FINALE_MS = 700;
+const RATTRAPE = 'Cette fois, tu l’as !';                    /* notion manquée plus tôt dans la partie (item.retour) */
 const EXEMPLE = 'Regarde l’exemple.', EXEMPLE_MS = 1400;      /* la question seule, puis sa réponse apparaît */
 const NEW_MS = 400;                             /* question tout juste arrivée : un toucher vise encore l'écran d'avant */
 const READ_MS = 22, SHORT = 90;                 /* juste : temps de lecture par signe ; au-delà de 90 signes, la 1re phrase suffit */
@@ -250,7 +251,7 @@ function createExercice(root, ctx, id, createScene) {
     const from = [grid && grid.button(v), c.pave && c.pave.answer, scene.target].find(x => x && x.isConnected) || scene.el;
     safe(() => ctx.kit.celebrateRight(from, fb.ignored ? 0 : fb.streak | 0));
     if (ctx.applesEl && !reduced()) safe(() => M.flyTo(from, ctx.applesEl, { emoji: '🍎', size: 26, dur: 600, arc: 0.3 }));
-    const msg = ctx.kit.cheer(hinted ? 'helped' : 'right'), txt = it.rightSay || it.explain.length <= SHORT ? it.explain : firstSentence(it.explain);
+    const msg = it.retour && !hinted ? RATTRAPE : ctx.kit.cheer(hinted ? 'helped' : 'right'), txt = it.rightSay || it.explain.length <= SHORT ? it.explain : firstSentence(it.explain);
     bubble([msg + ' ', h('b', null, entiers(F(txt)))], 'good', '🌟');
     ctx.announce(msg + ' ' + F(txt));
     const t0 = now(), my = ++tok, min = NEXT_MIN_MS + (it.rightSay ? 0 : READ_MS * txt.length);

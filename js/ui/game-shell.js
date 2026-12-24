@@ -309,6 +309,7 @@ export default {
           frTypo(c > 1 ? c + ' jours de suite :' : 'Premier jour de ta série :'), ...plus(streakBonus)) });
       }
       if (s.usedFreeze) bonuses.push({ n: 0, el: h('p', { class: 'gs-bonus is-ice' }, ico('❄️'), frTypo('Ton gel de série a protégé ta série !')) });
+      if (s.rattrapees) bonuses.push({ n: 0, el: h('p', { class: 'gs-bonus is-day' }, ico('💪'), frTypo(s.rattrapees > 1 ? s.rattrapees + ' erreurs rattrapées !' : 'Une erreur rattrapée !')) });
       if (s.dayDone && !finale) {
         bonuses.push({ n: dayBonus, el: h('p', { class: 'gs-bonus is-day' }, ico('🗺️'),
           frTypo('Ta balade du jour est finie !'), ...plus(dayBonus)) });

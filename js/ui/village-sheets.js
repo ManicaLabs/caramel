@@ -17,7 +17,7 @@ import { buildingSVG } from './village-art.js';
 import { BUILDINGS, MAX_LEVEL, levelOf } from '../content/village-data.js';
 import { buildable, buildOffer, upgradeOffer } from '../core/village.js';
 import { careOffer, foodOffer } from '../core/care.js';
-import { foodsOf } from '../content/companion-data.js';
+import { MOUNTS, foodsOf } from '../content/companion-data.js';
 import { missingText, dressOf } from './village-plan.js';
 import { wornWord, removedWord, setAvatar, accIcon, partTabs } from './companion.js';
 import { SHOP } from '../content/companion-data.js';
@@ -182,6 +182,24 @@ export function openUpgradeSheet(ctx, id) {
   }
   const sheet = kit.sheet({ title: frTypo('Améliorer : ' + name), content: body, label: 'Améliorer ' + name });
   ctx.speak(o.why === 'max' ? frTypo(name + ' est au niveau maximum !') : frTypo('Améliorer ' + name + '. ' + B.lines[o.next - 1]));
+  return sheet;
+}
+
+/* ---------- Le nom d'un animal (v2.18) : l'animal en grand, son nom à écrire ----------
+   name = le nom que l'enfant lui a déjà donné ('' : aucun) ; ctx.rename(type, texte) l'enregistre et le fête */
+export function openNameSheet(ctx, type, name = '') {
+  const p = ctx.profile();
+  if (!p || !p.companion.owned.includes(type)) return null;
+  const m = MOUNTS[type], title = frTypo('Comment s’appelle ' + (m.g === 'f' ? 'ta ' : 'ton ') + m.noun + ' ?');
+  const pic = h('div', { class: 'vl-dress-pic is-name', 'aria-hidden': 'true' });
+  setAvatar(pic, ctx.avatar(type), { live: !ctx.motionOff() });
+  const input = h('input', { class: 'input vl-name-in', type: 'text', maxlength: '14', value: name, placeholder: 'Écris son nom', 'aria-label': 'Son nom',
+    autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', enterkeyhint: 'done' });
+  const save = () => { ctx.rename(type, input.value); };
+  const sheet = kit.sheet({ title, content: h('div', { class: 'vl-sheet vl-dress' }, pic, input), label: 'Son nom', actions: [{ label: '✓ C’est son nom !', onClick: save }] });
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); save(); sheet.close('action'); } });
+  try { input.focus({ preventScroll: true }); input.select(); } catch (_) {}
+  ctx.speak(title);
   return sheet;
 }
 

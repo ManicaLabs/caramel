@@ -38,7 +38,7 @@ const scene = api => {
     document.body.appendChild(vol);
     const x = b.left + b.width / 2 - a.left - vol.offsetWidth / 2, y = b.top + b.height / 3 - a.top;
     const T = (u, v, s) => `translate(${u}px, ${v}px) scale(${s})`;
-    vol.animate([{ transform: T(0, 0, 1), easing: 'cubic-bezier(.2, .7, .4, 1)' }, { transform: T(x / 2, Math.min(0, y) - 46, 1.12), offset: 0.45, easing: 'cubic-bezier(.6, 0, .8, .4)' }, { transform: T(x, y, 0.5), opacity: 0.2 }], { duration: 560, fill: 'forwards' })
+    vol.animate([{ transform: T(0, 0, 1), easing: 'cubic-bezier(.2, .7, .4, 1)' }, { transform: T(x / 2, Math.min(0, y) - 46, 1.12), offset: 0.45, easing: 'cubic-bezier(.6, 0, .8, .4)' }, { transform: T(x, y, 0.45) }], { duration: 640, fill: 'forwards' })
       .finished.catch(() => {}).then(() => { vol.remove(); ctx.motion.pop(dans, { scale: 1.12, dur: 300 }); });
   }
   const mot = i => phrase.querySelector(`[data-rang="${i}"]`);

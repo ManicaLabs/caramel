@@ -13,7 +13,7 @@
      sens       { word, tokens, mode: 'sens' } : choisir le sens ; { word, sense, mode: 'phrase' } : choisir la phrase
    tokens : [{ t, on?, p? }], une espace entre deux morceaux (jamais d'article élidé avant le mot en valeur).
    opts : avoid (un sujet déjà vu, fruits ou dent, n'est resservi sous aucune forme tant qu'il reste autre chose), kind (type
-   imposé), locked (notions à ne pas utiliser ; ignoré si tout est verrouillé).
+   imposé), notion, locked (notions à ne pas utiliser ; ignoré si tout est verrouillé).
    À FAIRE RELIRE PAR UN ADULTE : chaque ligne des banques (une seule bonne réponse, vérifiable au dictionnaire). */
 
 import { frTypo, clamp, slug, capFirst, frList } from '../../core/util.js';
@@ -695,10 +695,9 @@ Object.freeze(BANK);
 /* ================= TIRAGE ================= */
 const EPS = 1e-9;
 export function gen(A, rng, opts = {}) {
-  const { kind, avoid = [], locked = [] } = opts || {}, vues = new Set(avoid), fermees = new Set(locked);
-  const demandees = KINDS.includes(kind) ? BANK.filter(e => e.kind === kind) : BANK;
-  let pool = demandees.filter(e => !fermees.has(e.notion));
-  if (!pool.length) pool = demandees;                                  /* tout est verrouillé : on ignore le verrou */
+  const { kind, notion, avoid = [], locked = [] } = opts || {}, vues = new Set(avoid), fermees = new Set(locked);
+  const garde = (l, f) => { const r = l.filter(f); return r.length ? r : l; };      /* un filtre qui ne laisse rien est ignoré */
+  let pool = garde(garde(garde(BANK, e => e.kind === kind), e => e.notion === notion), e => !fermees.has(e.notion));
   /* type demandé avant son arrivée : servi à son arrivée */
   const top = Math.max(clamp(Number(A) || 0, 0, A_MAX), Math.min(...pool.map(e => e.A)));
   pool = pool.filter(e => e.A <= top + EPS);

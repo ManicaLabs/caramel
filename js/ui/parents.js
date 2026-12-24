@@ -52,7 +52,7 @@ import { totalStars } from '../core/economy.js';
 import { GAMES, gamesFor, axesOf } from '../games/index.js';
 import { hasGenerator, loadGenerator } from '../content/index.js';
 import { RYTHMES, RYTHME_LABEL, PERIOD_MONTHS, LATER, rythmeOf, activeLater, laterStreak, release as releaseLater,
-  setParentFamily, yearFamilies, family as calFamily, useGenerator, parentState } from '../content/calendar.js';
+  setParentFamily, yearFamilies, notion as calNotion, family as calFamily, useGenerator, parentState } from '../content/calendar.js';
 import { MOUNTS } from '../content/companion-data.js';
 import * as notifs from '../core/notifs.js';
 import * as kit from './kit.js';
@@ -798,7 +798,14 @@ function progressBlocks(p) {
   const out = [briefCard(p, { fresh, playedAny, classe })];
   if (playedAny || (Number(p.stats && p.stats.sessions) || 0) > 0) out.push(statsCard(p));
   if (!fresh) out.push(radarsCard(p), axisTable(p));
-  out.push(mclmCard(p), reviewCard(p), yearCard(p));
+  const revoir = reviewCard(p);
+  out.push(mclmCard(p), revoir, yearCard(p));
+  /* v2.18 : le nom des notions vient des générateurs ; une fois chargés, « En bref » et « À revoir » les affichent */
+  loadCalendarGenerators(classe).then(() => {
+    if (!revoir.isConnected || !weakNotions(p).length || revoir.querySelector('.is-notions')) return;
+    out[0].replaceWith(briefCard(p, { fresh, playedAny, classe }));
+    revoir.replaceWith(reviewCard(p));
+  });
   return out;
 }
 
@@ -887,7 +894,7 @@ function briefCard(p, { fresh, playedAny, classe }) {
   }
   card.appendChild(h('dl', { class: 'pa-brief-list' }, rows));
   /* quoi faire : les éléments à revoir, ensemble */
-  const nRev = ['ma.faits', 'fr.conjug', 'fr.fluence'].reduce((s, k) => s + weakKeys(p, k, 12).length, 0);
+  const nRev = ['ma.faits', 'fr.conjug', 'fr.fluence'].reduce((s, k) => s + weakKeys(p, k, 12).length, weakNotions(p).length);
   if (nRev) {
     card.appendChild(h('button', { type: 'button', class: 'btn white pa-brief-go', on: { click: () => {
       audio.tap();
@@ -1245,8 +1252,11 @@ function mclmCard(p) {
 }
 
 /* ---------- à revoir (Leitner : boîte 1, et boîte 2 si déjà manqué ; leitner.weakKeys) ---------- */
+/* notions manquées dans les autres jeux (v2.18, js/core/manche.js), une fois par famille */
+const weakNotions = p => [...new Set(weakKeys(p, '', Infinity).map(calNotion).filter(Boolean).map(n => n.fam))].slice(0, 12);
 function reviewCard(p) {
   const groups = [
+    { title: 'Notions', keys: weakNotions(p), fmt: k => frTypo((calFamily(k) || {}).adult || ''), cls: ' is-notions' },
     { title: 'Tables et calculs', keys: weakKeys(p, 'ma.faits', 12), fmt: k => factLabel(k) },
     { title: 'Conjugaison', keys: weakKeys(p, 'fr.conjug', 12), fmt: k => conjLabel(k) },
     { title: 'Mots de lecture', keys: weakKeys(p, 'fr.fluence', 12), fmt: k => wordLabel(p, k), read: true }
@@ -1256,10 +1266,10 @@ function reviewCard(p) {
     h('h3', { class: 'pa-h3', tabindex: '-1' }, h('span', { 'aria-hidden': 'true' }, '🔁 '), 'À revoir'),
     h('p', { class: 'pa-note' }, any
       ? frTypo('Ce que ' + p.name + ' a eu du mal à retrouver ces derniers jours. Ces éléments reviennent tout seuls dans les jeux (répétition espacée) ; vous pouvez aussi les reprendre ensemble.')
-      : frTypo('Rien à revoir pour l’instant. Les tables, formes verbales et mots difficiles apparaîtront ici au fil des parties.')));
+      : frTypo('Rien à revoir pour l’instant. Les notions, tables, formes verbales et mots difficiles apparaîtront ici au fil des parties.')));
   for (const g of groups) {
     if (!g.keys.length) continue;
-    card.appendChild(h('div', { class: 'pa-rev' },
+    card.appendChild(h('div', { class: 'pa-rev' + (g.cls || '') },
       h('h4', { class: 'pa-rev-t' }, g.title),
       h('ul', { class: 'pa-chips' }, g.keys.map(k => h('li', { class: 'pa-chip' + (g.read ? ' read' : '') }, g.fmt(k))))));
   }

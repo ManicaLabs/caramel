@@ -342,6 +342,7 @@ export function allFamilies(axis) { return [...FAMILIES.values()].filter(f => !a
 /* notion d'une clé Leitner (générateur déclaré) ou null */
 export function notionOfKey(key) {
   const k = String(key || '');
+  if (NOTIONS.has(k)) return k;                        /* v2.18 : une notion manquée est suivie sous son propre nom */
   const fn = KEY_MAPPERS.get(k.split(':')[0]);
   if (!fn) return null;
   try { const id = fn(k); return typeof id === 'string' && NOTIONS.has(id) ? id : null; } catch (_) { return null; }

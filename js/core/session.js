@@ -145,7 +145,9 @@ export function planDay(profile, today = dayStr()) {
     w: axisWeight(profile, c.axis, today),
     unseen: daysUnseen(profile, c.axis, today),
     unseenLevel: daysUnseenAtLevel(profile, c.axis, today),
-    due: LEITNER_AXES.includes(c.axis) ? dueCount(profile, c.axis, today) : c.dueOf ? Math.max(0, Number(c.dueOf(profile, today)) || 0) : 0
+    /* v2.18 : une notion manquée à revoir (js/core/manche.js) compte double : deux valent un bloc ; les mots de la course n'en font pas partie */
+    due: c.dueOf ? Math.max(0, Number(c.dueOf(profile, today)) || 0)
+      : c.axis === 'fr.fluence' ? 0 : dueCount(profile, c.axis, today) * (LEITNER_AXES.includes(c.axis) ? 1 : 2)
   }));
   const byWeight = (a, b) => desc(a.w, b.w) || asc(a.theta, b.theta) || a.i - b.i;
   const block = (kind, c, offset = 0) =>

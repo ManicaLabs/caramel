@@ -15,7 +15,7 @@ import {
   careBonus, dayCount, plotsOpen, upgradePrice, ZONES, zoneIndex, zoneOf
 } from '../js/content/village-data.js';
 import { plotStates, buildable, buildOffer, build, upgradeOffer, upgrade, cheatOf, unlockAll, giftApples } from '../js/core/village.js';
-import { normVillage, normalizeProfile, defaultProfile, switchActive, wearOn, wornOf } from '../js/core/profiles.js';
+import { normVillage, normalizeProfile, defaultProfile, switchActive, wearOn, wornOf, petNameOf, renamePet } from '../js/core/profiles.js';
 import { dressOf } from '../js/ui/village-plan.js';
 import { mountSVG } from '../js/ui/mount-svg.js';
 import { buildingSVG, ART_IDS, PLOT_ART } from '../js/ui/village-art.js';
@@ -625,6 +625,40 @@ test('tenue : câblage (mountTap et « Il me suit » passent par switchActive ; 
     const svg = mountSVG(t, ['foulard', 'chapeau', 'lunettes', 'selle', 'noeud'], 100, '', {});
     assert.match(svg, /acc-chapeau/, t); assert.match(svg, /acc-foulard/, t);
   }
+});
+
+/* ---------- v2.18 : le nom de chaque animal ---------- */
+test('nom : chacun garde le sien quand on change d’animal ; sans nom choisi, celui de l’espèce', () => {
+  const p = tkid({ name: 'Caramel' }), c = p.companion;
+  assert.deepEqual(['pony', 'cat', 'lion', 'dodo'].map(t => petNameOf(c, t)), ['Caramel', 'Chat', 'Lion', '']);
+  assert.equal('names' in c, false, 'rien à garder tant que personne n’est nommé');
+  assert.equal(renamePet(c, 'cat', '  Moustache '), 'Moustache');
+  assert.deepEqual([c.name, c.names], ['Caramel', { cat: 'Moustache' }], 'nommer le chat ne touche pas l’actif');
+  switchActive(c, 'cat'); assert.deepEqual([c.name, c.names], ['Moustache', { pony: 'Caramel' }]);
+  switchActive(c, 'lion'); assert.deepEqual([c.name, c.names], ['Lion', { pony: 'Caramel', cat: 'Moustache' }]);
+  assert.equal(renamePet(c, 'lion', 'Simba'), 'Simba'); assert.equal(c.name, 'Simba');
+  switchActive(c, 'pony'); assert.deepEqual([c.name, c.names], ['Caramel', { cat: 'Moustache', lion: 'Simba' }]);
+  assert.deepEqual(normalizeProfile(JSON.parse(JSON.stringify(p))).companion.names, c.names, 'une sauvegarde relue garde les noms');
+  assert.equal(renamePet(c, 'cat', '   '), 'Chat'); assert.deepEqual(c.names, { lion: 'Simba' }, 'vide : il reprend le nom de son espèce');
+  renamePet(c, 'lion', ''); assert.equal('names' in c, false);
+  assert.equal(renamePet(c, 'pony', ''), 'Poney'); assert.equal(c.name, 'Poney');
+  for (const t of ['koala', 'dodo', '__proto__']) assert.equal(renamePet(c, t, 'Zou'), null, t + ' : pas à l’enfant');
+});
+test('nom : 14 signes au plus, jamais d’accolades ; sauvegarde hostile nettoyée ; tous les noms d’espèce tiennent', () => {
+  const c = tkid().companion;
+  assert.equal(renamePet(c, 'cat', '{N}abcdefghijklmnopqrstuvwxyz').length, 14); assert.doesNotMatch(c.names.cat, /[{}]/);
+  const load = names => normalizeProfile({ ...defaultProfile({ id: 'k', name: 'Zoé', classe: 'CE1' }), companion: { type: 'cat', name: 'Félix', owned: ['pony', 'cat', 'lion'], names } }).companion;
+  const h = load(JSON.parse('{"__proto__":"A","constructor":"B","cat":"C","koala":"D","dodo":"E","lion":7,"pony":" {Tonnerre}\\u0007 "}'));
+  assert.deepEqual([h.name, h.names], ['Félix', { pony: 'Tonnerre' }]);
+  for (const bad of ['oui', 5, [], null, { pony: '' }, { pony: 'Poney' }]) assert.equal('names' in load(bad), false);
+  for (const t of ALL) assert.equal(petNameOf({ type: 'x' }, t).length <= 14, true, t);
+});
+test('nom : au village (bulle, étiquette, feuille) et à la boutique, chaque animal a SON nom et SA tenue', () => {
+  const V = SRC('js/ui/village.js'), SH = SRC('js/ui/village-sheets.js'), C = SRC('js/ui/companion.js');
+  assert.match(bubbleFor({ type: 'cat', count: 2, name: 'Moustache' }).text, /Moi, c’est Moustache/); assert.match(bubbleFor({ type: 'cat', count: 2 }).text, /Moi, c’est Chat/);
+  assert.match(V, /openNameSheet/); assert.match(V, /renamePet\(pp\.companion, type, value\)/); assert.match(SH, /maxlength: '14'/);
+  assert.match(C, /avatarSVG\(t, wornOf\(c, t\), 58/, 'boutique : pas la tenue de l’actif sur tous');
+  assert.match(C, /type: trying\.id, equip: [^\n]*wornOf\(c, trying\.id\)/, 'essayer un animal : sans la tenue de l’actif');
 });
 
 test('cheatcode POMME1000 : 1 000 pommes de plus à chaque fois, sans fausser les classements de la semaine', () => {

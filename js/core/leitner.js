@@ -1,7 +1,8 @@
 /* ============ RÉPÉTITION ESPACÉE : LEITNER À 5 BOÎTES (CDC v2 §7.5) ============
    Module pur. profile.leitner = { '<axe>:<contenu>': { b, due, seen, ok, last } } ;
    clés : 'ma.faits:7x8' (facteurs triés), 'ma.faits:add:7+8', 'fr.conjug:prendre|present|3p',
-   'fr.fluence:<mot normalisé>'.
+   'fr.fluence:<mot normalisé>' ; v2.18 : 'fr.vocab:contraire', l'identifiant d'une notion entière (js/core/manche.js),
+   suivie seulement une fois manquée.
    Boîte b → prochaine révision dans INTERVALS[b − 1] jours. « Juste » = du premier coup, sans aide :
    nouvelle clé juste → boîte 2, fausse → boîte 1 ; clé connue juste → boîte + 1 (max 5), fausse → boîte 1. */
 

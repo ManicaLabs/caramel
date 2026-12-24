@@ -58,7 +58,7 @@ import * as audio from '../core/audio.js';
 import { CRIES } from '../content/cries.js';
 import * as motion from '../core/motion.js';
 import { MOUNTS, SHOP, SHOP_PARTS, PET, FOOD_BY_ID, foodsOf, foodLine, coatOf, inWater } from '../content/companion-data.js';
-import { fillTemplate, sanitizeName, DEFAULT_HERO, switchActive } from '../core/profiles.js';
+import { fillTemplate, sanitizeName, DEFAULT_HERO, switchActive, wornOf, petNameOf } from '../core/profiles.js';
 import { addApples } from '../core/economy.js';
 import { gaugesAt, settle, foodOffer, feed, careOffer, doCare } from '../core/care.js';
 import { playState, napOrNight } from '../core/playtime.js';
@@ -510,7 +510,7 @@ export function renderCompanionCard(container, opts = {}) {
   function lookProfile(p) {
     if (!p || !trying || !p.companion) return p;
     const c = p.companion;
-    if (trying.kind === 'mount') return Object.assign({}, p, { companion: Object.assign({}, c, { type: trying.id }) });
+    if (trying.kind === 'mount') return Object.assign({}, p, { companion: Object.assign({}, c, { type: trying.id, equip: Object.assign({}, c.equip, { worn: wornOf(c, trying.id) }) }) });
     const it = SLOT_ITEM(trying.id);
     if (!it) return p;
     const worn = ((c.equip && c.equip.worn) || []).filter(x => { const o = SLOT_ITEM(x); return o && o.slot !== it.slot; }).concat(it.id);
@@ -880,13 +880,14 @@ export function renderCompanionCard(container, opts = {}) {
       const tried = !!(trying && trying.kind === 'mount' && trying.id === t);
       const can = apples >= m.price;
       const price = sel ? chosenWord(t) + ' ✓' : owned ? 'choisir' : m.price + ' 🍎';
-      const label = m.label + (sel ? ', ' + chosenWord(t) : owned ? ', à choisir'
+      const nm = owned ? petNameOf(c, t) : m.label;
+      const label = (nm === m.label ? nm : nm + ', ' + m.noun) + (sel ? ', ' + chosenWord(t) : owned ? ', à choisir'
         : ', ' + m.price + ' pommes' + (can ? '' : ' (pas assez de pommes)') + (hero ? (tried ? ', en essai' : ' : touche pour l’essayer') : ''));
       const ico = h('span', { class: 'cc-mount-pic' });
       /* phase : les montures de la liste ne respirent pas en même temps */
-      setAvatar(ico, avatarSVG(t, c.equip.worn, 58, '', { stage: stageOf(p), phase: i * 1.3 }), { live: false });
+      setAvatar(ico, avatarSVG(t, wornOf(c, t), 58, '', { stage: stageOf(p), phase: i * 1.3 }), { live: false });
       const tap = hero && !owned ? () => tryOn('mount', t) : () => mountTap(t);
-      mountGrid.appendChild(item(sel ? 'worn' : owned ? 'owned' : tried ? 'trying' : can ? 'can' : 'cant', ico, m.label, price, label, tap, sel || tried));
+      mountGrid.appendChild(item(sel ? 'worn' : owned ? 'owned' : tried ? 'trying' : can ? 'can' : 'cant', ico, nm, price, label, tap, sel || tried));
     });
     refocus(mountGrid, back);
   }

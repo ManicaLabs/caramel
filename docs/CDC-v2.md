@@ -338,7 +338,7 @@ Un seul téléphone ou une seule tablette pour plusieurs enfants : chacun garde 
     "snapshots": [], "leitner": {}, "history": [], "mclm": [],
     "settings": { "sessionMin": 15, "timers": false, "sound": true, "motion": "full" } } } }
 ```
-`history[]` est plafonné à 500 entrées. `radio` (v2.16, facultatif) : les 8 dernières histoires entendues à Radio Ferme, évitées les fois suivantes. `seen.ex` (v2.17, facultatif) : les notions dont l'exemple résolu a été montré.
+`history[]` est plafonné à 500 entrées. `radio` (v2.16, facultatif) : les 8 dernières histoires entendues à Radio Ferme, évitées les fois suivantes. `seen.ex` (v2.17, facultatif) : les notions dont l'exemple résolu a été montré. `companion.names` (v2.18, facultatif) : `{ espèce: nom }` des animaux qui ne sont pas l'actif. `leitner` accepte depuis la v2.18 l'identifiant d'une notion comme clé.
 
 ### 13.2 Algorithme (au boot, si `caramel-v3` est absent)
 1. Lire `caramel-save-v2` (v11), sinon `caramel-progress-v1` (v1-v10).
@@ -437,6 +437,20 @@ docs/CDC-v2.md
 5. Avant le push : précache, check, `node tools/voix.mjs --check`, version, mise à jour de ce CDC (§18).
 
 ## 18. Journal de livraison
+
+### v2.18.0 (24/12/2026) — l'erreur qu'on rattrape, un nom pour chaque animal
+**Demandes du parent** : « continue d'améliorer ces jeux » ; « on doit pouvoir donner un nom différent à nos animaux depuis le village » ; « dans la boutique je vois tous les animaux avec les effets de mon animal principal, c'est faux ».
+
+**L'erreur qu'on rattrape** (jeux pour apprendre, sauf Radio Ferme, les tables et la conjugaison qui ont déjà leur révision)
+- Une notion manquée revient deux questions plus loin, avec une autre question. Réussie du premier coup : « Cette fois, tu l'as ! » ; le bilan compte les erreurs rattrapées. Deux retours par partie au plus, jamais en défi.
+- Elle revient ensuite 1, 2, 4, 8 puis 16 jours après, tant qu'elle n'est pas acquise. La balade du jour lui garde une place.
+- Espace parents, « À revoir » : un groupe « Notions » les nomme.
+
+**Un nom pour chaque animal** : au village, toucher un animal puis « ✏️ Son nom ». Son nom s'affiche sous lui, dans sa bulle, à la boutique, et à l'accueil quand il suit l'enfant. Un animal jamais nommé porte le nom de son espèce ; celui qui suivait l'enfant garde le sien.
+
+**Boutique** : chaque animal y porte sa propre tenue ; un animal qu'on essaie arrive sans les habits du principal.
+
+**Corrections** : au Jardin des mots, les fleurs ne se rouvrent plus toutes à chaque réponse ; au Marché aux mots, le mot reste visible jusque dans son panier.
 
 ### v2.17.0 (24/12/2026) — faire, et pas seulement choisir
 **Demande du parent** : « continue d'améliorer ces jeux », après la 2.16. Radio Ferme n'a pas bougé : la famille la relit.

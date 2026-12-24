@@ -327,9 +327,31 @@ export function wornOf(c, type) {
   if (type === c.type) return Array.isArray(e.worn) ? e.worn : [];
   return isObj(e.looks) && has(e.looks, type) && Array.isArray(e.looks[type]) ? e.looks[type] : [];
 }
-/* change l'animal actif : l'ancien range sa tenue dans looks, le nouveau reprend la sienne (ou rien) */
+/* le nom de chaque animal (v2.18), rangé comme la tenue : companion.name = le nom de l'actif, lu partout ;
+   companion.names = { espèce: nom } = celui des autres. Sans nom choisi, un animal porte celui de son espèce (« Chat »). */
+export function petNameOf(c, type) {
+  const own = !isObj(c) ? '' : type === c.type ? c.name : isObj(c.names) && has(c.names, type) ? c.names[type] : '';
+  return String(own || '').trim() || (has(MOUNTS, type) ? MOUNTS[type].label : '');
+}
+function keepName(c, type, name) {
+  const names = isObj(c.names) ? c.names : {};
+  if (name && name !== MOUNTS[type].label) names[type] = name; else delete names[type];
+  if (Object.keys(names).length) c.names = names; else delete c.names;
+}
+/* nomme un animal possédé (vide : il reprend le nom de son espèce) → son nom, null s'il n'est pas à l'enfant */
+export function renamePet(c, type, value) {
+  if (!isObj(c) || !has(MOUNTS, type) || !Array.isArray(c.owned) || !c.owned.includes(type)) return null;
+  const name = sanitizeName(value, MOUNTS[type].label);
+  if (type === c.type) c.name = name; else keepName(c, type, name);
+  return name;
+}
+/* change l'animal actif : l'ancien range son nom et sa tenue, le nouveau reprend les siens (ou rien) */
 export function switchActive(c, t) {
   if (!isObj(c) || !has(MOUNTS, t) || t === c.type) return false;
+  const name = petNameOf(c, t);
+  if (has(MOUNTS, c.type)) keepName(c, c.type, c.name);
+  keepName(c, t, '');
+  c.name = name;
   const e = c.equip = isObj(c.equip) ? c.equip : { owned: [], worn: [] };
   const looks = isObj(e.looks) ? e.looks : {};
   const worn = Array.isArray(e.worn) ? e.worn : [];
@@ -382,10 +404,21 @@ function normCompanion(c) {
   }
   const equip = withExtras({ owned: eqOwned, worn, ...(Object.keys(looks).length ? { looks } : {}) }, e);
   if (!Object.keys(looks).length) delete equip.looks;
+  /* v2.18 : le nom des animaux qui ne sont PAS l'actif ; absent si aucun n'en a reçu */
+  const names = {};
+  if (isObj(c.names)) {
+    for (const [t, n] of Object.entries(c.names)) {
+      if (BAD_KEYS.has(t) || !has(MOUNTS, t) || t === type || !owned.includes(t) || typeof n !== 'string') continue;
+      const s = sanitizeName(n, '');
+      if (s && s !== MOUNTS[t].label) names[t] = s;
+    }
+  }
+  const named = Object.keys(names).length > 0;
   const pet = isObj(c.pet) ? c.pet : {};
-  return withExtras({
+  const out = withExtras({
     type,
     name: sanitizeName(c.name, DEFAULT_MOUNT_NAME),
+    ...(named ? { names } : {}),
     owned,
     equip,
     pet: withExtras({
@@ -399,6 +432,8 @@ function normCompanion(c) {
     stage: clamp(int(c.stage, 1), 1, 3),
     minutes: Math.max(0, num(c.minutes, 0))
   }, c);
+  if (!named) delete out.names;
+  return out;
 }
 
 function normWallet(w) {

@@ -34,7 +34,7 @@
                      'chiffre' (choix) = le chiffre des dizaines ; 'nombre' (pave) = combien de dizaines en tout.
    cartes  (tuiles): data { n, sens: 'grand' | 'petit', tuiles } → ranger des cartes-chiffres toutes différentes pour écrire le plus
                      grand (le plus petit) nombre possible ; answer = les chiffres dans l'ordre ; jamais de zéro devant.
-   Clé : 'ma.nombres:<kind>:<nombre>[:<variante>]' ; opts : avoid, kind, locked, muet (voir `moteur`). */
+   Clé : 'ma.nombres:<kind>:<nombre>[:<variante>]' ; opts : avoid, kind, notion, locked, muet (voir `moteur`). */
 
 import { A_MAX } from '../../core/levels.js';
 import { capFirst, clamp, fmtNum, frList, frTypo } from '../../core/util.js';
@@ -94,11 +94,11 @@ export function moteur(axe, notions, gabarits) {
   });
   const garde = (liste, ok) => { const r = liste.filter(ok); return r.length ? r : liste; };
   return (A, rng, opts) => {
-    const { avoid, kind, locked, muet } = opts || {};
+    const { avoid, kind, notion, locked, muet } = opts || {};
     const servies = new Set(avoid || []), verrou = new Set(locked || []);
     const sujets = new Set([...servies].map(k => String(k).split(':')[2]));
     const a = clamp(Number(A) || 0, 0, A_MAX);
-    let ok = garde(garde(muet ? garde(G, g => !g.oral) : G, g => g.kind === kind), g => !g.ids.some(id => verrou.has(id)));
+    let ok = garde(garde(garde(muet ? garde(G, g => !g.oral) : G, g => g.kind === kind), g => g.ids[0] === notion), g => !g.ids.some(id => verrou.has(id)));
     const bas = Math.min(...ok.map(g => g.lo));
     ok = ok.filter(g => g.lo <= Math.max(a, bas) + 1e-9);
     const ici = Math.min(Math.max(a, bas), Math.max(...ok.map(g => g.lo)) + 0.5);

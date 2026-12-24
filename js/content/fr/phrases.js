@@ -283,7 +283,7 @@ export function tirer(specs, A, rng, opts, poids) {
   const o = opts || {}, a = niveau(A), avoid = new Set(o.avoid || []), locked = new Set(o.locked || []);
   const garde = (liste, test) => { const l = liste.filter(test); return l.length ? l : liste; };
   const vus = new Set([...avoid].map(cle => String(cle).split(':')[2]));
-  let l = garde(specs, s => s.kind === o.kind);
+  let l = garde(garde(specs, s => s.kind === o.kind), s => s.notions[0] === o.notion);
   l = garde(l, s => !s.notions.some(n => locked.has(n)));
   const haut = Math.max(a, l.reduce((m, s) => Math.min(m, s.L), Infinity)) + 1e-9;
   l = l.filter(s => s.L <= haut);

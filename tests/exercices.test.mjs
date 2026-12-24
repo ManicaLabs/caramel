@@ -13,6 +13,16 @@ import { OBJETS } from '../js/content/maths/denombrer.js';
 import { makeRng } from '../js/core/rng.js';
 import { frTypo } from '../js/core/util.js';
 
+/* v2.18 : une notion manquée se redemande (js/core/manche.js) */
+test('exercices : chaque générateur sait poser une notion précise', async () => {
+  for (const id of ['boite', 'formes', 'marche', 'riviere', 'cameleon', 'jardin']) for (const axis of axesOf(GAMES.find(g => g.id === id))) {
+    const G = await loadGenerator(axis), rng = makeRng('notion|' + axis), vues = new Set();
+    for (const A of [1, 2, 3, 4, 5]) for (let i = 0; i < 60; i++) vues.add(G.gen(A, rng, {}).notions[0]);
+    assert.ok(vues.size >= 7, axis);
+    for (const notion of vues) for (let i = 0; i < 3; i++) assert.equal(G.gen(5, rng, { notion }).notions[0], notion);
+  }
+});
+
 const NOUVEAUX = ['boite', 'formes', 'marche', 'riviere', 'cameleon', 'jardin', 'radio'];
 /* document minimal pour util.h() : ce qui est écrit, dans l'ordre */
 const el = tag => ({ tag, kids: [], className: '', style: {}, dataset: {}, setAttribute() {}, addEventListener() {}, appendChild(k) { this.kids.push(k); return k; } });

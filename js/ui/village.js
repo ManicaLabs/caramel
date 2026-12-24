@@ -49,10 +49,10 @@ import { readAloud, speak as voiceSpeak, hush as voiceHush } from './voice.js';
 import * as vp from './village-plan.js';
 import { buildingSVG } from './village-art.js';
 import { landHTML } from './village-land.js';
-import { openBuildSheet, openBuildingSheet, openUpgradeSheet, openDressSheet } from './village-sheets.js';
+import { openBuildSheet, openBuildingSheet, openUpgradeSheet, openDressSheet, openNameSheet } from './village-sheets.js';
 import * as vcore from '../core/village.js';
 import { doCare, feed } from '../core/care.js';
-import { switchActive, wearOn, wornOf } from '../core/profiles.js';
+import { switchActive, wearOn, wornOf, petNameOf, renamePet } from '../core/profiles.js';
 import { BUILDINGS, KIND_BUILDING, isPlotId, levelOf, plotOfBuilding, zoneOf } from '../content/village-data.js';
 
 const SCALE_MAX = 1.6;                                       /* plus gros que ça, les bâtiments deviendraient énormes (tablette, bureau) */
@@ -316,14 +316,13 @@ const VILLAGE = {
       a.drawnActive = a.active;
       a.drawnLook = wornOf(q.companion, a.type).join(',');
     }
-    function petLabel(a, q) {
-      const m = MOUNTS[a.type];
-      return a.active ? '⭐' + NBSP + nameOf(q) : m.label;
-    }
+    /* le nom que l'enfant lui a donné ('' : il porte encore celui de son espèce) */
+    const ownName = (type, q = profile()) => { const n = petNameOf(q && q.companion, type); return n === MOUNTS[type].label ? '' : n; };
+    const petLabel = (a, q) => (a.active ? '⭐' + NBSP : '') + petNameOf(q.companion, a.type);
     function petAria(a, q) {
-      const m = MOUNTS[a.type];
+      const m = MOUNTS[a.type], own = ownName(a.type, q);
       return a.active ? frTypo(nameOf(q) + ', ' + m.noun + ' qui te suit partout. Touche pour dire bonjour.')
-        : frTypo(m.label + ' : touche pour dire bonjour, puis choisis ' + (m.g === 'f' ? 'si elle' : 's’il') + ' te suit.');
+        : frTypo((own ? own + ', ' + m.noun : m.label) + ' : touche pour dire bonjour, puis choisis ' + (m.g === 'f' ? 'si elle' : 's’il') + ' te suit.');
     }
     const where = (x, y) => `translate(calc(var(--u) * ${x.toFixed(1)}px), calc(var(--u) * ${y.toFixed(1)}px)) translate(-50%, -100%)`;
     const put = (a, x, y, zone) => {
@@ -436,7 +435,7 @@ const VILLAGE = {
       audio.cry(CRIES[a.type]);
       try { motion.pop(a.inner, { scale: 1.14, dur: 380 }); } catch (_) {}
       try { if (a.life) a.life.react('tap'); } catch (_) {}
-      const b = vp.bubbleFor({ type: a.type, active: a.active, count: my.pets.size, asleep: my.bed });
+      const b = vp.bubbleFor({ type: a.type, active: a.active, count: my.pets.size, asleep: my.bed, name: ownName(a.type, q) });
       showBubble(a, b, kbd);
       if (b.hint === 'boutique') {
         const shop = bldBox.querySelector('[data-b="boutique"]');
@@ -453,9 +452,13 @@ const VILLAGE = {
         btn.addEventListener('click', () => follow(a, el, txt, btn));
         el.appendChild(btn);
       }
-      const dress = h('button', { type: 'button', class: 'vl-dress-btn', 'aria-label': 'Habiller ' + (a.active ? nameOf(profile()) : MOUNTS[a.type].noun) }, '🎀 Habiller');
-      dress.addEventListener('click', () => { audio.tap(); closeBubble(); my.returnTo = a.el; try { a.el.focus({ preventScroll: true }); } catch (_) {} my.sheet = openDressSheet(ctx, a.type, a.active ? nameOf(profile()) : '') || null; });
-      el.appendChild(dress);
+      const small = (label, aria, open) => {
+        const s = h('button', { type: 'button', class: 'vl-dress-btn', 'aria-label': aria }, label);
+        s.addEventListener('click', () => { audio.tap(); closeBubble(); my.returnTo = a.el; try { a.el.focus({ preventScroll: true }); } catch (_) {} my.sheet = open(ctx, a.type, ownName(a.type)) || null; });
+        return s;
+      };
+      const who = ownName(a.type) || MOUNTS[a.type].noun;
+      el.appendChild(h('div', { class: 'vl-bubble-row' }, small('🎀 Habiller', 'Habiller ' + who, openDressSheet), small('✏️ Son nom', 'Changer son nom : ' + who, openNameSheet)));
       board.appendChild(el);
       my.bubble = { a, el };
       placeBubble(a, el);
@@ -465,7 +468,7 @@ const VILLAGE = {
     function placeBubble(a, el) {
       const u = my.u || 1, L = my.L;
       const w = (vp.ANIMAL_W[a.active ? 'active' : 'other']);
-      const halfW = Math.min(120, board.clientWidth * 0.34) / u;
+      const halfW = Math.min(136, board.clientWidth * 0.38) / u;      /* la moitié de sa largeur (max-width de .vl-bubble) */
       const x = Math.max(halfW + 4, Math.min(L.VW - halfW - 4, a.x));
       const above = a.y - w * 0.84 - 10 > 78;
       el.classList.toggle('is-below', !above);
@@ -568,6 +571,15 @@ const VILLAGE = {
         let r = null;
         store.mutateProfile(pp => { r = wearOn(pp.companion, type, id); });
         return r;
+      },
+      rename(type, value) {
+        let n = null;
+        store.mutateProfile(pp => { n = renamePet(pp.companion, type, value); });
+        if (!n) return;
+        const a = my.pets.get(type);
+        try { audio.success(2); audio.cry(CRIES[type]); } catch (_) {}
+        if (a) { try { motion.sparkle(a.el, { count: 9 }); if (a.life) a.life.react('tap'); } catch (_) {} }
+        sayOut(a && a.active ? 'Je m’appelle ' + n + ' !' : 'Bonjour ' + n + ' !');
       },
       openShop() { openCare('shop'); },
       care(kind) {

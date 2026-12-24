@@ -343,6 +343,50 @@ test('un exemple d’abord (v2.17) : notion de l’année ou de la précédente 
   for (let i = 0; i < 30; i++) { const it = m2.nextItem(), ex = m2.exemple(it); assert.ok(!ex || !vus.includes(it.notions[0])); }
 });
 
+test('une notion manquée revient (v2.18) : deux questions plus loin avec une autre question, puis un autre jour, jusqu’à la savoir', () => {
+  const jour = '2027-03-02', L = () => store.getProfile().leitner;
+  const manche = (today, plus) => createManche({ gameId: 'jardin', axis: 'fr.vocab', count: 10, seed: 7, today, generators: { 'fr.vocab': vocab }, ...plus });
+  const rate = (m, it) => m.report(it, { correct: false, hinted: true, tries: 2 }), trouve = (m, it) => m.report(it, { correct: true, tries: 1 });
+  const reste = (m, fais) => { const l = []; for (let it; (it = m.nextItem());) { l.push(it); fais(m, it); } return l; };
+  const neuf = () => setup({ classe: 'CE2', skills: { 'fr.vocab': 2.4 }, today: jour });
+  neuf();
+  const m = manche(jour), a = m.nextItem(), id = a.notions[0];
+  rate(m, a);
+  assert.deepEqual([L()[id].b, L()[id].due], [1, addDays(jour, 1)], 'suivie sous le nom de la notion');
+  trouve(m, m.nextItem()); trouve(m, m.nextItem());
+  const r = m.nextItem();
+  assert.ok(r.retour && r.notions[0] === id && r.kind === a.kind && r.key !== a.key, r.key);
+  trouve(m, r);
+  assert.ok(reste(m, trouve).every(it => !it.retour), 'un seul retour par notion');
+  assert.deepEqual(Object.keys(L()), [id], 'ce qui est su du premier coup n’est pas suivi');
+  assert.equal(L()[id].b, 1, 'réussie le jour même : elle reviendra quand même demain');
+  assert.equal(m.finish().rattrapees, 1);
+  /* un autre jour : reposée une fois, puis de plus en plus loin */
+  const m2 = manche(addDays(jour, 1));
+  assert.equal(reste(m2, trouve).filter(it => it.notions[0] === id && it.retour).length, 0, 'pas un retour de cette partie');
+  assert.deepEqual([L()[id].b, L()[id].due], [2, addDays(jour, 3)]);
+  assert.equal(m2.finish().rattrapees, 0);
+  /* tout manquer : deux retours au plus, jamais juste après l'erreur ni après la dernière question */
+  neuf();
+  const m3 = manche(jour), l = reste(m3, rate);
+  assert.equal(l.length, 10);
+  assert.ok(l.filter(it => it.retour).length <= 2 && l.filter(it => it.retour).length >= 1);
+  /* revenue d'elle-même avant son tour : c'est elle, le retour, pas un de plus */
+  neuf();
+  const seule = { ...vocab, gen: (A, rng, o) => vocab.gen(A, rng, { ...o, notion: id }) }, m5 = manche(jour, { generators: { 'fr.vocab': seule } });
+  rate(m5, m5.nextItem());
+  assert.deepEqual(reste(m5, trouve).map(it => !!it.retour), [true, ...Array(8).fill(false)]);
+  l.forEach((it, i) => { if (it.retour) assert.notEqual(l[i - 1].notions[0], it.notions[0]); });
+  /* réussie seulement grâce au filet de sécurité : ni sue, ni manquée */
+  neuf();
+  const m4 = manche(jour); rate(m4, m4.nextItem()); rate(m4, m4.nextItem());
+  const avant = JSON.stringify(L()), aide = m4.nextItem();
+  assert.ok(aide.assist && !aide.retour); trouve(m4, aide);
+  assert.equal(JSON.stringify(L()), avant);
+  /* défi, histoire entendue (questions par lot) : rien */
+  for (const plus of [{ mode: 'battle' }, { gameId: 'radio' }]) { neuf(); assert.ok(reste(manche(jour, plus), rate).every(it => !it.retour)); assert.deepEqual(L(), {}); }
+});
+
 test('item servi = copie : un item figé du générateur n’est jamais modifié', () => {
   setup();
   const frozen = Object.freeze({ axis: 'ma.ligne', kind: 'lire', key: 'ma.ligne:fixe', A: 3, prompt: 'q', answer: 1 });

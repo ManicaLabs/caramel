@@ -18,6 +18,10 @@
    reste en attente, intacte. « 🌱 Pas encore appris » : canLater(item) / postpone(item) — l'item n'est pas rapporté
    (θ, Leitner, 🍎, compteurs inchangés), la manche garde sa longueur (un autre item le remplace), une fois par manche ;
    l'historique de la manche garde skip (nombre d'items repoussés).
+   v2.18 — une notion manquée revient (révision par notion, là où une clé n'est pas suivie : ni tables, ni conjugaison) :
+   deux questions plus loin, avec une autre question du même type (item.retour, deux par manche au plus), puis un autre
+   jour par les boîtes de Leitner, sous le nom de la notion (« fr.vocab:contraire »). summary.rattrapees : retours réussis
+   du premier coup. Jamais en défi (chacun la même série), ni quand les questions vont par lot (une histoire entendue).
    v2.6 — item.measure === false (la dictée de la semaine, js/content/fr/dictee.js) : θ de l'axe inchangé et pas de filet
    de sécurité (ni adj ni item aidé imposé) ; Leitner, 🍎, minutes, historique et balade comme pour tout item. */
 
@@ -44,6 +48,7 @@ const LEITNER_AXES = ['ma.faits', 'fr.conjug'];        /* générateurs rejouant
 const P_LEITNER = 0.4, P_LEITNER_REVISION = 0.7;
 /* part des clés dues : grandit avec l'arriéré pour ne pas laisser les révisions s'accumuler (0,4 → 0,8 max) */
 const pLeitner = (dueCount, revision) => Math.min(0.8, (revision ? P_LEITNER_REVISION : P_LEITNER) + dueCount / 50);
+const RETOUR = 2, RETOURS = 2;                         /* v2.18 : questions entre une notion manquée et son retour ; retours par manche */
 const EXEMPLES = 2;                                    /* exemples résolus par manche, au plus (v2.17) */
 const TRIES = 5;                                       /* essais pour éviter une clé déjà vue */
 const TRIES_CAL = 40, LOWER = [0.2, 0.4, 0.7, 1];      /* essais pour éviter une notion verrouillée, puis niveaux plus bas */
@@ -123,6 +128,7 @@ export function createManche({
   const rng = makeRng(seedV);
   const rngCal = makeRng(String(seedV) + '|calendrier');   /* tirage « Déjà vu en classe » : n'altère pas la suite des items */
   const rngExemple = makeRng(String(seedV) + '|exemple');  /* de même */
+  const rngRetour = makeRng(String(seedV) + '|retour');
   const rngLeitner = rng.fork('leitner');              /* tirages Leitner indépendants des items */
   const gameRng = rng.fork('jeu');                     /* aléa propre au jeu (ctx.rng) */
   const startedAt = clock();
@@ -136,6 +142,9 @@ export function createManche({
   const postponed = new WeakSet();                     /* items repoussés (« Pas encore appris ») */
   let activeMs = 0, mark = startedAt;
   const seen = new Set();                              /* clés servies dans la manche */
+  const suit = ax => !!game && !game.lot && (balade || mode === 'libre') && !LEITNER_AXES.includes(ax);      /* notions suivies (v2.18) */
+  const retours = [], reprises = new Set(), rendues = new Set();      /* à reprendre { id, ax, kind, A, at } ; notions manquées ici ; notions dues déjà posées */
+  let rattrapees = 0;
   let exemples = 0, optsVues = {};                     /* exemples montrés ; options du dernier tirage */
   const feedbacks = new WeakMap();                     /* item déjà rapporté → son retour */
   const jokered = new WeakSet();                       /* items sur lesquels un joker a servi */
@@ -199,6 +208,7 @@ export function createManche({
     delete genOpts.leitner; delete genOpts.lasse;
     if (cal.locked.size) genOpts.locked = cal.locked;  /* générateur qui sait écarter des notions (contrat du calendrier) */
     optsVues = genOpts;
+    if (!item && !assistNext && !o.kind && suit(ax)) item = reprise(p, ax, G, Acap, cal, genOpts);
     /* 2) « Déjà vu en classe » : un tirage au niveau de l'enfant, gardé seulement s'il porte sur une notion débloquée */
     if (!item && !o.kind && cal.vu.size && A > cal.cap + 1e-9) {
       let it = null;
@@ -236,10 +246,30 @@ export function createManche({
     item.b = relLevel(p.classe, isNum(item.A) ? item.A : Acap, lday);
     item.assist = assistNext;
     assistNext = false;
+    /* notion manquée revenue d'elle-même avant son tour : c'est elle, le retour */
+    const r = item.assist ? -1 : retours.findIndex(x => x.id === notionsOfItem(item)[0]);
+    if (r >= 0) { retours.splice(r, 1); item.retour = true; }
     if (item.key) seen.add(item.key);
     index++;
     current = item;
     return item;
+  }
+
+  /* v2.18 : une notion manquée revient avec une autre question : plus tôt dans la manche (item.retour), sinon un autre jour */
+  function reprise(p, ax, G, A, cal, genOpts) {
+    const i = retours.findIndex(r => r.ax === ax && r.at <= index);
+    let vise = i >= 0 ? retours.splice(i, 1)[0] : null;
+    const retour = !!vise;
+    if (!vise) {
+      const due = dueKeys(p, ax, today).filter(k => calNotion(k) && !rendues.has(k) && !cal.locked.has(k));
+      if (due.length && rngRetour.chance(pLeitner(due.length, kind === 'revision'))) rendues.add((vise = { id: due[0], A }).id);
+    }
+    if (!vise) return null;
+    for (let n = 0; n < TRIES_CAL; n++) {
+      const it = G.gen(Math.min(A, vise.A), rngRetour, { ...genOpts, notion: vise.id, ...(vise.kind && n < TRIES_CAL / 2 ? { kind: vise.kind } : {}) });      /* même type, sinon un autre */
+      if (it && notionsOfItem(it)[0] === vise.id && !seen.has(it.key) && !isBlocked(cal, it)) return { ...it, ...(retour ? { retour } : {}) };
+    }
+    return null;
   }
 
   /* « Un exemple d'abord » (v2.17) : une notion de cette année ou de la précédente arrive pour la première fois → une autre question,
@@ -277,13 +307,16 @@ export function createManche({
     const correct = !!o.correct;
     const hinted = !!o.hinted || (isNum(o.tries) && o.tries > 1) || !!item.assist || jokered.has(item);
     const r = scoreR(ax, item, { ...o, correct, hinted });
+    const id = suit(ax) && item.measure !== false && !item.leitner ? notionsOfItem(item)[0] : null, net = correct && !hinted;
     const res = write(p => {
       const b = isNum(item.b) ? item.b
         : isNum(item.A) ? relLevel(p.classe, item.A, levelDay(p, today)) : targetB(skillOf(p, ax).t, off + adj);
       /* item.measure === false (v2.6, la dictée de la semaine) : pas une mesure de l'axe, θ inchangé ; Leitner, 🍎 et
          compteurs comme partout */
       const th = item.measure === false ? (t => ({ before: t, after: t }))(skillOf(p, ax).t) : applyResult(p, ax, b, r, today);
-      if (item.leitner && item.key) review(p, item.key, correct && !hinted, today);
+      if (item.leitner && item.key) review(p, item.key, net, today);
+      /* une notion n'est suivie qu'à partir de sa première erreur ; réussie avec l'aide du filet : ni su, ni manqué */
+      else if (id && !(correct && item.assist) && (!net || (p.leitner && p.leitner[id]))) review(p, id, net, today);
       if (correct) addApples(p, 1, today);
       return th;
     });
@@ -296,6 +329,11 @@ export function createManche({
       if (n) cleanFams.add(n.fam);                     /* pas de « Pas encore appris » sur une famille déjà réussie */
     }
     if (hinted) nHinted++;
+    if (item.retour && net) rattrapees++;
+    if (id && !correct && !reprises.has(id) && reprises.size < RETOURS && index + 1 < total) {      /* au moins une autre question entre les deux */
+      reprises.add(id);
+      retours.push({ id, ax, kind: item.kind, A: isNum(item.A) ? item.A : Infinity, at: Math.min(index + RETOUR, total - 1) });
+    }
     if (item.measure === false) {
       /* la dictée de la semaine : ni niveau à ajuster ni item « aidé » à imposer (la liste est fixée par l'adulte) */
       if (r >= 0.8) { okRun++; failRun = 0; } else { failRun++; okRun = 0; }
@@ -413,7 +451,7 @@ export function createManche({
     const s = {
       gameId, axis: mainAxis, mode, blockIdx: bIdx, n: reports, correct: nCorrect, clean: nClean, hinted: nHinted,
       apples, streakBonus: 0, streakCount: null, usedFreeze: false, dayBonus: 0,
-      thetaBefore, thetaAfter: thetaBefore, ms: Math.round(activeMs), dayDone: false, aborted: !finished, race: lastRace
+      rattrapees, thetaBefore, thetaAfter: thetaBefore, ms: Math.round(activeMs), dayDone: false, aborted: !finished, race: lastRace
     };
     if (extra !== undefined) s.extra = extra;
     if (!reports) return s;                            /* aucune trace */

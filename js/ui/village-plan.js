@@ -425,11 +425,11 @@ export const LOCKED_TEXT = frTypo('Continue à apprendre pour agrandir ton villa
 /* « Il te manque 40 🍎 » (même phrase que la boutique du compagnon) */
 export const missingText = n => frTypo('Il te manque ' + n + ' 🍎');
 /* bulle d'un animal touché : texte court, bouton « Il me suit » (sauf l'actif), invitation à la boutique s'il est seul */
-export function bubbleFor({ type, active = false, count = 1, asleep = false } = {}) {
+export function bubbleFor({ type, active = false, count = 1, asleep = false, name = '' } = {}) {
   const m = MOUNTS[type] || MOUNTS.pony;
   if (active) {
     if (count <= 1) return { text: frTypo('Adopte d’autres amis à la boutique ! 🛍️'), follow: false, hint: 'boutique' };
     return { text: frTypo(asleep ? 'Zzz… 💤' : 'Je te suis partout ! ⭐'), follow: false, hint: null };
   }
-  return { text: frTypo(asleep ? 'Zzz… ' + m.em + ' 💤' : 'Salut ! Moi, c’est ' + m.label + ' ' + m.em), follow: true, hint: null };
+  return { text: frTypo(asleep ? 'Zzz… ' + m.em + ' 💤' : 'Salut ! Moi, c’est ' + (name || m.label) + ' ' + m.em), follow: true, hint: null };
 }

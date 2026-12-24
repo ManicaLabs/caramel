@@ -253,7 +253,7 @@ html.motion-soft :is(.vl-z, .vl-b-art, .vl-card-art) * { animation: none !import
 
 /* ---------- bulle d'un animal touché ---------- */
 .vl-bubble {
-  position: absolute; z-index: 9000; transform: translate(-50%, -100%); width: max-content; max-width: min(240px, 70%);
+  position: absolute; z-index: 9000; transform: translate(-50%, -100%); width: max-content; max-width: min(272px, 76%);
   padding: 10px 14px; border-radius: 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
   background: var(--card); color: var(--ink); border: 2.5px solid var(--n-outline); box-shadow: var(--shadow-2);
   font-weight: 600; font-size: 1.05rem; line-height: 1.25; animation: vl-pop .26s var(--ease-out) both;
@@ -272,9 +272,11 @@ html.motion-soft :is(.vl-z, .vl-b-art, .vl-card-art) * { animation: none !import
 }
 .vl-follow:active { transform: scale(.95); }
 .vl-dress-btn {
-  min-height: 48px; padding: 6px 16px; border-radius: var(--r-pill); background: var(--pink-50); color: var(--ink); border: 2px solid var(--pink-200);
+  min-height: 48px; padding: 6px 12px; border-radius: var(--r-pill); background: var(--pink-50); color: var(--ink); border: 2px solid var(--pink-200);
   font-weight: 700; font-size: 1rem;
 }
+/* deux petits boutons côte à côte (Habiller, Son nom), l'un sous l'autre s'ils ne tiennent pas */
+.vl-bubble-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .vl-dress-btn:active { transform: scale(.95); }
 .vl-dress-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 
@@ -371,6 +373,10 @@ html.motion-soft .vl-b, html.motion-soft .vl-pet { transition: none; }
 /* la tenue d'un animal (v2.9) */
 .vl-dress-pic { align-self: center; width: min(62vw, 220px); padding: 8px 12px 0; border-radius: var(--r-l); background: var(--pink-50); }
 .vl-dress-pic svg { display: block; width: 100%; height: auto; overflow: visible; }
+/* feuille du nom : le dessin rétrécit quand le clavier du téléphone prend la moitié de l'écran */
+.vl-dress-pic.is-name { width: min(46vw, 26vh, 180px); }
+@media (max-height: 300px) { .vl-dress-pic.is-name { display: none; } }
+.vl-name-in { text-align: center; font-size: 1.3rem; font-weight: 700; }
 .vl-dress-say { margin: 0; min-height: 1.3em; text-align: center; font-weight: 700; font-size: 1.1rem; color: var(--ink); }
 .vl-wears { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .vl-wear {

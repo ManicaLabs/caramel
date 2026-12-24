@@ -132,6 +132,9 @@ test('révision espacée : ≥ 4 clés Leitner dues (faits, conjugaison)', () =>
   assert.equal(only3.blocks[2].axis, 'fr.conjug');           /* 3 dues : pas assez */
   const both = planDay(prof({ skills, played, due: { 'ma.faits': 5, 'fr.conjug': 7 } }), D);
   assert.equal(both.blocks[2].axis, 'fr.conjug');            /* le plus de clés dues */
+  /* v2.18 : deux notions manquées d'un même jeu valent un bloc, une seule non ; les mots de la course n'en font pas partie */
+  assert.equal(planDay(prof({ skills, played, due: { 'fr.vocab': 2 } }), D).blocks[2].axis, 'fr.vocab');
+  assert.equal(planDay(prof({ skills, played, due: { 'fr.vocab': 1, 'fr.fluence': 9 } }), D).blocks[2].axis, 'fr.conjug');
   /* les dues de demain ne comptent pas */
   const p = prof({ skills, played });
   for (let i = 0; i < 6; i++) p.leitner['ma.faits:' + i + 'x7'] = { b: 2, due: addDays(D, 1), seen: 1, ok: 1, last: D };
