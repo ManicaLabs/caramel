@@ -48,11 +48,12 @@ const OTHER = new Set(('et petits fois en pour litres kg est le piquets jusqu’
   'chiffres plus chevaux petit rubans sacs au centièmes poneys milliers moutons moins visiteurs aux h seaux cm de vaut gâteaux ' +
   'millier degrés ne chiens chats la fers dixième sont groupes autres font partagé vient paquets lapins puis millièmes apportés ' +
   'pas devant tours mardi mercredi tapis avec centième dans intervalles qui chiffre sachet blancs légumes goûters noirs piquet ' +
-  'fruits millième râteliers chapeaux visiteur million faut-il ou millions').split(' '));
+  'fruits millième râteliers chapeaux visiteur million faut-il ou millions bouquet bouquets sac pleins pleines par s’écrit').split(' '));
 
 test('chaque nom qui suit un nombre dans les exercices est classé (féminin, masculin à voyelle, ou sans enjeu)', async () => {
   const files = { 'ma.ligne': 'maths/ligne.js', 'ma.faits': 'maths/faits.js', 'ma.procedures': 'maths/procedures.js',
-    'ma.operations': 'maths/operations.js', 'ma.problemes': 'maths/problemes.js', 'fr.conjug': 'fr/conjug.js' };
+    'ma.operations': 'maths/operations.js', 'ma.problemes': 'maths/problemes.js', 'fr.conjug': 'fr/conjug.js',
+    'ma.nombres': 'maths/nombres.js', 'ma.denombrer': 'maths/denombrer.js', 'ma.repres': 'maths/repres.js' };
   const seen = new Map();
   const add = (txt, ax) => {
     for (const m of String(txt).matchAll(/(?<![\p{L}\d,])\d+(?:[\s  ]\d{3})*[\s  ]+(?:de |d’)?(\p{L}[\p{L}’'-]*)/gu)) {

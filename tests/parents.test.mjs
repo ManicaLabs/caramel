@@ -193,16 +193,17 @@ test('Mes progrès : médailles seulement sur les compétences entraînées par 
   /* poids d'initialisation de la fiche (src 'eval', n = 4) : rien de joué → aucune médaille */
   for (const [k, v] of Object.entries({ ...fiche.fr, ...fiche.ma })) base.skills[k] = { t: v, n: 4, src: 'eval', trend: 0 };
   assert.deepEqual(earnedMedals(base), []);
-  /* tables jouées (réponses observées au-delà de l'initialisation) → or ; vocabulaire « joué » mais sans jeu → rien */
+  /* tables jouées (réponses observées au-delà de l'initialisation) → or ; vocabulaire sur la fiche, pas encore joué → rien */
   const played = JSON.parse(JSON.stringify(base));
   played.skills['ma.faits'] = { t: 2.9, n: 30, src: 'eval', trend: 0.2 };
-  played.skills['fr.vocab'] = { t: 2.6, n: 12, src: 'obs', trend: 0 };
   played.skills['fr.conjug'] = { t: 2.2, n: 9, src: 'obs', trend: 0 };
   played.skills['fr.fluence'] = { t: 0.4, n: 9, src: 'obs', trend: 0 };
   const m = earnedMedals(played);
   assert.deepEqual(m.map(x => x.id), ['ma.faits', 'fr.conjug']);
   assert.equal(m[0].tier, 'or');
-  assert.ok(!m.some(x => x.id === 'fr.vocab'), 'médaille sur une compétence sans jeu');
+  assert.ok(!m.some(x => x.id === 'fr.vocab'), 'médaille sur une compétence pas encore jouée');
+  played.skills['fr.vocab'] = { t: 2.6, n: 12, src: 'obs', trend: 0 };                     /* v2.16 : le Jardin des mots */
+  assert.ok(earnedMedals(played).some(x => x.id === 'fr.vocab'));
   assert.ok(!m.some(x => x.id === 'fr.fluence'), 'médaille sous le seuil du bronze');
   assert.deepEqual(earnedMedals({ id: 'p2', name: 'Hugo', classe: 'CP' }), []);
 });

@@ -1,0 +1,63 @@
+/* ============ LA RIVIÈRE DES PHRASES — fr.constituants (CE1 → CM2) (v2.16, CDC v2 §6) ============
+   Chaque groupe de mots est une pierre posée dans la rivière, dans l'ordre de lecture. L'enfant touche la pierre demandée (le
+   verbe, le sujet, un complément…) ou dit à quoi sert la pierre jaune ; c'est juste : le compagnon saute dessus, puis sur
+   l'autre rive. Contenu : js/content/fr/constituants.js ; déroulé : js/games/exercice.js. */
+
+import { h, clear, capFirst } from '../core/util.js';
+import { defineGame } from './exercice.js';
+import { saute } from './scene.js';
+
+/* ce que dit l'étiquette de la bonne pierre, une fois trouvée */
+const ETIQUETTE = { verbe: 'verbe', sujet: 'sujet', objet: 'complément d’objet', circonstanciel: 'complément circonstanciel', attribut: 'attribut du sujet',
+  debut: 'peut passer au début', fin: 'peut passer à la fin' };
+export const etiquette = ({ kind, answer, data }) => (kind === 'fonction' ? answer : kind === 'pronom' ? 'pronom' : ETIQUETTE[data.cherche] || 'complément');
+
+const arbre = (x, y, s, col) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-4,0V-18H4V0Z" fill="#a9713f"/><path d="M0,-58C16,-58 24,-46 20,-34C26,-22 14,-12 0,-14C-14,-12 -26,-22 -20,-34C-24,-46 -16,-58 0,-58Z" fill="${col}"/><path d="M-11,-44C-9,-50 -4,-52 1,-52" stroke="#fff" stroke-width="3" opacity=".5"/></g>`;
+const RIVE = `<svg viewBox="0 0 390 74" preserveAspectRatio="xMidYMax slice" fill="none" stroke="#4a2c1a" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" focusable="false">
+<path d="M-20,80V46C40,34 80,44 130,40C190,34 240,46 300,38C340,33 380,42 420,38V80Z" fill="#86d67f"/>
+${arbre(34, 48, 0.72, '#5fbf62')}${arbre(76, 46, 0.52, '#7ed36f')}${arbre(352, 46, 0.7, '#7ed36f')}
+<path d="M206,46V12" stroke-width="3"/><path d="M206,13H232L226,20L232,27H206Z" fill="#ff6b6b"/>
+<path d="M132,52v-7M138,53l2,-7M286,50v-7M292,51l2,-7" stroke="#3f9b4f" stroke-width="2.4"/></svg>`;
+const NENUPHAR = `<svg viewBox="0 0 60 40" fill="none" stroke="#4a2c1a" stroke-width="2.4" stroke-linejoin="round" focusable="false"><path d="M30,24L54,16C60,28 48,38 30,38C12,38 0,30 4,20C8,11 26,10 34,12Z" fill="#6ccb6a"/><path d="M20,22C14,12 20,8 24,10C24,2 32,2 32,10C38,6 42,14 34,22C30,25 24,25 20,22Z" fill="#ffd3e4"/><circle cx="27.5" cy="17" r="3" fill="#ffc93c" stroke="none"/></svg>`;
+
+const scene = api => {
+  const { ctx, F, reduced, onSlot } = api;
+  const eau = h('div', { class: 'rv-eau', role: 'group', 'aria-label': 'La phrase, groupe par groupe' });
+  const loin = h('div', { class: 'rv-loin', 'aria-hidden': 'true', html: RIVE });
+  const pres = h('div', { class: 'rv-pres', 'aria-hidden': 'true' });
+  const pet = h('div', { class: 'rv-pet', 'aria-hidden': 'true', html: ctx.petSVG(92, '') });
+  const el = h('div', { class: 'ex-scene rv' }, loin,
+    h('div', { class: 'rv-lit' }, h('div', { class: 'rv-fleurs', 'aria-hidden': 'true', html: NENUPHAR + NENUPHAR }), eau), pres);
+  const pierres = () => [...eau.children];
+
+  return {
+    el, target: pet,
+    show(c) {
+      pres.appendChild(pet);
+      clear(eau);
+      c.item.data.tokens.forEach((g, i) => {
+        const t = F(g.t) + (g.p || '');
+        eau.appendChild(c.item.ui === 'phrase' ? h('button', { type: 'button', class: 'rv-pierre', dataset: { rang: i }, on: { click: () => onSlot(i) } }, t)
+          : h('span', { class: ['rv-pierre', g.on && 'is-on'] }, t));
+      });
+      if (!reduced()) {
+        ctx.motion.stagger(pierres(), b => ctx.motion.enter(b, { from: 'top', dur: 300 }), 50);
+        ctx.motion.enter(pet, { from: 'left', dur: 300 });
+      }
+    },
+    cols: c => (c.item.kind === 'fonction' && c.choices.length > 3 ? 2 : 0),
+    miss(c, i) { const b = pierres()[i]; if (b) { b.classList.add('is-miss'); b.disabled = true; } },
+    done(c) {
+      const it = c.item, i = it.ui === 'phrase' ? it.answer : it.data.tokens.findIndex(g => g.on), b = pierres()[i];
+      for (const p of pierres()) p.disabled = true;
+      b.classList.remove('is-miss', 'is-on');
+      b.classList.add('is-right');
+      if (it.kind === 'pronom') b.textContent = (i ? it.answer : capFirst(it.answer)) + (it.data.tokens[i].p || '');
+      b.appendChild(h('small', null, etiquette(it)));
+      saute(pet, b, reduced);
+    },
+    leave() { ctx.audio.whoosh(); saute(pet, loin, reduced, 420, 8); return 440; }
+  };
+};
+
+export default defineGame({ id: 'riviere', title: 'La Rivière des phrases', icon: '🏞️', axes: ['fr.constituants'], css: 'css/games/riviere.css' }, scene);

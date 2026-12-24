@@ -192,7 +192,7 @@ export function createManche({
       }
     }
     const genOpts = { classe: p.classe, ...o, avoid: new Set([...seen, ...(o.avoid ? [...o.avoid] : [])]) };   /* classe : affinage du générateur */
-    delete genOpts.leitner;
+    delete genOpts.leitner; delete genOpts.lasse;
     if (cal.locked.size) genOpts.locked = cal.locked;  /* générateur qui sait écarter des notions (contrat du calendrier) */
     /* 2) « Déjà vu en classe » : un tirage au niveau de l'enfant, gardé seulement s'il porte sur une notion débloquée */
     if (!item && !o.kind && cal.vu.size && A > cal.cap + 1e-9) {
@@ -202,15 +202,18 @@ export function createManche({
     }
     /* 3) générateur au niveau plafonné, en évitant les clés déjà vues et les notions verrouillées */
     if (!item) {
-      let tries = 0, spare = null;
+      let tries = 0, spare = null, meme = null;
       for (let i = 0; i < TRIES_CAL && tries < TRIES; i++) {
         const it = G.gen(Acap, rng, genOpts);
         if (!it) { tries++; continue; }
         if (blocked(it)) { spare = spare || it; continue; }
         tries++;
         item = it;
-        if (!it.key || !seen.has(it.key)) break;
+        if (it.key && seen.has(it.key)) continue;
+        if (!o.lasse || it.kind !== o.lasse) { meme = null; break; }
+        meme = meme || it;                             /* o.lasse (v2.16) : type de question à varier, gardé faute d'un autre */
       }
+      item = meme || item;
       /* tout est verrouillé à ce niveau (enfant qui a tout repoussé) : un niveau plus bas, puis tant pis pour le filtre */
       for (const d of LOWER) {
         if (item || !spare) break;

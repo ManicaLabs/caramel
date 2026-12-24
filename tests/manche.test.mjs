@@ -309,6 +309,15 @@ test('Leitner : probabilité 0,4 en temps normal, 0,7 en bloc de révision', () 
   assert.equal(storage.getItem('caramel-v3'), before);               /* items servis sans rapport : aucune trace */
 });
 
+test('lasse (v2.16) : un autre type de question s’il existe, sinon le même, jamais une clé déjà vue', () => {
+  setup();
+  const suite = l => { let i = 0; return { gen: () => { const [kind, k] = l[i++ % l.length]; return { axis: 'ma.ligne', kind, key: 'ma.ligne:' + k, A: 3, prompt: 'q', answer: 1 }; } }; };
+  const tire = (l, lasse) => { const m = createManche({ gameId: 'cloture', count: 2, today: D, seed: 1, generators: { 'ma.ligne': suite([['lire', 'vue'], ...l]) } }); m.nextItem(); return m.nextItem(undefined, { lasse }).key; };
+  assert.equal(tire([['lire', 'a'], ['placer', 'b']], 'lire'), 'ma.ligne:b');
+  assert.equal(tire([['lire', 'a'], ['placer', 'b']]), 'ma.ligne:a');                                  /* sans l'option : comme avant */
+  assert.equal(tire([['lire', 'a'], ['placer', 'vue'], ['lire', 'c']], 'lire'), 'ma.ligne:a');       /* l'autre type est déjà vu : le même */
+});
+
 test('item servi = copie : un item figé du générateur n’est jamais modifié', () => {
   setup();
   const frozen = Object.freeze({ axis: 'ma.ligne', kind: 'lire', key: 'ma.ligne:fixe', A: 3, prompt: 'q', answer: 1 });
@@ -329,7 +338,7 @@ test('item.b suit le niveau réel de l’item ; générateur manquant signalé',
   near(it.A, absLevel('CM2', targetB(1.5), D) + 0.5, 1e-12);
   near(it.b, relLevel('CM2', it.A, D), 1e-12);
   near(it.b, targetB(1.5) + 0.5, 1e-9);
-  assert.throws(() => m.nextItem('fr.vocab'), /Générateur non chargé/);
+  assert.throws(() => m.nextItem('fr.inconnu'), /Générateur non chargé/);
   /* axe secondaire injecté : l'item porte son axe et met à jour son propre θ */
   const m2 = createManche({ gameId: 'course', count: 2, today: D, seed: 9, generators: { ...gens(), 'fr.comp_ecrit': fakeGen('fr.comp_ecrit') } });
   const q = m2.nextItem('fr.comp_ecrit');

@@ -59,7 +59,14 @@ export const GAME_HELLO = Object.freeze({
   tables: 'Trouve le résultat du calcul, tape-le ou dis-le avec 🎤, et je saute l’obstacle !',
   pommes: 'Calcule dans ta tête : chaque bonne réponse fait tomber une pomme dans le panier !',
   operations: 'On pose l’opération, et tu trouves les chiffres un par un, colonne par colonne.',
-  train: 'Je conduis le train des sons : écoute bien, et trouve ce qui va dans chaque wagon !'
+  train: 'Je conduis le train des sons : écoute bien, et trouve ce qui va dans chaque wagon !',
+  boite: 'C’est moi qui porte le courrier : trouve le bon nombre, et la lettre tombe dans la boîte !',
+  formes: 'Bienvenue au stand de tartes : compare les nombres, et trouve la bonne part !',
+  marche: 'Au marché, chaque mot a son panier : aide-moi à bien les ranger !',
+  riviere: 'Chaque groupe de mots est une pierre : touche la bonne, et je traverse la rivière !',
+  cameleon: 'Quand les mots s’accordent, le caméléon change de couleur : trouve la bonne réponse !',
+  jardin: 'Dans mon jardin, chaque bonne réponse fait ouvrir une fleur !',
+  radio: 'Écoute bien l’histoire à la radio, puis réponds à mes questions !'
 });
 /* l'enfant a déjà joué à ce jeu : une partie dans son historique, ou pour la course une histoire déjà lue (⭐ de la v11
    comprises). Les profils d'avant la 2.2.1 n'ont pas de « déjà vu » : la phrase ne leur est pas montrée pour autant. */

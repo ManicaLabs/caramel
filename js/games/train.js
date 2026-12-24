@@ -66,6 +66,10 @@ const scene = api => {
     rollT = later(() => train.classList.remove('is-rolling'), ms);
     train.animate([{ transform: `translateX(${from})` }, { transform: `translateX(${to})` }], { duration: ms, easing, fill: to === '0' ? 'none' : 'forwards' });
   };
+  /* un long mot dépasse la scène (« té » + « lévision ») : le train entier rétrécit, rien n'est coupé */
+  const fit = () => { train.style.zoom = ''; const w = loco.offsetWidth + 4 + cars.scrollWidth; if (w > train.clientWidth) train.style.zoom = train.clientWidth / w; };
+  const ro = new ResizeObserver(fit);
+  ro.observe(el);
   function draw(c, state, pop) {
     const list = carsOf(c.item, state, c.placed || []);
     clear(cars);
@@ -82,6 +86,7 @@ const scene = api => {
       cars.appendChild(b);
       if (!reduced() && (pop === true || pop === i)) ctx.motion.pop(b, { scale: 1.14, dur: 320, delay: pop === true ? i * 130 : 0 });
     });
+    fit();
   }
   /* son coupé : le mot s'écrit sous l'image, sauf là où il donnerait la réponse (lettres, lecture) */
   const said = c => (c.muet && c.item.axis === 'fr.phono' ? 'tr-choice-w' : 'sr-only');
@@ -105,6 +110,7 @@ const scene = api => {
     miss(c, i) { const b = cars.children[i]; if (b) { b.classList.add('is-miss'); b.disabled = true; } },
     done(c) { if (c.item.data.look === 'oreille' && c.item.data.mot) sign(c, 'image'); draw(c, 'done', true); },
     label(x, c) { return x.mot ? h('span', { class: 'tr-choice' }, h('span', { class: 'tr-choice-img', 'aria-hidden': 'true' }, x.mot.img), h('span', { class: said(c) }, x.label)) : null; },
+    destroy() { ro.disconnect(); },
     leave() { ctx.audio.whoosh(); roll('0', '-112%', OUT_MS, 'cubic-bezier(.6, 0, .9, .5)'); return OUT_MS - 40; }
   };
 };

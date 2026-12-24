@@ -124,6 +124,17 @@
 - **Les images à comparer sont nommées** l'une après l'autre, avec un contour ambré sur celle qu'on entend ; elles ne portent pas de mot écrit (la réponse se verrait), sauf sons coupés.
 - **Juste** : wagons remplis l'un après l'autre, 🍎, mot redit, le train part (fumée, roues) et le suivant arrive. **1re erreur** : indice ; les tuiles bien placées restent ; à la lecture, les syllabes du mot prennent deux couleurs. **2e** : réponse et explication, « J'ai compris ✓ ».
 - **Déroulé commun** (`js/games/exercice.js`) : les prochains jeux d'exercices n'ont qu'une scène à fournir.
+- **Longs mots** (v2.16) : si le train dépasse la scène, il rétrécit en entier (`zoom`) ; aucun wagon coupé.
+
+## 11. Sept jeux au même déroulé — v2.16
+**Commun.** Une question en une phrase, une scène, 2 à 4 réponses ou un pavé. Juste : la scène montre la réponse, 🍎, on passe au suivant tout seul (toucher = plus vite). 1re erreur : un indice qui dit comment chercher, jamais la réponse. 2e : réponse, explication courte, « J'ai compris ✓ ». Au CP (et au CE1 après une histoire entendue), les réponses à lire sont aussi dites, l'une après l'autre ; l'indice demandé et 🔁 les redisent. Sons coupés : aucune question qui demande d'entendre. Couleurs du décor fixes, même contour brun qu'ailleurs, le compagnon toujours là.
+- **La Boîte aux nombres** (`boite`), ma.nombres, ma.denombrer. Une lettre timbrée à l'effigie du compagnon, ou des colis : fruits seuls, sachets de 10, sacs de 100, chariots de 1 000. Le pavé écrit directement dans la lettre. Juste : cachet ✓, la lettre part, le drapeau de la boîte se lève.
+- **Les Formes du nombre** (`formes`), ma.repres. Un stand sous son auvent : ardoise, crocodile qui ouvre la gueule vers le plus grand, tartes et barres découpées. Les fractions s'écrivent toujours empilées.
+- **Le Marché aux mots** (`marche`), fr.classes. Même auvent, la phrase sur l'ardoise ou en étiquettes ; un panier par nature de mot, toujours de la même couleur. Le mot saute dans son panier.
+- **La Rivière des phrases** (`riviere`), fr.constituants. Une pierre par groupe, dans l'ordre de lecture ; le compagnon part de la rive du bas, saute sur la bonne pierre, puis de l'autre côté. Le nom de la fonction s'affiche sous la pierre après la réponse.
+- **Le Caméléon des accords** (`cameleon`), fr.accord_gn. Le groupe de mots sur une grande feuille. L'animal reste vert tant qu'on cherche (il ne souffle pas), puis prend la couleur de l'accord ; « féminin pluriel » s'écrit au bas de la scène.
+- **Le Jardin des mots** (`jardin`), fr.vocab. Une pancarte et deux plates-bandes : une pousse par question, une fleur par réussite, un bouton quand la réponse a été expliquée. Après la réponse, les deux mots restent reliés (« plein ⇄ vide »).
+- **Radio Ferme** (`radio`), fr.comp_oral. Un poste orange, un point par phrase. « 🔁 Encore une fois » ou « Les questions ▶ » ; pendant les questions, « 🔁 Réécouter ». Après une erreur, la phrase utile est redite. Aucune voix : l'histoire s'affiche sur une feuille, « J'ai lu ✓ », et la compétence d'écoute n'est pas mesurée.
 
 ## La course : mes poésies — v2.6
 - **Mes poésies (v2.6)** : l'adulte tape la poésie de l'école (espace parents › Progrès › « 📜 Mes poésies » : titre, auteur

@@ -154,16 +154,16 @@ Règles communes :
 | 1 | **La course de Caramel** (existant) | fr.fluence, fr.decodage (CP : syllabes/mots), bonus fr.comp_ecrit | karaoké contre Zip. **Zip adaptatif** : vitesse = médiane MCLM récente × 1,05, bornée par la cible de la classe. Question de compréhension en fin de course. +10 textes CM2 longs (≥ 150 mots, sans apostrophes) | existant + nouvelles anims |
 | 2-3 | **Le Train des sons** (✅ v2.15 ; prévu comme deux jeux, « Les Syllabes qui dansent » et « L'Atelier des lettres ») | fr.phono, fr.lettres (CP) ; fr.decodage, fr.ecrire_syll (CE1) | chaque wagon porte un morceau de mot : compter, situer, recoller des syllabes ; le nom et le son des lettres ; écrire une syllabe ; lire un mot, le retrouver, le remettre dans l'ordre | le train arrive, se remplit et repart |
 | 4 | **Le Détective du ranch** | fr.comp_ecrit | texte court (≤ 300 mots en CM) → 3-5 QCM (explicite, inférence, sens en contexte) ; après une erreur, « reviens au texte » surligne l'indice | loupe, indices scintillants |
-| 5 | **Radio Ferme** | fr.comp_oral | TTS lit le texte 2 fois (comme aux Repères) → QCM ; variante « suis la consigne » (glisser des objets) | ondes radio |
+| 5 | **Radio Ferme** (✅ v2.16) | fr.comp_oral | le poste lit une histoire entière, que l’enfant peut réécouter, puis pose quatre questions (qui, où, quoi, quand, pourquoi, une consigne à suivre) ; après une erreur, il redit la phrase où se cache la réponse ; aucune voix possible → l’histoire se lit, sans mesurer l’écoute | le compagnon danse devant le poste |
 | 6 | **Les Lettres envolées** | fr.ortho | dictée TTS répétée 2 fois ; on tape (CM) ou on attrape les lettres-ballons dans l'ordre (CP-CE1) ; Leitner sur les mots ratés | ballons → confettis de lettres |
-| 7 | **Le Jardin des mots** | fr.vocab | planter chaque mot sur l'arbre de sa famille ; l'intrus ; synonyme en contexte ; mémory synonymes/contraires | arbres qui poussent |
-| 8 | **Le Marché aux mots** | fr.classes | tapis roulant : le mot souligné va dans le bon panier (nom, verbe, adjectif, déterminant, pronom…) | paniers, combo |
-| 9 | **Le Train de la phrase** (à rebaptiser : le train sert aux sons) | fr.constituants | phrase en wagons : accrocher sujet, verbe, compléments ; trouver le sujet parmi 4 | locomotive, fumée |
-| 10 | **Le Caméléon des accords** | fr.accord_gn | le caméléon change de couleur selon genre et nombre ; choisir le mot bien accordé parmi 4 ; construire le GN | changement de couleur |
+| 7 | **Le Jardin des mots** (✅ v2.16) | fr.vocab | contraires, catégories, intrus (CP) ; synonymes (CE1) ; familles de mots (CE2) ; préfixes, suffixes, plusieurs sens (CM1) ; expressions (CM2) | une fleur s’ouvre à chaque réussite |
+| 8 | **Le Marché aux mots** (✅ v2.16) | fr.classes | le mot en valeur dans la phrase va dans le bon panier ; toucher le mot demandé ; l’intrus parmi quatre mots | le mot saute dans son panier |
+| 9 | **La Rivière des phrases** (✅ v2.16 ; prévu comme « Le Train de la phrase ») | fr.constituants | chaque pierre porte un morceau de la phrase : toucher le verbe, le sujet, un complément ; le pronom qui remplace, la fonction, le groupe qui se déplace | le compagnon saute sur la bonne pierre |
+| 10 | **Le Caméléon des accords** (✅ v2.16) | fr.accord_gn | genre et nombre d’un groupe, déterminant, pluriel, féminin, bonne forme de l’adjectif, groupe bien écrit parmi 4 | une fois la réponse trouvée, il prend la couleur de l’accord : turquoise au masculin, violet au féminin, à pois au pluriel |
 | 11 | **Le Chef d'orchestre** | fr.conjug | conjuguer en rythme (sujet sur le temps fort → terminaison) ; identifier le temps parmi 4 ; tempo progressif | musiciens animés |
-| 12 | **La Boîte aux nombres** | ma.nombres, ma.denombrer | dictée de nombres (TTS) → clavier ; lettres ↔ chiffres ; dénombrer (CP) | chiffres qui tombent |
+| 12 | **La Boîte aux nombres** (✅ v2.16) | ma.nombres, ma.denombrer | dictée de nombres, lettres ↔ chiffres, décompositions, chiffre d’un rang ; compter des colis par paquets de 10, 100 et 1 000, comparer deux collections (CP-CE2) | la lettre part dans la boîte, le drapeau se lève |
 | 13 | **Le Chemin de la clôture** | ma.ligne | Caramel saute de piquet en piquet sur une clôture graduée : lire le nombre pointé ou placer un nombre ; zoom pour les décimaux ; tolérance progressive | saut en arc, zoom caméra |
-| 14 | **Les Formes du nombre** | ma.repres | apparier décomposition, fraction (tarte/barre), décimal, écriture en lettres ; comparer à l'unité ; crocodile < > | parts de tarte qui s'emboîtent |
+| 14 | **Les Formes du nombre** (✅ v2.16) | ma.repres | comparer avec le crocodile < > ; fractions d’une tarte ou d’une barre (CE1), fractions égales (CE2) ; écriture à virgule, encadrer, arrondir à l’entier (CM1) ; millièmes (CM2) | l’ardoise se remplit, le crocodile ouvre la gueule |
 | 15 | **Le Galop des tables** | ma.faits | runner rythmique : répondre avant l'obstacle ; Leitner par fait (7×8…) ; réponse au clavier **ou à la voix** (grammaire Vosk réduite aux nombres) ; mode zen sans chrono | galop, combo |
 | 16 | **Pommes express** | ma.procedures | série calme de 10 ou sprint de 60 s (opt-in) ; après une erreur, la stratégie est montrée (+9 = +10−1) | compteur de pommes |
 | 17 | **L'Atelier des opérations** | ma.operations | grille de calcul posé interactive, colonne par colonne, retenues guidées | retenues qui s'envolent |
@@ -200,7 +200,7 @@ Quatre blocs :
 3. révision espacée ou priorité 2 ;
 4. récompense (course de Caramel ou jeu libre).
 
-Poids d'un axe = `(3 − θ)^1,5 × importance × fraîcheur`. Importance par défaut ×1,3 pour fluence et faits numériques (leviers transverses). Jamais deux fois le même jeu de suite. Chaque axe actif est vu au moins une fois par semaine.
+Poids d'un axe = `(3 − θ)^1,5 × importance × fraîcheur`. Importance par défaut ×1,3 pour fluence et faits numériques (leviers transverses). Jamais deux fois le même jeu de suite. Chaque axe actif est vu au moins une fois par semaine (jusqu’à la 2.15 ; v2.16 : avec un jeu par compétence, trois étapes par jour ne suffisent plus à toutes les revoir chaque semaine : au plus tard tous les 6 jours au CP, 9 au CE1, 11 au CM2, mesuré sur 28 jours ; les plus fragiles reviennent plus souvent).
 Règles affinées en v2.0 (revue pédagogique, simulations sur 10-30 jours) : l'échauffement **tourne** parmi les 3 meilleurs θ (de préférence ≥ 2) sans reprendre celui des 2 jours précédents ; un axe faible pris en échauffement peut revenir en révision à son vrai niveau ; la révision ne reprend pas l'axe révisé la veille ; la règle hebdomadaire porte sur une pratique **au niveau** (hors échauffement) ; un bloc de lecture en priorité ou révision compte **2 histoires** (3 pour 20 min), 1 en échauffement ou récompense.
 
 ### 7.5 Répétition espacée
@@ -338,7 +338,7 @@ Un seul téléphone ou une seule tablette pour plusieurs enfants : chacun garde 
     "snapshots": [], "leitner": {}, "history": [], "mclm": [],
     "settings": { "sessionMin": 15, "timers": false, "sound": true, "motion": "full" } } } }
 ```
-`history[]` est plafonné à 500 entrées.
+`history[]` est plafonné à 500 entrées. `radio` (v2.16, facultatif) : les 8 dernières histoires entendues à Radio Ferme, évitées les fois suivantes.
 
 ### 13.2 Algorithme (au boot, si `caramel-v3` est absent)
 1. Lire `caramel-save-v2` (v11), sinon `caramel-progress-v1` (v1-v10).
@@ -406,6 +406,7 @@ docs/CDC-v2.md
 | **2.3 — Avec un copain** (décision du parent du 07/10/2026, après la 2.2.3 et la 2.2.4) | « 👫 Avec un copain » (palier 1 : code à 4 chiffres, chacun son téléphone, sans réseau) ; « Effacer toutes les données de cet appareil » ; icônes maskable et monochrome ; préparation de Google Play (pages publiques, fiche, TWA, visuels : publiés quand les mentions légales et l'adresse définitive du site seront prêtes) ; appli Android sans secours Google | deux téléphones jouent le même défi avec un code ; effacement complet vérifié |
 | 2.4 — Tout le cycle 3 | Détective, Radio Ferme, Lettres envolées, Jardin des mots, Marché aux mots, Train de la phrase, Caméléon, Boîte aux nombres, Formes du nombre, Missions du ranch ; Grand check-up ; rapports PDF/PNG ; bilan hebdo ; snapshots + morphing | 9 axes français + 7 axes maths du CM2 jouables, ≥ 200 items par axe |
 | 2.5 — Cycle 2 | contenus CP→CE2 pour tous les jeux ; Syllabes qui dansent, Atelier des lettres ; Caramel CP (syllabes/mots) | un profil CP jouable de bout en bout |
+| **2.15 et 2.16 — Jeux pour apprendre** (demande du parent du 23/12/2026 : « 9 jeux pour apprendre contre 29 pour s’amuser ») | le Train des sons (2.15), puis Boîte aux nombres, Formes du nombre, Marché aux mots, Rivière des phrases, Caméléon, Jardin des mots, Radio Ferme (2.16) | chaque compétence des fiches, du CP au CM2, a au moins un jeu ✅ |
 | 2.6 — Polish | badges, carte des mondes, décor achetable du diorama, accessibilité (police aérée, contrastes), nettoyage des anciennes clés | — |
 
 **La suite (05/10/2026)** : publier la 2.2.2 avec l'accord du parent ; l'essayer sur les téléphones des filles, une tablette et un iPhone (voix d'enfant, voix fluide — téléchargement réel, étalonnage, délai des questions —, invitation à installer : §18, Limites) ; trancher les choix ouverts de la 2.2.2 (§18) ; puis la 2.3, avec les constats restants de `docs/AUDIT-DESIGN.md`.
@@ -436,6 +437,29 @@ docs/CDC-v2.md
 5. Avant le push : précache, check, `node tools/voix.mjs --check`, version, mise à jour de ce CDC (§18).
 
 ## 18. Journal de livraison
+
+### v2.16.0 (24/12/2026) — sept jeux de plus pour apprendre
+**Demande du parent** : « on va devoir travailler de nouveaux jeux pour apprendre et des exercices, car on a 9 jeux pour apprendre contre 29 pour s'amuser ». Après le Train des sons (2.15), sept jeux d'un coup : seize en tout, et plus aucune compétence des fiches, du CP au CM2, sans son jeu.
+
+**Maths**
+- **La Boîte aux nombres** 📮 (CP → CM2) : le courrier arrive avec des nombres. Les écrire sous la dictée, les lire en lettres, les décomposer, trouver le chiffre des centaines ; au CP, au CE1 et au CE2, compter des colis par paquets de 10, de 100 et de 1 000. Du nombre 20 en début de CP aux millions au CM2.
+- **Les Formes du nombre** 🥧 (CP → CM2) : un stand de tartes. Comparer des nombres avec le crocodile, reconnaître une fraction sur une tarte ou une barre, trouver deux fractions égales, passer à l'écriture à virgule, encadrer, arrondir à l'entier.
+
+**Français**
+- **Le Marché aux mots** 🧺 (CE1 → CM2) : la nature des mots. Ranger le mot en valeur dans le bon panier, toucher le mot demandé dans la phrase, trouver l'intrus.
+- **La Rivière des phrases** 🏞️ (CE1 → CM2) : chaque pierre porte un morceau de la phrase. Toucher le verbe, le sujet, un complément ; le compagnon saute sur la bonne pierre.
+- **Le Caméléon des accords** 🦎 (CE1 → CM2) : accorder le déterminant, le nom et l'adjectif. Une fois la réponse trouvée, il prend la couleur de l'accord (turquoise au masculin, violet au féminin, à pois au pluriel).
+- **Le Jardin des mots** 🌻 (CP → CM2) : contraires, synonymes, familles, préfixes, sens d'un mot selon la phrase, expressions ; 903 questions. Une fleur s'ouvre à chaque réussite.
+- **Radio Ferme** 📻 (CP → CM2) : 44 histoires inventées pour Caramel. On écoute, encore une fois si l'on veut, puis quatre questions ; après une erreur, la radio redit la phrase où se cache la réponse. Sans voix possible, l'histoire se lit à l'écran.
+
+**Au programme, au bon moment** : chaque notion entre à la période où elle se travaille en classe (programmes de 2024 et 2025, fiches Repères ; tableaux en tête de `js/content/**`), au rythme choisi par le parent, et « 🌱 Pas encore appris » la repousse. Exemples : l'adjectif en fin de CE1, l'adverbe au CM1, la préposition au CM2 ; l'arrondi au dixième attend la 6e, donc jamais ici.
+
+**Un seul déroulé** : une erreur donne un indice, la deuxième montre la réponse et l'explique. Les sortes de questions varient : jamais trois fois de suite la même quand une autre est possible.
+
+**Dans la balade** : les nouvelles compétences y entrent. Un CM2 en travaille maintenant 14 (7 avant) : elles tournent sur une dizaine de jours, les plus fragiles plus souvent. Le radar « Mes progrès » se remplit en entier, la mention « bientôt » disparaît.
+
+**À l'écran** : tout tient sans défiler, téléphone debout ou couché et tablette ; quand la place manque, c'est le décor qui rétrécit, jamais la phrase (vérifié à onze tailles d'écran). **Aucun mot qui n'existe pas** (demande du parent, 24/12) : une mauvaise réponse est toujours un vrai mot ; pour un pluriel particulier, l'enfant choisit seulement la fin (« un cheval, des chev… » : -al, -als ou -aux). `tests/accord-gn.test.mjs` le vérifie pour les accords.
+**Corrigé au passage** : dans le Train, le dernier wagon des longs mots (« té-lévision ») était coupé ; dans tous les jeux, la voix ne parle plus quand le téléphone est verrouillé, et retoucher ✓ sur le même nombre faux ne compte plus une deuxième erreur.
 
 ### v2.15.0 (23/12/2026) — le Train des sons
 **Demande du parent** : « on va devoir travailler de nouveaux jeux pour apprendre et des exercices, car on a 9 jeux pour apprendre contre 29 pour s'amuser ». Sur 21 compétences du radar, 12 n'avaient aucun jeu ; les plus démunis étaient les CP et les CE1, sans rien pour les sons, les lettres et les syllabes. Premier d'une série.

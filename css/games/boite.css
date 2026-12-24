@@ -1,0 +1,79 @@
+/* ============ LA BOÎTE AUX NOMBRES (js/games/boite.js) ============
+   Une lettre ou un colis dans le ciel, la boîte jaune et le compagnon dans le pré. Couleurs fixes (JEUX.md §0). */
+.bo { background: linear-gradient(180deg, var(--n-sky-1), var(--n-sky-2) 70%); }
+.bo::before {             /* un nuage */
+  content: ''; position: absolute; z-index: -1; top: 26px; left: 30px; width: 52px; height: 17px; border-radius: 10px; background: #fff; opacity: .85;
+  box-shadow: 12px -9px 0 1px #fff, 240px 16px 0 -2px #fff, 252px 8px 0 -3px #fff;
+}
+.bo p { margin: 0; }
+.bo-place { flex: 1 1 auto; min-height: 0; display: grid; place-items: center; padding: 12px; }
+.bo-objet { position: relative; z-index: 1; max-width: 100%; }
+.bo-lettre {
+  width: min(100%, 340px); padding: 26px 16px 18px; display: grid; justify-items: center; gap: 10px; border-radius: 12px; border: 3px solid var(--n-outline);
+  background: repeating-linear-gradient(135deg, #ff8a80 0 14px, #fffdf6 14px 24px, #8fc7f4 24px 38px, #fffdf6 38px 48px) top / 100% 9px no-repeat, #fffdf6; box-shadow: 0 6px 0 #d8a765;
+}
+.bo-timbre { position: absolute; right: 9px; top: 15px; width: 42px; height: 46px; display: grid; place-items: center; overflow: hidden; background: #dff4ff; border: 2.4px dashed #8fb4d6; }
+.bo-timbre svg { display: block; }
+.bo-mots { padding: 0 38px; text-align: center; text-wrap: balance; font-family: var(--font-read); font-weight: 700; font-size: clamp(1.35rem, 6.2vw, 1.75rem); line-height: 1.3; }
+.bo-mots.is-long { padding: 0 44px 0 6px; font-size: clamp(1.1rem, 4.9vw, 1.35rem); }
+.bo-nombre { padding: 0 40px; font-family: var(--font-read); font-weight: 700; font-size: clamp(2.6rem, 13vw, 3.6rem); line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bo-nombre.is-long { padding: 34px 0 0; font-size: clamp(1.8rem, 8.6vw, 2.5rem); }
+.bo-rang { background: linear-gradient(transparent 12%, #ffe27a 12% 92%, transparent 92%); border-radius: 8px; }
+.bo-ecoute { width: 78px; height: 78px; border-radius: 50%; border: 3px solid var(--n-outline); background: var(--n-amber-300); font-size: 2.1rem; box-shadow: 0 5px 0 var(--n-amber-500); }
+.bo-ecoute:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--n-amber-500); }
+.bo-rep { display: flex; align-items: center; justify-content: center; gap: 8px; font-family: var(--font-read); font-weight: 700; font-size: clamp(1.25rem, 5.6vw, 1.5rem); line-height: 1.2; }
+.bo-trou { min-width: 108px; padding: 2px 14px; text-align: center; font-size: 1.25em; border-radius: 14px; border: 3px solid #57b84f; background: #dff8d8; color: #1f6b2c; font-variant-numeric: tabular-nums; }
+.bo .kit-answer { min-width: 116px; min-height: 0; padding: 3px 14px; font-size: 1.8rem; line-height: 1.2; }
+.bo-cachet {
+  position: absolute; right: -8px; bottom: -10px; width: 46px; height: 46px; display: grid; place-items: center; rotate: -14deg; border-radius: 50%; border: 3px solid #fff; background: #2f9e55; color: #fff;
+  font: 700 1.5rem/1 var(--font-ui); box-shadow: 0 0 0 2.4px var(--n-outline);
+}
+
+/* ---------- les colis ---------- */
+.bo-colis { width: 100%; padding: 10px; display: grid; gap: 8px; justify-items: center; border-radius: 18px; border: 3px solid var(--n-outline); background: #fff6e0; box-shadow: 0 5px 0 #d8a765; }
+.bo-duo { width: 100%; display: grid; gap: 14px; }
+.bo-duo .bo-colis { padding: 7px 8px; gap: 5px; }
+.bo-colis.is-right { background: #dff8d8; box-shadow: 0 5px 0 #57b84f; }
+.bo-nom { font: 700 1.08rem/1.1 var(--font-ui); }
+.bo-reste { font-family: var(--font-read); font-weight: 700; font-size: clamp(1.9rem, 9vw, 2.5rem); line-height: 1.15; }
+.bo-tas { --p: 54px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 7px 10px; }
+.bo-tas.is-moyen { --p: 46px; } .bo-tas.is-gros { --p: 39px; gap: 5px 7px; }
+.bo-groupe { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 5px; }
+.bo-groupe.is-rangs { display: grid; grid-template-columns: repeat(5, auto); justify-items: center; gap: 3px 4px; }
+.bo-seul { font-size: calc(var(--p, 54px) * .5); line-height: 1.12; }
+.bo-paquet {
+  position: relative; flex: none; width: var(--p, 54px); height: calc(var(--p, 54px) * .92); display: grid; justify-items: center; align-content: end; border: 2.4px solid var(--n-outline); border-radius: 9px;
+  background: #ffe0a3; font-size: calc(var(--p, 54px) * .36); line-height: 1.1;
+}
+.bo-paquet i { font-style: normal; }
+.bo-paquet b { align-self: stretch; justify-self: stretch; text-align: center; font: 700 calc(var(--p, 54px) * .31)/1.3 var(--font-ui); background: #fffdf6; border-top: 2px solid var(--n-outline); border-radius: 0 0 6px 6px; }
+.bo-paquet.is-100 { width: calc(var(--p, 54px) * 1.2); height: var(--p, 54px); border-radius: 4px; background: repeating-linear-gradient(180deg, #e0aa64 0 9px, #b97b3c 9px 10.5px); }
+.bo-paquet.is-1000 { width: calc(var(--p, 54px) * 1.45); height: calc(var(--p, 54px) * 1.06); margin-bottom: 7px; border-radius: 5px 5px 9px 9px; background: #8fd3f4; }
+.bo-paquet.is-1000::after {       /* ses deux roues */
+  content: ''; position: absolute; left: 6px; right: 6px; bottom: -9px; height: 13px;
+  background: radial-gradient(circle at 6.5px 50%, #ffc93c 2px, var(--n-outline) 2.6px 6px, transparent 6.4px) left / 50% 100% no-repeat, radial-gradient(circle at calc(100% - 6.5px) 50%, #ffc93c 2px, var(--n-outline) 2.6px 6px, transparent 6.4px) right / 50% 100% no-repeat;
+}
+.bo-rep .bo-paquet { --p: 62px; }
+
+.ex-boite .choices:has(> :nth-child(3):last-child) .choice { padding: 6px 3px; font-size: 1.12rem; line-height: 1.15; }
+
+/* ---------- le pré ---------- */
+.bo-sol { position: relative; flex: none; height: 104px; }
+.bo-sol::before { content: ''; position: absolute; inset: auto -12px 0; height: 54px; border-top: 2.6px solid var(--n-outline); border-radius: 60% 40% 0 0 / 20px 14px 0 0; background: linear-gradient(180deg, #86d67f, #63bf62); }
+.bo-pet { position: absolute; left: 10px; bottom: 12px; }
+.bo-pet svg, .bo-boite svg { display: block; overflow: visible; }
+.bo-boite { position: absolute; right: 26px; bottom: 14px; width: 86px; }
+.bo-drapeau { transform-origin: 80px 50px; transform: rotate(94deg); transition: transform .3s .32s cubic-bezier(.3, 1.6, .6, 1); }
+.bo-boite.is-pleine .bo-drapeau { transform: none; }
+@container (max-height: 350px) {
+  .bo-sol { height: 62px; } .bo-sol::before { height: 28px; } .bo-pet { bottom: 4px; } .bo-pet svg { width: 78px; height: auto; } .bo-boite { width: 54px; bottom: 6px; }
+  .bo-place { padding: 6px 8px; }
+  .is-pave .bo:has(.is-gros) .ex-decor { display: none; }
+}
+@container (max-height: 290px) {
+  .bo-lettre { padding: 16px 12px 10px; gap: 5px; } .bo-timbre { top: 12px; width: 36px; height: 38px; }
+  .bo-ecoute { width: 60px; height: 60px; font-size: 1.6rem; } .bo-nombre.is-long { padding-top: 26px; }
+  .bo-colis { padding: 6px; gap: 5px; } .bo-duo { gap: 10px; } .bo-tas { --p: 46px; } .bo-tas.is-moyen { --p: 38px; } .bo-tas.is-gros { --p: 31px; gap: 4px 6px; } .bo-duo .bo-tas { --p: 34px; } .bo-duo .bo-tas.is-moyen { --p: 29px; }
+  .bo .kit-answer { font-size: 1.5rem; padding: 1px 12px; } .bo-rep .bo-paquet { --p: 48px; }
+}
+@media (orientation: landscape) and (max-height: 560px) { .bo-nombre { font-size: 2.3rem; } .bo-nombre.is-long { font-size: 1.9rem; } }

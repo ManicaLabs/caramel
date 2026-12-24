@@ -110,7 +110,7 @@ export function keypad({ decimal = false, maxLen = 7, onSubmit, onChange, submit
   function nudge() { motion.shake(ans, { dist: 4, dur: 300 }); return true; }
   function submit() {
     const v = raw.replace(/,$/, '');
-    if (!v) return nudge();
+    if (!v || state) return nudge();                                 /* rien de neuf depuis la dernière réponse */
     const t = nowMs();
     if (v === lastSubmit.v && t - lastSubmit.t < 600) return true;   /* double appui sur ✓ */
     lastSubmit = { v, t };

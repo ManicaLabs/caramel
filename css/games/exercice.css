@@ -4,13 +4,17 @@
 .ex { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
 .ex-main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
 .ex-ask { margin: 0; text-align: center; font-size: clamp(1.18rem, 5.2vw, 1.5rem); line-height: 1.25; text-wrap: balance; }
+.ex-entier { white-space: nowrap; }
 .ex-side { flex: none; display: flex; flex-direction: column; gap: 8px; }
 .ex-help { min-height: 74px; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; }
 .ex-later { display: flex; justify-content: center; }
 .ex-pad { display: flex; flex-direction: column; gap: 10px; min-height: 104px; }
 .ex-pad:empty { min-height: 0; }
+.is-pave .ex-help:empty { min-height: 0; }
+.ex .kit-keypad { gap: 0; }
 .ex-choices .choice { min-height: 72px; font-family: var(--font-read); font-size: clamp(1.25rem, 5.6vw, 1.6rem); padding: 6px 8px; }
-.ex-choices.is-short .choice { min-height: 92px; font-size: clamp(1.7rem, 8vw, 2.2rem); }
+.ex-choices.is-lines .choice { min-height: 58px; font-size: clamp(1.08rem, 4.7vw, 1.3rem); line-height: 1.25; padding: 6px 12px; }
+.ex-choices.is-short .choice { min-height: 92px; font-size: clamp(1.55rem, 7.2vw, 2.2rem); }
 .ex-choices .choice.is-saying { outline: 4px solid var(--n-amber-400); outline-offset: 1px; }
 .ex-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; padding: 6px 0; }
 .ex-tile {
@@ -20,19 +24,76 @@
 }
 .ex-tile:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--n-wood); }
 .ex-tile.is-used { opacity: .22; box-shadow: none; transform: translateY(4px); }
-@media (max-height: 700px) and (orientation: portrait) {
-  .ex-help { min-height: 58px; }
+/* ---------- scènes de la v2.16 (js/games/scene.js) : le cadre, le mot en valeur, la fraction empilée, l'auvent ---------- */
+.ex-scene {
+  container-type: size; position: relative; flex: 1 1 auto; min-height: 210px; overflow: hidden; isolation: isolate; display: flex; flex-direction: column;
+  border-radius: 24px; border: 3px solid var(--n-outline); color: var(--n-ink);
+}
+.ex-on { background: linear-gradient(transparent 8%, #ffe27a 8% 92%, transparent 92%); border-radius: 7px; padding: 0 .22em; box-shadow: 0 3px 0 -0.5px var(--n-amber-500); }
+.ex-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 .14em; font-size: .86em; font-weight: 700; line-height: 1.04; font-variant-numeric: tabular-nums; }
+.ex-frac > :nth-child(2) { padding: 0 .2em .05em; border-bottom: .11em solid currentColor; }
+.ex-frac > :nth-child(3) { padding: .05em .2em 0; }
+.ex-auvent { flex: none; height: 56px; display: flex; justify-content: center; }
+.ex-auvent svg { flex: none; max-width: none; }
+.ex-ardoise {             /* l'ardoise du marchand : ce qu'il faut lire ou compter */
+  max-width: 100%; padding: 12px 18px; border-radius: 16px; border: 7px solid #b97b3c; outline: 2.4px solid var(--n-outline); background: #2f4a43; color: #fffdf6;
+  box-shadow: inset 0 0 0 2.4px var(--n-outline); text-align: center; text-wrap: balance;
+}
+/* La place d'une scène dépend de l'écran, de la bulle d'aide et des réponses : chaque scène suit SA hauteur (@container). D'abord
+   le décor rétrécit, puis les marges, puis il s'efface ; la phrase, l'ardoise ou la pancarte passent devant et restent entières. */
+@container (max-height: 350px) { .ex-auvent { height: 42px; align-items: flex-end; } }
+@container (max-height: 270px) { .ex-ardoise { padding: 6px 12px; border-width: 5px; } }
+@container (max-height: 215px) { .ex-decor { display: none; } }
+
+/* téléphone, debout ou couché : tout tient sans défiler */
+@media (max-height: 800px) and (orientation: portrait), (orientation: landscape) and (max-height: 560px) {
+  /* le pavé sur quatre rangées : ⌫ 0 ✓ en bas */
+  .ex .kit-keys .key { min-height: 48px; }
+  .ex .kit-keys:not(:has(.kit-comma)) .ok { grid-area: 4 / 3; }
+  .ex .kit-keys:not(:has(.kit-comma)) .del { grid-area: 4 / 1; }
+  .ex .kit-keys:not(:has(.kit-comma)) .kit-key-gap { display: none; }
+  .ex .kit-keys:not(:has(.kit-comma)) [data-k="0"] { grid-area: 4 / 2; }
+  /* la réponse expliquée : les autres choix laissent la place au texte */
+  .is-learn .ex-choices { grid-template-columns: 1fr !important; }
+  .is-learn .ex-choices .choice:not(.right) { display: none; }
+  .ex-choices.is-lines .choice { min-height: 50px; }
+  /* « Pas encore appris » se pose sur le bas du décor (sauf quand on répond dans la scène : la place ne manque pas) */
+  .ex:has(.ex-scene) { position: relative; }
+  .ex-main:has(.ex-scene) ~ .ex-side:has(.ex-pad > *) .ex-later { position: absolute; z-index: 3; }
+}
+@media (max-height: 800px) and (orientation: portrait) {
+  .ex-scene { min-height: 160px; }
+  .is-pave .ex-scene { min-height: 104px; }
+  .ex-main:has(.ex-scene) ~ .ex-side { position: relative; }
+  .ex-main:has(.ex-scene) ~ .ex-side:has(.ex-pad > *) .ex-later { inset: auto 0 calc(100% + 18px); }
+}
+@media (max-height: 700px) and (orientation: portrait), (orientation: landscape) and (max-height: 560px) {
   .ex-pad { min-height: 70px; }
   .ex-choices .choice { min-height: 54px; }
+  .ex-choices.is-lines .choice { min-height: 48px; }
   .ex-choices.is-short .choice { min-height: 62px; }
 }
+@media (max-height: 700px) and (orientation: portrait) { .ex-help { min-height: 58px; } }
 @media (orientation: landscape) and (max-height: 560px), (min-width: 820px) {
   .ex { flex-direction: row; align-items: stretch; gap: 20px; }
-  .ex-main, .ex-side { flex: 1 1 0; min-width: 0; }
-  .ex-main, .ex-side { justify-content: center; }
+  .ex-main, .ex-side { flex: 1 1 0; min-width: 0; justify-content: safe center; }
+  .ex-help, .ex-pad { flex: none; }
+  .ex-scene { max-height: 600px; }
 }
 @media (orientation: landscape) and (max-height: 560px) {
   .ex { gap: 12px; }
   .ex-ask { font-size: 1.15rem; }
+  .ex-scene { min-height: 0; }
   .ex-help { min-height: 0; }
+  .ex-choices .choice { font-size: 1.16rem; }
+  .ex-choices.is-lines .choice { font-size: 1.06rem; line-height: 1.2; }
+  .ex-choices.is-lines .choice.wrong { display: none; }
+  .ex-main:has(.ex-scene) ~ .ex-side:has(.ex-pad > *) .ex-later { left: 0; bottom: 12px; width: calc(50% - 6px); }
+  .ex-side { gap: 6px; } .ex-pad { gap: 7px; } .ex-choices.is-lines { gap: 7px; }
+  .ex .kit-keys { gap: 6px; } .ex .kit-keys .key { min-height: 44px; }
+}
+@media (orientation: landscape) and (max-height: 380px) {      /* petits téléphones couchés */
+  .ex-choices .choice, .ex-choices.is-lines .choice { min-height: 46px; padding: 3px 8px; font-size: 1.06rem; line-height: 1.15; }
+  .ex-ok { min-height: 52px; padding-block: 10px; }
+  .ex-help .bubble { padding: 6px 12px; font-size: 1rem; line-height: 1.28; }
 }

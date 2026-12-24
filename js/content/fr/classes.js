@@ -1,0 +1,236 @@
+/* ============ NATURE DES MOTS — axe 'fr.classes' · jeu « Le Marché aux mots » (CDC v2 §6, jeu 8) ============
+   Module pur (aucun DOM). gen(A, rng, opts) → item, déterministe, pour tout A de 0 à 5,6 (js/core/levels.js).
+   Les phrases viennent de la banque annotée phrases.js : la nature de chaque mot y est écrite, rien n'est deviné.
+
+   ---------- SOURCES (lues le 23/12/2026) ET PALIERS ----------
+   Cycle 2 (BO n°41 du 31/10/2024), CE1 : « Différencier et nommer les principales classes de mots : le déterminant,
+   le nom commun, le nom propre, l'adjectif, le verbe, le pronom personnel sujet » ; CE2 : + l'adverbe (découverte).
+   Cycle 3 (BO n°16 du 17/04/2025), CM1 : « Identifier et nommer les conjonctions de coordination », « les adverbes les
+   plus fréquents », « Distinguer les pronoms personnels sujets des pronoms personnels compléments » ; CM2 : « Identifier
+   et nommer les prépositions ». Même répartition dans les fiches Repères de début de CM2 (2026).
+   | Notion (fr.classes:…) | arrivée | source                                          |
+   |-----------------------|---------|-------------------------------------------------|
+   | nom, verbe            | CE1-P1  | annee (corpus triés dès le CP)                  |
+   | determinant           | CE1-P2  | annee                                           |
+   | adjectif              | CE1-P4  | annee                                           |
+   | pronom                | CE1-P5  | annee (pronom personnel sujet)                  |
+   | adverbe               | CM1-P1  | annee (nommé au CM1, observé au CE2)            |
+   | conjonction           | CM1-P3  | annee                                           |
+   | pronom.complement     | CM1-P4  | annee (« la » ou « leur » devant un verbe)      |
+   | preposition           | CM2-P1  | annee                                           |
+
+   ---------- TYPES DE QUESTIONS ET data ----------
+   panier (ui 'choix') : un mot en valeur dans une phrase → sa nature. Choix : 2 à 4 natures déjà vues, la bonne et ses
+     confusions les plus fréquentes (déterminant et pronom, nom et verbe, adjectif et nom : fiches Repères).
+     data = { tokens: [{ t, p?, on? }] } : les mots de la phrase (p = ponctuation collée, on = le mot en valeur).
+   trouve (ui 'phrase') : « Touche le verbe. » ; un seul mot de cette nature dans la phrase ; answer = rang du mot.
+     data = { tokens: [{ t, p? }], nature: 'verbe' }.
+   intrus (ui 'choix') : quatre mots, trois de même nature ; seulement des mots qui n'ont qu'une nature hors contexte.
+     data = { nature: 'nom' } (celle des trois autres mots : à ne montrer qu'après la réponse).
+   Pose des jetons : joindre() de phrases.js (rien après une apostrophe ou un trait d'union). */
+
+import { frTypo, slug } from '../../core/util.js';
+import { PHRASES, NATURES, auTemps, cite, nu, sansMajuscule, homographe, niveau, registre, item, tirer } from './phrases.js';
+
+export const axis = 'fr.classes';
+const ID = nom => axis + ':' + nom;
+
+export const NOTIONS = Object.freeze({
+  'fr.classes:nom':               { at: 'CE1-P1', fam: 'fr.classes:nom', src: 'annee', note: 'nom commun et nom propre' },
+  'fr.classes:verbe':             { at: 'CE1-P1', fam: 'fr.classes:verbe', src: 'annee' },
+  'fr.classes:determinant':       { at: 'CE1-P2', fam: 'fr.classes:determinant', src: 'annee' },
+  'fr.classes:adjectif':          { at: 'CE1-P4', fam: 'fr.classes:adjectif', src: 'annee' },
+  'fr.classes:pronom':            { at: 'CE1-P5', fam: 'fr.classes:pronom', src: 'annee', note: 'pronom personnel sujet' },
+  'fr.classes:adverbe':           { at: 'CM1-P1', fam: 'fr.classes:adverbe', src: 'annee', note: 'observé au CE2, nommé au CM1' },
+  'fr.classes:conjonction':       { at: 'CM1-P3', fam: 'fr.classes:conjonction', src: 'annee' },
+  'fr.classes:pronom.complement': { at: 'CM1-P4', fam: 'fr.classes:pronom', src: 'annee', note: 'le, la, les, lui, leur devant un verbe' },
+  'fr.classes:preposition':       { at: 'CM2-P1', fam: 'fr.classes:preposition', src: 'annee' }
+});
+export const FAMILIES = Object.freeze({
+  'fr.classes:nom':         { child: 'à reconnaître un nom', adult: 'Reconnaître le nom', icon: '🧺' },
+  'fr.classes:verbe':       { child: 'à reconnaître un verbe', adult: 'Reconnaître le verbe', icon: '🧺' },
+  'fr.classes:determinant': { child: 'à reconnaître un déterminant', adult: 'Reconnaître le déterminant', icon: '🧺' },
+  'fr.classes:adjectif':    { child: 'à reconnaître un adjectif', adult: 'Reconnaître l’adjectif', icon: '🧺' },
+  'fr.classes:pronom':      { child: 'à reconnaître un pronom', adult: 'Reconnaître le pronom personnel (sujet, puis complément)', icon: '🧺' },
+  'fr.classes:adverbe':     { child: 'à reconnaître un adverbe', adult: 'Reconnaître l’adverbe', icon: '🧺' },
+  'fr.classes:conjonction': { child: 'les conjonctions de coordination', adult: 'Reconnaître la conjonction de coordination', icon: '🧺' },
+  'fr.classes:preposition': { child: 'à reconnaître une préposition', adult: 'Reconnaître la préposition', icon: '🧺' }
+});
+export const CALENDAR = Object.freeze({ notions: NOTIONS, families: FAMILIES });
+export const KINDS = ['panier', 'trouve', 'intrus'];
+const POIDS = { panier: 5, trouve: 3, intrus: 2 };
+const { specs, ajoute, at } = registre(axis, NOTIONS);
+
+/* ---------- les natures : codes de la banque, confusions fréquentes, indices (une manipulation, jamais la réponse) ----------
+   panier : le texte, ou une fonction du mot quand l'indice proposerait ce mot à sa propre place (« petit » pour « petit ») */
+const NAT = {
+  nom: { codes: 'np', touche: 'le nom', confus: ['verbe', 'adjectif'],
+    panier: 'Essaie de dire « un », « une » ou « des » juste devant ce mot.',
+    trouve: 'Cherche le mot qui nomme une personne, un animal ou une chose.' },
+  verbe: { codes: 'v', touche: 'le verbe', confus: ['nom', 'adjectif'],
+    panier: 'Mets la phrase à hier ou à demain : ce mot change-t-il ?' },      /* trouve : auTemps() */
+  determinant: { codes: 'd', touche: 'le déterminant', confus: ['pronom', 'nom'],
+    panier: t => `Regarde ce qui suit ce mot. Peux-tu dire ${/^(une?|des|mes)$/i.test(t) ? '« le », « la » ou « ces »' : '« un », « une », « des » ou « mes »'} à sa place ?`,
+    trouve: 'Trouve d’abord le nom, puis le petit mot qui commence son groupe.' },
+  adjectif: { codes: 'a', touche: 'l’adjectif', confus: ['nom', 'verbe'],
+    panier: t => `Essaie de dire ${/^(petit|grand|joli)/i.test(t) ? '« rouge », « belle » ou « gentils »' : '« petit », « grande » ou « jolis »'} à la place de ce mot.`,
+    trouve: 'Quel mot dit comment est la personne, l’animal ou la chose ?' },
+  pronom: { codes: 'so', touche: 'le pronom', confus: ['determinant', 'nom'],
+    panier: 'Ce mot va-t-il avec un nom ou avec un verbe ?',
+    trouve: 'Cherche un petit mot tout près du verbe : il dit de qui ou de quoi on parle.' },
+  adverbe: { codes: 'b', touche: 'l’adverbe', confus: ['adjectif', 'preposition'],
+    panier: 'Mets la phrase au singulier ou au pluriel : ce mot change-t-il ? Dit-il comment, quand, où, à quel point ?',
+    trouve: 'Cherche un mot qui ne change jamais : il dit comment, quand, où ou à quel point.' },
+  conjonction: { codes: 'c', touche: 'la conjonction de coordination', confus: ['preposition', 'adverbe'],
+    panier: 'Regarde ce qui est écrit avant et après ce mot : à quoi sert-il entre les deux ?',
+    trouve: 'Cherche un petit mot qui relie deux mots ou deux morceaux de la phrase.' },
+  preposition: { codes: 'r', touche: 'la préposition', confus: ['determinant', 'adverbe'],
+    panier: 'Ce mot commence-t-il un groupe ? Et si tu mets la phrase au pluriel, change-t-il ?',
+    trouve: 'Cherche un petit mot qui ne change jamais et qui commence un groupe.' }
+};
+const NATS = Object.keys(NAT);
+const natDe = code => NATS.find(id => NAT[id].codes.includes(code));
+const notionsDe = m => [ID(natDe(m.n)), ...(m.n === 'o' ? [ID('pronom.complement')] : [])];
+const nomDe = id => NATURES[NAT[id].codes[0]];                               /* 'determinant' → 'déterminant' */
+const unDe = id => (/^(pré|conj)/.test(nomDe(id)) ? 'une ' : 'un ') + nomDe(id);
+
+/* ---------- pourquoi ce mot a cette nature (explication, tirée de l'annotation) ---------- */
+function pourquoi(ph, m) {
+  const i = ph.mots.indexOf(m), gr = ph.groupes[m.g], j = gr.mots.indexOf(m), id = natDe(m.n);
+  const mot = cite(i ? m.t : sansMajuscule(m.t, m.n));
+  const debut = (homographe(nu(m.t)) || m.n === 'o' ? 'Ici, ' : '') + mot + ' est ' + unDe(id);
+  if (m.n === 'p') return debut + '. C’est un nom propre : il commence par une majuscule.';
+  if (id === 'nom') { const d = determinantDe(gr, j); return debut + (d ? ' : il va avec le déterminant ' + cite(sansMajuscule(d.t)) : '') + '.'; }
+  if (id === 'verbe') return debut + ' : c’est le verbe ' + cite((i && ph.mots[i - 1].t === 'se' ? 'se ' : '') + m.inf) + '. Il change quand on passe à hier ou à demain.';
+  if (id === 'determinant') return debut + ' : il va avec le nom ' + cite(gr.mots.slice(j).find(x => x.n === 'n').t) + '.';
+  if (id === 'adjectif') {
+    const noms = gr.mots.filter(x => x.n === 'n' && gr.mots.indexOf(x) < j), suit = gr.mots[j + 1];
+    const nom = suit && suit.n === 'n' ? suit : noms.at(-1);
+    const sujet = ph.groupes.find(g => g.f === 'S');
+    return debut + (nom ? '. Il précise le nom ' + cite(nom.t) + '.' : ` : il dit comment ${sujet.gn[1] === 'p' ? 'sont' : 'est'} ` + cite(sansMajuscule(sujet.t)) + '.');
+  }
+  if (m.n === 's' || m.n === 'o') {
+    const v = ph.mots.slice(i).find(x => x.n === 'v') || ph.mots.find(x => x.n === 'v');
+    return debut + (m.n === 's' ? ' personnel : c’est le sujet du verbe ' + cite(sansMajuscule(v.t)) + '.'
+      : ' : il est devant le verbe ' + cite(v.t) + ', pas devant un nom.');
+  }
+  if (id === 'adverbe') return debut + '. C’est un mot invariable : il ne change jamais.';
+  if (id === 'preposition') return debut + '. C’est un mot invariable : il commence le groupe '
+    + cite(sansMajuscule(gr.mots.slice(j).map(x => x.t).join(' ').replaceAll('’ ', '’'))) + '.';
+  return debut + ' : elle relie deux mots ou deux morceaux de la phrase.';
+}
+/* déterminant d'un nom : le « d » placé devant lui dans son groupe, sans autre nom entre les deux */
+function determinantDe(gr, j) {
+  for (let k = j - 1; k >= 0 && gr.mots[k].n !== 'n'; k--) if (gr.mots[k].n === 'd') return gr.mots[k];
+  return null;
+}
+
+/* ---------- toutes les questions possibles ---------- */
+/* mot demandé au panier : sa nature se lit dans la phrase et l'indice fonctionne (nom avec son déterminant, pronom devant
+   le verbe) ; mots élidés à partir du CE2 (« l’ ») */
+function pourPanier(ph, m) {
+  const gr = ph.groupes[m.g];
+  if (!natDe(m.n) || m.t.includes(' ')) return false;                        /* « a préparé » : deux mots */
+  if (m.n === 'n') return !!determinantDe(gr, gr.mots.indexOf(m));
+  if (m.n === 's') return !ph.mots.some(x => x.t.endsWith('-'));
+  if (m.n === 'o') return m.t !== 'se';
+  return !m.t.endsWith('’') || (m.n === 'd' && ph.A >= 2);
+}
+/* mots qui rendraient « Touche… » discutable : article contracté, infinitif, locution */
+const GENE = { nom: 'x', verbe: 'i', determinant: 'kx', preposition: 'kx' };
+function pourTrouve(ph, id) {
+  const l = ph.mots.filter(m => NAT[id].codes.includes(m.n));
+  if (l.length !== 1 || ph.mots.some(m => (GENE[id] || '').includes(m.n))) return null;
+  const m = l[0];
+  if (m.t === 'se' || (m.t.endsWith('’') && (id !== 'determinant' || ph.A < 2))) return null;
+  return m;
+}
+
+/* intrus : mots d'une seule nature hors contexte, par trios (« chat » oui ; « ferme », « leur », « rire » non) */
+const MOTS = {
+  nom: 'cheval jardin agneau maison lapin nuage école bateau fleur forêt chapeau papillon montagne cahier tortue soleil fromage poisson rivière ballon abeille château girafe crayon océan coquelicot chaussure village escargot histoire',
+  verbe: 'mangent dormons écoutez galopent jouons regardez sautent finissons parlez écrivent marchons rangez dansent courons ouvrez nagent cherchons choisit boivent prenons répond viennent grandit attendez',
+  determinant: 'ma des cette mes ta notre ces sa votre tes mon nos cet ses vos',
+  adjectif: 'joli énorme pointue immense fragile joyeux étroit agréable légère magnifique dangereux difficile délicieux épaisse confortable',
+  pronom: 'je nous elles tu il vous',
+  adverbe: 'souvent lentement hier toujours doucement ensuite parfois rapidement partout jamais gentiment bientôt',
+  conjonction: 'et ou mais',
+  preposition: 'dans chez sans avec parmi malgré'
+};
+const INDICE_INTRUS = {
+  nom: 'Essaie de dire « un » ou « une » devant chaque mot.',
+  verbe: 'Trois de ces mots changent quand on passe de maintenant à demain.',
+  determinant: 'Essaie chaque mot au début : « … ami arrive », « … fleur pousse » ou « … amis jouent ».',
+  adjectif: 'Trois de ces mots disent comment est une chose ou une personne.',
+  pronom: 'Essaie chaque mot devant « chante », « chantes », « chantons », « chantez » ou « chantent ».',
+  adverbe: 'Trois de ces mots disent comment, quand ou où.',
+  conjonction: 'Essaie de dire chaque mot entre « fatigué » et « content ».',
+  preposition: 'Trois de ces mots ne changent jamais et commencent un groupe de mots.'
+};
+
+for (const ph of PHRASES) {
+  ph.mots.forEach((m, i) => {
+    if (pourPanier(ph, m)) ajoute('panier', ph.id + ':' + i, notionsDe(m), ph.A, { ph, m });
+  });
+  for (const id of NATS) {
+    const m = pourTrouve(ph, id);
+    if (m) ajoute('trouve', ph.id + ':' + slug(id), notionsDe(m), ph.A, { ph, m });
+  }
+}
+for (const id of NATS) {
+  const l = MOTS[id].split(' ');
+  for (let t = 0; t < l.length; t += 3) for (const autre of NATS) if (autre !== id) {
+    const trio = l.slice(t, t + 3), autres = MOTS[autre].split(' ');
+    for (let k = 0; k < 2; k++) {
+      const intrus = autres[(t + k * 7) % autres.length];
+      if (k && intrus === autres[t % autres.length]) continue;
+      ajoute('intrus', trio.map(slug).join('-') + ':' + slug(intrus), [ID(id), ID(autre)], 0, { id, autre, trio, intrus });
+    }
+  }
+}
+
+/* ---------- construction de l'item ---------- */
+const FAIRE = {
+  panier(s, a, rng, locked) {
+    const { ph, m } = s, id = natDe(m.n);
+    /* natures déjà vues à ce niveau ; les deux confusions fréquentes d'abord, puis une autre au hasard */
+    const vues = rng.shuffle(NATS.filter(x => x !== id && at(ID(x)) <= a + 1e-9 && !locked.has(ID(x))));
+    const rang = x => (NAT[id].confus.includes(x) ? 0 : 1);
+    const autres = vues.sort((x, y) => rang(x) - rang(y)).slice(0, 3);
+    return item(s, {
+      ui: 'choix', A: Math.max(s.L, ...autres.map(x => at(ID(x)))),
+      prompt: frTypo('Dans quel panier va ce mot ?'),
+      say: frTypo(`Dans quel panier va le mot ${cite(m.t)} ? ${ph.texte}`),
+      answer: nomDe(id),
+      choices: rng.shuffle([id, ...autres]).map(x => ({ label: nomDe(x), value: nomDe(x) })),
+      hint: frTypo(typeof NAT[id].panier === 'function' ? NAT[id].panier(m.t) : NAT[id].panier), explain: frTypo(pourquoi(ph, m)),
+      data: { tokens: ph.mots.map(x => ({ t: x.t, ...(x.p ? { p: x.p } : {}), ...(x === m ? { on: true } : {}) })) }
+    });
+  },
+  trouve(s) {
+    const { ph, m } = s, id = natDe(m.n), prompt = `Touche ${NAT[id].touche}.`;
+    return item(s, {
+      ui: 'phrase', prompt, say: prompt + ' ' + ph.texte, answer: ph.mots.indexOf(m),
+      hint: frTypo(NAT[id].trouve || auTemps(ph, 'mot')), explain: frTypo(pourquoi(ph, m)),
+      data: { tokens: ph.mots.map(x => ({ t: x.t, ...(x.p ? { p: x.p } : {}) })), nature: nomDe(id) }
+    });
+  },
+  intrus(s, a, rng) {
+    const mots = rng.shuffle([...s.trio, s.intrus]);
+    return item(s, {
+      ui: 'choix', prompt: frTypo('Quel mot est l’intrus ?'), say: frTypo(`Quel mot est l’intrus ? ${mots.join(', ')}.`),
+      answer: s.intrus, choices: mots.map(x => ({ label: x, value: x })),
+      hint: frTypo(INDICE_INTRUS[s.id]),
+      explain: frTypo(`${cite(s.intrus)} est ${unDe(s.autre)}. Les trois autres mots sont des ${pluriel(nomDe(s.id))}.`),
+      data: { nature: nomDe(s.id) }
+    });
+  }
+};
+const pluriel = nom => nom.replace(/^\S+/, x => x + 's');                    /* conjonctions de coordination */
+
+/* pour les tests : toutes les questions du jeu, et l'item d'une question au niveau A */
+export const _specs = specs;
+export const _item = (s, A, rng, locked = new Set()) => FAIRE[s.kind](s, Math.max(niveau(A), s.L), rng, locked);
+export function gen(A, rng, opts = {}) {
+  return _item(tirer(specs, A, rng, opts, POIDS), A, rng, new Set((opts && opts.locked) || []));
+}

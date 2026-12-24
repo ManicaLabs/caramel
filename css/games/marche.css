@@ -1,0 +1,47 @@
+/* ============ LE MARCHÉ AUX MOTS (js/games/marche.js) ============
+   Un étal : l'auvent rayé, la phrase, le comptoir avec le compagnon, un cageot et le panier demandé. Couleurs fixes (JEUX.md §0). */
+.mc { background: linear-gradient(180deg, var(--n-sky-1), #fdf3dc 46%); }
+.mc-mur { position: relative; flex: 1 1 auto; min-height: 0; display: grid; place-items: center; padding: 8px 12px; }
+.mc-place { position: absolute; inset: auto 0 -64px; height: 190px; }
+.mc-place svg { display: block; width: 100%; height: 100%; }
+.mc-phrase { position: relative; z-index: 2; font-family: var(--font-read); font-weight: 700; font-size: clamp(1.3rem, 6vw, 1.7rem); line-height: 1.6; }
+.mc-phrase.is-mots { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 12px 8px; }
+.mc-mot {                 /* une étiquette d'étal */
+  min-width: 50px; min-height: 50px; padding: 6px 13px; border-radius: 13px; border: 2.4px solid var(--n-outline); background: #fffdf6; color: var(--n-ink);
+  font-family: var(--font-read); font-weight: 700; font-size: clamp(1.2rem, 5.6vw, 1.5rem); line-height: 1.2; box-shadow: 0 4px 0 #d8a765;
+}
+b.mc-mot { display: inline-block; min-width: 0; min-height: 0; padding: 2px 11px; font-size: 1em; background: var(--n-amber-200); box-shadow: 0 4px 0 var(--n-amber-500); }
+span.mc-mot { display: grid; place-items: center; }
+button.mc-mot:not(:disabled):active { transform: translateY(3px); box-shadow: 0 1px 0 #d8a765; }
+.mc-mot.is-right { background: #cdf3c4; box-shadow: 0 4px 0 #57b84f; }
+.mc-mot.is-miss { opacity: .42; }
+.mc-vol { position: fixed; z-index: 95; pointer-events: none; min-height: 0; background: #fff3b8; }
+.mc-table {
+  position: relative; flex: none; height: 112px; display: flex; align-items: flex-end; justify-content: center;
+  background: linear-gradient(transparent 62px, var(--n-outline) 62px 65px, #d9a05b 65px 74px, #b97b3c 74px 76.500px, #c98d4b 76.500px);
+}
+.mc-pet { position: absolute; left: 6px; bottom: 46px; }
+.mc-pet svg { display: block; }
+.mc-cageot { position: absolute; right: 12px; bottom: 44px; width: 84px; }
+.mc-cageot svg, .mc-panier svg, .mc-choix svg { display: block; width: 100%; height: auto; overflow: visible; }
+.mc-panier { position: relative; z-index: 1; width: 128px; margin-bottom: 12px; }
+.mc-panier b {
+  position: absolute; left: 50%; bottom: 7px; translate: -50% 0; min-width: 40px; width: max-content; max-width: 152px; padding: 2px 10px; text-align: center; border-radius: 10px;
+  border: 2.2px solid var(--n-outline); background: #fffdf6; font: 700 1.04rem/1.25 var(--font-read);
+}
+.mc-panier[hidden] { display: none; }
+.mc-choix { display: grid; justify-items: center; gap: 1px; line-height: 1.12; font-size: clamp(1.1rem, 5vw, 1.35rem); }
+.mc-choix > :first-child { width: 58px; }
+.ex-marche .ex-choices.is-lines .choice { padding: 6px 3px; }
+.ex-choices.is-lines .mc-choix { font-size: clamp(1.05rem, 4.6vw, 1.2rem); }
+@container (max-height: 350px) {
+  .mc-table { height: 72px; background: linear-gradient(transparent 34px, var(--n-outline) 34px 37px, #d9a05b 37px 44px, #b97b3c 44px 46px, #c98d4b 46px); }
+  .mc-pet { bottom: 34px; } .mc-pet svg { width: 90px; height: auto; } .mc-place { height: 120px; bottom: -36px; }
+  .mc-cageot { width: 62px; bottom: 32px; } .mc-panier { width: 96px; margin-bottom: 6px; } .mc-panier b { font-size: .95rem; bottom: 3px; }
+}
+@container (max-height: 270px) {
+  .mc-mur { padding: 4px 10px; } .mc-phrase { line-height: 1.5; } .mc-phrase.is-mots { gap: 9px 7px; }
+  .mc-mot { padding: 4px 11px; min-height: 48px; }
+  .mc-table { margin-top: -30px; } .mc-pet, .mc-cageot { display: none; } .mc-panier { visibility: hidden; }
+}
+@media (max-height: 700px) and (orientation: portrait), (orientation: landscape) and (max-height: 560px) { .mc-choix { font-size: 1.08rem; } .mc-choix > :first-child { width: 44px; } }

@@ -24,7 +24,7 @@ export const AXES = {
   'fr.ecrire_syll':  { subject: 'fr', label: 'Écrire des syllabes', child: 'Écrire des syllabes', emoji: '✍️', grades: ['CP', 'CE1'] },
   'fr.ortho':        { subject: 'fr', label: 'Écrire des mots', child: 'Écrire des mots', emoji: '✏️', grades: ALL },
   'fr.vocab':        { subject: 'fr', label: 'Synonymes et familles de mots', child: 'Les mots et leurs familles', emoji: '🌳', grades: FROM_CE1 },
-  'fr.constituants': { subject: 'fr', label: 'Sujet, verbe et compléments', child: 'Le sujet et le verbe', emoji: '🚂', grades: FROM_CE1 },
+  'fr.constituants': { subject: 'fr', label: 'Sujet, verbe et compléments', child: 'Le sujet et le verbe', emoji: '🏞️', grades: FROM_CE1 },
   'fr.classes':      { subject: 'fr', label: 'Nature des mots', child: 'Ranger les mots', emoji: '🧺', grades: FROM_CE1 },
   'fr.accord_gn':    { subject: 'fr', label: 'Accords dans le groupe nominal', child: 'Accorder les mots', emoji: '🦎', grades: FROM_CE1 },
   'fr.conjug':       { subject: 'fr', label: 'Conjugaison et accord du verbe', child: 'Conjuguer les verbes', emoji: '🎻', grades: FROM_CE1 },
@@ -44,10 +44,10 @@ export const axisSubject = id => (AXES[id] ? AXES[id].subject : id.split('.')[0]
 /* Axes internes affichés sur le radar « Mes progrès » de chaque classe :
    axes des fiches Repères 2026 (regroupés sur nos ids) + axes entraînés par un jeu dès cette classe. */
 export const CLASS_AXES = {
-  CP:  { fr: ['fr.comp_oral', 'fr.phono', 'fr.lettres', 'fr.fluence'],
+  CP:  { fr: ['fr.comp_oral', 'fr.phono', 'fr.lettres', 'fr.fluence', 'fr.vocab'],
          ma: ['ma.denombrer', 'ma.nombres', 'ma.repres', 'ma.ligne', 'ma.faits', 'ma.procedures', 'ma.problemes'] },
-  CE1: { fr: ['fr.comp_ecrit', 'fr.comp_oral', 'fr.decodage', 'fr.fluence', 'fr.ecrire_syll', 'fr.ortho', 'fr.conjug'],
-         ma: ['ma.nombres', 'ma.ligne', 'ma.faits', 'ma.procedures', 'ma.operations', 'ma.problemes', 'ma.denombrer'] },
+  CE1: { fr: ['fr.comp_ecrit', 'fr.comp_oral', 'fr.vocab', 'fr.decodage', 'fr.fluence', 'fr.ecrire_syll', 'fr.ortho', 'fr.constituants', 'fr.classes', 'fr.accord_gn', 'fr.conjug'],
+         ma: ['ma.nombres', 'ma.repres', 'ma.ligne', 'ma.faits', 'ma.procedures', 'ma.operations', 'ma.problemes', 'ma.denombrer'] },
   CE2: { fr: ['fr.comp_ecrit', 'fr.comp_oral', 'fr.vocab', 'fr.ortho', 'fr.constituants', 'fr.classes', 'fr.accord_gn', 'fr.conjug', 'fr.fluence'],
          ma: ['ma.ligne', 'ma.repres', 'ma.operations', 'ma.faits', 'ma.procedures', 'ma.problemes', 'ma.denombrer', 'ma.nombres'] },
   CM1: { fr: ['fr.comp_oral', 'fr.vocab', 'fr.ortho', 'fr.constituants', 'fr.classes', 'fr.accord_gn', 'fr.conjug', 'fr.fluence', 'fr.comp_ecrit'],

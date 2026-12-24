@@ -54,7 +54,7 @@
 .tr-cars { flex: 0 1 auto; min-width: 0; display: flex; align-items: flex-end; gap: 9px; margin-left: 4px; padding-bottom: 12px; }
 .tr-car {
   --c: #ffd166;
-  position: relative; flex: 0 1 auto; min-width: 58px; min-height: 66px; padding: 4px 10px; display: grid; place-items: center; border-radius: 10px 10px 7px 7px;
+  position: relative; flex: none; min-width: 58px; min-height: 66px; padding: 4px 10px; display: grid; place-items: center; border-radius: 10px 10px 7px 7px;
   border: 2.6px solid var(--n-outline); background: linear-gradient(180deg, #fffdf6 0 76%, var(--c) 76%); color: var(--n-ink);
   font-family: var(--font-read); font-weight: 700; font-size: clamp(1.35rem, 6.6vw, 1.75rem); line-height: 1; white-space: nowrap;
 }
@@ -102,5 +102,5 @@ button.tr-car:not(:disabled):active { transform: translateY(3px); }
   .tr-cars { gap: 7px; }
 }
 @media (max-height: 700px) and (orientation: portrait) { .tr { min-height: 196px; } .tr-card { min-height: 84px; } .tr-pic { font-size: 3.4rem; } .tr-sign { padding: 8px 12px 14px; } }
-@media (orientation: landscape) and (max-height: 560px) { .tr { min-height: 0; } .tr-card { min-height: 76px; min-width: 108px; } .tr-pic { font-size: 3rem; } .tr-pic.is-mot { font-size: 2.1rem; padding: 6px 4px; } .tr-sign { padding: 8px 12px 12px; } }
+@media (orientation: landscape) and (max-height: 560px) { .tr { min-height: 0; } .tr-card { min-height: 76px; min-width: 108px; } .tr-pic { font-size: 3rem; } .tr-pic.is-mot { font-size: 2.1rem; padding: 6px 4px; } .tr-sign { padding: 8px 12px 12px; } .tr-loco { width: 104px; } .is-long .tr-loco { width: 86px; } .tr-cars { gap: 7px; } }
 @media (min-width: 820px) and (min-height: 561px) { .tr { max-height: 560px; } .tr-loco { width: 146px; } }

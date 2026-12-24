@@ -7,7 +7,8 @@
    (sons coupés : 🔇 en haut de l'écran, rien n'est lu, 🔁 disparaît) ; Non le cache partout.
    Le texte reste TOUJOURS affiché (CDC §16). Rien n'est lu : sons coupés, avant le premier geste de la page (le
    navigateur refuserait), ni pendant que le micro écoute (le moteur vocal n'entend que l'enfant : js/core/speech.js
-   n'est que LU, jamais modifié). La voix se tait quand la page passe en arrière-plan.
+   n'est que LU, jamais modifié). La voix se tait quand la page passe en arrière-plan,
+   et rien ne se dit tant qu'elle est cachée (v2.16 : la question suivante partait, téléphone verrouillé).
    v2.2.2 — VOIX ENREGISTRÉE : l'inventaire (js/content/voice-lines.js : phrases fixes, phrases à prénom dites sans le
    prénom, nombres et morceaux de calcul) est joué par les clips de la voix Piper « siwis » (js/core/voice-clips.js, Web
    Audio, sans trou). Téléphone sans voix française (ou synthèse en panne) : les phrases couvertes d'un texte qui ne
@@ -94,6 +95,7 @@ export function listenOn(profile = getProfile()) {
 const activated = () => {
   try { const ua = globalThis.navigator && globalThis.navigator.userActivation; return !ua || !!ua.hasBeenActive; } catch (_) { return true; }
 };
+const pageCachee = () => { try { return globalThis.document.visibilityState === 'hidden'; } catch (_) { return false; } };
 const micOpen = () => { try { return !!speech.isListening(); } catch (_) { return false; } };
 /* la voix fluide sait si le micro écoute (elle ne démarre jamais en même temps) */
 try { fluid.setMicProbe(micOpen); } catch (_) {}
@@ -236,7 +238,7 @@ function attempt(text, { force = false, slow = 1, content = false } = {}) {
   const t = speakable(text);
   if (!t) return Promise.resolve(null);
   if (!force && !(content ? contentOn() : voiceOn())) return Promise.resolve(null);
-  if (micOpen() || !activated()) return Promise.resolve(null);
+  if (micOpen() || !activated() || pageCachee()) return Promise.resolve(null);
   const sl = Number(slow) > 1 ? Math.min(2, Number(slow)) : 1;
   watchPage();
   const my = ++seq;

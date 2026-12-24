@@ -8,6 +8,9 @@ import { addDays } from '../js/core/util.js';
 import { CLASSES } from '../js/core/axes.js';
 
 const D = '2026-10-02';
+/* v2.16 : les compétences des sept nouveaux jeux ; pratiquées hier, elles laissent la place à ce que le test regarde */
+const V216 = ['ma.nombres', 'ma.repres', 'fr.classes', 'fr.constituants', 'fr.accord_gn', 'fr.vocab', 'fr.comp_oral'];
+const HIER = Object.fromEntries(V216.map(ax => [ax, 1]));
 const near = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) <= eps, `${a} ≉ ${b}`);
 
 /* profil réaliste minimal (données inventées) : skills = { axe: θ } ; played = { axe: jours écoulés } */
@@ -37,13 +40,14 @@ function assertNoRepeat(plan) {
 
 test('axes éligibles : jeux accessibles à la classe', () => {
   /* v2.5 : les Missions du ranch (ma.problemes) dès le CP */
-  assert.deepEqual(eligibleAxes(prof({ classe: 'CP' })), ['fr.fluence', 'ma.ligne', 'ma.faits', 'ma.procedures', 'ma.problemes', 'fr.phono', 'fr.lettres']);
+  assert.deepEqual(eligibleAxes(prof({ classe: 'CP' })), ['fr.fluence', 'ma.ligne', 'ma.faits', 'ma.procedures', 'ma.problemes', 'fr.phono', 'fr.lettres',
+    'ma.denombrer', 'ma.nombres', 'ma.repres', 'fr.vocab', 'fr.comp_oral']);
   /* v2.15 : le Train des sons travaille deux compétences par classe, au CP et au CE1 seulement */
-  assert.deepEqual(eligibleAxes(prof({ classe: 'CE1' })).slice(-2), ['fr.decodage', 'fr.ecrire_syll']);
-  assert.deepEqual(eligibleAxes(prof({ classe: 'CE1' })).length, 9);
+  assert.deepEqual(eligibleAxes(prof({ classe: 'CE1' })).slice(7, 9), ['fr.decodage', 'fr.ecrire_syll']);
+  assert.deepEqual(eligibleAxes(prof({ classe: 'CE1' })).length, 17);
   assert.deepEqual(eligibleAxes(prof({ classe: 'CM2' })),
-    ['fr.fluence', 'ma.ligne', 'ma.faits', 'ma.procedures', 'fr.conjug', 'ma.operations', 'ma.problemes']);
-  assert.equal(eligibleAxes(prof({ classe: null })).length, 7);       /* classe pas encore choisie */
+    ['fr.fluence', 'ma.ligne', 'ma.faits', 'ma.procedures', 'fr.conjug', 'ma.operations', 'ma.problemes', ...V216]);
+  assert.equal(eligibleAxes(prof({ classe: null })).length, 15);       /* classe pas encore choisie */
 });
 
 test('poids : (3 − θ)^1,5 × importance × fraîcheur', () => {
@@ -101,7 +105,7 @@ test('durée de séance : count = mancheSize(jeu, sessionMin)', () => {
 
 test('révision hebdomadaire : l’axe non pratiqué depuis ≥ 6 jours revient', () => {
   const skills = { 'ma.faits': 2.6, 'fr.fluence': 1.0, 'ma.ligne': 0.7, 'ma.operations': 2.2, 'ma.procedures': 1.9, 'fr.conjug': 1.6, 'ma.problemes': 1.9 };
-  const played = { 'ma.faits': 1, 'fr.fluence': 1, 'ma.ligne': 1, 'ma.operations': 8, 'ma.procedures': 1, 'fr.conjug': 2, 'ma.problemes': 1 };
+  const played = { ...HIER, 'ma.faits': 1, 'fr.fluence': 1, 'ma.ligne': 1, 'ma.operations': 8, 'ma.procedures': 1, 'fr.conjug': 2, 'ma.problemes': 1 };
   const plan = planDay(prof({ skills, played }), D);
   assert.equal(plan.blocks[0].axis, 'ma.faits');
   assert.equal(plan.blocks[1].axis, 'fr.fluence');
@@ -117,7 +121,7 @@ test('révision hebdomadaire : l’axe non pratiqué depuis ≥ 6 jours revient'
 
 test('révision espacée : ≥ 4 clés Leitner dues (faits, conjugaison)', () => {
   const skills = { 'ma.ligne': 2.5, 'fr.fluence': 1.0, 'fr.conjug': 1.2, 'ma.faits': 1.8, 'ma.procedures': 1.5, 'ma.operations': 1.7, 'ma.problemes': 1.9 };
-  const played = { 'ma.ligne': 1, 'fr.fluence': 1, 'fr.conjug': 2, 'ma.faits': 2, 'ma.procedures': 1, 'ma.operations': 3, 'ma.problemes': 1 };
+  const played = { ...HIER, 'ma.ligne': 1, 'fr.fluence': 1, 'fr.conjug': 2, 'ma.faits': 2, 'ma.procedures': 1, 'ma.operations': 3, 'ma.problemes': 1 };
   const base = planDay(prof({ skills, played }), D);
   assert.equal(base.blocks[0].axis, 'ma.ligne');
   assert.equal(base.blocks[1].axis, 'fr.fluence');
@@ -267,11 +271,11 @@ test('finishDay : +10 🍎 une seule fois, seulement si tout est fait', () => {
   assert.equal(p.wallet.apples, 10);
 });
 
-test('rotation sur 14 jours (profil de CM2 sous les attendus) : échauffement varié, chaque axe au niveau chaque semaine', () => {
+test('rotation sur 28 jours (profil de CM2 sous les attendus) : échauffement varié, chaque compétence à son niveau en moins de deux semaines', () => {
   const skills = { 'fr.fluence': 1.3, 'ma.ligne': 0.7, 'ma.faits': 1.2, 'ma.procedures': 1.5, 'fr.conjug': 1.5, 'ma.operations': 1.5 };
   const p = prof({ skills });
   const warm = [], levelDays = {};
-  for (let day = 0; day < 14; day++) {
+  for (let day = 0; day < 28; day++) {
     const d = addDays(D, day);
     const plan = planDay(p, d);
     p.today = plan;
@@ -285,10 +289,24 @@ test('rotation sur 14 jours (profil de CM2 sous les attendus) : échauffement va
   }
   /* jamais le même échauffement que l'un des deux jours précédents (au moins 3 candidats) */
   for (let i = 2; i < warm.length; i++) assert.ok(warm[i] !== warm[i - 1] && warm[i] !== warm[i - 2], warm.join(' → '));
-  /* chaque axe éligible est travaillé à son niveau (hors échauffement) au moins une fois par fenêtre de 7 jours */
+  /* chaque axe éligible est travaillé à son niveau (hors échauffement) dans toute fenêtre de 12 jours (v2.16 : 14 compétences
+     au CM2 pour deux blocs au niveau par jour ; elles étaient 7 avant, une fenêtre de 7 jours suffisait) */
   for (const ax of eligibleAxes(p)) {
     const days = levelDays[ax] || [];
-    for (let start = 0; start + 7 <= 14; start++) assert.ok(days.some(x => x >= start && x < start + 7), ax + ' jours ' + days.join(','));
+    for (let start = 0; start + 12 <= 28; start++) assert.ok(days.some(x => x >= start && x < start + 12), ax + ' jours ' + days.join(','));
+  }
+});
+
+test('radio : une histoire (4 questions) n’est jamais coupée, même à l’échauffement', () => {
+  for (const sessionMin of [10, 15, 20]) for (const seule of [true, false]) {
+    /* un seul point fort : l'échauffement le prend ; sinon, seule compétence délaissée : la révision */
+    const skills = Object.fromEntries([...V216, 'fr.fluence', 'ma.ligne', 'ma.faits', 'ma.procedures', 'fr.conjug', 'ma.operations', 'ma.problemes'].map(ax => [ax, 1.5]));
+    const played = Object.fromEntries(Object.keys(skills).map(ax => [ax, 1]));
+    if (seule) skills['fr.comp_oral'] = 2.9; else played['fr.comp_oral'] = 9;
+    const b = planDay(prof({ skills, played, sessionMin }), D).blocks.find(x => x.game === 'radio');
+    assert.ok(b, 'radio au programme');
+    assert.equal(b.kind === 'echauffement', seule);
+    assert.ok(b.count >= 4 && b.count % 4 === 0, `${sessionMin} min : ${b.count} questions`);
   }
 });
 

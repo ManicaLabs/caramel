@@ -16,7 +16,7 @@
    Axes éligibles (choix v2.0) : axes principaux des jeux ACCESSIBLES à la classe (gamesFor, minGrade ; v2.15 : axesOf),
    même si l'axe ne figure pas sur la fiche Repères de la classe : en CP, « Calculer rapidement »
    n'est pas évalué mais Pommes express a un palier CP (+1/−1, +10 : CDC §5.1) → CP = course,
-   clôture, tables, pommes ; jamais orchestre ni opérations.
+   clôture, tables, pommes, train, boîte, formes, jardin, radio ; jamais orchestre ni opérations.
    « Pratiqué » = une manche jouée (profile.history), pas un import d'évaluation.
    v2.6 : la dictée (axe fr.ortho) n'est éligible que si un adulte a tapé une liste (registre : ready(profil)) ; ses mots à
    travailler (à revoir, jamais dictés, dus : registre due(profil, jour)) comptent comme des clés Leitner dues pour la
@@ -26,7 +26,7 @@
    ensureToday / completeBlock / finishDay modifient le profil reçu : à appeler dans store.mutateProfile. */
 
 import { clamp, dayStr, daysBetween } from './util.js';
-import { gamesFor, mancheSize, axesOf } from '../games/index.js';
+import { gamesFor, mancheSize, axesOf, GAME_BY_ID } from '../games/index.js';
 import { skillOf } from './adaptive.js';
 import { dueKeys } from './leitner.js';
 import { addApples } from './economy.js';
@@ -108,8 +108,9 @@ const PRE_READER_MCLM = 15;                            /* mots/min : en dessous,
 /* taille d'un bloc : histoires pour la course, sinon items (échauffement raccourci à 70 %) */
 function blockCount(kind, game, sessionMin) {
   if (game === REWARD_GAME) return (COURSE_STORIES[kind] || 1) + (sessionMin >= 20 && COURSE_STORIES[kind] > 1 ? 1 : 0);
-  const size = mancheSize(game, sessionMin);
-  return kind === 'echauffement' ? Math.ceil(WARM_RATIO * size) : size;
+  const size = mancheSize(game, sessionMin), lot = GAME_BY_ID[game].lot;
+  if (kind !== 'echauffement') return size;
+  return lot ? Math.max(lot, Math.round(WARM_RATIO * size / lot) * lot) : Math.ceil(WARM_RATIO * size);      /* jamais une histoire coupée */
 }
 
 /* clés Leitner dues d'un axe, sans celles d'une notion verrouillée (pas encore vue en classe, repoussée) */

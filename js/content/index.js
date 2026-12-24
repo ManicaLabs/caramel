@@ -18,7 +18,16 @@ const LOADERS = {
   'fr.phono': () => import('./fr/sons.js').then(m => m.PHONO),
   'fr.lettres': () => import('./fr/sons.js').then(m => m.LETTRES),
   'fr.ecrire_syll': () => import('./fr/sons.js').then(m => m.ECRIRE_SYLL),
-  'fr.decodage': () => import('./fr/sons.js').then(m => m.DECODAGE)
+  'fr.decodage': () => import('./fr/sons.js').then(m => m.DECODAGE),
+  /* v2.16 : les huit compétences des sept nouveaux jeux pour apprendre */
+  'ma.nombres': () => import('./maths/nombres.js'),
+  'ma.denombrer': () => import('./maths/denombrer.js'),
+  'ma.repres': () => import('./maths/repres.js'),
+  'fr.classes': () => import('./fr/classes.js'),
+  'fr.constituants': () => import('./fr/constituants.js'),
+  'fr.accord_gn': () => import('./fr/accord-gn.js'),
+  'fr.vocab': () => import('./fr/vocab.js'),
+  'fr.comp_oral': () => import('./fr/comp-oral.js')
 };
 
 const cache = new Map();

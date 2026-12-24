@@ -1,0 +1,90 @@
+/* ============ LES FORMES DU NOMBRE — ma.repres (CP → CM2) (v2.16, CDC v2 §6) ============
+   Le stand de tartes : on y compare des nombres, on lit une fraction sur une tarte ou une barre, on trouve la même part
+   écrite autrement. Entre deux nombres, un crocodile ouvre la gueule vers le plus grand (après la réponse seulement).
+   Contenu : js/content/maths/repres.js ; déroulé : js/games/exercice.js. */
+
+import { h, clear, fmtNum } from '../core/util.js';
+import { defineGame } from './exercice.js';
+import { auvent, fraction, riche } from './scene.js';
+
+const TRAIT = '#4a2c1a', FRUIT = '#ff6b6b', CREME = '#fff6df';
+const svg = (box, corps) => `<svg viewBox="${box}" fill="none" stroke="${TRAIT}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" focusable="false">${corps}</svg>`;
+/* num parts coloriées sur den : une tarte ronde, ou une barre (haute de H) */
+export function dessin({ forme, num, den }, H = 52) {
+  const parts = Array.from({ length: den }, (_, i) => i);
+  if (forme === 'barre') {
+    const w = 200 / den;
+    return svg(`-3 -3 206 ${H + 6}`, parts.map(i => `<path d="M${(i * w).toFixed(2)},0h${w.toFixed(2)}v${H}h${(-w).toFixed(2)}z" fill="${i < num ? FRUIT : CREME}"/>`).join('')
+      + (num ? `<path d="M4,6H${(num * w - 4).toFixed(2)}" stroke="#fff" stroke-width="3" opacity=".6"/>` : '') + `<rect width="200" height="${H}" rx="3"/>`);
+  }
+  const p = i => { const a = (i / den) * 2 * Math.PI - Math.PI / 2; return (50 + 38 * Math.cos(a)).toFixed(2) + ',' + (50 + 38 * Math.sin(a)).toFixed(2); };
+  return svg('0 0 100 100', `<circle cx="50" cy="50" r="47" fill="#e9b36a"/><circle cx="50" cy="50" r="42.500" stroke="#c98d4b" stroke-width="3" stroke-dasharray="6 5"/>`
+    + parts.map(i => `<path d="M50,50L${p(i)}A38,38 0 ${den < 2 ? 1 : 0} 1 ${p(i + 1)}Z" fill="${i < num ? FRUIT : CREME}"/>`).join(''));
+}
+/* le plus grand, le plus petit : les réponses rangées par valeur (une fraction porte num et den) */
+export const rangees = (choix, sens) => { const v = x => (x.den ? x.num / x.den : x.value); return [...choix].sort((a, b) => (sens === 'max' ? v(b) - v(a) : v(a) - v(b))); };
+const nomDe = ({ forme, num, den }) => `Une ${forme} en ${den} parts, ${num} ${num > 1 ? 'coloriées' : 'coloriée'}`;
+/* le crocodile du signe « > » : la gueule s'ouvre à gauche */
+const DENTS = [[17, 13], [25, 17.4], [33, 21.8]].map(([x, y]) => `<path d="M${x},${y}l1.500,6.500l5,-3z"/><path d="M${x},${56 - y}l1.500,-6.500l5,3z"/>`).join('');
+const CROCO = svg('0 -4 70 64', `<path d="M66,28C66,21 60,17 54,15C54,8 46,5 42,10L11,1C4,-1 1,6 7,9L42,28L7,47C1,50 4,57 11,55L54,41C61,39 66,35 66,28Z" fill="#6ccb6a"/><g fill="#fff" stroke-width="1.500">${DENTS}</g><circle cx="48" cy="13" r="5" fill="#fff"/><circle cx="46.600" cy="13" r="2.300" fill="${TRAIT}" stroke="none"/><path d="M11,4.500h.1" stroke-width="3"/>`);
+/* le présentoir du comptoir */
+const PRESENTOIR = svg('0 0 104 66', `<path d="M52,44V60M34,62H70" stroke-width="4"/><path d="M6,40H98C96,47 88,48 80,48H24C16,48 8,47 6,40Z" fill="#fffdf6"/><path d="M14,40L18,27H46L50,40Z" fill="#e9b36a"/><path d="M16,28C18,18 46,18 48,28Z" fill="${FRUIT}"/><path d="M54,40L58,29H86L90,40Z" fill="#e9b36a"/><path d="M56,30C58,20 86,20 88,30Z" fill="#ffd166"/><path d="M24,24c4,-2 8,-2 11,-1.500M64,26c4,-2 8,-2 11,-1.500" stroke="#fff" opacity=".8"/>`);
+
+const scene = api => {
+  const { ctx, F } = api;
+  const mur = h('div', { class: 'fo-mur' });
+  const el = h('div', { class: 'ex-scene fo' }, auvent('#ff8a5c'), mur,
+    h('div', { class: 'fo-table ex-decor', 'aria-hidden': 'true' }, h('div', { class: 'fo-pet', html: ctx.petSVG(124, '') }), h('div', { class: 'fo-presentoir', html: PRESENTOIR })));
+  const image = (d, H) => h('div', { class: 'fo-image is-' + d.forme, role: 'img', 'aria-label': nomDe(d), html: dessin(d, H) });
+  const trou = r => h('b', { class: ['fo-trou', r && 'is-right'] }, ...(r ? riche(r) : ['?']));
+  const nb = s => h('span', { class: 'fo-nb' }, ...riche(F(s)));
+  const ardoise = (...n) => h('div', { class: ['ex-ardoise fo-ardoise', n.reduce((l, x) => l + (x.textContent || '').length, 0) > 16 && 'is-longue'] }, n);
+  /* deux barres l'une sous l'autre : la même longueur coloriée, coupée autrement (num2 = 0 : à l'enfant de compter) */
+  const barres = (num, den, num2, den2) => (num > den || den2 > 24 ? null
+    : h('div', { class: 'fo-barres' }, image({ forme: 'barre', num, den }, 18), image({ forme: 'barre', num: num2, den: den2 }, 18)));
+
+  function pose(it, r) {
+    const d = it.data;
+    switch (it.kind) {
+      case 'fraction': return [image(d), r && ardoise(nb(r))];
+      case 'dessin': return [ardoise(h('span', { class: 'fo-nb is-seul' }, fraction(d.num, d.den)))];
+      case 'egales': {
+        const [n2, d2] = d.forme === 'trou' ? [r, d.den2] : r ? r.split('/') : [];
+        return [ardoise(nb(d.num + '/' + d.den), ' = ', d.forme === 'trou' ? h('span', { class: 'fo-frac' }, h('span', { class: 'sr-only' }, 'sur ' + d.den2), trou(r), h('span', null, String(d.den2))) : trou(r)),
+          r && barres(d.num, d.den, +n2, +d2)];
+      }
+      case 'ecritures': return [ardoise(nb(d.texte), ' = ', trou(r))];
+      case 'encadre': { const [a, b] = r ? r.split(' et ') : []; return [ardoise(trou(a), ' < ', nb(d.texte), ' < ', trou(b))]; }
+      case 'arrondi': return [ardoise(nb(d.texte), ' ≈ ', trou(r))];
+      default: {
+        if (d.forme === 'signe') return [ardoise(nb(d.gauche), ' ', r && r !== '=' ? h('span', { class: ['fo-croco', r === '<' && 'is-droite'], role: 'img', 'aria-label': r, html: CROCO }) : trou(r), ' ', nb(d.droite))];
+        /* le plus grand, le plus petit : les nombres rangés, une fois la réponse trouvée */
+        const signe = d.forme === 'max' ? '> ' : '< ';
+        return [ardoise(...rangees(it.choices, d.forme).flatMap(({ label }, i) => [h('span', { class: 'fo-nb' }, i ? signe : '', ...(r && i ? riche(label) : [trou(r && label)])), ' ']))];
+      }
+    }
+  }
+  const dresse = (it, r) => clear(mur).append(...pose(it, r).filter(Boolean));
+  return {
+    el, target: mur, rich: riche,
+    show(c) { dresse(c.item); },
+    box(node) { mur.querySelector('.fo-trou').replaceWith(node); },
+    hint(c) {
+      const { kind, data: d } = c.item, b = kind === 'egales' && d.forme === 'trou' && !mur.querySelector('.fo-barres') && barres(d.num, d.den, 0, d.den2);
+      if (b) mur.append(b);
+    },
+    label(x, c) {
+      if (c.item.kind === 'dessin') { const d = c.item.data.dessins[c.item.choices.indexOf(x)]; return h('span', { class: 'fo-choix is-' + d.forme }, h('span', { 'aria-hidden': 'true', html: dessin(d) }), h('span', { class: 'sr-only' }, nomDe(d))); }
+      if (/^[<>=]$/.test(x.label)) return h('span', { class: 'fo-signe' }, x.label);
+      return String(x.label).includes('/') ? h('span', null, ...riche(F(x.label))) : null;
+    },
+    cols: c => (c.item.kind === 'dessin' ? 2 : 0),
+    done(c) {
+      const it = c.item, bon = (it.choices || []).find(x => x.value === it.answer), r = bon ? String(bon.label) : fmtNum(it.answer);
+      dresse(it, F(r));
+      if (!api.reduced()) for (const n of mur.querySelectorAll('.fo-trou.is-right, .fo-croco')) ctx.motion.pop(n, { scale: 1.2, dur: 360 });
+    }
+  };
+};
+
+export default defineGame({ id: 'formes', title: 'Les Formes du nombre', icon: '🥧', axes: ['ma.repres'], css: 'css/games/formes.css' }, scene);

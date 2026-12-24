@@ -1,0 +1,50 @@
+/* ============ LE CAMÉLÉON DES ACCORDS (js/games/cameleon.js) ============
+   La jungle : une grande feuille (le groupe de mots), la branche, l'animal et la mouche. La peau (--peau) ne change qu'une fois la
+   réponse trouvée. Couleurs fixes (JEUX.md §0). */
+.cm { --peau: #8ed35f; background: linear-gradient(180deg, #d8f3ff, #dcf6cf 55%, #b9e8a8); }
+.cm[data-genre="m"] { --peau: #46cfc0; }
+.cm[data-genre="f"] { --peau: #b18cf5; }
+.cm-touffes svg { position: absolute; top: -14px; left: -16px; width: 148px; height: auto; z-index: -1; }
+.cm-touffes svg + svg { left: auto; right: -16px; transform: scaleX(-1); }
+.cm-haut { flex: 1 1 auto; min-height: 0; display: grid; place-items: center; padding: 14px 14px 4px; }
+.cm-feuille {
+  position: relative; z-index: 1; min-width: 190px; max-width: 100%; padding: 20px 34px; text-align: center; text-wrap: balance; border: 3px solid var(--n-outline); border-radius: 86px 20px 86px 20px / 74px 20px 74px 20px;
+  background: linear-gradient(155deg, #fdfff4, #e4f7c8); font-family: var(--font-read); font-weight: 700; font-size: clamp(1.4rem, 6.6vw, 1.95rem); line-height: 1.5; box-shadow: 0 6px 0 #7fc26b;
+}
+.cm-nom[hidden] { display: none; }
+.cm-trou { display: inline-block; padding: 0 .3em; border-radius: 12px; border: 2.6px dashed var(--n-ink-4); background: #fffdf6; color: var(--n-ink-3); }
+.cm-colle { white-space: nowrap; } .cm-colle .cm-trou { padding: 0 .12em; margin-left: .08em; border-radius: 9px; }      /* la fin d'un mot */
+.cm-trou.is-right { border: 2.6px solid #57b84f; background: #dff8d8; color: #1f6b2c; }
+.cm-bas { position: relative; flex: none; height: 168px; }
+.cm-bas::before { content: ''; position: absolute; inset: auto 0 0; height: 40px; background: #7ccb74; border-top: 2.6px solid var(--n-outline); }
+.cm-branche { position: absolute; right: -6px; bottom: 48px; width: min(70%, 300px); }
+.cm-branche svg { display: block; width: 100%; height: auto; overflow: visible; }
+.cm-pet { position: absolute; left: 4px; bottom: 10px; }
+.cm-pet svg { display: block; }
+.cm-nom {
+  position: absolute; right: 12px; bottom: 8px; padding: 3px 14px; border-radius: 14px; border: 2.4px solid var(--n-outline); background: #fffdf6;
+  font: 700 1.12rem/1.3 var(--font-ui);
+}
+.cm-peau { fill: var(--peau); transition: fill .45s; }
+.cm-trait { stroke: var(--peau); transition: stroke .45s; }
+.cm-pois { opacity: 0; transition: opacity .4s .15s; }
+.cm[data-nombre="p"] .cm-pois { opacity: .85; }
+.cm-langue { transform-origin: 86px 35.5px; transform: rotate(-20deg) scaleX(0); }
+.cm[data-nombre]:not([data-nombre=""]) .cm-mouche { opacity: 0; transition: opacity 60ms .3s; }
+@keyframes cm-langue { 45% { transform: rotate(-20deg) scaleX(1); } 60% { transform: rotate(-20deg) scaleX(1); } }
+@keyframes cm-vole { 25% { transform: translate(-3px, -4px); } 50% { transform: translate(2px, -1px); } 75% { transform: translate(-1px, 3px); } }
+@keyframes cm-regarde { 40%, 60% { transform: translate(1.6px, -1.6px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .cm[data-nombre]:not([data-nombre=""]) .cm-langue { animation: cm-langue .56s ease-in-out .08s; }
+  .cm-mouche { animation: cm-vole 1.7s linear infinite; }
+  .cm-oeil { animation: cm-regarde 4.6s ease-in-out infinite; }
+}
+@container (max-height: 350px) {
+  .cm-bas { height: 104px; } .cm-bas::before { height: 22px; } .cm-branche { bottom: 26px; width: min(58%, 210px); }
+  .cm-pet { bottom: 2px; } .cm-pet svg { width: 84px; height: auto; }
+  .cm-nom { bottom: 2px; padding: 1px 12px; font-size: 1rem; }
+}
+@container (max-height: 270px) {
+  .cm-feuille { padding: 10px 26px; line-height: 1.4; } .cm-haut { padding: 8px 10px 2px; }
+  .cm-bas { height: 78px; } .cm-branche { bottom: 10px; width: 160px; } .cm-pet svg { width: 62px; }
+}

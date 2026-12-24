@@ -1,0 +1,49 @@
+/* ============ LES FORMES DU NOMBRE (js/games/formes.js) ============
+   Un stand de tartes : l'auvent, l'ardoise ou le dessin, le comptoir. Couleurs fixes (JEUX.md §0). */
+.fo { background: linear-gradient(180deg, #ffe9d2, #fff6e6 60%); }
+.fo-mur { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 12px; padding: 10px 12px; }
+.fo-mur > * { position: relative; z-index: 1; }
+.fo-ardoise { font-family: var(--font-read); font-weight: 700; font-size: clamp(1.6rem, 8vw, 2.4rem); line-height: 1.45; }
+.fo-ardoise.is-longue { font-size: clamp(1.15rem, 5.4vw, 1.6rem); padding: 10px 10px; }
+.fo-nb { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.is-longue .fo-nb { white-space: normal; }
+.fo-nb .fo-trou { padding: 0 .2em; min-width: 1.3em; }
+.fo-nb.is-seul { font-size: 1.5em; }
+.fo-trou { display: inline-block; min-width: 1.6em; padding: 0 .28em; border-radius: 11px; border: 2.4px dashed #b9d8cc; color: #ffe08a; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fo-trou.is-right { border: 2.4px solid var(--n-outline); background: #dff8d8; color: #1f6b2c; }
+.fo-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; gap: 4px; line-height: 1.1; }
+.fo-frac > :last-child { align-self: stretch; padding-top: 3px; border-top: .11em solid currentColor; text-align: center; }
+.fo .kit-answer { min-width: 92px; min-height: 0; margin: 0; padding: 0 10px; border-width: 3px; font-size: 1em; line-height: 1.3; color: var(--n-ink); }
+.fo-croco { display: inline-block; vertical-align: middle; width: 1.75em; margin: 0 .3em; }
+.fo-croco.is-droite { transform: scaleX(-1); }
+.fo-croco svg, .fo-image svg, .fo-choix svg, .fo-pet svg, .fo-presentoir svg { display: block; width: 100%; height: auto; overflow: visible; }
+.fo-image { flex: 0 1 auto; min-height: 0; }
+.fo-image.is-tarte { width: min(210px, 56%); aspect-ratio: 1; }
+.fo-image.is-tarte svg { height: 100%; }
+.fo-image.is-barre { width: min(310px, 96%); }
+.fo-barres { width: min(300px, 96%); display: grid; gap: 7px; padding: 8px; border-radius: 12px; background: #fffdf6; border: 2.4px solid var(--n-outline); }
+.fo-barres .fo-image { width: 100%; }
+.fo-signe { font-size: 1.5em; line-height: 1; }
+.fo-choix { display: grid; place-items: center; }
+.fo-choix.is-tarte { width: 96px; margin: 0 auto; }
+.fo-choix.is-barre { width: 100%; padding: 12px 4px; }
+.fo-choix > :first-child { width: 100%; }
+.fo-table {
+  position: relative; flex: none; height: 88px;
+  background: linear-gradient(transparent 44px, var(--n-outline) 44px 47px, #ffb98a 47px 56px, #e08a5a 56px 58.5px, #f2a273 58.5px);
+}
+.fo-pet { position: absolute; left: 8px; bottom: 40px; width: 124px; }
+.fo-presentoir { position: absolute; right: 12px; bottom: 40px; width: 108px; }
+.fo:has(.fo-barres) .ex-decor { display: none; }
+.fo-mur:has(.is-tarte + .ex-ardoise) { flex-direction: row; }
+@container (max-height: 350px) {
+  .fo-table { height: 56px; background: linear-gradient(transparent 24px, var(--n-outline) 24px 27px, #ffb98a 27px 34px, #e08a5a 34px 36px, #f2a273 36px); }
+  .fo-pet { width: 82px; bottom: 26px; } .fo-presentoir { width: 74px; bottom: 28px; }
+  .fo-image.is-tarte { width: 150px; }
+}
+@container (max-height: 270px) {
+  .fo-mur { padding: 4px 10px; gap: 6px; } .fo-ardoise { font-size: 1.6rem; line-height: 1.35; } .fo-nb.is-seul { font-size: 1.25em; }
+  .is-pave:not(.is-learn) .fo-barres { display: none; }
+  .fo-image.is-tarte { width: 118px; }
+}
+@media (max-height: 700px) and (orientation: portrait), (orientation: landscape) and (max-height: 560px) { .fo-choix.is-tarte { width: 62px; } .fo-choix.is-barre { padding: 6px 2px; } }

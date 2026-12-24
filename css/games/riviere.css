@@ -1,0 +1,49 @@
+/* ============ LA RIVIÈRE DES PHRASES (js/games/riviere.js) ============
+   L'autre rive en haut, l'eau et ses pierres (la phrase, dans l'ordre de lecture), la rive du départ en bas. Couleurs fixes du
+   décor (JEUX.md §0) ; seuls transform et opacity bougent. */
+.rv { background: linear-gradient(180deg, var(--n-sky-1), var(--n-sky-2) 20%, #6fc0ea 20%); }
+.rv-loin { position: relative; flex: none; height: 74px; }
+.rv-loin:has(.rv-pet) { z-index: 2; }
+.rv-loin svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.rv-lit { position: relative; flex: 1 1 auto; min-height: 0; display: grid; border-top: 2.6px solid var(--n-outline); background: linear-gradient(180deg, #8fd3f4, #6fc0ea); }
+.rv-lit::before {         /* les vaguelettes */
+  content: ''; position: absolute; inset: 0 -60px; opacity: .55;
+  background: radial-gradient(12px 5px at 50% 100%, transparent 78%, #fff 82% 98%, transparent) 0 0 / 74px 46px, radial-gradient(9px 4px at 50% 100%, transparent 76%, #fff 82% 98%, transparent) 34px 24px / 92px 58px;
+}
+.rv-eau { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; align-content: space-evenly; gap: 16px 10px; padding: 14px 10px 18px; }
+.rv-pierre {
+  position: relative; min-height: 54px; max-width: 100%; padding: 8px 17px; display: grid; place-items: center; text-align: center;
+  border: 2.6px solid var(--n-outline); border-radius: 26px 32px 28px 34px / 30px 26px 32px 28px; background: linear-gradient(180deg, #fff, #e6ebf2); color: var(--n-ink);
+  font-family: var(--font-read); font-weight: 700; font-size: clamp(1.12rem, 5.2vw, 1.4rem); line-height: 1.2; box-shadow: 0 7px 0 #8d97a8, 0 9.6px 0 var(--n-outline), 0 13px 0 6px rgba(255, 255, 255, .34);
+}
+.rv-pierre:nth-child(even) { border-radius: 32px 26px 34px 28px / 27px 32px 28px 31px; }
+button.rv-pierre { cursor: pointer; }
+button.rv-pierre:not(:disabled):active { transform: translateY(4px); }
+.rv-pierre.is-on { background: linear-gradient(180deg, #fff3b8, var(--n-amber-300)); }
+.rv-pierre.is-right { background: linear-gradient(180deg, #eafbe6, #b5ecab); z-index: 1; }
+.rv-pierre.is-miss { opacity: .5; transform: translateY(5px); }
+.rv-pierre small {
+  position: absolute; left: 50%; bottom: -17px; translate: -50% 0; padding: 2px 10px; border-radius: 12px; white-space: nowrap;
+  border: 2.2px solid var(--n-outline); background: #fff; font: 600 .86rem/1.3 var(--font-ui);
+}
+.rv-fleurs { position: absolute; inset: 0; }
+.rv-fleurs svg { position: absolute; width: 50px; height: auto; right: 4%; bottom: 5%; }
+.rv-fleurs svg + svg { right: auto; left: 5%; bottom: auto; top: 4%; width: 38px; }
+.rv-pres { position: relative; flex: none; height: 62px; background: linear-gradient(180deg, #86d67f, #63bf62); border-top: 2.6px solid var(--n-outline); border-radius: 60% 90% 0 0 / 22px 14px 0 0; margin: 0 -8px; }
+.rv-pet { position: absolute; left: 22px; bottom: 8px; pointer-events: none; }
+.rv-pet svg { display: block; max-width: none; }      /* sinon il rétrécit avec sa pierre */
+/* sur sa pierre et sur l'autre rive, il est plus loin, donc plus petit : il ne cache pas les pierres d'au-dessus */
+.rv-pierre .rv-pet { left: 50%; bottom: calc(100% - 15px); translate: -50% 0; }
+.rv-pierre .rv-pet svg { width: 70px; height: auto; }
+.rv-loin .rv-pet { left: 35%; bottom: 2px; } .rv-loin .rv-pet svg { width: 52px; height: auto; }
+@keyframes rv-flot { to { transform: translateX(46px); } }
+@media (prefers-reduced-motion: no-preference) { .rv-lit::before { animation: rv-flot 7s ease-in-out infinite alternate; } }
+/* la place manque : les rives s'amincissent, puis les pierres se serrent ; la phrase reste entière */
+@container (max-height: 350px) {
+  .rv-loin { height: 46px; } .rv-pres { height: 34px; } .rv-pet svg, .rv-pierre .rv-pet svg { width: 58px; height: auto; } .rv-loin .rv-pet svg { width: 40px; }
+  .rv-pierre { min-height: 48px; padding: 6px 14px; } .rv-eau { gap: 14px 8px; padding: 10px 8px 14px; }
+}
+@container (max-height: 290px) {
+  .rv-loin { height: 26px; } .rv-pres { height: 14px; } .rv-pres .rv-pet { bottom: 0; } .rv-pet svg, .rv-pierre .rv-pet svg { width: 48px; } .rv-loin .rv-pet { bottom: -9px; } .rv-loin .rv-pet svg { width: 34px; }
+  .rv-pierre { min-height: 44px; padding: 4px 12px; font-size: 1.1rem; } .rv-eau { gap: 12px 7px; padding: 7px 6px 12px; } .rv-fleurs { display: none; }
+}

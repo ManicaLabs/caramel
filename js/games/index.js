@@ -1,4 +1,5 @@
-/* ============ REGISTRE DES JEUX (v2.0 : 6 jeux ; v2.5 : 7 avec les Missions du ranch ; v2.6 : 8 avec la dictée ; v2.15 : 9 avec le train) ============
+/* ============ REGISTRE DES JEUX (v2.0 : 6 jeux ; v2.5 : 7 avec les Missions du ranch ; v2.6 : 8 avec la dictée ; v2.15 : 9 avec le train ;
+   v2.16 : 16, un jeu pour chaque compétence du radar) ============
    Module pur (aucun import de jeu au chargement : chaque jeu est chargé à la demande).
    title peut contenir des jetons de template ({N} = nom du compagnon) → fillTemplate.
    Icônes : emoji d'Emoji 12 ou avant (Android anciens : pas de carré vide), d'où 📏 pour la clôture (D3-17). */
@@ -45,7 +46,31 @@ export const GAMES = [
   { id: 'train', title: 'Le Train des sons', short: 'Le train', icon: '🚂',
     blurb: 'Écoute les mots et remplis les bons wagons.', axes: ['fr.phono', 'fr.lettres', 'fr.decodage', 'fr.ecrire_syll'],
     primary: 'fr.phono', byClass: { CP: ['fr.phono', 'fr.lettres'], CE1: ['fr.decodage', 'fr.ecrire_syll'] },
-    minGrade: 0, maxGrade: 1, tint: '#e0f2fe', manche: { 10: 8, 15: 10, 20: 12 } }
+    minGrade: 0, maxGrade: 1, tint: '#e0f2fe', manche: { 10: 8, 15: 10, 20: 12 } },
+  /* v2.16 : sept jeux de plus pour apprendre (demande du parent du 23/12/2026), un par compétence qui n'en avait pas */
+  { id: 'boite', title: 'La Boîte aux nombres', short: 'Les nombres', icon: '📮',
+    blurb: 'Lis, écoute et écris les nombres du courrier.', axes: ['ma.nombres', 'ma.denombrer'],
+    primary: 'ma.nombres', byClass: { CP: ['ma.denombrer', 'ma.nombres'], CE1: ['ma.nombres', 'ma.denombrer'], CE2: ['ma.nombres', 'ma.denombrer'],
+      CM1: ['ma.nombres'], CM2: ['ma.nombres'] }, minGrade: 0, tint: '#dbeafe', manche: { 10: 8, 15: 10, 20: 12 } },
+  { id: 'formes', title: 'Les Formes du nombre', short: 'Les tartes', icon: '🥧',
+    blurb: 'Compare les nombres et trouve la bonne part de tarte.', axes: ['ma.repres'],
+    primary: 'ma.repres', minGrade: 0, tint: '#ffedd5', manche: { 10: 8, 15: 10, 20: 12 } },
+  { id: 'marche', title: 'Le Marché aux mots', short: 'Le marché', icon: '🧺',
+    blurb: 'Range chaque mot dans le bon panier.', axes: ['fr.classes'],
+    primary: 'fr.classes', minGrade: 1, tint: '#fef3c7', manche: { 10: 8, 15: 10, 20: 12 } },
+  { id: 'riviere', title: 'La Rivière des phrases', short: 'La rivière', icon: '🏞️',
+    blurb: 'Trouve le verbe, le sujet, le complément, et traverse la rivière.', axes: ['fr.constituants'],
+    primary: 'fr.constituants', minGrade: 1, tint: '#cffafe', manche: { 10: 8, 15: 10, 20: 12 } },
+  { id: 'cameleon', title: 'Le Caméléon des accords', short: 'Le caméléon', icon: '🦎',
+    blurb: 'Accorde les mots, et le caméléon change de couleur.', axes: ['fr.accord_gn'],
+    primary: 'fr.accord_gn', minGrade: 1, tint: '#dcfce7', manche: { 10: 8, 15: 10, 20: 12 } },
+  { id: 'jardin', title: 'Le Jardin des mots', short: 'Le jardin', icon: '🌻',
+    blurb: 'Contraires, familles de mots : fais fleurir ton jardin.', axes: ['fr.vocab'],
+    primary: 'fr.vocab', minGrade: 0, tint: '#fce7f3', manche: { 10: 8, 15: 10, 20: 12 } },
+  /* lot : une histoire = 4 questions (js/content/fr/comp-oral.js), une manche en compte une ou deux, entières */
+  { id: 'radio', title: 'Radio Ferme', short: 'La radio', icon: '📻',
+    blurb: 'Écoute l’histoire, puis réponds aux questions.', axes: ['fr.comp_oral'],
+    primary: 'fr.comp_oral', minGrade: 0, tint: '#ede9fe', manche: { 10: 4, 15: 8, 20: 8 }, lot: 4 }
 ];
 /* compétences travaillées par un jeu dans une classe, la principale d'abord ; sans classe : toutes */
 export function axesOf(g, classe) {
@@ -117,7 +142,14 @@ const LOADERS = {
   operations: () => import('./operations.js'),
   missions: () => import('./missions.js'),
   dictee: () => import('./dictee.js'),
-  train: () => import('./train.js')
+  train: () => import('./train.js'),
+  boite: () => import('./boite.js'),
+  formes: () => import('./formes.js'),
+  marche: () => import('./marche.js'),
+  riviere: () => import('./riviere.js'),
+  cameleon: () => import('./cameleon.js'),
+  jardin: () => import('./jardin.js'),
+  radio: () => import('./radio.js')
 };
 /* charge le module du jeu → son export default { id, title, axes, css?, mount, unmount } */
 export async function loadGame(id) {

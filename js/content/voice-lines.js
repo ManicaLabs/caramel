@@ -246,6 +246,13 @@ const SRC = [
     { id: 'pommes', text: 'Calcule dans ta tête : chaque bonne réponse fait tomber une pomme dans le panier !' },
     { id: 'operations', text: 'On pose l’opération, et tu trouves les chiffres un par un, colonne par colonne.' },
     { id: 'train', text: 'Je conduis le train des sons : écoute bien, et trouve ce qui va dans chaque wagon !' },
+    { id: 'boite', text: 'C’est moi qui porte le courrier : trouve le bon nombre, et la lettre tombe dans la boîte !' },
+    { id: 'formes', text: 'Bienvenue au stand de tartes : compare les nombres, et trouve la bonne part !' },
+    { id: 'marche', text: 'Au marché, chaque mot a son panier : aide-moi à bien les ranger !' },
+    { id: 'riviere', text: 'Chaque groupe de mots est une pierre : touche la bonne, et je traverse la rivière !' },
+    { id: 'cameleon', text: 'Quand les mots s’accordent, le caméléon change de couleur : trouve la bonne réponse !' },
+    { id: 'jardin', text: 'Dans mon jardin, chaque bonne réponse fait ouvrir une fleur !' },
+    { id: 'radio', text: 'Écoute bien l’histoire à la radio, puis réponds à mes questions !' },
     /* l'orchestre se présente lui-même (js/games/orchestre.js) */
     { id: 'orchestre', text: 'L’orchestre t’attend ! 🎻' },
     { id: 'orchestre-n', text: '{N} dirige les musiciens. À chaque bonne réponse, une note s’ajoute à ta mélodie : à la fin, l’orchestre la joue pour toi !',
