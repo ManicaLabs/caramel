@@ -21,9 +21,9 @@
    - Rappels quotidiens (periodicsync 'caramel-daily', enregistré par js/core/notifs.js) et notificationclick. */
 
 /* ASSETS:START */
-const VERSION = '2.22.0';
+const VERSION = '2.23.0';
 const ASSETS = {
-  'index.html': '21734544a721bfac',
+  'index.html': '425827643588e9fc',
   'manifest.webmanifest': 'a04e19e114a5b0de',
   'favicon-32.png': 'c1c0da5ec78765d6',
   'icon-192.png': '5fe589d49344336a',
@@ -35,7 +35,7 @@ const ASSETS = {
   'fonts/fredoka-700.woff2': '1d0e9fcce1e4e7d2',
   'css/base.css': 'f34966b6d265e450',
   'css/games/boite.css': 'ae1a6ee77349f734',
-  'css/games/cameleon.css': '577b8667d1e2a6fd',
+  'css/games/cameleon.css': '491c969e3f8bbe62',
   'css/games/carnet.css': '5b0da15993a156e0',
   'css/games/cerfs.css': 'fcabd3ef35d7b8d5',
   'css/games/cloture.css': 'f953e90804daa2d1',
@@ -85,7 +85,7 @@ const ASSETS = {
   'js/content/calendar.js': '131535b69f7d2217',
   'js/content/companion-data.js': '599aa3ed9a219765',
   'js/content/cries.js': '08dbfbb83a669b47',
-  'js/content/fr/accord-gn.js': '5449d15f9c59101e',
+  'js/content/fr/accord-gn.js': '9d8616d006d57c81',
   'js/content/fr/classes.js': '063faa3af2ca668a',
   'js/content/fr/comp-ecrit.js': 'ff4336ec1656f213',
   'js/content/fr/comp-oral.js': 'f15dab51a9af833e',
@@ -96,12 +96,12 @@ const ASSETS = {
   'js/content/fr/mots-2.js': '9437e6a5f432ce6f',
   'js/content/fr/ortho.js': '3fbeb5d1644a1d8f',
   'js/content/fr/paires.js': 'efc6ad0b9b95a4fc',
-  'js/content/fr/phrases.js': 'adcafd7e2e2061c8',
+  'js/content/fr/phrases.js': '3951375c3af23658',
   'js/content/fr/sons.js': '8b1ef4e6bae2db90',
   'js/content/fr/textes-1.js': 'a9eae74ccc082248',
   'js/content/fr/textes-2.js': '18a1b4f682a2882b',
   'js/content/fr/verbs.js': 'f356113b08055f98',
-  'js/content/fr/vocab.js': '748f0d2c02ad9aa7',
+  'js/content/fr/vocab.js': '4ee997d5d2c7cfd9',
   'js/content/index.js': 'c7b165ab45959c77',
   'js/content/library-fr.js': '2d9fb1b1172d3a5a',
   'js/content/maths/denombrer.js': 'be6bdf6633547da2',

@@ -191,4 +191,8 @@ test('diversité : 12 tirages sans sujet répété, 40 questions par niveau, une
     for (let k = 0; k < 600; k++) if (gen(A, rng).A <= A - 1 + 1e-9) vieux++;
     assert.ok(vieux > 100 && vieux < 200, `révisions à A = ${A} : ${vieux} sur 600`);
   }
+  /* fin de CM2 : tout le CM2 reste au premier plan, sans revenir aux mots du CP */
+  const rng = makeRng('fin'), n = {};
+  for (let k = 0; k < 800; k++) { const it = gen(5.4, rng); n[it.notion] = (n[it.notion] || 0) + 1; assert.ok(it.A > 1.9, it.key); }
+  assert.ok(Math.max(...Object.values(n)) < 160, JSON.stringify(n));
 });

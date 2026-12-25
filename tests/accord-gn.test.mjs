@@ -7,7 +7,7 @@ import { makeRng } from '../js/core/rng.js';
 import { atLevel } from '../js/content/calendar.js';
 import { axis, gen, NOTIONS, FAMILIES, CALENDAR, KINDS, _specs, _item, _tables } from '../js/content/fr/accord-gn.js';
 
-const { ADJ, NOMS, PAIRES, ETENDUS, PARTICIPES } = _tables;
+const { ADJ, NOMS, PAIRES, ETENDUS, PARTICIPES, ATTRIBUTS } = _tables;
 const date = id => atLevel(NOTIONS[id].at), DATES = Object.keys(NOTIONS).map(date), PREMIER = Math.min(...DATES);
 const seuil = A => Math.min(A, Math.max(...DATES) + 0.5) - 1.5 - 1e-9;         /* en dessous : notion révisée */
 const TOUT = _specs.map((s, i) => [5.6, _item(s, 5.6, makeRng('t' + i))]);
@@ -32,11 +32,13 @@ for (const p of PAIRES) { poser(p.m, 'ms'); poser(plur(p.m), 'mp'); poser(p.f, '
 const adjectif = (ms, fs) => { poser(ms, 'ms'); poser(plur(ms), 'mp'); poser(fs, 'fs'); poser(fs + 's', 'fp'); };
 for (const { ms } of Object.values(ADJ)) adjectif(ms, FEMININS[ms] || (ms.endsWith('e') ? ms : ms + 'e'));
 for (const { pp } of PARTICIPES) adjectif(pp, pp + 'e');
-/* noms des sujets de participes : genre écrit à la main */
-for (const [g, noms] of [['m', 'volet vélo pain bateau seau rideau chemin gâteau sac outil'],
-  ['f', 'fenêtre barrière pomme table lampe tarte tente cabane pelle rue voile carte lettre clairière porte tulipe jument vache']]) {
+/* noms des sujets de participes et d'attributs : genre écrit à la main */
+for (const [g, noms] of [['m', 'volet vélo pain bateau seau rideau chemin gâteau sac outil mur sentier geste fruit chiot costume clocher lac manteau renard coussin poulain château pantalon'],
+  ['f', 'fenêtre barrière pomme table lampe tarte tente cabane pelle rue voile carte lettre clairière porte tulipe jument vache nuit laine branche idée queue valise veste eau'
+    + ' chanson journée soupe parole robe barque pouliche couverture tour flûte trompette chemise louve renarde']]) {
   for (const m of noms.split(' ')) { poser(m, g + 's'); poser(/eau$/.test(m) ? m + 'x' : m + 's', g + 'p'); }
 }
+const VERBE = /^(?:est|sont|semblent|reste|restent|devient|deviennent|paraît|paraissent)$/, FINI = /^(.+) (\S+) $/;
 for (const [mots, t] of [['un le mon ce cet', 'ms'], ['une la ma cette', 'fs']]) for (const m of mots.split(' ')) poser(m, t);
 for (const m of ['des', 'les', 'mes', 'ces']) poser(m, 'mp', 'fp');
 
@@ -103,12 +105,13 @@ test('accord : recalculé pour chaque choix, seule la réponse est juste', () =>
     }
     for (const { value } of it.choices) {
       let ok;
-      if (it.notion === 'fr.accord_gn:participe') {
+      if (/:(participe|attribut)$/.test(it.notion)) {
         /* sujet : le nom principal ; deux noms : pluriel, masculin dès qu'un nom est masculin */
-        const sujet = it.data.sentence.before.split(/ (?:est|sont) /)[0].toLowerCase(), noms = sujet.split(' et ').map(x => [...traits(x.replace(COMPL, ''))][0]);
+        const [, debut, verbe] = FINI.exec(it.data.sentence.before), sujet = debut.toLowerCase(), noms = sujet.split(' et ').map(x => [...traits(x.replace(COMPL, ''))][0]);
         const attendu = noms.length > 1 ? (noms.some(x => x[0] === 'm') ? 'mp' : 'fp') : noms[0];
         assert.equal(trait, attendu, sujet);
-        assert.equal(/ sont /.test(it.data.sentence.before), attendu[1] === 'p', sujet);
+        assert.ok(VERBE.test(verbe), verbe);
+        assert.equal(/(sont|[^i]ent)$/.test(verbe), attendu[1] === 'p', sujet);   /* « devient » est au singulier */
         ok = TRAITS.get(value).has(attendu);
       } else ok = traits(avec(it, value)).has(trait);
       assert.equal(ok, value === it.answer, `${it.key} : « ${avec(it, value)} »`);
@@ -207,5 +210,15 @@ test('accord : typographie, élisions, ton ; l’indice ne donne pas la réponse
       assert.ok(!/\s\s|undefined/.test(t) && t === t.trim(), `${it.key} : ${t}`);
       assert.ok(t.split(/[\s’]+/).length <= (it.A < 2 ? 8 : it.A < 3 ? 12 : 16), t);
     }
+  }
+});
+
+test('accord : tous les attributs ont leur adjectif ; au CM2, aucune notion ne prend un tiers des questions, plus de groupes du CE1 à la fin', () => {
+  assert.ok(ATTRIBUTS.length >= 36 && ATTRIBUTS.every(x => x.a && x.a[x.g + x.n]));
+  for (const A of [4.4, 5, 5.6]) {
+    const n = {}, rng = makeRng('part' + A);
+    for (let i = 0; i < 800; i++) { const { notion } = gen(A, rng); n[notion] = (n[notion] || 0) + 1; }
+    assert.ok(Math.max(...Object.values(n)) < 800 / 3 && n['fr.accord_gn:attribut'] > 60, JSON.stringify(n));
+    if (A > 5) assert.ok(!n['fr.accord_gn:genre'] && !n['fr.accord_gn:adjectif'], JSON.stringify(n));
   }
 });

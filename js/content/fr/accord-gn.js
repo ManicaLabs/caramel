@@ -26,6 +26,7 @@
    | irregulier              | CM1-P3  | annee (hiboux, vitraux, festivals, louve, fraîche, royaux)     |
    | etendu.complement       | CM2-P1  | annee (« les volets bleus de la maison »)                      |
    | participe               | CM2-P1  | annee (avec « être »)                                          |
+   | attribut                | CM2-P2  | annee (« sujet/attribut du sujet » : les nuits restent fraîches) |
 
    ---------- TYPES DE QUESTIONS (tous ui 'choix') ET data ----------
    data.genre 'm' | 'f' et data.nombre 's' | 'p' : la couleur du caméléon, à ne montrer qu'APRÈS la réponse.
@@ -56,7 +57,8 @@ export const NOTIONS = Object.freeze({
   'fr.accord_gn:etendu':              { at: 'CM1-P1', fam: 'fr.accord_gn:etendu', src: 'annee', note: 'deux adjectifs' },
   'fr.accord_gn:irregulier':          { at: 'CM1-P3', fam: 'fr.accord_gn:irregulier', src: 'annee', note: '-ou, -ail, exceptions' },
   'fr.accord_gn:etendu.complement':   { at: 'CM2-P1', fam: 'fr.accord_gn:etendu', src: 'annee', note: 'avec un complément du nom' },
-  'fr.accord_gn:participe':           { at: 'CM2-P1', fam: 'fr.accord_gn:participe', src: 'annee' }
+  'fr.accord_gn:participe':           { at: 'CM2-P1', fam: 'fr.accord_gn:participe', src: 'annee' },
+  'fr.accord_gn:attribut':            { at: 'CM2-P2', fam: 'fr.accord_gn:attribut', src: 'annee', note: 'être, sembler, rester, devenir, paraître' }
 });
 export const FAMILIES = Object.freeze({
   'fr.accord_gn:genre':       { child: 'le masculin et le féminin, le singulier et le pluriel', adult: 'Genre et nombre du groupe nominal', icon: '🦎' },
@@ -67,7 +69,8 @@ export const FAMILIES = Object.freeze({
   'fr.accord_gn:adjectif':    { child: 'à accorder l’adjectif', adult: 'Accord de l’adjectif avec le nom', icon: '🦎' },
   'fr.accord_gn:etendu':      { child: 'les accords dans un long groupe de mots', adult: 'Accords dans un groupe nominal étendu', icon: '🦎' },
   'fr.accord_gn:irregulier':  { child: 'les pluriels et les féminins particuliers', adult: 'Pluriels et féminins irréguliers', icon: '🦎' },
-  'fr.accord_gn:participe':   { child: 'l’accord du participe passé avec « être »', adult: 'Accord du participe passé avec être', icon: '🦎' }
+  'fr.accord_gn:participe':   { child: 'l’accord du participe passé avec « être »', adult: 'Accord du participe passé avec être', icon: '🦎' },
+  'fr.accord_gn:attribut':    { child: 'à accorder l’adjectif après « sembler » ou « rester »', adult: 'Accord de l’attribut avec le sujet', icon: '🦎' }
 });
 export const CALENDAR = Object.freeze({ notions: NOTIONS, families: FAMILIES });
 export const KINDS = ['forme', 'pluriel', 'feminin', 'genre', 'determinant', 'gn', 'accorde'];
@@ -133,6 +136,21 @@ Le bateau des navigatrices.ms réparé|La tente et la cabane.fp installé|Le sea
 La voile du navire.fs hissé|Les cartes du maître.fp accroché|Les lettres du facteur.fp trié|Le chemin et la clairière.mp éclairé|La porte de l’atelier.fs peint
 Les tulipes du parc.fp arrosé|Le gâteau de mes cousines.ms décoré|Les sacs de la randonneuse.mp préparé|La jument et la vache.fp brossé|Les outils de la fermière.mp nettoyé`
   .split(/[|\n]/).map(l => { const [, sujet, gn, pp] = /^(.+)\.(\w\w) (.+)$/.exec(l); return { sujet, g: gn[0], n: gn[1], pp }; });
+
+/* attribut du sujet : sujet et verbe, genre et nombre, adjectif ; d'abord un nom et son complément, puis deux noms (v2.23) */
+const ATTRIBUTS = `Les nuits du mois d’avril restent.fp frais|La laine des agneaux est.fs doux|Les murs de la tour semblent.mp épais
+Les branches du vieux chêne paraissent.fp sec|Le sentier des chèvres devient.ms étroit|Les vitraux de la chapelle sont.mp ancien
+Les idées de mon cousin semblent.fp original|Les gestes de la reine restent.mp amical|La queue des écureuils est.fs roux
+Les valises de mon père deviennent.fp lourd|Les rues du quartier restent.fp bruyant|Les fruits de la corbeille sont.mp mûr
+La veste des skieurs paraît.fs léger|Les eaux du torrent restent.fp froid|Les chiots de la voisine deviennent.mp curieux
+Les chansons du spectacle sont.fp nouveau|Le pain des boulangères est.ms frais|Les journées du mois de juin deviennent.fp long
+Les pneus de la voiture paraissent.mp neuf|La soupe des enfants reste.fs chaud|Les paroles du berger sont.fp doux
+Les animaux de la ferme sont.mp gentil|Le costume des danseuses est.ms brillant|Les clochers de la ville semblent.mp haut
+Le lac et la rivière restent.mp froid|La robe et le manteau semblent.mp neuf|La barque et la voile sont.fp blanc
+Le renard et la pouliche sont.mp roux|La couverture et le coussin restent.mp doux|La soupe et la tarte sont.fp chaud
+La tente et le sac paraissent.mp léger|La jument et le poulain semblent.mp joyeux|Le château et la tour sont.mp haut
+La flûte et la trompette sont.fp brillant|La chemise et le pantalon sont.mp vert|La louve et la renarde deviennent.fp curieux`
+  .split(/[|\n]/).map(l => { const [, sujet, verbe, gn, ms] = /^(.+) (\S+)\.(\w\w) (.+)$/.exec(l); return { sujet, verbe, g: gn[0], n: gn[1], a: ADJ[ms] }; });
 
 /* ================= RÈGLES ================= */
 function pluriel(m) {
@@ -260,6 +278,7 @@ ETENDUS.forEach((x, k) => {
   }
 });
 for (const s of PARTICIPES) ajoute('forme', slug(s.sujet) + ':' + slug(s.pp), [ID('participe')], 4, { s });
+for (const s of ATTRIBUTS) ajoute('forme', slug(s.sujet) + ':' + slug(s.a.ms), [ID('attribut'), ID(s.a.notion)], / et /.test(s.sujet) ? 4.6 : 4.2, { s });
 
 /* ================= CONSTRUCTION DE L'ITEM ================= */
 const choix = (rng, l) => rng.shuffle([...new Set(l)]).map(x => ({ label: x, value: x }));
@@ -299,14 +318,13 @@ const FAIRE = {
   },
   forme(s) {
     if (s.s) {
-      const { sujet, g, n, pp } = s.s, verbe = n === 'p' ? 'sont' : 'est', bon = agree(pp, g, n);
-      const deux = / et /.test(sujet), noyau = sujet.split(' ')[1];
-      return { prompt: 'Choisis le participe passé bien accordé.', say: `Choisis le participe passé bien accordé. ${sujet} ${verbe}…`, answer: bon,
-        choix: FORMES.map(f => agree(pp, f[0], f[1])),
-        hint: 'Avec « être », le participe passé s’accorde avec le sujet. ' + (deux ? 'Y a-t-il au moins un nom masculin ?' : 'Cherche le nom principal du sujet.'),
+      const { sujet, g, n, pp, a, verbe = n === 'p' ? 'sont' : 'est' } = s.s, forme = f => (a ? a[f] : agree(pp, f[0], f[1])), bon = forme(g + n);
+      const deux = / et /.test(sujet), noyau = sujet.split(' ')[1], prompt = a ? `Choisis la bonne forme de l’adjectif ${cite(a.ms)}.` : 'Choisis le participe passé bien accordé.';
+      return { prompt, say: `${prompt} ${sujet} ${verbe}…`, answer: bon, choix: FORMES.map(forme),
+        hint: (a ? 'Cet adjectif parle du sujet. ' : 'Avec « être », le participe passé s’accorde avec le sujet. ') + (deux ? 'Y a-t-il au moins un nom masculin ?' : 'Cherche le nom principal du sujet.'),
         explain: (deux ? `Il y a deux noms, ${g === 'f' ? 'tous les deux féminins : c’est féminin pluriel' : 'dont un masculin : c’est masculin pluriel'}.`
-          : `Le nom principal est ${cite(noyau)}, ${GENRE[g]} ${NOMBRE[n]}.`) + ` On écrit « ${verbe} ${bon} ».`,
-        data: { sentence: trou(`${sujet} ${verbe} `, '.'), mot: pp, genre: g, nombre: n } };
+          : `Le nom principal est ${cite(noyau)}, ${GENRE[g]} ${NOMBRE[n]}.`) + (a && figes([a], g + n) ? ' ' + capFirst(figes([a], g + n)) : '') + ` On écrit « ${verbe} ${bon} ».`,
+        data: { sentence: trou(`${sujet} ${verbe} `, '.'), mot: pp || a.ms, genre: g, nombre: n } };
     }
     const { x, n, a, det, compl, avant } = s, nom = formeNom(x, n), bon = a[x.g + n], devant = !avant && AVANT.has(a.ms);
     const sentence = devant ? trou(det + ' ', ' ' + nom) : trou(groupe(det, avant && avant[x.g + n], nom) + ' ', compl ? ' ' + compl : '');
@@ -360,7 +378,7 @@ const FAIRE = {
 
 /* pour les tests : toutes les questions du jeu, l'item d'une question, les tables */
 export const _specs = specs;
-export const _tables = Object.freeze({ ADJ, NOMS, PAIRES, ETENDUS, PARTICIPES });
+export const _tables = Object.freeze({ ADJ, NOMS, PAIRES, ETENDUS, PARTICIPES, ATTRIBUTS });
 export function _item(s, A, rng) {
   const { choix: l, prompt, say = prompt, hint, explain, ...reste } = FAIRE[s.kind](s, rng);
   return item(s, { ui: 'choix', prompt: frTypo(prompt), say: frTypo(say), hint: frTypo(hint), explain: frTypo(explain), ...(l ? { choices: choix(rng, l) } : {}), ...reste });

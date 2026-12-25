@@ -278,9 +278,10 @@ export const item = (s, plus) => ({ axis: s.axis, kind: s.kind, notion: s.notion
    - rien au-dessus de A ; sous le premier palier, les plus faciles ;
    - un support déjà servi (opts.avoid) ne revient qu'à défaut ;
    - trois fois sur quatre une notion arrivée depuis moins d'un an et demi, sinon une révision (après la dernière notion du
-     jeu, la fenêtre ne recule plus : toutes celles du CM restent au premier plan) ;
-   - puis la notion (la plus récente surtout ; moins souvent si elle a peu de supports), le type (poids), et une question de
-     niveau proche de A. */
+     jeu, la fenêtre ne recule plus : celles du CM restent au premier plan) ; une révision a trois ans et demi au plus, s'il
+     reste au moins trois notions à revoir ;
+   - puis la notion (la plus récente surtout, tant qu'elle est neuve ; moins souvent si elle a peu de supports), le type
+     (poids), et une question de niveau proche de A. */
 export function tirer(specs, A, rng, opts, poids) {
   const o = opts || {}, a = niveau(A), avoid = new Set(o.avoid || []), locked = new Set(o.locked || []);
   const garde = (liste, test) => { const l = liste.filter(test); return l.length ? l : liste; };
@@ -293,10 +294,14 @@ export function tirer(specs, A, rng, opts, poids) {
   l = garde(l, s => !vus.has(s.support));
   const seuil = Math.min(a, specs.reduce((m, s) => Math.max(m, s.N), 0) + 0.5) - 1.5 - 1e-9, revision = rng.chance(0.25);
   l = garde(l, s => (s.N < seuil) === revision);
+  const proches = l.filter(s => s.N >= a - 3.5);
+  if (revision && new Set(proches.map(s => s.notions[0])).size > 2) l = proches;
   const types = liste => [...new Set(liste.map(s => s.kind))];
+  /* l'avance de la plus récente s'efface à mesure que le niveau monte ; racine : une notion riche ne prend pas la moitié des questions (v2.23) */
+  const neuve = revision ? 1 : 1 / (1 + Math.max(0, a - Math.max(...l.map(s => s.N))));
   const notions = [...new Set(l.map(s => s.notions[0]))], notion = rng.weighted(notions, notions.map(id => {
     const siennes = l.filter(s => s.notions[0] === id);
-    return Math.exp(siennes[0].N) * Math.min(24, new Set(siennes.map(s => s.support)).size) * types(siennes).reduce((t, k) => t + poids[k], 0);
+    return Math.exp(siennes[0].N * neuve) * Math.sqrt(Math.min(24, new Set(siennes.map(s => s.support)).size) * types(siennes).reduce((t, k) => t + poids[k], 0));
   }));
   l = l.filter(s => s.notions[0] === notion);
   const kind = rng.weighted(types(l), types(l).map(k => poids[k]));

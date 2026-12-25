@@ -51,6 +51,6 @@
   .cm-nom { bottom: 2px; padding: 1px 12px; font-size: 1rem; }
 }
 @container (max-height: 270px) {
-  .cm-feuille { padding: 10px 26px; line-height: 1.4; } .cm-haut { padding: 8px 10px 2px; }
+  .cm-feuille { padding: 10px 26px; line-height: 1.4; font-size: clamp(1.2rem, 10.5cqh, min(6.6vw, 1.95rem)); } .cm-haut { padding: 8px 10px 2px; }
   .cm-bas { height: 78px; } .cm-branche { bottom: 10px; width: 160px; } .cm-pet svg { width: 62px; }
 }

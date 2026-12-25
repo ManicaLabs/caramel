@@ -710,9 +710,9 @@ export function gen(A, rng, opts = {}) {
   const sujets = new Set([...vues].map(k => String(k).split(':')[2]));
   const nouvelles = pool.filter(e => !vues.has(e.key)), neuves = nouvelles.filter(e => !sujets.has(e.sujet));
   pool = neuves.length ? neuves : nouvelles.length ? nouvelles : pool;
-  /* trois fois sur quatre l'année en cours, sinon une révision */
-  const annee = pool.filter(e => e.A > top - 1 + EPS), avant = pool.filter(e => e.A <= top - 1 + EPS);
-  pool = !avant.length || (annee.length && rng.chance(0.75)) ? annee : avant;
+  /* trois fois sur quatre l'année en cours (tout le CM2 jusqu'au bout), sinon une révision, de trois ans et demi au plus */
+  const debut = Math.min(top - 1 + EPS, 4 - EPS), annee = pool.filter(e => e.A > debut), avant = pool.filter(e => e.A <= debut);
+  pool = !avant.length || (annee.length && rng.chance(0.75)) ? annee : garde(avant, e => e.A > top - 3.5);
   /* la notion, puis le sujet, puis la question : une liste longue ne prend pas toute la place */
   const un = champ => { const v = rng.pick([...new Set(pool.map(e => e[champ]))]); pool = pool.filter(e => e[champ] === v); };
   un('notion'); un('sujet');

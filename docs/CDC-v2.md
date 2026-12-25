@@ -163,7 +163,7 @@ Règles communes :
 | 7 | **Le Jardin des mots** (✅ v2.16) | fr.vocab | contraires, catégories, intrus (CP) ; synonymes (CE1) ; familles de mots (CE2) ; préfixes, suffixes, plusieurs sens (CM1) ; expressions (CM2) | une fleur s’ouvre à chaque réussite ; relier trois paires d’un fil (v2.17) |
 | 8 | **Le Marché aux mots** (✅ v2.16) | fr.classes | le mot en valeur dans la phrase va dans le bon panier ; toucher le mot demandé, ou tous les noms (v2.17) ; l’intrus parmi quatre mots | le mot saute dans son panier |
 | 9 | **La Rivière des phrases** (✅ v2.16 ; prévu comme « Le Train de la phrase ») | fr.constituants | chaque pierre porte un morceau de la phrase : toucher le verbe, le sujet, un complément ; le pronom qui remplace, la fonction, le groupe qui se déplace ; remettre la phrase dans l’ordre, toucher tous les compléments (v2.17) | le compagnon saute sur la bonne pierre |
-| 10 | **Le Caméléon des accords** (✅ v2.16) | fr.accord_gn | genre et nombre d’un groupe, déterminant, pluriel, féminin, bonne forme de l’adjectif, groupe bien écrit parmi 4 ; accorder tout le groupe (v2.17) | une fois la réponse trouvée, il prend la couleur de l’accord : turquoise au masculin, violet au féminin, à pois au pluriel |
+| 10 | **Le Caméléon des accords** (✅ v2.16) | fr.accord_gn | genre et nombre d’un groupe, déterminant, pluriel, féminin, bonne forme de l’adjectif, groupe bien écrit parmi 4 ; accorder tout le groupe (v2.17) ; attribut du sujet au CM2 : « les nuits du mois d’avril restent fraîches » (v2.23) | une fois la réponse trouvée, il prend la couleur de l’accord : turquoise au masculin, violet au féminin, à pois au pluriel |
 | 11 | **Le Chef d'orchestre** | fr.conjug | conjuguer en rythme (sujet sur le temps fort → terminaison) ; identifier le temps parmi 4 ; tempo progressif | musiciens animés |
 | 12 | **La Boîte aux nombres** (✅ v2.16) | ma.nombres, ma.denombrer | dictée de nombres, lettres ↔ chiffres, décompositions, chiffre d’un rang ; compter des colis par paquets de 10, 100 et 1 000, comparer deux collections (CP-CE2) ; préparer un colis, cartes-chiffres (v2.17) | la lettre part dans la boîte, le drapeau se lève |
 | 13 | **Le Chemin de la clôture** | ma.ligne | Caramel saute de piquet en piquet sur une clôture graduée : lire le nombre pointé ou placer un nombre ; zoom pour les décimaux ; tolérance progressive | saut en arc, zoom caméra |
@@ -448,6 +448,11 @@ docs/CDC-v2.md
 5. Avant le push : précache, check, `node tools/voix.mjs --check`, version, mise à jour de ce CDC (§18).
 
 ## 18. Journal de livraison
+
+### v2.23.0 (25/12/2026) — l'accord de l'attribut, des questions de CM2 mieux réparties
+
+- **Le Caméléon des accords** : accord de l'attribut avec le sujet (programme du CM2 : « appliquer la chaîne d'accords sujet/verbe, sujet/attribut du sujet »), 36 phrases avec être, sembler, paraître, rester, devenir ; d'abord un nom et son complément, puis deux noms.
+- **Tirage des questions** (Caméléon, Marché aux mots, Rivière des phrases, Jardin des mots) : aucune notion ne prend plus d'un tiers des questions ; tout le CM2 reste au premier plan jusqu'à la fin de l'année ; en fin de CM2, les révisions du Caméléon et du Jardin ne reviennent plus aux questions du CP et du CE1.
 
 ### v2.22.0 (25/12/2026) — le carnet du ranch, vingt problèmes de plus, une voix qui dit mieux
 Un jeu de plus : 23 pour apprendre.
