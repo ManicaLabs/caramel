@@ -163,6 +163,7 @@
   .ex:has(.ex-later > *) .ho-legende > .is-secondes { inset: auto 4px 58px auto; padding: 1px 7px 1px 5px; font-size: .85rem; }      /* dans le coin, sous le cadran */
   .ex:has(.ex-later > *) .ho-mini { width: min(100%, 84px, 28cqh); }
 }
+@media (max-height: 580px) and (orientation: portrait) { .ex-horloge.is-pave:has(.ex-later > *) .ho-place:not(.a-tour) { padding-bottom: 6px; } }      /* la pastille tient dans le coin : exercice.css */
 @media (orientation: landscape) and (max-height: 560px) {
   .ex-horloge.is-geste .ex-main { flex-grow: 1; }      /* le cadran prend la hauteur ; les boutons tiennent sur une ligne */
   .ex-horloge:has(.ho-choix) .ex-side { flex-grow: 1.7; }

@@ -82,6 +82,8 @@ test('réponses justes : le calcul refait étape par étape donne la réponse', 
       }
       assert.ok(o.r > 0);
     }
+    const vide = /[+−]\s0\s=|De (\d+) à \1\s/u.exec(JSON.stringify(it.data));
+    assert.ok(!vide, `étape vide de sens : ${it.key} « ${vide && vide[0]} »`);
     /* « au maximum » : la réponse est le plus petit des résultats ; sinon, celui de la dernière étape */
     assert.ok(Math.abs((it.data.least ? Math.min(...ops.map(o => o.r)) : ops[ops.length - 1].r) - it.answer) < 1e-9, it.key);
     /* chaque opérande vient de l'énoncé, d'une étape d'avant, ou d'une constante connue (60 min, moitié, un de plus) */

@@ -237,7 +237,7 @@ const PAIRES = {
   dec1: (rng, e) => rng.pick([
     () => rng.sample([1, 2, 3, 4, 5, 6, 7, 8, 9], 2).map(t => D(10 * e + t, 1)),
     () => [D(10 * e + 9, 1), D(e + 1, 0)],                                                         /* 2,9 et 3 */
-    () => { const t = (e + rng.int(1, 8)) % 9 + 1; return [D(10 * e + t, 1), D(10 * t + (e % 10 || 5), 1)]; }     /* 2,4 et 4,2 */
+    () => { const t = (e + rng.int(0, 7)) % 9 + 1; return [D(10 * e + t, 1), D(10 * t + (e % 10 || 5), 1)]; }     /* 2,4 et 4,2 */
   ])(),
   dec2: (rng, e) => {
     const t = rng.int(2, 9), c = rng.int(1, 9);

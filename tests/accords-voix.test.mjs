@@ -41,7 +41,7 @@ test('mots que Piper lit mal : réécrits pour la voix fluide et les clips, jama
   const cas = [['Au ranch, il a mal au dos.', 'Au ranche, il a mal au dau.'], ['Les quatre roues et les joues rouges', 'Les quatre roue et les joue rouges'], ['Ils jouent dehors.', 'Ils joue dehors.'],
     ['Où sort-il ? Que contient-elle ? Répond-on ?', 'Où sor-t-il ? Que contien-t-elle ? Répon-t-on ?'], ['Vend-il ? Fait-elle ? A-t-il ?', 'Vend-il ? Fait-elle ? A-t-il ?'], ['Mets-y la main.', 'Met-zi la main.'],
     ['la marche avec son fils', 'la marche avec son fisse'], ['les fils de laine, son petit-fils', 'les fils de laine, son petit-fisse'], ['Les rues, la roue, un dossier, des bottes', 'Les rues, la roue, un dossier, des bottes'],
-    ['Assieds-toi : le Viking arrive.', 'assié-toi : le vikinng arrive.']];
+    ['Assieds-toi : le Viking arrive.', 'assié-toi : le vikinng arrive.'], ['Où est le COD ?', 'Où est le cé o dé ?']];
   for (const [t, veut] of cas) { assert.equal(bienLu(t), veut); assert.ok(phone(t) === bigNumbers(agree(speakable(frTypo(t)))), t); }
   assert.equal(fluidText('Il y a 1 000 poneys au ranch.'), 'Il y a mille poneys au ranche.');
   for (const e of LINES) assert.doesNotMatch(synthText(e), /(?<![\p{L}-])(ranch|dos|bruns|viking)(?!\p{L})|\p{L}ou(es|ent)(?!\p{L})/iu, e.id);
@@ -55,7 +55,7 @@ test('branché : voix du téléphone (agree puis bigNumbers) et voix fluide (agr
 /* mots relevés après un nombre dans les exercices (07/10/2026) qui ne sont ni féminins ni masculins à voyelle : noms
    masculins à consonne (rien à changer) et mots qui ne sont pas des noms. Un mot NOUVEAU fait échouer le test : le
    ranger dans FEM_WORDS, MASC_VOWEL ou ici. */
-const OTHER = new Set(('verres bonds doigt doigts remplis-tu et petits fois en pour litres kg est le piquets jusqu’à sachets monte à dixièmes devient sous écrit sur ' +
+const OTHER = new Set(('nouveaux nouvelles verres bonds doigt doigts remplis-tu et petits fois en pour litres kg est le piquets jusqu’à sachets monte à dixièmes devient sous écrit sur ' +
   'chiffres plus chevaux petit rubans sacs au centièmes poneys milliers moutons moins visiteurs aux h seaux cm de vaut gâteaux ' +
   'millier degrés bancs kilos ne chiens chats la fers dixième sont groupes autres font partagé vient paquets lapins puis millièmes apportés ' +
   'pas devant tours mardi mercredi tapis avec centième dans intervalles qui chiffre sachet blancs légumes goûters noirs piquet ' +

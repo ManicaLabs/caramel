@@ -60,6 +60,8 @@ test('chaque réponse se retrouve à partir du dessin et de la question', () => 
     assert.equal(String(it.answer), String(REFAIT[it.kind](it, it.data)), it.key + ' : ' + it.prompt);
     if (it.choices) assert.equal(it.choices.filter(c => c.value === it.answer).length, 1, it.key);
     if (it.choices) assert.equal(new Set(it.choices.map(c => c.label)).size, it.choices.length, it.key);
+    if (it.data.titre === 'La température dehors') { const v = it.data.serie.map(s => s.v); assert.ok(Math.max(...v) - Math.min(...v) <= 15, 'journée impossible : ' + it.key); }
+    if (it.kind === 'chances') assert.equal(new Set(it.choices.map(c => c.value.split('/')).map(([a, b]) => (a / b).toFixed(6))).size, it.choices.length, 'deux chances égales parmi les choix : ' + it.key);
     vus.set(it.kind, (vus.get(it.kind) || 0) + 1);
   }
   assert.equal(vus.size, D.KINDS.length);

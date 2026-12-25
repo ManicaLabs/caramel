@@ -100,7 +100,7 @@ test('lettres et syllabes : aucune autre réponse juste parmi les choix', () => 
     }
     if (kind === 'initiale') {
       assert.equal(it.data.mot.w[0], it.answer);
-      const pareil = { k: 'cq', s: 'c', j: 'g', z: 's' }[it.answer] || '';
+      const pareil = { k: 'cq', s: 'c', j: 'g', z: 's', v: 'w', w: 'v' }[it.answer] || '';
       for (const c of it.choices) assert.ok(!pareil.includes(c.value), it.key + ' : « ' + c.value + ' » ferait le même son');
     }
     if (kind === 'syllabe') {

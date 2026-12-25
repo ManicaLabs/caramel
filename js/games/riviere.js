@@ -8,7 +8,7 @@ import { defineGame } from './exercice.js';
 import { aCocher, rangs, saute } from './scene.js';
 
 /* ce que dit l'étiquette de la bonne pierre, une fois trouvée */
-const ETIQUETTE = { verbe: 'verbe', sujet: 'sujet', objet: 'complément d’objet', circonstanciel: 'complément circonstanciel', attribut: 'attribut du sujet',
+const ETIQUETTE = { verbe: 'verbe', sujet: 'sujet', cod: 'COD', coi: 'COI', objet: 'complément d’objet', circonstanciel: 'complément circonstanciel', attribut: 'attribut du sujet',
   debut: 'peut passer au début', fin: 'peut passer à la fin' };
 export const etiquette = ({ kind, answer, data }) => (kind === 'fonction' ? answer : kind === 'pronom' ? 'pronom' : ETIQUETTE[data.cherche] || 'complément');
 
@@ -65,10 +65,10 @@ const scene = api => {
         [...l, loin].forEach((p, i) => later(() => { if (!l.length || l[0].isConnected) saute(pet, p, reduced, 320, p === loin ? 8 : 24); }, i * 360));      /* rien si la question suivante est déjà là */
         return;
       }
-      if (c.item.ui === 'geste') {
-        const l = rangs(c.item.answer);
+      if (c.item.data.dit) {                                 /* l'étiquette de chaque pierre est dans la question */
+        const l = Object.keys(c.item.data.dit);
         for (const p of pierres()) p.disabled = true;
-        for (const i of l) { const p = pierres()[i]; p.classList.remove('is-miss'); p.classList.add('is-right'); p.appendChild(h('small', null, c.item.data.dit[i])); }
+        for (const i of l) { const p = pierres()[i]; p.classList.remove('is-miss', 'is-on'); p.classList.add('is-right'); p.appendChild(h('small', null, c.item.data.dit[i])); }
         saute(pet, pierres()[l.at(-1)], reduced);
         return;
       }

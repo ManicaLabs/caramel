@@ -75,7 +75,7 @@ export function bigNumbers(text) {
 /* ---------- mots que Piper lit mal (v2.22) ----------
    Ses phonèmes viennent d'espeak : « ranch », « dos », « bruns » étaient dits à l'anglaise, « les roues » [ʁw], « sort-il » sans son t.
    Chaque écriture de droite a été vérifiée phonème par phonème sur les 8 000 mots du contenu ; la voix du téléphone n'en a pas besoin. */
-const MAL_LUS = { ranch: 'ranche', dos: 'dau', bruns: 'brun', viking: 'vikinng', laid: 'lait', 'vœu': 'veu', respect: 'respet', perdrix: 'perdri', persil: 'persi', sourcil: 'sourci', sourcils: 'sourci',
+const MAL_LUS = { cod: 'cé o dé', ranch: 'ranche', dos: 'dau', bruns: 'brun', viking: 'vikinng', laid: 'lait', 'vœu': 'veu', respect: 'respet', perdrix: 'perdri', persil: 'persi', sourcil: 'sourci', sourcils: 'sourci',
   iguane: 'igouane', iguanes: 'igouane', zigzagua: 'zigzaga', kiwi: 'ki oui', kiwis: 'ki oui', pizza: 'pidza', pizzas: 'pidza', steak: 'stèque', steaks: 'stèque', pull: 'pule', pulls: 'pule', papy: 'papi', jury: 'juri',
   box: 'boxe', puzzle: 'peuzle', puzzles: 'peuzle', parking: 'parkinng', camping: 'campinng', foot: 'foute', football: 'foutebole', igloo: 'iglou', igloos: 'iglou', mammouth: 'mamoute', mammouths: 'mamoute',
   'assieds-toi': 'assié-toi', 'plus-que-parfait': 'plusse-que-parfait', nathan: 'Natan', noah: 'Noa', samy: 'Sami', maya: 'Maïa', rayan: 'Raïane', yanis: 'Yanisse', mohammed: 'Mohamède' };

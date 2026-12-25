@@ -41,8 +41,8 @@ button.mc-mot:not(:disabled):active { transform: translateY(3px); box-shadow: 0 
   .mc-cageot { width: 62px; bottom: 32px; } .mc-panier { width: 96px; margin-bottom: 6px; } .mc-panier b { font-size: .95rem; bottom: 3px; }
 }
 @container (max-height: 270px) {
-  .mc-mur { padding: 4px 10px; } .mc-phrase { line-height: 1.5; } .mc-phrase.is-mots { gap: 9px 7px; }
-  .mc-mot { padding: 4px 11px; min-height: 48px; }
+  .mc-mur { padding: 4px 10px; } .mc-phrase { line-height: 1.5; } .mc-phrase.is-mots { gap: 8px 7px; }
+  .mc-mot { padding: 2px 11px; min-height: 44px; }
   .mc-table { margin-top: -30px; } .mc-pet, .mc-cageot { display: none; } .mc-panier { visibility: hidden; }
 }
 @media (orientation: landscape) and (max-height: 560px) { .ex-marche.is-geste .ex-main { flex-grow: 2.2; } }      /* la phrase entière, téléphone couché */

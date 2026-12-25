@@ -28,6 +28,7 @@ button.rv-pierre:not(:disabled):active { transform: translateY(4px); }
   position: absolute; left: 50%; bottom: -17px; translate: -50% 0; padding: 2px 10px; border-radius: 12px; white-space: nowrap;
   border: 2.2px solid var(--n-outline); background: #fff; font: 600 .86rem/1.3 var(--font-ui);
 }
+.rv-pierre:only-child small { bottom: -26px; }      /* phrase entière, sur deux ou trois lignes : l'étiquette passe dessous */
 .rv-fleurs { position: absolute; inset: 0; }
 .rv-fleurs svg { position: absolute; width: 50px; height: auto; right: 4%; bottom: 5%; }
 .rv-fleurs svg + svg { right: auto; left: 5%; bottom: auto; top: 4%; width: 38px; }
@@ -49,4 +50,8 @@ button.rv-pierre:not(:disabled):active { transform: translateY(4px); }
 @container (max-height: 290px) {
   .rv-loin { height: 26px; } .rv-pres { height: 14px; } .rv-pres .rv-pet { bottom: 0; } .rv-pet svg, .rv-pierre .rv-pet svg { width: 48px; } .rv-loin .rv-pet { bottom: -9px; } .rv-loin .rv-pet svg { width: 34px; }
   .rv-pierre { min-height: 44px; padding: 4px 12px; font-size: 1.1rem; } .rv-eau { gap: 12px 7px; padding: 7px 6px 12px; } .rv-fleurs { display: none; }
+  /* « Pas encore appris » se pose sur le bas de la scène : les pierres montent d'autant, même sur trois lignes */
+  .ex:has(.ex-pad > *):has(.ex-later > *) .rv-loin { height: 6px; }
+  .ex:has(.ex-pad > *):has(.ex-later > *) .rv-eau { gap: 10px 7px; padding: 5px 6px 42px; }
+  .ex:has(.ex-pad > *):has(.ex-later > *) .rv-pierre { min-height: 40px; padding-block: 2px; }
 }

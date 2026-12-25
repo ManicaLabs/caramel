@@ -166,7 +166,7 @@ const scene = api => {
       + `<g fill="${TRAIT}" stroke="none" font-weight="800" text-anchor="middle">`
       + sauts.map((s, i) => (fini || d.forme === 'etapes' ? texte((xs[i] + xs[i + 1]) / 2, 19, n > 5 ? 11.5 : 14, duree(s), `fill="#1c56b0"`) : '')).join('')
       + xs.map((a, i) => (cache(i) ? (bout(i) ? texte(a, 81, 19, '?') : '') : bout(i) ? texte(a, 81, 15, dit(bonds[i])) : texte(a, lieux ? 81 : 71, n > 5 ? 11.5 : lieux ? 15 : 13, dit(bonds[i])))).join('')
-      + (lieux ? lieux.map((l, i) => texte(xs[i + 1] - (i ? 12 : 0), 98, 12.5, l)).join('') + texte(xs[0], 98, 12.5, 'départ') : '') + '</g>') });
+      + (lieux ? lieux.map((l, i) => texte(xs[i + 1] - (i ? 12 : 16), 98, 12.5, l)).join('') + texte(xs[0], 98, 12.5, 'départ') : '') + '</g>') });
   }
   function duree(it, r) {
     const d = it.data, dit = d.sec ? minS : chiffres;

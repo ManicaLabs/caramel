@@ -12,7 +12,7 @@
      - mot qui relie deux propositions
    Natures : n nom commun · p nom propre · v verbe conjugué (:infinitif) · i infinitif · d déterminant · a adjectif
      s pronom personnel sujet · o pronom personnel complément ou réfléchi · b adverbe · r préposition
-     c conjonction de coordination · k article contracté (au, du = de + le : ni déterminant ni préposition à demander)
+     c conjonction de coordination · u conjonction de subordination · k article contracté (au, du = de + le : ni déterminant ni préposition à demander)
      x locution (grâce au) : jamais demandée
    Un « _ » réunit deux mots en un seul jeton (« a_préparé »). Un jeton qui finit par ’ ou - se colle au suivant.
 
@@ -28,7 +28,7 @@ import { A_MAX } from '../../core/levels.js';
 import { atLevel } from '../calendar.js';
 
 export const NATURES = Object.freeze({ n: 'nom', p: 'nom', v: 'verbe', d: 'déterminant', a: 'adjectif', s: 'pronom', o: 'pronom',
-  b: 'adverbe', r: 'préposition', c: 'conjonction de coordination' });
+  b: 'adverbe', r: 'préposition', c: 'conjonction de coordination', u: 'conjonction de subordination' });
 /* mots du programme 2025 (« complément d'objet », « complément circonstanciel »), les mêmes qu'aux évaluations Repères */
 export const FONCTIONS = Object.freeze({ S: 'sujet', V: 'verbe', O: 'complément d’objet', A: 'attribut du sujet',
   L: 'complément circonstanciel', T: 'complément circonstanciel', M: 'complément circonstanciel', W: 'complément circonstanciel' });
@@ -216,6 +216,43 @@ const BANQUE = `
 42 T[En/r hiver/n], S.mp[les/d hérissons/n] V[dorment/v:dormir] L[sous/r les/d feuilles/n].
 44 L[Derrière/r la/d colline/n], S.fs[une/d rivière/n] V[serpente/v:serpenter] M[avec/r lenteur/n].
 44 T[Au/k printemps/n], S.fp[les/d hirondelles/n] V[construisent/v:construire] O[leurs/d nids/n] L[sous/r les/d toits/n].
+36 S.fs[Ma/d sœur/n] V[parle/v:parler] O[à/r son/d hamster/n].
+36 S.xp[Les/d élèves/n] V[pensent/v:penser] O[aux/k vacances/n].
+36 S.ms[Mon/d frère/n] V[prête/v:prêter] O[son/d vélo/n] O[à/r sa/d cousine/n].
+36 S.ms[Le/d chien/n] V[obéit/v:obéir] O[au/k berger/n].
+38 S.ms[Le/d poulain/n] V[ressemble/v:ressembler] O[à/r sa/d mère/n].
+38 S.fs[La/d maîtresse/n] V[raconte/v:raconter] O[une/d légende/n] O[aux/k élèves/n].
+38 S[Nous/s] V[téléphonons/v:téléphoner] O[à/r nos/d grands-parents/n].
+38 S[Tu/s] V[écris/v:écrire] O[une/d lettre/n] O[à/r ton/d cousin/n].
+40 S[Nous/s] V[offrons/v:offrir] O[des/d fleurs/n] O[à/r notre/d grand-mère/n].
+40 S.fs[La/d vétérinaire/n] V[donne/v:donner] O[un/d médicament/n] O[au/k chiot/n].
+40 S.mp[Les/d randonneurs/n] V[parlent/v:parler] O[de/r leur/d voyage/n].
+40 S.ms[Le/d guide/n] V[explique/v:expliquer] O[le/d chemin/n] O[aux/k touristes/n].
+42 S.ms[Le/d soigneur/n] V[distribue/v:distribuer] O[des/d poissons/n] O[aux/k manchots/n].
+42 S[Vous/s] V[profitez/v:profiter] O[de/r la/d neige/n].
+42 S.fs[Cette/d histoire/n] V[plaît/v:plaire] O[aux/k enfants/n].
+44 T[Chaque/d été/n], S.fs[la/d fermière/n] V[vend/v:vendre] O[ses/d fraises/n] O[aux/k voisins/n].
+44 S.fs[La/d monitrice/n] V[répond/v:répondre] O[aux/k questions/n].
+44 S.ms[Le/d capitaine/n] V[confie/v:confier] O[la/d barre/n] O[à/r un/d jeune/a marin/n].
+44 S.fs[La/d cavalière/n] V[tire/v:tirer] O[les/d rênes/n] W[pour/r ralentir/i].
+44 W[Pour/r traverser/i la/d rivière/n], S.mp[les/d randonneurs/n] V[retirent/v:retirer] O[leurs/d chaussures/n].
+46 S.ms[Le/d renard/n] V[quitte/v:quitter] O[son/d terrier/n] M[sans/r réveiller/i ses/d petits/n].
+46 T[Avant_de/x partir/i], S.fs[la/d pilote/n] V[vérifie/v:vérifier] O[les/d freins/n].
+44 S.ms[Le/d chien/n] V[aboie/v:aboyer] -[quand/u] S.ms[le/d facteur/n] V[arrive/v:arriver].
+44 S[Nous/s] V[rentrons/v:rentrer] -[parce_que/u] S.fs[la/d nuit/n] V[tombe/v:tomber].
+44 S[Je/s] V[crois/v:croire] -[que/u] S.fs[la/d jument/n] V[dort/v:dormir].
+44 -[Si/u] S.ms[le/d vent/n] V[souffle/v:souffler], S.mp[les/d marins/n] V[hissent/v:hisser] O[la/d voile/n].
+44 S.fs[La/d lune/n] V[brille/v:briller] -[et/c] S.mp[les/d grillons/n] V[chantent/v:chanter].
+46 S.fs[La/d gardienne/n] V[sait/v:savoir] -[que/u] S.mp[les/d manchots/n] V[aiment/v:aimer] O[le/d froid/n].
+46 -[Lorsque/u] S.fs[la/d marée/n] V[descend/v:descendre], S.xp[les/d enfants/n] V[cherchent/v:chercher] O[des/d crabes/n].
+46 -[Comme/u] S.fs[la/d barrière/n] V[est/v:être] A[ouverte/a], S.fp[les/d chèvres/n] V[sortent/v:sortir].
+46 S.mp[Les/d oiseaux/n] V[se/o taisent/v:taire] -[quand/u] S.ms[l’/d aigle/n] V[approche/v:approcher].
+46 S[Tu/s] V[mettras/v:mettre] O[tes/d bottes/n] -[si/u] S.ms[le/d chemin/n] V[est/v:être] A[boueux/a].
+46 S.fs[La/d fermière/n] V[sourit/v:sourire], -[car/c] S.mp[ses/d agneaux/n] V[gambadent/v:gambader].
+48 -[Puisque/u] S[vous/s] V[aimez/v:aimer] O[les/d étoiles/n], S[nous/s] V[dormirons/v:dormir] L[dehors/b].
+48 S.ms[Le/d chat/n] V[bondit/v:bondir] -[et/c] S.fs[la/d souris/n] V[file/v:filer], -[car/c] S.ms[le/d chien/n] V[aboie/v:aboyer].
+48 S.ms[Le/d vent/n] V[se/o lève/v:lever] -[et/c] S.mp[les/d marins/n] V[rentrent/v:rentrer], -[car/c] S.ms[l’/d orage/n] V[approche/v:approcher].
+48 -[Quand/u] S.ms[le/d soleil/n] V[se/o couche/v:coucher], S.fp[les/d étoiles/n] V[brillent/v:briller] -[et/c] S.fs[la/d chouette/n] V[chasse/v:chasser].
 `;
 
 /* jetons { t, p? } → phrase : une espace entre deux jetons, sauf après une apostrophe ou un trait d'union */
@@ -281,7 +318,7 @@ export const item = (s, plus) => ({ axis: s.axis, kind: s.kind, notion: s.notion
      jeu, la fenêtre ne recule plus : celles du CM restent au premier plan) ; une révision a trois ans et demi au plus, s'il
      reste au moins trois notions à revoir ;
    - puis la notion (la plus récente surtout, tant qu'elle est neuve ; moins souvent si elle a peu de supports), le type
-     (poids), et une question de niveau proche de A. */
+     (poids), et une question de niveau proche de A ; s.r (facultatif) = sa réponse : chaque réponse sort aussi souvent. */
 export function tirer(specs, A, rng, opts, poids) {
   const o = opts || {}, a = niveau(A), avoid = new Set(o.avoid || []), locked = new Set(o.locked || []);
   const garde = (liste, test) => { const l = liste.filter(test); return l.length ? l : liste; };
@@ -306,5 +343,5 @@ export function tirer(specs, A, rng, opts, poids) {
   l = l.filter(s => s.notions[0] === notion);
   const kind = rng.weighted(types(l), types(l).map(k => poids[k]));
   l = l.filter(s => s.kind === kind);
-  return rng.weighted(l, l.map(s => Math.exp((s.L - a) / 0.4)));
+  return rng.weighted(l, l.map(s => Math.exp((s.L - a) / 0.4) / (s.r ? l.filter(x => x.r === s.r).length : 1)));
 }

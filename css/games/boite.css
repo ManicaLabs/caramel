@@ -102,5 +102,12 @@
   .bo-place:has(.bo-prepare) { place-items: start center; } .bo-prepare .bo-reste { font-size: 1.7rem; }
   .bo-prepare .is-rangs { display: flex; } .bo-prepare .bo-seul { min-width: 30px; padding: 3px 0; } .bo-prepare .bo-cachet { bottom: auto; top: -8px; }
 }
+/* téléphone court, l'aide affichée : la lettre monte et perd son timbre, le nombre et la réponse restent entiers */
+@container (max-height: 165px) {
+  .bo-place { place-items: start center; padding: 4px 8px; }
+  .bo-lettre { padding: 13px 10px 5px; gap: 3px; } .bo-timbre { display: none; }
+  .bo-lettre :is(.bo-mots, .bo-nombre) { padding: 0; } .bo-lettre .bo-nombre { font-size: 2.2rem; } .bo-lettre .bo-mots { font-size: 1.15rem; }
+  .bo-ecoute { width: 48px; height: 48px; font-size: 1.3rem; }
+}
 @media (max-height: 700px) { .bo-prise { min-height: 60px; } }
 @media (orientation: landscape) and (max-height: 560px) { .bo-nombre { font-size: 2.3rem; } .bo-nombre.is-long { font-size: 1.9rem; } }

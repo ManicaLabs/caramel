@@ -16,7 +16,7 @@ for (let i = 0; i <= 56; i++) for (let g = 0; g < 40; g++) TIRAGES.push([i / 10,
 const ITEMS = [...TOUT, ...TIRAGES];
 const phraseDe = it => PHRASES.find(p => p.id === it.key.split(':')[2]);
 const NOTION_DE = { 'nom': 'nom', 'verbe': 'verbe', 'déterminant': 'determinant', 'adjectif': 'adjectif', 'pronom': 'pronom',
-  'adverbe': 'adverbe', 'conjonction de coordination': 'conjonction', 'préposition': 'preposition' };
+  'adverbe': 'adverbe', 'conjonction de coordination': 'conjonction', 'préposition': 'preposition', 'conjonction de subordination': 'subordination' };
 
 test('classes : contrat de l’item, une seule bonne réponse, aucune notion avant sa date', () => {
   assert.equal(axis, 'fr.classes');
@@ -85,10 +85,41 @@ test('classes, panier : la nature vient de la banque, les autres natures sont d�
     assert.equal(it.data.tokens.filter(t => t.on).length, 1, it.key);
     assert.equal(joindre(it.data.tokens), ph.texte, it.key);
     assert.equal(it.answer, NATURES[ph.mots[rang].n], it.key);
-    assert.ok(!it.data.tokens[rang].t.includes(' '), it.key);
+    assert.ok(!it.data.tokens[rang].t.includes(' ') || ph.mots[rang].n === 'u', it.key);   /* « parce que » : une seule conjonction */
     for (const c of it.choices) assert.ok(date('fr.classes:' + NOTION_DE[c.value]) <= Math.max(A, PREMIER) + 1e-9, `${it.key} ${c.value} à ${A}`);
     if (A >= 1.8) assert.ok(it.choices.length >= 3, `${it.key} : ${it.choices.length} choix à ${A}`);
   }
+});
+
+/* la sorte de chaque déterminant, écrite à la main, sans regarder le générateur */
+const SORTE = { le: 'article défini', la: 'article défini', 'l’': 'article défini', les: 'article défini', un: 'article indéfini', une: 'article indéfini', des: 'article indéfini',
+  ...Object.fromEntries('mon ma mes ton ta tes son sa ses notre nos votre vos leur leurs'.split(' ').map(x => [x, 'déterminant possessif'])),
+  ce: 'déterminant démonstratif', cet: 'déterminant démonstratif', cette: 'déterminant démonstratif', ces: 'déterminant démonstratif' };
+test('classes, sorte : article, possessif ou démonstratif ; chaque réponse sort aussi souvent', () => {
+  const nb = {};
+  for (const [A, it] of ITEMS.filter(([, it]) => it.kind === 'sorte')) {
+    const ph = phraseDe(it), rang = it.data.tokens.findIndex(t => t.on), m = ph.mots[rang];
+    assert.equal(m.n, 'd', it.key);                                          /* « leur montre », « des » = de + les : pas des déterminants */
+    assert.equal(it.answer, SORTE[m.t.toLowerCase()], it.key);
+    assert.deepEqual(it.choices.map(c => c.value).sort(), [...new Set(Object.values(SORTE))].sort(), it.key);
+    assert.ok(A >= date('fr.classes:determinant.sorte') - 1e-9, `${it.key} à ${A}`);
+  }
+  const rng = makeRng('sortes');
+  for (let i = 0; i < 400; i++) { const it = gen(3.8, rng, { kind: 'sorte' }); nb[it.answer] = (nb[it.answer] || 0) + 1; }
+  assert.ok(Object.keys(nb).length === 4 && Object.values(nb).every(n => n > 60 && n < 140), JSON.stringify(nb));
+});
+
+test('classes, subordination : le mot devant une proposition qui ne tient pas seule, « parce que » en un seul panier', () => {
+  const vus = new Set();
+  for (const s of _specs.filter(s => s.notions[0] === 'fr.classes:subordination')) {
+    const it = _item(s, 4.6, makeRng(s.key)), mot = s.m.t.toLowerCase();
+    assert.ok(['quand', 'parce que', 'que', 'si', 'lorsque', 'comme', 'puisque'].includes(mot), mot);
+    assert.match(it.explain, new RegExp(`«\u202F${mot} [^»]*\u202F» ne peut pas exister`), it.explain);
+    if (it.kind === 'panier') assert.ok(it.choices.some(c => c.value === 'conjonction de coordination'), it.key);
+    vus.add(mot);
+  }
+  assert.equal(vus.size, 7);
+  for (let i = 0; i < 200; i++) assert.ok(!(gen(4.2, makeRng('av' + i)).choices || []).some(c => /subordination/.test(c.value)), 'pas avant sa période');
 });
 
 test('classes, trouve : un seul mot de cette nature dans la phrase', () => {
@@ -183,9 +214,9 @@ test('banque : genre et nombre des sujets, accord du verbe recalculé', () => {
   for (const p of PHRASES) for (let i = 0, S = null; i < p.groupes.length; i++) {
     const g = p.groupes[i];
     if (g.f !== 'V') continue;
-    /* le sujet de la proposition : le plus proche du verbe, avant ou après, sans franchir la conjonction */
+    /* le sujet de la proposition : le plus proche du verbe, avant (d'abord) ou après, sans franchir la conjonction */
     const debut = p.groupes.findLastIndex((x, k) => k < i && x.f === '-') + 1, fin = p.groupes.findIndex((x, k) => k > i && x.f === '-');
-    S = p.groupes.slice(debut, fin < 0 ? undefined : fin).find(x => x.f === 'S');
+    S = p.groupes.map((x, k) => [Math.abs(k - i) + (k > i ? 0.5 : 0), x, k]).filter(([, x, k]) => x.f === 'S' && k >= debut && (fin < 0 || k < fin)).sort((x, y) => x[0] - y[0])[0][1];
     const tete = S.mots[0].t.toLowerCase(), multi = S.mots.some(m => m.n === 'c');
     if (S.gn && !multi && DETS[tete]) assert.ok(DETS[tete] === S.gn || (DETS[tete] === 'p' && S.gn[1] === 'p'), p.texte + ' ' + S.gn);
     if (multi) assert.equal(S.gn[1], 'p', p.texte);

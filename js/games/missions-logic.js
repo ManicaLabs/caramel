@@ -140,7 +140,9 @@ export function solvedSchema(schema, item) {
   const fix = o => (o && o.q ? { ...o, t: fmt(o.v), q: false, soft: false, found: true } : o);
   const out = { ...schema };
   if (schema.brace) out.brace = fix(schema.brace);
-  if (schema.rows) out.rows = schema.rows.map(r => ({ ...r, segs: r.segs.map(fix), total: fix(r.total), n: r.n && r.n.q ? { ...r.n, t: fmtNum(r.n.v), q: false, found: true } : r.n }));
+  /* « … » s'en va quand les cases visibles font déjà le total (2 × 10 = 20) */
+  const plein = r => r.total && Math.abs(r.segs.reduce((s, g) => s + (g.dots ? 0 : g.v), 0) - r.total.v) < 1e-9;
+  if (schema.rows) out.rows = schema.rows.map(r => ({ ...r, segs: r.segs.filter(g => !g.dots || !plein(r)).map(fix), total: fix(r.total), n: r.n && r.n.q ? { ...r.n, t: fmtNum(r.n.v), q: false, found: true } : r.n }));
   return out;
 }
 

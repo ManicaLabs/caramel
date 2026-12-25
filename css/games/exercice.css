@@ -84,6 +84,12 @@
   .ex-choices.is-short .choice { min-height: 62px; }
 }
 @media (max-height: 700px) and (orientation: portrait) { .ex-help { min-height: 58px; } }
+@media (max-height: 580px) and (orientation: portrait) {      /* iPhone 8 dans un onglet : l'aide ne couvre plus la scène, et la pastille garde son dessin, dans le coin (son texte reste pour les lecteurs d'écran) */
+  .ex-help .bubble { padding: 6px 12px; font-size: 1rem; line-height: 1.28; }
+  :is(.ex-riviere, .ex-marche, .ex-jardin, .ex-cameleon, .ex-detective, .ex-boite, .ex-formes, .ex-horloge.is-pave) .ex-main ~ .ex-side:has(.ex-pad > *) .ex-later { inset: auto 4px calc(100% + 14px) auto; }
+  :is(.ex-riviere, .ex-marche, .ex-jardin, .ex-cameleon, .ex-detective, .ex-boite, .ex-formes, .ex-horloge.is-pave) .ex-side:has(.ex-pad > *) .kit-later { margin: 0; padding: 0; width: 44px; justify-content: center; }
+  :is(.ex-riviere, .ex-marche, .ex-jardin, .ex-cameleon, .ex-detective, .ex-boite, .ex-formes, .ex-horloge.is-pave) .ex-side:has(.ex-pad > *) .kit-later span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 @media (orientation: landscape) and (max-height: 560px), (min-width: 820px) {
   .ex { flex-direction: row; align-items: stretch; gap: 20px; }
   .ex-main, .ex-side { flex: 1 1 0; min-width: 0; justify-content: safe center; }

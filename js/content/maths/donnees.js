@@ -136,7 +136,7 @@ const lire = (sujets, nb, [bas, haut, cran, pas], forme, cubes) => ({ rng }) => 
   const S = rng.pick(sujets), l = serie(rng, S, rng.int(...nb), bas, haut, cran, v => deux(v) && differents(v) && (cran === pas || v.some(x => x % pas))), v = l.map(c => c.v);
   const i = rng.pick(cran === pas ? v.map((x, k) => k) : v.map((x, k) => k).filter(k => v[k] % pas || rng.chance(0.3)).concat(v.findIndex(x => x % pas))), c = l[i];
   const q = { id: id(S, l, 'n' + i), prompt: S.combien(c), answer: v[i], hint: cran === pas ? `Cherche la barre ${c.barre}, puis va voir en face quel nombre elle touche.` : `Cherche la barre ${c.barre}. Elle s’arrête peut-être entre deux nombres : lequel est au milieu ?`,
-    explain: explain(`La barre ${c.barre} s’arrête ${arret(v[i], pas)}. ${capFirst(S.dit(c, v[i]))}.`), data: barres(S, l, pas, { cubes, vise: [i] }) };
+    explain: explain(`La barre ${c.barre} s’arrête ${arret(v[i], pas)} : ${S.dit(c, v[i])}.`), data: barres(S, l, pas, { cubes, vise: [i] }) };
   if (forme !== 'choix') return { ...q, ui: 'pave' };
   const n = x => ({ label: String(x), value: x });
   return { ...q, ui: 'choix', choices: qcm(rng, n(v[i]), [...rng.shuffle(v.filter(x => x !== v[i])), v[i] + 1, v[i] - 1].filter(x => x > 0).map(n)) };
@@ -226,7 +226,7 @@ const tarif = ({ rng }) => {
 const HEURES = ['8 h', '10 h', '12 h', '14 h', '16 h', '18 h'].map(x => x.replace(' ', NB));
 /* la température monte puis descend (sommet à midi, à 14 h ou à 16 h) ; le tournesol ne fait que grandir */
 const temperature = (rng, cran) => {
-  const sommet = rng.int(2, 4), v = jusqua(() => { const l = [cran * rng.int(1, 5)]; for (let i = 1; i < 6; i++) l.push(l[i - 1] + cran * (i <= sommet ? rng.int(1, 4) : -rng.int(1, 3))); return l; }, l => Math.min(...l) > 0 && Math.max(...l) >= 7 && Math.max(...l) <= 28);
+  const sommet = rng.int(2, 4), v = jusqua(() => { const l = [cran * rng.int(1, 5)]; for (let i = 1; i < 6; i++) l.push(l[i - 1] + cran * (i <= sommet ? rng.int(1, 4) : -rng.int(1, 3))); return l; }, l => Math.min(...l) > 0 && Math.max(...l) >= 7 && Math.max(...l) <= 28 && Math.max(...l) - Math.min(...l) <= 15);
   return { id: 'meteo', titre: 'La température dehors', unite: '°C', cats: cats(HEURES.map(x => [x])), l: HEURES.map((nom, i) => ({ nom, v: v[i] })) };
 };
 const tournesol = (rng, cran) => {
@@ -301,7 +301,8 @@ const chances = ({ rng }) => {
   const c = rng.pick(TEINTES), n = rng.pick([5, 6, 8, 10]), k = jusqua(() => rng.int(1, n - 1), x => 2 * x !== n), o = objet(rng, n, k, c), lab = (a, b) => ({ label: surN(a, b), value: `${a}/${b}`, v: a / b }), m = new Set(o.parts).size;
   return { id: `${o.dessin}:${o.parts.map(x => x[0]).join('')}:${c}`, ui: 'choix', prompt: o.sac ? `Une bille au hasard : quelle chance d’avoir une ${o.c} ?` : `On tourne la roue. Quelle chance de tomber sur le ${c} ?`, answer: `${k}/${n}`,
     /* erreurs visées : comparer à l'autre couleur au lieu du tout, prendre l'autre couleur, compter les couleurs */
-    choices: qcm(rng, lab(k, n), [k < n - k && lab(k, n - k), lab(n - k, n), lab(1, m), lab(1, n), lab(k + 1, n), k > 1 && lab(k - 1, n)].filter(x => x && x.v < 1 && x.v !== k / n), 4, x => x.value),
+    choices: qcm(rng, lab(k, n), [k < n - k && lab(k, n - k), lab(n - k, n), lab(1, m), lab(1, n), lab(k + 1, n), k > 1 && lab(k - 1, n)].filter(x => x && x.v < 1 && x.v !== k / n), 4, x => x.v,
+      { coupe: x => x.value.split('/'), colle: (a, b) => +a < +b && lab(+a, +b) }),
     hint: `Compte les ${des(o, 2)}, puis ${o.sac ? 'toutes les billes du sac' : 'toutes les parts de la roue'}.`, explain: `${k} ${des(o, k)} sur ${n} ${o.sac ? 'billes' : 'parts pareilles'} : ${surN(k, n)}.`, data: { titre: o.titre, dessin: o.dessin, parts: o.parts, couleur: c } };
 };
 /* deux roues : le même nombre de parts, une moitié à comparer, ou deux moitiés (« pareil ») */

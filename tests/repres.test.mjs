@@ -51,6 +51,7 @@ test('comparer : le plus grand, le plus petit, le bon signe, recalculés à part
     if (it.data.forme === 'signe') {
       const g = lu(it.data.gauche), d = lu(it.data.droite), bon = egal(g, d) ? '=' : g < d ? '<' : '>';
       assert.equal(it.answer, bon, `${it.data.gauche} ? ${it.data.droite}`);
+      assert.notEqual(it.data.gauche, it.data.droite, 'deux fois la même écriture : ' + it.key);
       signes[bon]++;
       assert.deepEqual(it.choices.map(c => c.dit).sort(), ['plus grand que', 'plus petit que', 'égal à']);
     } else {

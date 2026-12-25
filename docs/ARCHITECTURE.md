@@ -100,7 +100,7 @@ js/content/maths/{ligne,faits,procedures,operations}.js
 js/content/fr/{conjug,verbs}.js
 js/content/fr/sons.js         v2.15 — le Train des sons : banque de mots imagés, quatre générateurs (PHONO, LETTRES, ECRIRE_SYLL, DECODAGE)
 js/content/maths/{nombres,denombrer,repres}.js   v2.16 — Boîte aux nombres, Formes du nombre
-js/content/fr/phrases.js      v2.16 — 170 phrases annotées à la main (nature et fonction de chaque mot), pour classes.js et constituants.js
+js/content/fr/phrases.js      v2.16 — 218 phrases annotées à la main (nature et fonction de chaque mot), pour classes.js et constituants.js
 js/content/fr/{classes,constituants,accord-gn,vocab,comp-oral}.js   v2.16 — Marché, Rivière, Caméléon, Jardin, Radio Ferme
 js/content/fr/{comp-ecrit,textes-1,textes-2}.js   v2.19 — le Détective du ranch : générateur, textes CE1-CE2, textes CM1-CM2
 js/content/maths/{temps,mesures}.js   v2.19 — l'Horloge du village, la Grange aux mesures

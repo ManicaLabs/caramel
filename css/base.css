@@ -349,3 +349,21 @@ button.chip:active { transform: scale(.95); }
   }
 }
 html.motion-soft *, html.motion-soft *::before, html.motion-soft *::after { animation-iteration-count: 1 !important; }
+
+/* ---------- Safari d'avant iOS 16.2 : pas de color-mix. Une couleur illisible pour lui rend un dessin noir et un fond transparent ;
+   « html » passe devant la règle normale, qui gagnerait sinon (elle contient var(), donc n'est refusée qu'à l'affichage) ---------- */
+@supports not (color: color-mix(in srgb, red, red)) {
+  html .cc-name, html .cc.is-hero .cc-mood, html .cc-spot, html .hm-coin, html .vl-top .topbar-title, html .vl-pet-name, html .pa-nav { background: var(--card); }
+  html .tb { --tb-wood-2: var(--n-title); }
+  html .tb-stage { --hero-w: 84px; --ground-h: 28px; }
+  html .tb-eq { --tb-fs: 1.95rem; }
+  html .tb-sky { background: var(--sky); }
+  html .tb-hill-far { fill: var(--ok-bg); }
+  html .tb-hill-near { fill: var(--ok-300); }
+  html .tb-tree-top { fill: var(--ok); }
+  html .tb-sign-board { background: var(--n-amber-100); }
+  html .tb-eq .tb-hole:not(.right, .wrong, .tb-revealed) { background: var(--card); }
+  html .pm { --pm-leaf-back: var(--ok-ink); --pm-leaf: var(--ok); }
+  html .pm-a.tone-corail .pm-a-body { fill: var(--orange-300); }
+  html .pm-card.tone-corail { --pm-rim: var(--orange-300); --pm-s3: var(--soft-bg); }
+}

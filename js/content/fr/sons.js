@@ -368,7 +368,7 @@ const LETTRES_GEN = {
     const m = rng.pick(MOTS.filter(x => x.w[0] === debutDe(x) && !/^[éh]/.test(x.w)));
     const l = m.w[0];
     return base('fr.lettres', 'initiale', 'initiale', 0.15, m.w, {
-      ui: 'choix', prompt: P.initiale, say: [mot(m), P.initiale], answer: l, choices: quatre(rng, l, { k: 'cq', s: 'c', j: 'g', z: 's' }[l]),
+      ui: 'choix', prompt: P.initiale, say: [mot(m), P.initiale], answer: l, choices: quatre(rng, l, { k: 'cq', s: 'c', j: 'g', z: 's', v: 'w', w: 'v' }[l]),
       hint: P.debutAide, hintSay: [P.debutAide, mot(m)], explain: T(cap(m.w) + ' commence par la lettre « ' + l + ' ».'), explainSay: [mot(m), lettre(l)], rightSay: [mot(m)], data: { mot: m, look: 'image' } });
   },
   trou(A, rng) {

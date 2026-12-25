@@ -128,6 +128,7 @@ test('schéma en barres : dès le CE1, géométrie dans le cadre, inconnue marqu
     const solved = solvedSchema(it.data.schema, it);
     const lay = schemaLayout(solved, 360);
     assert.ok(!lay.items.some(x => x.q), 'plus de « ? » une fois complété : ' + it.key);
+    for (const r of solved.rows || []) if (r.total && r.segs.some(g => g.dots)) assert.ok(r.segs.reduce((s, g) => s + (g.dots ? 0 : g.v), 0) < r.total.v - 1e-9, '« … » de trop : ' + it.key);
   }
 });
 

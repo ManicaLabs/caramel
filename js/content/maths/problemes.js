@@ -2564,7 +2564,7 @@ kindCM('rencontres', 'denombrement', {
       reponse: `Il ${v === 2 ? 'faut' : 'y a'} ${qn(r, C)} en tout.`,
       hint: `${un} ${contre} ${f(n - 1)} autres. ${e2} : combien ${C.g === 'f' ? 'de nouvelles' : 'de nouveaux'} ${C.pl}, sans compter deux fois ?`,
       cherche: `On cherche le nombre de ${C.pl}, sans en compter ${C.g === 'f' ? 'une' : 'un'} deux fois.`,
-      modele: `${un} ${contre} ${f(n - 1)} autres ; ${e2.toLowerCase()}, ${f(n - 2)} de plus ; et ainsi de suite, jusqu’à 1.`,
+      modele: `${un} ${contre} ${f(n - 1)} autres ; ${e2.toLowerCase()}, ${contre.split(' ').pop()} ${f(n - 2)} ${N.g === 'f' ? 'nouvelles' : 'nouveaux'} ; et ainsi de suite, jusqu’à 1.`,
       schema: { rows: [row('', Array.from({ length: n - 1 }, (_, i) => sqm(n - 1 - i, { sub: i === 0 ? (N.g === 'f' ? '1re' : '1er') : i + 1 + 'e', tone: i % 2 ? 'b' : 'a' })), tot(r, true))] } };
   }
 });
@@ -2736,6 +2736,7 @@ function youngLine(o, A, share) {
 /* CP : 14 − 6, c'est 14 − 4 puis 10 − 2 ; 52 − 34 se compte en avançant de 34 à 40, puis de 40 à 52 */
 function youngMinus({ a, b, r }) {
   const u = a % 10, d = Math.ceil(b / 10) * 10;
+  if (!u && (b < 10 || d === a)) return b < 10 ? [`${f(a)} − ${f(b)} = ${f(r)}`] : [`De ${f(b)} à ${f(a)} : ${f(r)}`];     /* 10 − 4, 30 − 24 : déjà sur la dizaine */
   return b < 10 ? [`${f(a)} − ${f(u)} = ${f(a - u)}`, `${f(a - u)} − ${f(b - u)} = ${f(r)}`] : [`De ${f(b)} à ${f(d)} : ${f(d - b)}`, `De ${f(d)} à ${f(a)} : ${f(a - d)}`, `${f(d - b)} + ${f(a - d)} = ${f(r)}`];
 }
 /* 19,20 € ÷ 4 : les euros, puis ce qui reste avec les centimes (ou les mètres, puis les dixièmes) */

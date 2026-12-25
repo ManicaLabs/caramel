@@ -122,6 +122,7 @@ button.ep-article { cursor: pointer; transition: opacity .2s; } button.ep-articl
 @container (min-height: 520px) { .ep.a-4 .ep-tout { --plan: "rayon rayon" minmax(0, 1fr) "client caisse" var(--bas) / 1fr auto; --vc: visible; --vk: visible; --va: visible; --vp: visible; --pc: relative; --pk: relative; --pa: relative; --wc: 112px; --wk: 138px; --sous: 0px; --bas: 144px; --tete: 62%; } }
 @container (min-height: 326px) { .ep:not(.a-plateau) .ep-amis { width: 200px; } }
 @container (max-height: 325px) { .ep-modele { visibility: hidden; } }
+@supports not (container-type: size) { .ep-modele { visibility: hidden; } }      /* vieux Safari : la place n'est pas mesurable, le dessin cacherait l'ardoise */
 @container (max-height: 389px) { .is-compter .ep-tout { --tete: 50%; } }
 @container (max-height: 270px) {
   .ep-amis { width: 114px; gap: 3px; } .ep-ami { width: 35px; height: 35px; }
@@ -134,6 +135,12 @@ button.ep-article { cursor: pointer; transition: opacity .2s; } button.ep-articl
   .est-geste .ep-tout { --va: hidden; --pa: absolute; --vk: hidden; --pk: absolute; }
   .a-large.est-pave .ep-frise { visibility: hidden; } .a-large.est-pave .ep-haut { padding-top: 6px; }
   .est-geste .ep-article { flex-direction: row; justify-content: center; gap: 8px; } .est-geste .ep-image { max-width: 84px; height: 100%; background: none; } .est-geste .ep-prix { margin: 0; } .est-geste .ep-prix::before { content: none; }
+}
+/* l'aide sur un téléphone court (iPhone 8 dans un onglet) : une rangée d'argent, et l'ardoise garde ses deux lignes, à côté de ce qui est posé */
+@container (max-height: 200px) {
+  .est-geste.a-plateau .ep-tout { --tab: 92px; --pied: 14px; }
+  .est-geste .ep-ardoise { align-self: flex-end; margin: 0 6px auto 0; padding: 1px 10px; border-width: 4px; gap: 0; font-size: 1.05rem; line-height: 1.25; }
+  .est-geste.a-ardoise .ep-total { left: 6px; transform: none; }
 }
 /* grand écran : tout grandit ensemble */
 @container (min-height: 460px) and (min-width: 440px) {
