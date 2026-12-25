@@ -9,12 +9,12 @@ import { TENSES, PERSONS, conjugate, participle, stemEnding, groupOf } from '../
 import { makeRng } from '../js/core/rng.js';
 import { loadLexicon } from './lexicon.mjs';
 
-const KINDS = ['forme', 'terminaison', 'temps', 'accord', 'sujet', 'participe'];
+const KINDS = ['forme', 'terminaison', 'temps', 'accord', 'sujet', 'participe', 'infinitif', 'auxiliaire', 'marque'];
 /* grand tirage : tous les sous-types sur toute l'échelle A (remédiation CP → fin de CM2) */
 function draw(n, seed) {
   const rng = makeRng(seed), out = [];
   for (let i = 0; i < n; i++) {
-    const it = gen((i % 57) / 10, rng, i % 7 === 0 ? {} : { kind: KINDS[i % 6] });
+    const it = gen((i % 57) / 10, rng, i % 7 === 0 ? {} : { kind: KINDS[i % KINDS.length] });
     if (it) out.push(it);
   }
   return out;
@@ -164,10 +164,10 @@ test('questions sans micro : homophones et mots inconnus du modèle, comptés pa
   const by = {};
   for (const it of ITEMS) {
     const vc = OV.voiceChoices(it);
-    const b = by[it.kind] = by[it.kind] || { n: 0, voix: 0, lexique: 0, oral: 0 };
+    const b = by[it.kind] = by[it.kind] || { n: 0, voix: 0, lexique: 0, oral: 0, type: 0 };
     b.n++;
     if (vc.list) b.voix++;
-    else { assert.ok(vc.why === 'lexique' || vc.why === 'oral', it.key + ' : ' + vc.why); b[vc.why]++; }
+    else { assert.ok(/^(auxiliaire|marque)$/.test(it.kind) ? vc.why === 'type' : vc.why === 'lexique' || vc.why === 'oral', it.key + ' : ' + vc.why); b[vc.why]++; }
     /* jamais de micro quand la bonne réponse sonne comme un autre choix */
     if (vc.list && it.kind !== 'temps') {
       const ans = it.choices.find(c => same(c.value, it.answer));

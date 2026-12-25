@@ -40,6 +40,19 @@
    | objet.direct               | CM1-P5  | annee (COD ou COI)                                  |
    | complexe                   | CM2-P3  | annee (compter les verbes conjugués)                |
    | nom                        | CM2-P4  | annee (épithète, complément du nom, attribut)       |
+   | lien.temps                 | CE1-P5  | annee (d'abord, ensuite, enfin)                     |
+   | lien                       | CE2-P3  | annee (mais, parce que, donc)                       |
+   | lien.logique               | CM1-P2  | annee (pourtant, c'est pourquoi, en effet, par exemple) |
+   | lien.texte                 | CM2-P2  | annee (cependant, par conséquent, de plus)          |
+   | transforme                 | CE2-P4  | annee (d'un type ou d'une forme à l'autre)          |
+   | noyau                      | CM1-P2  | annee (« nommer le nom noyau »)                     |
+   | pronom.objet               | CM1-P4  | annee (complément d'objet → le, la, l', les)        |
+   | pronom.coi                 | CM1-P5  | annee (→ lui, leur)                                 |
+   | nature                     | CM1-P5  | annee (« distinguer les notions de nature et de fonction ») |
+   | circ                       | CM2-P1  | annee (compléments circonstanciels de temps, de lieu ; de cause avec « cause ») |
+   Relier (relu le 25/12/2026) : CE1 « Insérer des connecteurs pour rendre cohérent l'enchainement de plusieurs phrases » ; CM
+   « Appliquer les principes de la cohérence textuelle », « les liens logiques ». CM1 « Transformer […] des phrases d'un type à un
+   autre, d'une forme à une autre », « Remplacer un groupe nominal objet par un pronom personnel objet ».
 
    ---------- TYPES DE QUESTIONS ET data ----------
    data.tokens = les GROUPES de la phrase, dans l'ordre : [{ t: 'Le poney', p?: ',', on? }] (pose : joindre() de phrases.js).
@@ -56,7 +69,13 @@
    type, forme, complexe (ui 'choix') : la phrase entière sur une seule pierre ; data = { tokens, dit: { 0: 'phrase impérative' } }.
    negation (ui 'tuiles') : les morceaux d'une phrase négative à remettre dans l'ordre ; un seul ordre possible.
    direct (ui 'choix') : COD, COI ou complément circonstanciel ; nom (ui 'choix') : les mots en valeur, sortis de leur groupe
-     (« du phare », « blanche »), sont épithète, complément du nom ou attribut du sujet ; dit = l'étiquette. */
+     (« du phare », « blanche »), sont épithète, complément du nom ou attribut du sujet ; dit = l'étiquette.
+   v2.26, ui 'choix', data.apres = les pierres une fois la réponse trouvée ([{ t, p? }], dit = étiquettes de ces pierres-là) :
+   remplace : le complément d'objet en valeur → le, la, l', les, lui, leur ; apres = le pronom devant le verbe.
+   lien : la pierre en valeur commence par « … » → le mot qui relie deux idées ; apres = la phrase complète.
+   transforme : une phrase → la même, négative, interrogative, impérative ou exclamative.
+   nature : deux natures et deux fonctions au choix ; on demande l'une ou l'autre. circ : le lieu, le temps ou la cause.
+   noyau (ui 'phrase') : le groupe à deux noms, mot par mot ; toucher celui qui commande. */
 
 import { EXPLAIN_MAX, capFirst, firstFit, frList, frTypo, slug } from '../../core/util.js';
 import { hashSeed } from '../../core/rng.js';
@@ -85,7 +104,17 @@ export const NOTIONS = Object.freeze({
   'fr.constituants:negation.compose': { at: 'CM1-P4', fam: 'fr.constituants:negation', src: 'annee', note: 'au passé composé, puis au plus-que-parfait' },
   'fr.constituants:objet.direct':    { at: 'CM1-P5', fam: 'fr.constituants:objet.direct', src: 'annee', note: 'direct ou indirect' },
   'fr.constituants:complexe':        { at: 'CM2-P3', fam: 'fr.constituants:complexe', src: 'annee', note: 'compter les verbes conjugués' },
-  'fr.constituants:nom':             { at: 'CM2-P4', fam: 'fr.constituants:nom', src: 'annee', note: 'épithète, complément du nom, attribut' }
+  'fr.constituants:nom':             { at: 'CM2-P4', fam: 'fr.constituants:nom', src: 'annee', note: 'épithète, complément du nom, attribut' },
+  'fr.constituants:lien.temps':      { at: 'CE1-P5', fam: 'fr.constituants:lien', src: 'annee', note: 'd’abord, ensuite, enfin' },
+  'fr.constituants:lien':            { at: 'CE2-P3', fam: 'fr.constituants:lien', src: 'annee', note: 'mais, parce que, donc' },
+  'fr.constituants:lien.logique':    { at: 'CM1-P2', fam: 'fr.constituants:lien', src: 'annee', note: 'pourtant, c’est pourquoi, en effet, par exemple' },
+  'fr.constituants:lien.texte':      { at: 'CM2-P2', fam: 'fr.constituants:lien', src: 'annee', note: 'cependant, par conséquent, de plus' },
+  'fr.constituants:transforme':      { at: 'CE2-P4', fam: 'fr.constituants:type', src: 'annee', note: 'transformer une phrase : négation, question, ordre' },
+  'fr.constituants:noyau':           { at: 'CM1-P2', fam: 'fr.constituants:noyau', src: 'annee' },
+  'fr.constituants:pronom.objet':    { at: 'CM1-P4', fam: 'fr.constituants:pronom.objet', src: 'annee', note: 'le, la, les' },
+  'fr.constituants:pronom.coi':      { at: 'CM1-P5', fam: 'fr.constituants:pronom.objet', src: 'annee', note: 'lui, leur' },
+  'fr.constituants:nature':          { at: 'CM1-P5', fam: 'fr.constituants:nature', src: 'annee', note: 'groupe nominal, pronom… ou sujet, complément…' },
+  'fr.constituants:circ':            { at: 'CM2-P1', fam: 'fr.constituants:objet', src: 'annee', note: 'de temps, de lieu, de cause' }
 });
 export const FAMILIES = Object.freeze({
   'fr.constituants:phrase':      { child: 'à remettre une phrase dans l’ordre', adult: 'Remettre une phrase dans l’ordre', icon: '🚂' },
@@ -100,11 +129,15 @@ export const FAMILIES = Object.freeze({
   'fr.constituants:negation':    { child: 'à écrire une phrase négative', adult: 'Écrire une phrase négative (ne… pas, ne… jamais)', icon: '💬' },
   'fr.constituants:objet.direct': { child: 'les compléments d’objet direct et indirect', adult: 'Complément d’objet direct ou indirect', icon: '🚃' },
   'fr.constituants:complexe':    { child: 'la phrase simple et la phrase complexe', adult: 'Phrase simple, phrase complexe', icon: '💬' },
-  'fr.constituants:nom':         { child: 'l’épithète et le complément du nom', adult: 'Épithète, complément du nom et attribut', icon: '🚃' }
+  'fr.constituants:nom':         { child: 'l’épithète et le complément du nom', adult: 'Épithète, complément du nom et attribut', icon: '🚃' },
+  'fr.constituants:lien':        { child: 'les mots qui relient deux phrases', adult: 'Relier deux phrases (ensuite, parce que, pourtant…)', icon: '🔗' },
+  'fr.constituants:noyau':       { child: 'le nom noyau', adult: 'Nom noyau d’un groupe', icon: '🚃' },
+  'fr.constituants:pronom.objet': { child: 'à remplacer un complément par un pronom', adult: 'Remplacer un complément par le, la, les, lui, leur', icon: '🚃' },
+  'fr.constituants:nature':      { child: 'la nature et la fonction', adult: 'Distinguer la nature et la fonction', icon: '🚃' }
 });
 export const CALENDAR = Object.freeze({ notions: NOTIONS, families: FAMILIES });
-export const KINDS = ['ordre', 'verbe', 'sujet', 'complement', 'tous', 'fonction', 'pronom', 'deplace', 'type', 'forme', 'negation', 'direct', 'complexe', 'nom'];
-const POIDS = { ordre: 2, verbe: 2, sujet: 3, complement: 3, tous: 3, fonction: 3, pronom: 2, deplace: 2, type: 3, forme: 3, negation: 3, direct: 3, complexe: 3, nom: 3 };
+export const KINDS = ['ordre', 'verbe', 'sujet', 'complement', 'tous', 'fonction', 'pronom', 'deplace', 'type', 'forme', 'negation', 'direct', 'complexe', 'nom', 'lien', 'transforme', 'noyau', 'remplace', 'nature', 'circ'];
+const POIDS = { ordre: 2, verbe: 2, sujet: 3, complement: 3, tous: 3, fonction: 3, pronom: 2, deplace: 2, type: 3, forme: 3, negation: 3, direct: 3, complexe: 3, nom: 3, lien: 3, transforme: 3, noyau: 2, remplace: 3, nature: 3, circ: 3 };
 const { specs, ajoute, at } = registre(axis, NOTIONS);
 
 /* ---------- lecture d'une phrase ---------- */
@@ -240,6 +273,138 @@ const NEGATIONS = `
 44 Les hirondelles|ne sont|jamais|revenues|si tôt.
 44 La jument|ne s’est|pas|couchée|de la nuit.
 `;
+/* ---------- RELIER DEUX IDÉES (v2.26) : niveau × 10, lien, puis les morceaux ----------
+   T trois étapes · m mais, p parce que, d donc : la suite commence par une consonne, « parce que » tient toujours · o pourtant,
+   c c'est pourquoi, e en effet, x par exemple · O cependant, C par conséquent, a de plus.
+   Une seule réponse possible : ni « donc » qui devinerait la cause (« le chien aboie, donc le facteur arrive »), ni « mais » qui
+   irait aussi (« le pont est cassé, mais nous faisons un détour »). « En effet » et « par exemple » : jamais proposés ensemble. */
+const LIENS = `
+18 T je verse le lait|j’ajoute un œuf|je mélange
+18 T elle brosse le poney|elle pose la selle|elle monte
+18 T tu ouvres le livre|tu lis l’histoire|tu éteins la lampe
+18 T l’œuf bouge|la coquille craque|le poussin sort
+18 T on creuse un trou|on pose la graine|on arrose
+18 T il met ses bottes|il ouvre la grange|il nourrit les chèvres
+18 T la chenille mange|elle file son cocon|elle devient papillon
+18 T tu écris la lettre|tu colles le timbre|tu la postes
+18 T je plie la feuille|je découpe un rond|je colle les yeux
+18 T le renard écoute|il s’approche|il bondit
+18 T nous montons la tente|nous mangeons|nous dormons
+18 T elle cueille les pommes|elle les épluche|elle les fait cuire
+24 m Les canards nagent bien|les poules ne savent pas nager
+24 m Ma sœur adore les araignées|mon frère en a très peur
+24 m Ce champignon est joli|son poison est dangereux
+24 m Le poney a mangé sa pomme|la jument a laissé la sienne
+24 m Le soleil brille sur la plage|la montagne est sous la pluie
+24 m Mon cousin a fini son dessin|sa sœur n’a rien commencé
+24 m La tortue marche lentement|le lièvre court très vite
+24 p Ma sœur boit un grand verre d’eau|la soupe était trop salée
+24 p Nous applaudissons|le clown est très drôle
+24 p Je choisis le ballon bleu|c’est ma couleur préférée
+24 p Je porte des gants|la neige est froide
+24 p Nous courons vers la maison|l’orage éclate
+24 p J’appelle la vétérinaire|le chiot est malade
+24 p J’ai rempli le seau|le poney avait très soif
+24 p Nous avons fait demi-tour|la route était bloquée
+24 d Ma chaussure est trouée|mon pied est mouillé
+24 d La lampe est en panne|la chambre est toute noire
+24 d Le réveil n’a pas sonné|tu es en retard
+24 d La rivière a gelé|les canards ne peuvent plus nager
+24 d Le vent souffle très fort|les feuilles s’envolent
+24 d Le lait est resté au soleil|son goût est bizarre
+24 d Toute la neige a fondu|la rivière déborde
+24 d Personne n’a arrosé la plante|ses feuilles sont toutes sèches
+32 o Il pleuvait très fort|le match a continué
+32 o Le renard est tout près|la poule continue de picorer
+32 o Cette valise est minuscule|elle contient dix livres
+32 o J’ai bien mangé à midi|j’ai déjà très faim
+32 o La vieille horloge a cent ans|elle donne toujours l’heure exacte
+32 o Ce chien est énorme|il a peur des souris
+32 o Le chemin est long et raide|les randonneurs chantent
+32 o Personne n’habite cette maison|une lumière brille à la fenêtre
+32 c Le pont était fermé|nous avons fait un détour
+32 c Ma cousine est allergique aux poils|elle n’a pas de chat
+32 c Le phare est en panne|les bateaux restent au port
+32 c Les pneus de son vélo étaient à plat|elle est venue à pied
+32 c Le vent a arraché la tente|les campeurs ont dormi dans la voiture
+32 c La mer monte très vite ici|la plage est surveillée
+32 c La neige bloquait la route|le car est arrivé en retard
+32 c Le gardien avait perdu ses clés|la porte est restée fermée
+32 e Le poulain tremble|il a peur de l’orage
+32 e Je connais bien ce sentier|je l’ai déjà pris dix fois
+32 e Il ne faut pas toucher ce champignon|son poison est très dangereux
+32 e Les pêcheurs sont contents|leurs filets sont pleins
+32 e Le jardinier sourit|ses tomates sont enfin mûres
+32 e Cette tour est très vieille|elle date du Moyen Âge
+32 e Le chat ne bouge plus|il guette une souris
+32 e Nous avançons à petits pas|le sol est couvert de glace
+32 x Certains oiseaux ne volent pas|l’autruche reste toujours au sol
+32 x Des animaux dorment tout l’hiver|la marmotte ne sort qu’au printemps
+32 x On peut voyager sans polluer|le vélo n’a pas besoin d’essence
+32 x Beaucoup de fruits poussent sur des arbres|la cerise vient du cerisier
+32 x Certaines plantes mangent des insectes|la dionée attrape des mouches
+32 x Des animaux changent de couleur|l’hermine devient blanche en hiver
+32 x Certains métiers commencent très tôt|le boulanger se lève à trois heures
+32 x Des instruments n’ont pas de cordes|on joue de la flûte en soufflant
+42 O Le navigateur était épuisé|il refusa d’abandonner la course
+42 O Cette plante semblait morte|une petite feuille verte est apparue
+42 O Le château paraissait abandonné|une fumée légère sortait du toit
+42 O La vieille carte était déchirée|on pouvait encore lire le chemin
+42 O Son exposé était très court|il a passionné toute la classe
+42 C Le volcan s’est réveillé cette nuit|le village a été évacué
+42 C Il n’a pas plu depuis trois mois|l’arrosage des jardins est interdit
+42 C Le capitaine ne voyait plus la côte|il sortit sa boussole
+42 C La neige bloque la route|le car scolaire ne passera pas
+42 C Les œufs sont restés au froid|aucun poussin n’est né
+42 a Ce livre est passionnant|ses dessins sont magnifiques
+42 a Le vélo est bon pour la santé|il ne pollue pas
+42 a Cette cabane est bien cachée|son toit protège de la pluie
+42 a Cette tente est très légère|sa couleur me plaît beaucoup
+42 a Le gardien connaît chaque animal|il raconte très bien leur histoire
+`;
+const ETAPES = ['D’abord', 'Ensuite', 'Enfin'];
+/* ce qu'on écrit (« C’est pourquoi » ne prend pas de virgule), l'étiquette, l'explication ; les choix : du même niveau */
+const LIEN = {
+  m: { mot: 'mais', dit: 'opposition', fait: 'oppose deux idées : ici, ce n’est pas pareil des deux côtés' },
+  p: { mot: 'parce que', dit: 'cause', fait: 'annonce la cause : la suite répond à la question « pourquoi ? »' },
+  d: { mot: 'donc', dit: 'conséquence', fait: 'annonce la conséquence : la suite arrive à cause du début' },
+  o: { mot: 'Pourtant', dit: 'opposition', fait: 'annonce une opposition : après la première phrase, on attendait le contraire' },
+  c: { mot: 'C’est pourquoi', dit: 'conséquence', fait: 'annonce la conséquence : la première phrase dit la cause' },
+  e: { mot: 'En effet', dit: 'explication', fait: 'annonce une explication : la deuxième phrase dit pourquoi' },
+  x: { mot: 'Par exemple', dit: 'exemple', fait: 'annonce un exemple : la deuxième phrase donne un cas précis' },
+  O: { mot: 'Cependant', dit: 'opposition', fait: 'annonce une opposition, comme « pourtant » : on attendait le contraire' },
+  C: { mot: 'Par conséquent', dit: 'conséquence', fait: 'annonce la conséquence, comme « c’est pourquoi »' },
+  a: { mot: 'De plus', dit: 'ajout', fait: 'ajoute une idée qui va dans le même sens que la première phrase' }
+};
+const CHOIX_LIEN = { mpd: ['m', 'p', 'd'], ocex: ['o', 'c'], OCa: ['O', 'C', 'a'] };
+
+/* ---------- TRANSFORMER : niveau × 10, la phrase, puis négative, interrogative, impérative ou exclamative (« * » : jamais demandée) ---------- */
+const TRANSFORMATIONS = `
+26 Tu fermes la barrière.|Tu ne fermes pas la barrière.|Fermes-tu la barrière ?|Ferme la barrière.
+26 Vous brossez le poney.|Vous ne brossez pas le poney.|Brossez-vous le poney ?|Brossez le poney.
+26 Tu regardes les étoiles.|Tu ne regardes pas les étoiles.|Regardes-tu les étoiles ?|Regarde les étoiles.
+26 Vous cherchez le trésor.|Vous ne cherchez pas le trésor.|Cherchez-vous le trésor ?|Cherchez le trésor.
+26 Tu ranges tes bottes.|Tu ne ranges pas tes bottes.|Ranges-tu tes bottes ?|Range tes bottes.
+26 Nous rentrons à la ferme.|Nous ne rentrons pas à la ferme.|Rentrons-nous à la ferme ?|Rentrons à la ferme.
+26 Vous suivez le sentier.|Vous ne suivez pas le sentier.|Suivez-vous le sentier ?|Suivez le sentier.
+26 Tu finis ton dessin.|Tu ne finis pas ton dessin.|Finis-tu ton dessin ?|Finis ton dessin.
+26 Vous ouvrez la cage.|Vous n’ouvrez pas la cage.|Ouvrez-vous la cage ?|Ouvrez la cage.
+26 Tu attends le facteur.|Tu n’attends pas le facteur.|Attends-tu le facteur ?|Attends le facteur.
+26 Nous aidons le berger.|Nous n’aidons pas le berger.|Aidons-nous le berger ?|Aidons le berger.
+26 Tu viens avec nous.|Tu ne viens pas avec nous.|Viens-tu avec nous ?|Viens avec nous.
+36 Tu as fini ton goûter.|Tu n’as pas fini ton goûter.|As-tu fini ton goûter ?|*Finis ton goûter.
+36 Vous avez suivi le guide.|Vous n’avez pas suivi le guide.|Avez-vous suivi le guide ?|*Suivez le guide.
+36 Nous avons fermé la grange.|Nous n’avons pas fermé la grange.|Avons-nous fermé la grange ?|*Fermons la grange.
+36 Elle a gagné la course.|Elle n’a pas gagné la course.|A-t-elle gagné la course ?|*Gagne la course.
+38 Les hirondelles volent haut.|Les hirondelles ne volent pas haut.|Les hirondelles volent-elles haut ?|Comme les hirondelles volent haut !
+38 Ce poulain est rapide.|Ce poulain n’est pas rapide.|Ce poulain est-il rapide ?|Comme ce poulain est rapide !
+38 La nuit est noire.|La nuit n’est pas noire.|La nuit est-elle noire ?|Que la nuit est noire !
+38 Tes bottes sont sales.|Tes bottes ne sont pas sales.|Tes bottes sont-elles sales ?|Comme tes bottes sont sales !
+44 La mer était calme.|La mer n’était pas calme.|La mer était-elle calme ?|Comme la mer était calme !
+44 Les marins avaient eu froid.|Les marins n’avaient pas eu froid.|Les marins avaient-ils eu froid ?|Comme les marins avaient eu froid !
+44 Vous aviez trouvé la grotte.|Vous n’aviez pas trouvé la grotte.|Aviez-vous trouvé la grotte ?|*Trouvez la grotte.
+44 Il y a un nid dans la haie.|Il n’y a pas de nid dans la haie.|Y a-t-il un nid dans la haie ?|*Cherche un nid dans la haie.
+`;
 const lignes = t => t.trim().split('\n').map(l => [l.slice(0, 2) / 10, l.slice(3)]);
 
 /* ---------- toutes les questions possibles ---------- */
@@ -299,6 +464,35 @@ for (const [A, l] of lignes(NEGATIONS)) {
   ajoute('negation', cle('n', l), [ID(compose ? 'negation.compose' : 'negation')], A, { tuiles: t, compose, ne: t[1].slice(0, 2), verbe: compose ? t[1].replace(/^(ne |n’)/, '') : t[2],
     mot: t[compose ? 2 : 3].replace('.', ''), participe: compose ? t[3].replace('.', '') : '' });
 }
+for (const [A, l] of lignes(LIENS)) {
+  const [lien, ...parts] = [l[0], ...l.slice(2).split('|')], notion = ID(A < 2 ? 'lien.temps' : A < 3 ? 'lien' : A < 4 ? 'lien.logique' : 'lien.texte');
+  if (lien === 'T') ETAPES.forEach((_, k) => ajoute('lien', cle('l', l) + ':' + k, [notion], A, { lien, parts, k, r: ETAPES[k],
+    texte: parts.map((p, i) => `${i === k ? '…' : ETAPES[i] + ','} ${p}.`).join(' ') }));
+  else ajoute('lien', cle('l', l), [notion], A, { lien, parts, r: lien, texte: `${parts[0]}${A < 3 ? '' : '.'} … ${parts[1]}.` });
+}
+for (const [A, l] of lignes(TRANSFORMATIONS)) {
+  const [texte, ...formes] = l.split('|'), nues = formes.map(t => t.replace('*', ''));
+  formes.forEach((t, i) => { if (t[0] !== '*') { const vise = i === 0 ? 'négative' : i === 1 ? 'interrogative' : t.endsWith('!') ? 'exclamative' : 'impérative'; ajoute('transforme', cle('f', texte) + ':' + slug(vise), [ID('transforme')], A, { texte, formes: nues, vise, t, r: vise }); } });
+}
+
+/* ---------- remplacer un complément d'objet (v2.26) : le, la, l’, les ; lui, leur pour une personne ou un animal ---------- */
+const FEMININS = new Set('classe allée eau herbe oreille'.split(' '));      /* après l’, leur, notre : le déterminant ne dit pas le genre */
+const DEFINI = /^(le|la|l’|les|cet?|cette|ces|[mts](on|a|es)|leurs?|[nv](otre|os))$/;
+const CHOSE = /^(billes|vacances|questions|froid)$/;                         /* « y » jouer, « y » penser : pas « leur » */
+function pronomObjet(ph, g, V) {
+  const coi = indirect(g), det = (g.mots.find(m => m.n === 'd') || g.mots[0]).t.toLowerCase(), nom = g.mots.find(m => m.n === 'n');
+  if (!nom || (coi ? /^d/i.test(g.mots[0].t) || CHOSE.test(nom.t) : g.mots[0].n !== 'd' || !DEFINI.test(det))) return null;
+  const pluriel = /^(les|ces|[mts]es|leurs|[nv]os|aux)$/.test(det), f = /^(la|cette|[mts]a)$/.test(det) || FEMININS.has(nom.t), voyelle = /^[aeéèêiîoôu]/.test(V.t);
+  return { coi, pluriel, f, voyelle, r: coi ? (pluriel ? 'leur' : 'lui') : pluriel ? 'les' : voyelle ? 'l’' : f ? 'la' : 'le' };
+}
+
+/* nature d'un groupe entier ; rien quand elle se discute (« dans le pré », un nom propre seul) */
+const natureDe = g => {
+  const m = g.mots, seulMot = m.length === 1 && { s: 'pronom', b: 'adverbe', a: 'adjectif' }[m[0].n];
+  return seulMot || (m[0].n === 'd' && !/^du$/i.test(m[0].t) && m.some(x => x.n === 'n') && !m.some(x => x.n === 'c') ? 'groupe nominal' : null);
+};
+const PRECISE = { L: 'le lieu', T: 'le temps', W: 'la cause' };
+
 /* mots d'un groupe sortis de la phrase pour demander leur fonction : épithète, complément du nom, attribut */
 function expansions(ph) {
   const l = [];
@@ -318,7 +512,19 @@ for (const ph of PHRASES) {
   /* une phrase simple peut être longue, avoir deux sujets ou un infinitif : c'est là qu'il faut compter les verbes */
   if (n > 1 || (ph.A >= 4 && (ph.mots.some(m => m.n === 'i') || (S && plusieurs(S)) || ph.mots.length > 11))) ajoute('complexe', ph.id, [ID('complexe'), ...inverse], ph.A, { ph, verbes, r: n > 1 ? 'complexe' : 'simple' });
   for (const x of expansions(ph)) ajoute('nom', ph.id + ':' + slug(x.r) + ph.groupes.indexOf(x.g), [ID('nom'), ID('attribut'), ...inverse], ph.A, { ph, ...x });
-  if (!S || !V || ph.A < 3) continue;
+  if (!S || !V) continue;
+  for (const g of ph.groupes) {
+    const rang = ph.groupes.indexOf(g), n = g.f !== 'E' && natureDe(g), fonction = FONCTIONS[g.f];
+    if (g.f !== 'V' && n) for (const demande of ['nature', 'fonction']) ajoute('nature', ph.id + ':' + rang + demande[0], [ID('nature'), ...(g.f === 'A' ? [ID('attribut')] : []), ...inverse], ph.A, { principale: ID('nature'), ph, g, nature: n, fonction, demande, r: demande === 'nature' ? n : fonction });
+    /* « pour ralentir » dit un but, pas une cause */
+    if (PRECISE[g.f] && !/^pour$/i.test(g.mots[0].t)) ajoute('circ', ph.id + ':' + rang, [ID('circ'), ...(g.f === 'W' ? [ID('cause')] : []), ...inverse], ph.A, { ph, g, r: PRECISE[g.f] });
+    const m = g.mots, k = m.findIndex((x, i) => 'rk'.includes(x.n) && m.slice(0, i).some(y => y.n === 'n'));
+    if ('SO'.includes(g.f) && k > 0 && !'rk'.includes(m[0].n) && !m.some(x => x.n === 'c')) ajoute('noyau', ph.id + ':' + rang, [ID('noyau'), ...(g.f === 'O' ? [ID('objet')] : []), ...inverse], ph.A, { principale: ID('noyau'), ph, g, k, nom: m.findIndex(x => x.n === 'n') });
+    /* au présent, au futur, au passé simple : « les a cachées » demanderait un accord ; « il le tend » (le cou) ne se dit guère */
+    const po = g.f === 'O' && !inverse.length && ph.texte.endsWith('.') && !/ /.test(V.t) && !ph.mots.some(x => x.n === 'o') && !/ cou$/.test(g.t) && pronomObjet(ph, g, V);
+    if (po) ajoute('remplace', ph.id + ':' + rang, [ID(po.coi ? 'pronom.coi' : 'pronom.objet')], ph.A, { ph, g, V, ...po });
+  }
+  if (ph.A < 3) continue;
   /* « du miel » est un COD sans préposition, mais il en a l'air : pas demandé */
   const objets = ph.groupes.filter(g => g.f === 'O' && nominal(g) && !/^du$/i.test(g.mots[0].t)), cod = objets.filter(g => !indirect(g)), coi = objets.filter(indirect);
   for (const g of [...objets, ...(objets.length ? ph.groupes.filter(x => CIRC.includes(x.f)) : [])]) {
@@ -461,6 +667,94 @@ const FAIRE = {
         : r === FONCTIONS.A ? `${mots} est relié au sujet par le verbe ${cite(bas(V))} : c’est l’attribut du sujet.`
         : `${mots} complète le nom ${cite(nom.t)}, avec ${preposition(g.mots[de].t)} : c’est un complément du nom.`),
       data: { tokens, dit: { [i]: r } }
+    });
+  },
+  lien(s, a, rng) {
+    const { lien, parts, k } = s;
+    if (lien === 'T') {
+      const etape = i => `${ETAPES[i]}, ${parts[i]}`, prompt = 'Quel mot manque dans cette histoire ?';
+      return item(s, {
+        ui: 'choix', prompt: frTypo(prompt), say: frTypo(`${prompt} ${parts.map((p, i) => (i === k ? capFirst(p) : etape(i)) + '.').join(' ')}`), answer: ETAPES[k], choices: auChoix(rng.shuffle(ETAPES)),
+        hint: frTypo('Regarde les deux autres étapes : te manque-t-il le début, le milieu ou la fin ?'),
+        explain: frTypo(`${cite(ETAPES[k])} annonce ${['la première étape', 'l’étape suivante', 'la dernière étape'][k]}. On raconte dans l’ordre : d’abord, ensuite, enfin.`),
+        data: { tokens: parts.map((p, i) => (i === k ? { t: '… ' + p, p: '.', on: true } : { t: etape(i), p: '.' })),
+          apres: parts.map((_, i) => ({ t: etape(i), p: '.' })), dit: { [k]: ['début', 'suite', 'fin'][k] } }
+      });
+    }
+    const { mot, dit, fait } = LIEN[lien], [groupe, l] = Object.entries(CHOIX_LIEN).find(([x]) => x.includes(lien)), petits = s.L < 3;
+    const lesquels = groupe === 'ocex' ? [...l, 'ex'.includes(lien) ? lien : rng.pick(['e', 'x'])] : l, prompt = petits ? 'Quel mot relie le mieux ces deux idées ?' : 'Comment relier ces deux phrases ?';
+    return item(s, {
+      ui: 'choix', prompt: frTypo(prompt), say: frTypo(`${prompt} ${parts[0]}. ${capFirst(parts[1])}.`), answer: mot, choices: auChoix(rng.shuffle(lesquels).map(x => LIEN[x].mot)),
+      hint: frTypo(petits ? 'La suite dit-elle pourquoi, ce qui arrive ensuite, ou une idée différente ?'
+        : groupe === 'OCa' ? 'La deuxième phrase dit-elle la conséquence, une autre qualité, ou le contraire de ce qu’on attend ?'
+        : 'La deuxième phrase dit-elle pourquoi, ce qui arrive ensuite, un exemple, ou une surprise ?'),
+      explain: frTypo(`${cite(capFirst(mot))} ${fait}.`),
+      data: { tokens: [{ t: parts[0] + (petits ? '' : '.') }, { t: '… ' + parts[1], p: '.', on: true }],
+        apres: [{ t: parts[0] + (petits ? (lien === 'p' ? '' : ',') : '.') }, { t: `${mot}${petits || lien === 'c' ? '' : ','} ${parts[1]}`, p: '.' }], dit: { 1: dit } }
+    });
+  },
+  transforme(s, a, rng) {
+    const { texte, formes, vise, t } = s, cm = s.L >= 3;
+    const prompt = /négative|exclamative/.test(vise) ? `Mets cette phrase à la forme ${vise}.` : cm ? `Transforme cette phrase en phrase ${vise}.`
+      : vise === 'interrogative' ? 'Transforme cette phrase en question.' : 'Transforme cette phrase pour donner un ordre.';
+    const [, ne, verbe] = /\s(ne|n’)\s?([\p{L}]+)/u.exec(formes[0]) || [], [, reprise] = /-(?:t-)?(tu|vous|nous|ils?|elles?)\b/.exec(formes[1]) || [], sujet = new RegExp('^' + reprise + ' ', 'i').test(texte);
+    const ordre = formes[2].split(' ')[0], avant = texte.split(' ')[1], aux = /^(as?|av\p{L}+)$/u.test(verbe) && !texte.startsWith('Il y a');      /* « As-tu fini ? » : après l'auxiliaire */
+    return item(s, {
+      ui: 'choix', prompt: frTypo(prompt), say: frTypo(prompt + ' ' + texte), answer: frTypo(t), choices: auChoix(rng.shuffle(formes).map(x => frTypo(x))),
+      hint: frTypo({ négative: 'Cherche les deux petits mots qui entourent le verbe.', interrogative: 'Regarde le point de la fin, et la place du sujet.',
+        impérative: 'Pour donner un ordre, on n’écrit pas le sujet du verbe.', exclamative: 'Cherche celle qui montre une émotion : regarde aussi le point de la fin.' }[vise]),
+      explain: frTypo(vise === 'négative' ? `${cite(capFirst(ne))} et « pas » entourent ${aux ? 'l’auxiliaire ' : ''}${cite(verbe)} : c’est la forme négative.${/pas de /.test(formes[0]) ? ' « Un » devient « de ».' : ''}`
+        : vise === 'interrogative' ? `${sujet ? `Le sujet ${cite(reprise)} passe après ${aux ? 'l’auxiliaire' : 'le verbe'}` : `Le pronom ${cite(reprise)} reprend le sujet après ${aux ? 'l’auxiliaire' : 'le verbe'}`}, avec un trait d’union, et la phrase finit par un point d’interrogation.`
+        : vise === 'impérative' ? `Le verbe n’a plus de sujet écrit : la phrase donne un ordre.${capFirst(avant) === ordre + 's' ? ` ${cite(ordre)} perd aussi son -s.` : ''}`
+        : `Elle commence par ${cite(formes[2].split(' ')[0])} et finit par un point d’exclamation : c’est la forme exclamative.`),
+      data: { ...entiere(texte, 'phrase ' + vise), apres: entiere(t).tokens.map(({ on, ...x }) => x) }
+    });
+  },
+  noyau(s) {
+    const { ph, g, k, nom } = s, i = ph.groupes.indexOf(g), mot = g.mots[nom].t, detail = joindre(g.mots.slice(k).map(m => ({ t: m.t })));
+    const court = { t: joindre(g.mots.slice(0, k).map(m => ({ t: m.t }))), ...(g.p ? { p: g.p } : {}) }, phrase = joindre(ph.groupes.map(x => (x === g ? court : { t: x.t, p: x.p })));
+    const prompt = `Touche le nom noyau du ${g.f === 'S' ? 'groupe sujet' : 'complément d’objet'}.`;
+    return item(s, {
+      ui: 'phrase', prompt: frTypo(prompt), say: frTypo(prompt + ' ' + ph.texte), answer: i + nom,
+      hint: frTypo('Le nom noyau commande le groupe. Enlève les mots qui donnent seulement un détail : quel nom reste ?'),
+      explain: firstFit(EXPLAIN_MAX, frTypo(`Le nom noyau est ${cite(mot)} : sans ${cite(detail)}, on dit encore ${cite(phrase)}`), frTypo(`Le nom noyau est ${cite(mot)} : ${cite(detail)} donne seulement un détail.`)),
+      data: { tokens: ph.groupes.flatMap(x => (x === g ? x.mots.map(m => ({ t: m.t, ...(m.p ? { p: m.p } : {}) })) : [{ t: x.t, ...(x.p ? { p: x.p } : {}) }])), cherche: 'noyau' }
+    });
+  },
+  remplace(s, a, rng) {
+    const { ph, g, V, coi, pluriel, f, voyelle, r } = s, reste = ph.groupes.filter(x => x !== g), j = reste.indexOf(V);
+    const apres = [...reste.slice(0, j), { t: r }, ...reste.slice(j)].map((x, i, l) => ({ t: x.t, ...(i === l.length - 1 ? { p: '.' } : x.p ? { p: x.p } : {}) }));
+    const phrase = `On dit : ${cite(joindre(apres))}`, groupe = cite(bas(g));
+    /* devant une voyelle, « le » et « la » ne se disent pas : jamais proposés */
+    const autres = voyelle ? ['l’', 'les', 'lui', 'leur'] : ['le', 'la', 'les', 'lui', 'leur'];
+    return item(s, {
+      ui: 'choix', prompt: frTypo('Par quel pronom remplacer ces mots ?'), say: frTypo(`Par quel pronom remplacer ${groupe} ? ${ph.texte}`), answer: r,
+      choices: auChoix(rng.shuffle([r, ...rng.shuffle(autres.filter(x => x !== r)).slice(0, 3)])),
+      hint: frTypo(`${coi ? 'Un seul ou plusieurs ?' : 'Masculin ou féminin ? Un seul ou plusieurs ?'} Dis la phrase avec le pronom juste devant ${cite(V.t)}.`),
+      explain: firstFit(EXPLAIN_MAX, frTypo(`${phrase} ${groupe} est au ${coi || pluriel ? '' : f ? 'féminin ' : 'masculin '}${pluriel ? 'pluriel' : 'singulier'}${r === 'leur' ? ' : devant un verbe, « leur » ne prend jamais de -s'
+        : r === 'lui' ? ' : « lui » sert au masculin et au féminin' : r === 'l’' ? ` : devant une voyelle, ${cite(f ? 'la' : 'le')} devient « l’ »` : ', et le pronom passe devant le verbe'}.`), frTypo(`${phrase} Le pronom passe devant le verbe.`)),
+      data: { tokens: jetons(ph, g), apres, dit: { [j]: 'pronom' } }
+    });
+  },
+  nature(s, a, rng, locked) {
+    const { ph, g, nature, fonction, demande, r } = s, un = g.mots.length === 1, mots = cite(bas(g)), attribut = at(ID('attribut')) <= a + 1e-9 && !locked.has(ID('attribut'));
+    const autre = (l, x) => rng.pick(l.filter(y => y !== x)), prompt = `Quelle est la ${demande} de ce ${un ? 'mot' : 'groupe'} ?`;
+    const choix = [nature, fonction, autre(['groupe nominal', 'pronom', 'adverbe', 'adjectif'], nature), autre([FONCTIONS.S, FONCTIONS.O, FONCTIONS.L, ...(attribut ? [FONCTIONS.A] : [])], fonction)];
+    const est = nature === 'groupe nominal' ? `${mots} est un groupe nominal, avec un nom et son déterminant` : `${mots} est un ${nature}`;
+    return item(s, {
+      ui: 'choix', prompt: frTypo(prompt), say: frTypo(`Quelle est la ${demande} de ${mots} ? ${ph.texte}`), answer: r, choices: auChoix(rng.shuffle(choix)),
+      hint: frTypo('La nature dit ce que sont les mots, même sans la phrase. La fonction dit leur rôle dans la phrase.'),
+      explain: frTypo(demande === 'nature' ? `${est} : c’est sa nature. Dans la phrase, sa fonction est ${cite(fonction)}.` : `Dans la phrase, ${mots} est ${{ S: 'le ', A: 'l’' }[g.f] || 'un '}${fonction} : c’est sa fonction. Sa nature est ${cite(nature)}.`),
+      data: { tokens: jetons(ph, g), dit: { [ph.groupes.indexOf(g)]: r } }
+    });
+  },
+  circ(s, a, rng) {
+    const { ph, g, r } = s, prompt = 'Que précise ce complément circonstanciel ?', de = { 'le lieu': 'de lieu', 'le temps': 'de temps', 'la cause': 'de cause' }[r];
+    return item(s, {
+      ui: 'choix', prompt: frTypo(prompt), say: frTypo(`Que précise ${cite(bas(g))} ? ${ph.texte}`), answer: r, choices: auChoix(rng.shuffle(Object.values(PRECISE))),
+      hint: frTypo('À quelle question répond-il : « où ? », « quand ? » ou « pourquoi ? » ?'),
+      explain: frTypo(`${cite(bas(g))} répond à la question « ${QUESTIONS[g.f]} ? » : c’est un complément circonstanciel ${de}.`),
+      data: { tokens: jetons(ph, g), dit: { [ph.groupes.indexOf(g)]: 'complément ' + de } }
     });
   },
   verbe: s => toucher(s, s.ph.A < 3 ? 'Touche le verbe.' : 'Touche le verbe conjugué.', auTemps(s.ph, 'groupe'), expliqueVerbe(s)),

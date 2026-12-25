@@ -15,8 +15,8 @@ const TIRAGES = [];
 for (let i = 0; i <= 56; i++) for (let g = 0; g < 40; g++) TIRAGES.push([i / 10, gen(i / 10, makeRng(`k${i}-${g}`))]);
 const ITEMS = [...TOUT, ...TIRAGES];
 /* types, formes et négations : phrases du jeu, hors de la banque annotée */
-const PROPRES = new Map(_specs.filter(s => !s.ph).map(s => [s.support, { texte: frTypo(s.texte || joindre(s.tuiles.map(t => ({ t })))), groupes: [] }]));
-const phraseDe = it => PHRASES.find(p => p.id === it.key.split(':')[2]) || PROPRES.get(it.key.split(':')[2]);
+const PROPRES = new Map(_specs.filter(s => !s.ph).map(s => [s.key, { texte: frTypo(s.texte || joindre(s.tuiles.map(t => ({ t })))), groupes: [] }]));
+const phraseDe = it => PHRASES.find(p => p.id === it.key.split(':')[2]) || PROPRES.get(it.key);
 const de = kind => ITEMS.filter(([, it]) => it.kind === kind);
 const bas = t => t.charAt(0).toLowerCase() + t.slice(1);
 const mots = t => t.toLowerCase().replace(/[.,?«»\u202F]/g, ' ').trim().split(/\s+/).sort().join(' ');
@@ -87,7 +87,7 @@ test('constituants : 12 tirages sans répétition, 40 questions à chaque demi-n
 /* ce que la consigne cherche → les codes de la banque qui y répondent */
 const REPOND = { cod: 'O', coi: 'O', verbe: 'V', sujet: 'S', complement: 'OELTMW', ou: 'LE', quand: 'T', comment: 'M', pourquoi: 'W', objet: 'O', circonstanciel: 'LTMW', attribut: 'A' };
 test('constituants, toucher un groupe : un seul groupe répond à la consigne', () => {
-  for (const [, it] of ITEMS.filter(([, it]) => it.ui === 'phrase' && it.kind !== 'deplace')) {
+  for (const [, it] of ITEMS.filter(([, it]) => it.ui === 'phrase' && !/^(deplace|noyau)$/.test(it.kind))) {
     const ph = phraseDe(it), objet = g => (/^(à|au|aux|de|d’)$/i.test(g.mots[0].t) ? 'coi' : 'cod');
     const rangs = ph.groupes.map((g, i) => (REPOND[it.data.cherche].includes(g.f) && (!/^co[di]$/.test(it.data.cherche) || objet(g) === it.data.cherche) ? i : -1)).filter(i => i >= 0);
     assert.deepEqual(rangs, [it.answer], `${it.key} ${it.prompt} ${ph.texte}`);
@@ -200,8 +200,84 @@ test('constituants, COD et COI, phrase complexe, expansion du nom : réponses re
   assert.ok(Object.keys(vus).length === 3 && Math.min(...Object.values(vus)) >= 15, JSON.stringify(vus));
 });
 
+/* ---------- v2.26 ---------- */
+const texteDe = l => joindre(l).replace(/\s+/g, ' ');
+test('constituants, remplacer un complément : genre et nombre relus, le pronom juste devant le verbe', () => {
+  const GENRE = { le: 'm', la: 'f', ma: 'f', ta: 'f', sa: 'f', cette: 'f', ce: 'm', mon: 'm', ton: 'm', son: 'm', un: 'm', au: 'm' };
+  const NOMS = { classe: 'f', allée: 'f', eau: 'f', herbe: 'f', oreille: 'f', bateau: 'm', camion: 'm', goûter: 'm', 'grand-mère': 'f' }, vus = {};
+  for (const [, it] of de('remplace')) {
+    const ph = phraseDe(it), i = it.data.tokens.findIndex(t => t.on), g = ph.groupes[i], V = ph.groupes.find(x => x.f === 'V'), j = it.data.apres.findIndex(t => t.t === it.answer);
+    vus[it.answer] = (vus[it.answer] || 0) + 1;
+    assert.equal(g.f, 'O', ph.texte);
+    const coi = /^(à|au|aux)$/.test(g.mots[0].t), det = g.mots.find(m => 'dk'.includes(m.n)).t, pluriel = /s$|^aux$/.test(det), nom = g.mots.find(m => m.n === 'n').t;
+    const genre = pluriel ? '' : GENRE[det] || NOMS[nom];
+    assert.ok(pluriel || genre, 'genre inconnu : ' + ph.texte);
+    assert.equal(it.answer, coi ? (pluriel ? 'leur' : 'lui') : pluriel ? 'les' : /^[aeéou]/.test(V.t) ? 'l’' : genre === 'f' ? 'la' : 'le', ph.texte);
+    assert.ok(coi || !/^(un|une|des|du|de|d’)$/.test(det), 'complément indéfini : « en », pas « le » : ' + ph.texte);
+    assert.equal(it.data.apres[j + 1].t, V.t, texteDe(it.data.apres));
+    assert.deepEqual(it.data.apres.filter((_, k) => k !== j).map(t => t.t), ph.groupes.filter(x => x !== g).map(x => x.t), ph.texte);
+    assert.ok(/[^.]\.$/.test(texteDe(it.data.apres)) && it.explain.includes(texteDe(it.data.apres)), it.explain);
+    assert.equal(it.data.dit[j], 'pronom');
+    const v = it.choices.map(c => c.value);
+    assert.ok(!(v.includes('l’') && (v.includes('le') || v.includes('la'))), v.join());
+  }
+  assert.ok(Object.keys(vus).length === 6 && Math.min(...Object.values(vus)) >= 8, JSON.stringify(vus));
+});
+
+test('constituants, relier : la phrase complète est écrite, l’élision tient avec chaque choix, trois réponses qui se distinguent', () => {
+  for (const [, it] of de('lien')) {
+    const v = it.choices.map(c => c.value), apres = texteDe(it.data.apres), i = it.data.tokens.findIndex(t => t.on), suite = it.data.tokens[i].t.slice(2);
+    assert.equal(v.length, 3, it.key);
+    if (v.includes('parce que')) assert.ok(!/^[aeiouyàéêh]/i.test(suite), 'parce qu’ : ' + suite);
+    assert.ok(!(v.includes('En effet') && v.includes('Par exemple')), 'l’un peut valoir l’autre : ' + it.key);
+    assert.ok(apres.includes(it.answer) && !apres.includes('…') && /^[A-ZŒÉÀ].+[^.]\.$/.test(apres), apres);
+    assert.ok(!/, (parce que|c’est pourquoi)|(\S[^,.]) (mais|donc) |C’est pourquoi,/.test(apres), 'virgule : ' + apres);
+    assert.ok(it.hint && !v.some(x => it.hint.toLowerCase().includes(x.toLowerCase())), it.hint);
+    assert.ok(it.explain.toLowerCase().includes(it.answer.toLowerCase()), it.explain);
+  }
+  for (const [notion, nb] of [['lien.temps', 3], ['lien', 3], ['lien.logique', 4], ['lien.texte', 3]]) {
+    const id = axis + ':' + notion, rng = makeRng(id), n = {};
+    for (let i = 0; i < 400; i++) { const it = gen(date(id) + 0.3, rng, { notion: id }); assert.equal(it.notion, id); n[it.answer] = (n[it.answer] || 0) + 1; }
+    assert.ok(Object.keys(n).length === nb && Object.values(n).every(x => x / 400 > 0.7 / nb), notion + ' : ' + JSON.stringify(n));
+  }
+});
+
+test('constituants, transformer : la phrase demandée, et elle seule, a la forme ou le type voulu', () => {
+  const NEG = /(^|\s)n(e |’)\S+( \S+)? pas\b/i, forme = t => (NEG.test(t) ? 'négative' : /\?$/.test(t) ? 'interrogative' : /!$/.test(t) ? 'exclamative' : 'impérative');
+  for (const [, it] of de('transforme')) {
+    const vise = it.key.split(':').at(-1), v = it.choices.map(c => c.value), base = texteDe(it.data.tokens);
+    assert.deepEqual(v.filter(t => forme(t).normalize('NFD').replace(/\p{M}/gu, '') === vise), [it.answer], it.key);
+    assert.ok(/\.$/.test(base) && !v.includes(base), base);
+    assert.equal(texteDe(it.data.apres), it.answer.replace(/\s+/g, ' '));
+    if (vise === 'imperative') assert.ok(!/^(Tu|Vous|Nous) /.test(it.answer) && /^(Tu|Vous|Nous) /.test(base), it.answer);
+  }
+});
+
+test('constituants, nom noyau, nature et compléments circonstanciels : relus dans la banque', () => {
+  const NATURE = { s: 'pronom', b: 'adverbe', a: 'adjectif' };
+  for (const [, it] of [...de('noyau'), ...de('nature'), ...de('circ')]) {
+    const ph = phraseDe(it);
+    if (it.kind === 'noyau') {
+      const t = it.data.tokens, suite = t.slice(it.answer + 1).findIndex(x => /^(de|d’|du|des)$/.test(x.t));
+      assert.ok(suite >= 0 && suite <= 1 && it.explain.includes(`«\u202F${t[it.answer].t}\u202F»`), it.explain);
+      const f = /sujet/.test(it.prompt) ? 'S' : 'O', gs = ph.groupes.filter(g => g.f === f && g.mots.some(m => m.t === t[it.answer].t && m.n === 'n'));
+      assert.equal(gs.length, 1, ph.texte);
+      continue;
+    }
+    const g = ph.groupes[it.data.tokens.findIndex(t => t.on)];
+    if (it.kind === 'circ') {
+      assert.equal(it.answer, { L: 'le lieu', T: 'le temps', W: 'la cause' }[g.f], ph.texte);
+      assert.ok(!/^pour /i.test(g.t), 'un but, pas une cause : ' + ph.texte);
+      continue;
+    }
+    const n = g.mots.length === 1 ? NATURE[g.mots[0].n] : 'groupe nominal', f = { S: 'sujet', O: 'complément d’objet', A: 'attribut du sujet' }[g.f] || 'complément circonstanciel', v = it.choices.map(c => c.value);
+    assert.equal(it.answer, /nature/.test(it.prompt) ? n : f, `${it.prompt} ${ph.texte}`);
+    assert.ok(v.includes(n) && v.includes(f) && v.filter(x => /^(groupe nominal|pronom|adverbe|adjectif)$/.test(x)).length === 2, v.join());
+  }
+});
+
 test('constituants : au CM2, chaque réponse d’un même type sort aussi souvent (rien à deviner)', () => {
-  for (const [kind, A, min] of [['type', 1.8, 0.22], ['type', 3.8, 0.22], ['forme', 3, 0.22], ['direct', 4.4, 0.22], ['nom', 5, 0.22], ['complexe', 5, 0.1]]) {
+  for (const [kind, A, min] of [['type', 1.8, 0.22], ['type', 3.8, 0.22], ['forme', 3, 0.22], ['direct', 4.4, 0.22], ['nom', 5, 0.22], ['complexe', 5, 0.1], ['remplace', 4.4, 0.06], ['circ', 5, 0.2], ['nature', 4.4, 0.05]]) {
     const rng = makeRng(kind + A), nb = {};
     for (let i = 0; i < 400; i++) { const it = gen(A, rng, { kind }); nb[it.answer] = (nb[it.answer] || 0) + 1; }
     const l = Object.entries(nb).filter(([k]) => kind !== 'type' || /ive$/.test(k) === A > 3);

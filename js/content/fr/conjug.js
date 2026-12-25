@@ -69,9 +69,14 @@
      accord       phrase-piège (GN, complément du nom, plusieurs noms, inversion, question, pronom COD…)
      sujet        forme donnée → 4 sujets
      participe    (CM1+) 4 accords du participe passé
+     infinitif    verbe souligné → son infinitif, parmi 4 verbes qui lui ressemblent (v2.26, CE1+)
+     auxiliaire   temps composé, verbe non souligné → quel mot est l'auxiliaire, ou le participe passé (v2.26, CM1+)
+     marque       imparfait et futur : quel morceau du verbe montre le temps, ou la personne (chant-ai-ent,
+                  v2.26, CM1+ ; radical irrégulier : CM2). « Savoir isoler et connaître les marques de temps de
+                  l'imparfait (-ai-, -i-) ; du futur (-r-) » (cycle 3, CM1)
    Clés : 'fr.conjug:<verbe>|<temps>|<personne>' (+ '|m' / '|f' pour les verbes avec être aux temps
    composés) pour forme, terminaison, accord, sujet et participe avec être ;
-   'fr.conjug:temps|<verbe>|<temps>|<personne>' pour temps ;
+   'fr.conjug:temps|<verbe>|<temps>|<personne>' pour temps (de même : infinitif|…, auxiliaire|…, marque|…) ;
    'fr.conjug:cod|<verbe>|<temps>|<ms|fs|mp|fp|apres>' pour le participe avec avoir.
    leitner = true pour être, avoir et les verbes du 3e groupe.
    CALENDRIER (js/content/calendar.js, v2.5) : item.notion = la notion la plus récente (temps × classe de verbe :
@@ -83,7 +88,7 @@ import { A_MAX } from '../../core/levels.js';
 import { notion as calNotion } from '../calendar.js';
 import {
   conjugate, formOf, simpleForm, groupOf, auxOf, isEtreVerb, isPlainForm, plainForm, stemEnding, endingsFor,
-  paradigm, participle, agree, pastParticiple, startsWithVowel, variantOf, hasVerb,
+  paradigm, participle, agree, pastParticiple, startsWithVowel, variantOf, hasVerb, VERBS,
   TENSES, PERSONS, COMPOUND_TENSES, TENSE_LABEL, TENSE_AT, TENSE_THE, PERSON_LABEL, ENDINGS
 } from './verbs.js';
 
@@ -93,7 +98,8 @@ const NNBSP = '\u202f';
 
 /* ---------- Niveaux d'introduction (échelle A) ---------- */
 export const LEVELS = {
-  kind: { forme: 0, sujet: 0, accord: 1, terminaison: 1, temps: 1.8, participe: 3.5 },
+  kind: { forme: 0, sujet: 0, accord: 1, terminaison: 1, infinitif: 1.2, temps: 1.8, auxiliaire: 3.2, marque: 3.4, participe: 3.5 },
+  marqueIrr: 4.1,                                         /* « viendront », « étaient » : le radical n'est pas celui de l'infinitif */
   tense: { present: 0, imparfait: 1.4, futur: 1.6, passe_compose: 1.8, passe_simple: 4.2, plus_que_parfait: 4.4 },
   /* passé simple : il/elle et ils/elles (P2), puis je/tu, puis nous/vous (francais.md §A.1, progression conseillée) */
   psPerson: { '3s': 4.2, '3p': 4.2, '1s': 4.5, '2s': 4.6, '1p': 4.8, '2p': 4.9 },
@@ -126,7 +132,10 @@ export const LEVELS = {
   combo: { bonus: 0.3, span: 0.8, min: 1.5 }
 };
 const KINDS = Object.keys(LEVELS.kind);
-const KIND_WEIGHT = { forme: 3, accord: 2, terminaison: 1.4, sujet: 1.2, temps: 1.5, participe: 1.5 };
+const KIND_WEIGHT = { forme: 3, accord: 2, terminaison: 1.4, sujet: 1.2, temps: 1.5, participe: 1.5, infinitif: 1.1, auxiliaire: 0.9, marque: 1.1 };
+/* au-delà de ce niveau, ces questions sont des révisions : elles se font plus rares */
+const KIND_FIN = { infinitif: 4.4, auxiliaire: 4.4, marque: 4.1 };
+const PREFIXE = /^(temps|infinitif|auxiliaire|marque)$/;      /* sortes dont la clé commence par leur nom */
 const isCompound = t => !!COMPOUND_TENSES[t];
 const BASIC = ['present', 'imparfait', 'futur', 'passe_compose'];
 
@@ -907,20 +916,23 @@ function levelParts(kind, verb, tense, person, struct, subj) {
     syntax: (LEVELS.struct[struct] || 0)
       + (subj && subj.mixed && isEtreVerb(verb) && isCompound(tense) ? LEVELS.struct.multiMixed - LEVELS.struct.multi : 0),
     agree: Math.max(etreLevel(verb, tense, person, subj ? subj.g : 'm'), compoundVerb ? LEVELS.verb.compound : 0),
-    task: LEVELS.kind[kind]
+    task: kind === 'marque' && !['g1', 'g1var', 'g2'].includes(CLASS_OF[verb]) ? LEVELS.marqueIrr : LEVELS.kind[kind]
   };
 }
 const specLevel = (kind, verb, tense, person, struct, subj) => itemLevel(levelParts(kind, verb, tense, person, struct, subj));
 /* niveaux que peut atteindre la forme d'un verbe d'une classe pour un sous-type (calculés une fois) ;
    'terminaison' : seulement les temps et personnes découpables en tuiles */
 const below = (xs, A) => xs.reduce((m, x) => (x <= A + 1e-9 && x > m ? x : m), 0);
+/* formes qui se prêtent à une sorte de question */
+const convient = (kind, v, t, p) => (kind === 'terminaison' ? !!stemEnding(v, t, p) : kind === 'auxiliaire' ? isCompound(t)
+  : kind === 'marque' ? (t === 'imparfait' || t === 'futur') && !!stemEnding(v, t, p) : true);
 const CLASS_LEVELS = new Map();
 function classLevels(c, kind) {
-  const k = c + '|' + (kind === 'terminaison' ? 't' : '*');
+  const k = c + '|' + (/^(terminaison|auxiliaire|marque)$/.test(kind) ? kind : '*');
   if (!CLASS_LEVELS.has(k)) {
     const out = new Set();
     for (const v of CLASS[c]) for (const t of TENSES) for (const p of PERSONS) {
-      if (kind === 'terminaison' && !stemEnding(v, t, p)) continue;
+      if (!convient(kind, v, t, p)) continue;
       const L = c === 'compound' ? (isCompound(t) ? Math.max(LEVELS.verb.compound, tenseLevel(t, p)) : Infinity)
         : Math.max(tenseLevel(t, p), verbLevel(v, t, p));
       if (Number.isFinite(L)) out.add(L);
@@ -1230,10 +1242,8 @@ function tensesFor(verb, kind, A) {
     if (CLASS_OF[verb] === 'compound' && !isCompound(t)) return false;
     if (LEVELS.tense[t] > A + 1e-9) return false;
     if (tenseTop(verb, t, A) === -Infinity) return false;     /* ex. irréguliers au futur avant 2,5 */
-    if (kind === 'terminaison') {
-      if (t === 'plus_que_parfait') return false;
-      return PERSONS.some(p => stemEnding(verb, t, p));
-    }
+    if (kind === 'terminaison' && t === 'plus_que_parfait') return false;
+    if (/^(terminaison|auxiliaire|marque)$/.test(kind)) return PERSONS.some(p => convient(kind, verb, t, p));
     if (kind === 'participe') return isCompound(t);
     return true;
   });
@@ -1242,6 +1252,9 @@ const STRUCTS = {
   forme: ['pron', 'name', 'gn', 'pre', 'multi', 'dial', 'multi2'],
   terminaison: ['pron', 'name', 'gn', 'pre', 'multi2'],
   temps: ['pron', 'name', 'gn', 'pre', 'cdn', 'inv', 'dial'],
+  infinitif: ['pron', 'name', 'gn', 'pre', 'cdn'],
+  auxiliaire: ['pron', 'name', 'gn', 'pre', 'cdn'],
+  marque: ['pron', 'name', 'gn', 'pre', 'cdn'],
   accord: ['gn', 'name', 'pron', 'pre', 'pluriel', 'cdn', 'multi', 'inv', 'dial', 'multi2', 'invcdn'],
   sujet: ['pron', 'name', 'gn', 'pre', 'multi'],
   participe: ['pron', 'name', 'gn', 'multi', 'pre', 'cdn']
@@ -1276,7 +1289,7 @@ function randomSpec(A, rng, kind, avant) {
   /* classe de verbe, puis verbe */
   const classes = Object.keys(CLASS).filter(c => {
     if (A < 1 - 1e-9) return c === 'aux';
-    if (c === 'compound') return A >= LEVELS.verb.compound - 1e-9 && kind !== 'terminaison' && kind !== 'sujet';
+    if (c === 'compound') return A >= LEVELS.verb.compound - 1e-9 && !/^(terminaison|sujet|marque)$/.test(kind);
     if (c === 'g1var') return true;                       /* formes régulières dès le CE1, variations au CM1 */
     return LEVELS.verb[c] <= A + 1e-9;
   });
@@ -1298,8 +1311,8 @@ function randomSpec(A, rng, kind, avant) {
   if (kind === 'terminaison') {
     /* CE1 : radical et terminaison du 1er groupe ; CE2 : « d'un verbe conjugué au programme » */
     if (groupOf(verb) !== 1 && A < LEVELS.verb.irr - 1e-9) return null;
-    persons = persons.filter(p => stemEnding(verb, tense, p));
   }
+  persons = persons.filter(p => convient(kind, verb, tense, p));
   /* « tu choisis un jeu » : on lirait un présent, pas un passé simple */
   if (kind === 'sujet' && tense === 'passe_simple') persons = persons.filter(p => simpleForm(verb, 'present', p) !== simpleForm(verb, tense, p));
   if (!persons.length) return null;
@@ -1421,7 +1434,7 @@ function keyOf(spec) {
     return KEY + 'cod|' + spec.verb + '|' + spec.tense + '|' + (spec.mode === 'apres' ? 'apres' : spec.cod.g + spec.cod.n);
   }
   const gPart = isEtreVerb(spec.verb) && isCompound(spec.tense) ? '|' + (spec.g === 'f' ? 'f' : 'm') : '';
-  return KEY + (spec.kind === 'temps' ? 'temps|' : '') + spec.verb + '|' + spec.tense + '|' + spec.person + gPart;
+  return KEY + (PREFIXE.test(spec.kind) ? spec.kind + '|' : '') + spec.verb + '|' + spec.tense + '|' + spec.person + gPart;
 }
 
 /* [indicateur, phrase] qui se contredisent : « Chaque matin, tu dis bonne nuit », « Le dimanche, vous allez à l’école »,
@@ -1549,7 +1562,7 @@ function specNotions(spec) {
   else if (spec.kind === 'participe' || (isEtreVerb(spec.verb) && isCompound(spec.tense)
     && (etreLevel(spec.verb, spec.tense, spec.person, spec.g) >= LEVELS.etreFull - 1e-9 || (spec.subj && spec.subj.mixed)))) out.push('participe.etre');
   if (STRUCT_NOTION[spec.struct]) out.push(STRUCT_NOTION[spec.struct]);
-  if (spec.kind === 'temps') out.push('temps');
+  if (PREFIXE.test(spec.kind)) out.push(spec.kind);
   const ids = uniq(out).map(n => KEY + n);
   return ids.map((id, i) => [id, i]).sort((x, y) => notionLevel(y[0]) - notionLevel(x[0]) || x[1] - y[1]).map(x => x[0]);
 }
@@ -1562,8 +1575,7 @@ export function notionOfKey(key) {
     if (!CLASS_OF[verb] || !TENSES.includes(tense)) return null;
     return specNotions({ kind: 'participe', verb, tense, person: '3s', g: 'm', struct: 'cod', mode: 'cod' })[0];
   }
-  let kind = 'forme';
-  if (parts[0] === 'temps') { kind = 'temps'; parts.shift(); }
+  const kind = PREFIXE.test(parts[0]) ? parts.shift() : 'forme';
   const [verb, tense, person, gk] = parts;
   if (!CLASS_OF[verb] || !TENSES.includes(tense) || !PERSONS.includes(person)) return null;
   return specNotions({ kind, verb, tense, person, g: gk === 'f' ? 'f' : 'm', struct: 'pron' })[0];
@@ -1711,7 +1723,7 @@ function buildTemps(rng, spec, A) {
   const i = PERSONS.indexOf(person);
   const why = {
     present: 'c’est le présent',
-    imparfait: 'la terminaison -' + ENDINGS_IMP[i] + ' est la marque de l’imparfait',
+    imparfait: 'la terminaison est -' + ENDINGS_IMP[i] + ', c’est l’imparfait',
     futur: 'on entend le r du futur, et la terminaison est -' + ENDINGS_FUT[i],
     passe_compose: 'auxiliaire ' + q(auxOf(verb)) + ' au présent + participe passé, c’est le passé composé',
     passe_simple: 'la terminaison -' + psMarks(verb)[i] + (names.includes('futur') && ENDINGS_FUT.includes(psMarks(verb)[i]) ? ', sans le r du futur,' : '') + ' est celle du passé simple',
@@ -1723,6 +1735,67 @@ function buildTemps(rng, spec, A) {
     prompt: frTypo('À quel temps est conjugué le verbe souligné ?'), answer: tense, choices, hint: frTypo(hint), explain: frTypo(explain),
     data: baseData(spec, sentence, { form, full: text, cue: null, tenses: names,
       subjectSpan: subjSpan(text, subj, sent.order === 'vs' ? underline[1] : 0) })
+  });
+}
+
+/* ---------- infinitif, auxiliaire, marque (v2.26) ---------- */
+/* phrase montrée en entier, le verbe repéré ; nu : le verbe n'est pas souligné, l'enfant le cherche */
+function phraseEntiere(rng, spec, form, cue, nu) {
+  const sent = buildSentence(rng, spec, cue), parts = verbSlot(sent, form), text = parts.before + form + parts.after;
+  const sentence = { before: parts.before, after: parts.after, text, underline: [parts.before.length, parts.before.length + form.length] };
+  if (nu) sentence.nu = true;
+  return { sentence, data: extra => baseData(spec, sentence, { form, full: text, cue: null, subjectSpan: subjSpan(text, spec.subj), ...extra }) };
+}
+/* infinitifs qui ressemblent à une forme du verbe, sans jamais pouvoir être la réponse */
+const PIEGES = {
+  'être': 'avoir aller rester serrer étaler', avoir: 'être savoir avaler avancer voir', aller: 'avoir venir voler allumer', faire: 'finir fermer fêter fondre',
+  dire: 'lire écrire devoir donner', venir: 'voir vouloir tenir vendre', pouvoir: 'vouloir devoir pousser porter', voir: 'vouloir avoir venir verser',
+  vouloir: 'pouvoir voler voir vendre', prendre: 'rendre perdre promener prévenir', apprendre: 'prendre apporter appeler apercevoir',
+  comprendre: 'prendre compter compléter commencer', devenir: 'venir devoir deviner revenir', revenir: 'venir devenir rêver recevoir',
+  partir: 'porter partager sortir parler', sortir: 'partir sauter servir sonner'
+};
+function buildInfinitif(rng, spec) {
+  const { verb, tense, person, g } = spec, r = conjugate(verb, tense, person, { g }), form = r.form;
+  const communs = v => { let i = 0; while (i < v.length && v[i] === verb[i]) i++; return i; };
+  const pieges = PIEGES[verb] ? PIEGES[verb].split(' ')
+    : rng.shuffle(VERBS.filter(v => !paradigm(v).has(form))).sort((a, b) => communs(b) - communs(a)).slice(0, 5);
+  const names = uniq([verb, ...(r.aux ? [r.auxVerb] : []), ...rng.shuffle(pieges)]).slice(0, 4);
+  const ph = phraseEntiere(rng, spec, form, pickCue(rng, spec, 0.5));
+  return Object.assign(itemBase(spec), {
+    prompt: frTypo('Quel est l’infinitif du verbe souligné ?'), answer: verb, choices: rng.shuffle(names).map(v => ({ label: v, value: v })),
+    hint: frTypo(r.aux ? 'Le verbe est en deux mots. Regarde le second, et dis-le après ' + q('il faut…') + '.' : 'Commence par ' + q('il faut…') + ' : quelle forme du verbe vient après ?'),
+    explain: frTypo(q(form) + ' : c’est le verbe ' + q(verb) + ' ' + TENSE_AT[tense] + '. ' + (r.aux ? q(r.aux) + ' est l’auxiliaire.' : 'On dit ' + q('il faut ' + verb) + '.')),
+    data: ph.data()
+  });
+}
+const PETITS_MOTS = new Set('les des mes tes ses ces nos vos leur leurs une son mon ton notre votre aux cette cet dans sur sous avec chez pour par vers après avant tous toutes chaque très trop'.split(' '));
+function buildAuxiliaire(rng, spec) {
+  const { verb, tense, person, g } = spec, r = conjugate(verb, tense, person, { g });
+  if (!r.aux) return null;
+  const ph = phraseEntiere(rng, spec, r.form, pickCue(rng, spec, 0.5), true), s = ph.sentence;
+  const mots = rng.shuffle(uniq((s.before + ' ' + s.after).split(/[\s.,?!:;«»]+/)).filter(m => /^\p{L}{3,}$/u.test(m) && !PETITS_MOTS.has(m.toLowerCase())));
+  if (mots.length < 2) return null;
+  const aux = rng.chance(0.55), quoi = q(r.participle) + ' est le participe passé';
+  return Object.assign(itemBase(spec), {
+    prompt: frTypo(aux ? 'Quel mot est l’auxiliaire ?' : 'Quel mot est le participe passé ?'), answer: aux ? r.aux : r.participle,
+    choices: rng.shuffle([r.aux, r.participle, ...mots.slice(0, 2)]).map(v => ({ label: v, value: v })),
+    hint: frTypo('Cherche le verbe en deux mots. ' + (aux ? 'L’auxiliaire vient en premier : ' : 'Le participe passé vient juste après ') + q('être') + ' ou ' + q('avoir') + ', conjugué.'),
+    explain: frTypo((aux ? q(r.aux) + ' est l’auxiliaire : c’est le verbe ' + q(r.auxVerb) + ' ' + AUX_AT[tense] + '. ' + quoi : quoi + ' du verbe ' + q(verb) + '. ' + q(r.aux) + ' est l’auxiliaire') + '.'),
+    data: ph.data()
+  });
+}
+function buildMarque(rng, spec) {
+  const { verb, tense, person, g } = spec, se = stemEnding(verb, tense, person), fut = tense === 'futur';
+  if (!se || !(fut || tense === 'imparfait')) return null;
+  const t = fut ? 'r' : person[1] === 'p' && person !== '3p' ? 'i' : 'ai', radical = fut ? se.stem.slice(0, -1) : se.stem, p = fut ? se.ending : se.ending.slice(t.length);
+  const temps = rng.chance(0.5), T = '-' + t + '-', P1 = '-' + p;
+  const ph = phraseEntiere(rng, spec, formOf(verb, tense, person, { g }), pickCue(rng, spec, 0.4));
+  return Object.assign(itemBase(spec), {
+    prompt: frTypo('Quel morceau du verbe montre ' + (temps ? 'le temps ?' : 'la personne ?')), answer: temps ? T : P1,
+    choices: rng.shuffle([radical + '-', T, P1, '-' + t + p]).map(v => ({ label: v, value: v })),
+    hint: frTypo('Change la personne, garde le temps : quel ' + (temps ? 'petit morceau reste' : 'morceau change') + ' à la fin du verbe ?'),
+    explain: frTypo('Dans ' + q(radical + T + p) + ', ' + q(T) + ' est la marque ' + (fut ? 'du futur' : 'de l’imparfait') + ' et ' + q(P1) + ' celle de la personne : ' + q(PRON_OF(person, g)) + '.'),
+    data: ph.data({ morceaux: [radical, t, p] })
   });
 }
 
@@ -1937,7 +2010,8 @@ function buildParticipeCod(rng, spec, A) {
   });
 }
 
-const BUILD = { forme: buildForme, terminaison: buildTerminaison, temps: buildTemps, accord: buildAccord, sujet: buildSujet, participe: buildParticipe };
+const BUILD = { forme: buildForme, terminaison: buildTerminaison, temps: buildTemps, accord: buildAccord, sujet: buildSujet, participe: buildParticipe,
+  infinitif: buildInfinitif, auxiliaire: buildAuxiliaire, marque: buildMarque };
 
 /* ============ API ============ */
 const toSet = v => (v instanceof Set ? v : new Set(Array.isArray(v) ? v : []));
@@ -1960,7 +2034,7 @@ export function gen(A, rng, opts = {}) {
   const avant = a >= LEVELS.tense.passe_simple - 1e-9 && rng.chance(0.25);
   let last = null;
   for (let round = 0; round < MAX_ROUNDS; round++) {
-    const kind = forced || pickW(rng, kinds, k => KIND_WEIGHT[k]);
+    const kind = forced || pickW(rng, kinds, k => KIND_WEIGHT[k] * clamp(1 - 1.4 * (a - (KIND_FIN[k] || a)), 0.2, 1));
     const specs = [];
     for (let i = 0; i < N_CANDIDATES * 3 && specs.length < N_CANDIDATES; i++) {
       const s = randomSpec(a, rng, kind, avant);
@@ -1995,8 +2069,7 @@ export function fromKey(key, A, rng) {
   const parts = key.slice(KEY.length).split('|');
   const a = clamp(Number.isFinite(+A) ? +A : 0, 0, A_MAX);
   if (parts[0] === 'cod') return fromCodKey(key, parts.slice(1), a, rng);
-  let kind = 'forme';
-  if (parts[0] === 'temps') { kind = 'temps'; parts.shift(); }
+  const kind = PREFIXE.test(parts[0]) ? parts.shift() : 'forme';
   if (parts.length < 3 || parts.length > 4) return null;
   const [verb, tense, person, gk] = parts;
   if (!FR[verb] || !TENSES.includes(tense) || !PERSONS.includes(person)) return null;
@@ -2048,8 +2121,7 @@ export function keyLabel(key) {
       : 'COD ' + (k[0] === 'f' ? 'féminin' : 'masculin') + ' ' + (k[1] === 'p' ? 'pluriel' : 'singulier') + ' placé avant le verbe';
     return frTypo(verb + ' · ' + TENSE_LABEL[tense] + ' · participe passé avec avoir (' + what + ')');
   }
-  let prefix = '';
-  if (parts[0] === 'temps') { parts.shift(); prefix = 'reconnaître le temps : '; }
+  const prefix = PREFIXE.test(parts[0]) ? { temps: 'reconnaître le temps', infinitif: 'trouver l’infinitif', auxiliaire: 'auxiliaire et participe passé', marque: 'marques du temps et de la personne' }[parts.shift()] + ' : ' : '';
   const [verb, tense, person, gk] = parts;
   const f = formOf(verb, tense, person, { g: gk === 'f' ? 'f' : 'm' });
   if (!f) return '';

@@ -13,7 +13,7 @@ import {
   conjugate, formOf, groupOf, isEtreVerb, isPlainForm, pastParticiple, agree, stemEnding, paradigm, TENSES, PERSONS, TENSE_LABEL, VERBS
 } from '../js/content/fr/verbs.js';
 
-const KINDS = ['forme', 'terminaison', 'temps', 'accord', 'sujet', 'participe'];
+const KINDS = ['forme', 'terminaison', 'temps', 'accord', 'sujet', 'participe', 'infinitif', 'auxiliaire', 'marque'];
 const IRREG8 = ['faire', 'aller', 'dire', 'venir', 'pouvoir', 'voir', 'vouloir', 'prendre'];
 const DERIVED = ['apprendre', 'comprendre', 'devenir', 'revenir'];
 const HORS_PROGRAMME = ['mettre', 'savoir', 'devoir', 'lire', 'écrire', 'courir', 'dormir', 'tenir'];
@@ -128,6 +128,28 @@ function checkItem(it, A, ctx = '') {
       assert.equal(d.cue, null, where + ' le temps ne doit pas être affiché');
       break;
     }
+    case 'infinitif': case 'auxiliaire': case 'marque': {
+      const [a, b] = d.sentence.underline, vals2 = vals.filter(x => x !== it.answer), r = conjugate(verb, d.tense, d.person, { g });
+      assert.equal(full.slice(a, b), form, where + ' verbe repéré');
+      assert.equal(!!d.sentence.nu, it.kind === 'auxiliaire', where + ' souligné, sauf quand il faut le chercher');
+      if (it.kind === 'infinitif') {
+        assert.equal(it.answer, verb, where);
+        for (const x of vals2) assert.ok(/(er|ir|re|oir)$/.test(x) && !(VERBS.includes(x) && paradigm(x).has(form)), where + ' autre réponse possible : ' + x);
+        if (r.aux && verb !== r.auxVerb) assert.ok(vals.includes(r.auxVerb), where + ' le piège de l’auxiliaire');
+      } else if (it.kind === 'auxiliaire') {
+        assert.ok(COMPOUND(d.tense) && vals.includes(r.aux) && vals.includes(r.participle), where);
+        assert.equal(it.answer, /auxiliaire/.test(it.prompt) ? r.aux : r.participle, where);
+        for (const x of vals) assert.ok(full.split(/[ .,?!:;’\u00a0\u202f]+/).includes(x), where + ' mot absent de la phrase : ' + x);
+      } else {
+        const [radical, t, p] = d.morceaux;
+        assert.equal(radical + t + p, form, where + ' découpage');
+        assert.equal(t, d.tense === 'futur' ? 'r' : /^[12]p$/.test(d.person) ? 'i' : 'ai', where);
+        assert.equal(p, { '1s': d.tense === 'futur' ? 'ai' : 's', '2s': d.tense === 'futur' ? 'as' : 's', '3s': d.tense === 'futur' ? 'a' : 't', '1p': 'ons', '2p': 'ez', '3p': d.tense === 'futur' ? 'ont' : 'ent' }[d.person], where);
+        assert.equal(it.answer, /le temps/.test(it.prompt) ? `-${t}-` : `-${p}`, where);
+      }
+      assert.ok(it.explain.includes(it.answer), where + ' : ' + it.explain);
+      break;
+    }
     case 'sujet': {
       assert.equal(d.form, form, where);
       assert.equal(full, d.sentence.before + it.choices.find(c => c.value === it.answer).label + d.sentence.after, where);
@@ -195,6 +217,8 @@ function checkBounds(it, A) {
   }
   if (it.kind === 'participe') assert.ok(A >= 3, where);
   if (it.kind === 'temps') assert.ok(A >= 1.8, where);
+  if (it.kind === 'auxiliaire' || it.kind === 'marque') assert.ok(A >= 3.2, where);
+  if (it.kind === 'marque') assert.ok(groupOf(v) === 1 || groupOf(v) === 2 || A >= 4, where + ' radical irrégulier : CM2');
   if (it.kind === 'terminaison' && groupOf(v) !== 1) assert.ok(A >= 2, where);
   if (['cdn', 'multi'].includes(s)) assert.ok(A >= 3, where);
   if (s === 'pre') assert.ok(A >= 2, where);
@@ -272,7 +296,7 @@ test('conjug : ≥ 200 clés distinctes par palier (CP : les 12 clés possibles)
   process.env.CONJUG_VERBOSE && console.log(lines.join('\n'));
   /* tous les sous-types apparaissent dès leur palier */
   for (const k of ['forme', 'sujet']) assert.ok(BY_TIER.CP.kinds[k] > 0, 'CP ' + k);
-  for (const k of ['forme', 'sujet', 'accord', 'terminaison', 'temps']) assert.ok(BY_TIER.CE1.kinds[k] > 0, 'CE1 ' + k);
+  for (const k of ['forme', 'sujet', 'accord', 'terminaison', 'temps', 'infinitif']) assert.ok(BY_TIER.CE1.kinds[k] > 0, 'CE1 ' + k);
   for (const k of KINDS) for (const tier of ['CM1', 'CM2', 'CM2+']) assert.ok(BY_TIER[tier].kinds[k] > 0, tier + ' ' + k);
 });
 
@@ -355,12 +379,12 @@ test('conjug : fromKey reproduit un item de même clé', () => {
     if (it.leitner || it.kind === 'forme' || it.kind === 'temps' || (it.kind === 'participe' && it.data.cod)) keys.set(it.key, A);
   }
   assert.ok(keys.size > 300, 'clés à rejouer : ' + keys.size);
-  let n = 0, fam = { forme: 0, temps: 0, cod: 0 };
+  let n = 0, fam = { forme: 0, temps: 0, cod: 0, infinitif: 0, auxiliaire: 0, marque: 0 };
   for (const [key, A] of keys) {
     const it = G.fromKey(key, A, makeRng('rejoue' + key));
     assert.ok(it, 'fromKey ' + key);
     assert.equal(it.key, key);
-    const fa = key.includes(':cod|') ? 'cod' : key.includes(':temps|') ? 'temps' : 'forme';
+    const fa = key.includes(':cod|') ? 'cod' : (/:(temps|infinitif|auxiliaire|marque)\|/.exec(key) || [0, 'forme'])[1];
     assert.equal(it.kind, fa === 'cod' ? 'participe' : fa, key);
     fam[fa]++;
     checkItem(it, Math.max(A, it.A), 'fromKey');
@@ -368,7 +392,7 @@ test('conjug : fromKey reproduit un item de même clé', () => {
     assert.deepEqual(G.fromKey(key, A, makeRng('rejoue' + key)), it);
     n++;
   }
-  assert.ok(fam.forme > 100 && fam.temps > 50 && fam.cod > 10, JSON.stringify(fam));
+  assert.ok(fam.forme > 100 && fam.temps > 50 && fam.cod > 10 && fam.infinitif > 15 && fam.marque > 5 && fam.auxiliaire > 3, JSON.stringify(fam));
   /* toutes les clés de participe avec avoir (banque COD complète) */
   let nCod = 0;
   for (const c of G._internals.COD) for (const t of ['passe_compose', 'plus_que_parfait']) {
@@ -385,7 +409,7 @@ test('conjug : fromKey reproduit un item de même clé', () => {
   for (const k of ['', 'ma.faits:7x8', 'fr.conjug:', 'fr.conjug:chanter|present', 'fr.conjug:chanter|conditionnel|1s',
     'fr.conjug:mettre|present|1s', 'fr.conjug:aller|passe_compose|1s|f', 'fr.conjug:aller|passe_compose|3s',
     'fr.conjug:chanter|present|3s|f', 'fr.conjug:partir|present|3s', 'fr.conjug:cod|chanter|passe_compose|fp',
-    'fr.conjug:cod|ramasser|present|fp', 'fr.conjug:temps|zzz|present|1s']) {
+    'fr.conjug:cod|ramasser|present|fp', 'fr.conjug:temps|zzz|present|1s', 'fr.conjug:auxiliaire|chanter|futur|3p', 'fr.conjug:marque|chanter|present|3p']) {
     assert.equal(G.fromKey(k, 3, makeRng('x')), null, 'clé invalide : ' + k);
   }
   /* exemple du contrat */

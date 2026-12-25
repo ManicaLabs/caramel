@@ -5,7 +5,7 @@ import { gen } from '../js/content/fr/conjug.js';
 import { TENSE_AT } from '../js/content/fr/verbs.js';
 import { makeRng } from '../js/core/rng.js';
 
-const KINDS = ['forme', 'terminaison', 'temps', 'accord', 'sujet', 'participe'];
+const KINDS = ['forme', 'terminaison', 'temps', 'accord', 'sujet', 'participe', 'infinitif', 'auxiliaire', 'marque'], ENTIERE = ['temps', 'infinitif', 'auxiliaire', 'marque'];
 /* échantillon : tous les sous-types sur toute l'échelle A (remédiation CP → fin de CM2) */
 function sample(n = 1500, seed = 2026) {
   const rng = makeRng(seed);
@@ -34,7 +34,7 @@ test('tempo : 72 bpm, + 4 par réussite de suite, plafond 112', () => {
   assert.equal(Math.round(L.beatMs(0)), 833);
 });
 
-test('échantillon : les 6 sous-types sont couverts', () => {
+test('échantillon : les 9 sous-types sont couverts', () => {
   const seen = new Set(ITEMS.map(it => it.kind));
   for (const k of KINDS) assert.ok(seen.has(k), 'sous-type absent : ' + k);
 });
@@ -46,8 +46,9 @@ test('phrase : les morceaux (trou rempli par la bonne réponse) redonnent exacte
     assert.equal(L.sentenceText(m, m.slotText), fullOf(it), it.key);
     const mids = m.parts.filter(p => p.kind !== 'text');
     assert.equal(mids.length, 1, 'un seul trou ou verbe : ' + it.key);
-    if (it.kind === 'temps') {
+    if (ENTIERE.includes(it.kind)) {
       assert.equal(m.mode, 'underline');
+      assert.equal(m.nu, it.kind === 'auxiliaire', it.key);
       assert.equal(mids[0].kind, 'verb');
       assert.equal(mids[0].text, it.data.form, it.key);
       const [a, b] = it.data.sentence.underline;
@@ -102,7 +103,7 @@ test('choix : 4 choix, une seule bonne réponse, le trou est assez large pour ch
     assert.equal(ch.filter(c => L.isRight(it, c.value)).length, 1, it.key);
     const m = L.sentenceModel(it);
     const right = ch.find(c => L.isRight(it, c.value));
-    if (it.kind === 'temps') assert.equal(right.fill, '');
+    if (ENTIERE.includes(it.kind)) assert.equal(right.fill, '');
     else {
       assert.equal(right.fill, m.slotText, it.key);
       assert.ok(L.slotLen(it) >= Math.max(...ch.map(c => c.fill.length)));
@@ -118,7 +119,7 @@ test('consigne : l’étiquette du temps est isolée, jamais pour « temps »', 
     assert.equal(parts.map(p => p.text ?? p.tense).join(''), it.prompt, it.key);
     const tags = L.tagsFor(it);
     const label = TENSE_AT[it.data.tense];
-    if (it.kind === 'temps') {
+    if (ENTIERE.includes(it.kind)) {
       assert.ok(!parts.some(p => p.tense));
       assert.equal(tags.tense, null);
       assert.equal(tags.verb, null);
@@ -135,7 +136,8 @@ test('consigne : l’étiquette du temps est isolée, jamais pour « temps »', 
 
 test('mise en valeur sur le temps fort', () => {
   assert.equal(L.emphasisTarget({ kind: 'sujet' }), 'slot');
-  assert.equal(L.emphasisTarget({ kind: 'temps' }), 'verb');
+  for (const k of ['temps', 'infinitif', 'marque']) assert.equal(L.emphasisTarget({ kind: k }), 'verb');
+  assert.equal(L.emphasisTarget({ kind: 'auxiliaire' }), 'none', 'l’enfant cherche le verbe');
   assert.equal(L.emphasisTarget({ kind: 'accord' }, false), 'slot');
   assert.equal(L.emphasisTarget({ kind: 'accord' }, true), 'subject');
   for (const k of ['forme', 'terminaison', 'participe']) assert.equal(L.emphasisTarget({ kind: k }), 'subject');

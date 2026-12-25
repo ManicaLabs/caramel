@@ -832,7 +832,7 @@ function renderConjug(item, card, zone, done) {
   const sentence = h('p', { class: 'bt-sentence read' });
   for (const part of model.parts) {
     if (part.kind === 'text') sentence.appendChild(document.createTextNode(part.text));
-    else if (part.kind === 'verb') sentence.appendChild(h('u', { class: 'bt-verb' }, part.text));
+    else if (part.kind === 'verb') sentence.appendChild(model.nu ? document.createTextNode(part.text) : h('u', { class: 'bt-verb' }, part.text));
     else {
       if (part.stem) sentence.appendChild(document.createTextNode(part.stem));
       sentence.appendChild(slot);

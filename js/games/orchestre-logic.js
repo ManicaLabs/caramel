@@ -23,11 +23,14 @@ export function tempoFor(streak) {
 /* durée d'un temps en millisecondes */
 export function beatMs(bpm) { return 60000 / clamp(+bpm || TEMPO.start, 20, 300); }
 
+/* questions sur le verbe d'une phrase complète : pas de trou (v2.26 : infinitif, auxiliaire, marque) */
+const ENTIERE = /^(temps|infinitif|auxiliaire|marque)$/;
+
 /* ---------- phrase ---------- */
 /* texte posé dans le trou pour un choix : terminaison sans tiret, sujet avec sa majuscule éventuelle */
 export function fillFor(item, choice) {
   if (!item || !choice) return '';
-  if (item.kind === 'temps') return '';
+  if (ENTIERE.test(item.kind)) return '';
   if (item.kind === 'sujet') return String(choice.label ?? choice.value ?? '');
   return String(choice.value ?? '');
 }
@@ -62,7 +65,8 @@ function validSpan(span, len) {
 /* modèle de la phrase :
    { mode, parts, full, slotText, stem }
      mode = 'slot' (forme, accord, participe) | 'ending' (terminaison : radical + tuile) |
-            'subject' (sujet : le trou est le sujet) | 'underline' (temps : verbe souligné, pas de trou)
+            'subject' (sujet : le trou est le sujet) | 'underline' (phrase complète : verbe souligné, pas de trou ;
+            nu : le verbe n'est pas souligné, l'enfant le cherche)
      parts = [{ kind: 'text', text, subject } | { kind: 'slot', stem, subject } | { kind: 'verb', text, subject }]
      full = phrase complète (trou rempli par la bonne réponse) ; la concaténation des morceaux (trou rempli)
      redonne exactement full. */
@@ -71,13 +75,13 @@ export function sentenceModel(item) {
   const s = d.sentence || {};
   const before = String(s.before ?? ''), after = String(s.after ?? '');
   let mode = 'slot', stem = '', slotText = '';
-  if (item && item.kind === 'temps') {
+  if (item && ENTIERE.test(item.kind)) {
     mode = 'underline';
     const text = typeof s.text === 'string' ? s.text : before + String(d.form ?? '') + after;
     const u = validSpan(s.underline, text.length);
     const a = u ? u[0] : before.length;
     const b = u ? u[1] : before.length + String(d.form ?? '').length;
-    return split(text, a, b, 'verb', d.subjectSpan, { mode, stem, slotText: text.slice(a, b) });
+    return Object.assign(split(text, a, b, 'verb', d.subjectSpan, { mode, stem, slotText: text.slice(a, b) }), { nu: !!s.nu });
   }
   if (item && item.kind === 'terminaison') { mode = 'ending'; stem = String(d.stem ?? ''); }
   else if (item && item.kind === 'sujet') mode = 'subject';
@@ -165,11 +169,12 @@ export function modelLine(item) {
 /* ce qui s'allume sur le temps fort :
    'subject' (le sujet, puis le trou au temps suivant : « sujet → terminaison »),
    'slot' (le trou : sujet à trouver, ou accord tant qu'aucun indice n'a été donné — repérer le sujet est
-   justement l'exercice), 'verb' (temps : le verbe souligné) */
+   justement l'exercice), 'verb' (le verbe souligné), 'none' (auxiliaire : l'enfant cherche le verbe) */
 export function emphasisTarget(item, hinted = false) {
   const k = item && item.kind;
   if (k === 'sujet') return 'slot';
-  if (k === 'temps') return 'verb';
+  if (k === 'auxiliaire') return 'none';
+  if (ENTIERE.test(k)) return 'verb';
   if (k === 'accord' && !hinted) return 'slot';
   return 'subject';
 }

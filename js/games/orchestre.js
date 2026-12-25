@@ -183,7 +183,7 @@ function createGame(root, ctx) {
     const said = item.prompt + (tags ? ' ' + frTypo(tags.charAt(0).toUpperCase() + tags.slice(1) + '.') : '')
       + (single ? ' ' + frTypo('Au singulier : ') + single : '')
       + ' ' + L.sentenceText(my.model, my.model.mode === 'underline' ? '' : '…');
-    const full = my.model.mode === 'underline' ? said + ' ' + frTypo('Verbe souligné : « ' + my.model.slotText + ' ».') : said;
+    const full = my.model.mode === 'underline' && !my.model.nu ? said + ' ' + frTypo('Verbe souligné : « ' + my.model.slotText + ' ».') : said;
     ctx.announce(full);
     /* petits lecteurs : la consigne et la phrase dites ; le temps d'écoute ne compte pas */
     const it = item;
@@ -215,7 +215,7 @@ function createGame(root, ctx) {
         if (p.subject) { const s = h('span', { class: 'orc-subj' }, p.text); my.subjEls.push(s); sentEl.append(s); }
         else sentEl.append(p.text);
       } else if (p.kind === 'verb') {
-        my.verbEl = h('span', { class: 'orc-verbu' + (p.subject ? ' orc-subj' : '') }, p.text);
+        my.verbEl = h('span', { class: (m.nu ? 'orc-verbe' : 'orc-verbu') + (p.subject ? ' orc-subj' : '') }, p.text);
         if (p.subject) my.subjEls.push(my.verbEl);
         sentEl.append(my.verbEl);
       } else {
@@ -395,7 +395,7 @@ function createGame(root, ctx) {
 
   /* ---------- trou rempli ---------- */
   function fillSlot(item, value, cls) {
-    if (!my.slotEl) { if (my.verbEl) my.verbEl.classList.add(cls); return; }   /* « temps » : le verbe souligné passe au vert */
+    if (!my.slotEl) { if (my.verbEl) my.verbEl.classList.add('orc-verbu', cls); return; }   /* phrase complète : le verbe passe au vert */
     const c = (item.choices || []).find(x => String(x.value) === String(value));
     my.slotIn.textContent = c ? L.fillFor(item, c) : String(value);
     my.slotEl.classList.add('is-filled', cls);

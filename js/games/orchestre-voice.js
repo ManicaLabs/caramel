@@ -8,7 +8,7 @@
    - terminaison : le mot entier que l'enfant dit, radical + terminaison (tuile « -ons » → « mangeons ») ;
    - temps : « présent », « le présent », « au présent »… « passé composé », « plus-que-parfait » ;
    - sujet : le pronom ou le groupe nominal (« vous », « ma cousine ») ;
-   - participe : le participe passé.
+   - participe : le participe passé ; infinitif : l'infinitif (v2.26 ; « auxiliaire » et « marque » : au doigt seulement).
    Chaque forme est entourée de la phrase (10 mots au plus de chaque côté du trou : « aujourd’hui nous mangeons une
    pomme » ; pour « temps », la phrase puis le temps) : ces mots entrent dans la grammaire de Vosk, qui sinon prendrait
    ceux que l'enfant lit avec sa réponse pour des choix (mesuré : « Aujourd’hui » entendu « oh je suis », le choix
@@ -113,7 +113,7 @@ const sayable = w => !VOICE_OOV.has(w);
    l'ordre (« à » pour « a » ; « les fermiers » demande « les » puis « fermiers ») ? */
 function phraseClash(item, bareWords) {
   const s = (item.data && item.data.sentence) || {};
-  const heard = [...wordsOf(s.before), ...wordsOf(s.after)].map(wordKey);
+  const heard = wordsOf(item.kind === 'infinitif' ? s.text : s.before + ' ' + s.after).map(wordKey);      /* « avez chanté » s'entend « chanter » */
   return bareWords.some(ws => {
     const need = ws.map(wordKey);
     let j = 0;
@@ -128,7 +128,7 @@ function bareOf(item, c) {
   if (k === 'temps') { const s = TENSE_SAY[c.value]; return s ? s[0] : ''; }
   return String(c.value ?? '');
 }
-const KINDS = new Set(['forme', 'accord', 'terminaison', 'temps', 'sujet', 'participe']);
+const KINDS = new Set(['forme', 'accord', 'terminaison', 'temps', 'sujet', 'participe', 'infinitif']);
 /* morceaux d'un item, avant le lexique : mots nus des choix, bout de phrase avant / après, « j’ » collé */
 function partsOf(item) {
   const list = item && Array.isArray(item.choices) ? item.choices : [];
@@ -136,7 +136,7 @@ function partsOf(item) {
   const bareWords = bares.map(b => wordsOf(b));
   let pre = [], post = [], elide = '';
   const s = (item.data && item.data.sentence) || {};
-  if (item.kind === 'temps') pre = wordsAfter(s.text);   /* la phrase lue, puis le temps dit */
+  if (item.kind === 'temps' || item.kind === 'infinitif') pre = wordsAfter(s.text);   /* la phrase lue, puis le temps ou l'infinitif dit */
   else {
     const b = wordsBefore(s.before);
     pre = b.words; elide = b.elide;

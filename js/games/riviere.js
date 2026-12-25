@@ -8,7 +8,7 @@ import { defineGame } from './exercice.js';
 import { aCocher, rangs, saute } from './scene.js';
 
 /* ce que dit l'étiquette de la bonne pierre, une fois trouvée */
-const ETIQUETTE = { verbe: 'verbe', sujet: 'sujet', cod: 'COD', coi: 'COI', objet: 'complément d’objet', circonstanciel: 'complément circonstanciel', attribut: 'attribut du sujet',
+const ETIQUETTE = { noyau: 'nom noyau', verbe: 'verbe', sujet: 'sujet', cod: 'COD', coi: 'COI', objet: 'complément d’objet', circonstanciel: 'complément circonstanciel', attribut: 'attribut du sujet',
   debut: 'peut passer au début', fin: 'peut passer à la fin' };
 export const etiquette = ({ kind, answer, data }) => (kind === 'fonction' ? answer : kind === 'pronom' ? 'pronom' : ETIQUETTE[data.cherche] || 'complément');
 
@@ -29,6 +29,13 @@ const scene = api => {
   const el = h('div', { class: 'ex-scene rv' }, loin,
     h('div', { class: 'rv-lit' }, h('div', { class: 'rv-fleurs', 'aria-hidden': 'true', html: NENUPHAR + NENUPHAR }), eau), pres);
   const pierres = () => [...eau.children];
+  /* « … » en tête d'une pierre : la place du mot à trouver */
+  const texte = g => { const t = F(g.t) + (g.p || ''); return t.startsWith('… ') ? h('span', null, h('span', { class: 'rv-trou', role: 'img', 'aria-label': 'mot à trouver' }), ' ' + t.slice(2)) : t; };
+  /* l'étiquette d'une petite pierre au bord de l'eau reste entière */
+  const etiquete = (p, t) => {
+    const s = p.appendChild(h('small', null, t)), a = s.getBoundingClientRect(), b = eau.getBoundingClientRect();
+    s.style.marginLeft = Math.max(b.left + 4 - a.left, Math.min(0, b.right - 4 - a.right)) + 'px';
+  };
   /* remettre dans l'ordre : une pierre vide par groupe, numérotée, puis le groupe posé */
   function pose({ item: { data }, placed }, k) {
     clear(eau).append(...placed.map((j, i) => (j === null ? h('span', { class: 'rv-pierre is-vide', 'data-case': '' }, String(i + 1))
@@ -44,7 +51,7 @@ const scene = api => {
       coche.vide();
       if (c.placed) pose(c);
       else c.item.data.tokens.forEach((g, i) => {
-        const t = F(g.t) + (g.p || '');
+        const t = texte(g);
         if (c.item.ui === 'geste') { eau.appendChild(coche.bouton(i, 'rv-pierre', t)); return; }
         eau.appendChild(c.item.ui === 'phrase' ? h('button', { type: 'button', class: 'rv-pierre', dataset: { rang: i }, on: { click: () => onSlot(i) } }, t)
           : h('span', { class: ['rv-pierre', g.on && 'is-on'] }, t));
@@ -54,7 +61,7 @@ const scene = api => {
         ctx.motion.enter(pet, { from: 'left', dur: 300 });
       }
     },
-    cols: c => (c.item.kind === 'fonction' && c.choices.length > 3 ? 2 : 0),
+    cols: c => (/^(fonction|nature)$/.test(c.item.kind) && c.choices.length > 3 ? 2 : c.item.kind === 'circ' || c.choices.some(x => x.value === 'mais') ? 3 : 0),
     fill: pose,
     valeur: c => (c.item.ui === 'geste' ? coche.valeur() : undefined),
     miss(c, i) { if (c.item.ui === 'geste') { coche.trie(eau, rangs(c.item.answer)); return; } const b = pierres()[i]; if (b) { b.classList.add('is-miss'); b.disabled = true; } },
@@ -65,10 +72,12 @@ const scene = api => {
         [...l, loin].forEach((p, i) => later(() => { if (!l.length || l[0].isConnected) saute(pet, p, reduced, 320, p === loin ? 8 : 24); }, i * 360));      /* rien si la question suivante est déjà là */
         return;
       }
+      /* la réponse change la phrase : le pronom passe devant le verbe, les deux idées sont reliées… (v2.26) */
+      if (c.item.data.apres) clear(eau).append(...c.item.data.apres.map(g => h('span', { class: ['rv-pierre', c.item.kind === 'lien' && 'is-phrase'] }, F(g.t) + (g.p || ''))));
       if (c.item.data.dit) {                                 /* l'étiquette de chaque pierre est dans la question */
         const l = Object.keys(c.item.data.dit);
         for (const p of pierres()) p.disabled = true;
-        for (const i of l) { const p = pierres()[i]; p.classList.remove('is-miss', 'is-on'); p.classList.add('is-right'); p.appendChild(h('small', null, c.item.data.dit[i])); }
+        for (const i of l) { const p = pierres()[i]; p.classList.remove('is-miss', 'is-on'); p.classList.add('is-right'); etiquete(p, c.item.data.dit[i]); }
         saute(pet, pierres()[l.at(-1)], reduced);
         return;
       }
@@ -77,7 +86,7 @@ const scene = api => {
       b.classList.remove('is-miss', 'is-on');
       b.classList.add('is-right');
       if (it.kind === 'pronom') b.textContent = (i ? it.answer : capFirst(it.answer)) + (it.data.tokens[i].p || '');
-      b.appendChild(h('small', null, etiquette(it)));
+      etiquete(b, etiquette(it));
       saute(pet, b, reduced);
     },
     leave() { if (loin.contains(pet)) return 0; ctx.audio.whoosh(); saute(pet, loin, reduced, 420, 8); return 440; }

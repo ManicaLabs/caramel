@@ -253,6 +253,29 @@ const BANQUE = `
 48 S.ms[Le/d chat/n] V[bondit/v:bondir] -[et/c] S.fs[la/d souris/n] V[file/v:filer], -[car/c] S.ms[le/d chien/n] V[aboie/v:aboyer].
 48 S.ms[Le/d vent/n] V[se/o lève/v:lever] -[et/c] S.mp[les/d marins/n] V[rentrent/v:rentrer], -[car/c] S.ms[l’/d orage/n] V[approche/v:approcher].
 48 -[Quand/u] S.ms[le/d soleil/n] V[se/o couche/v:coucher], S.fp[les/d étoiles/n] V[brillent/v:briller] -[et/c] S.fs[la/d chouette/n] V[chasse/v:chasser].
+30 S.fs[La/d lanterne/n des/k bergers/n] V[éclaire/v:éclairer] O[le/d sentier/n].
+32 S.fp[Les/d cloches/n de/r l’/d église/n] V[sonnent/v:sonner] T[le/d dimanche/n].
+32 S.ms[Le/d toit/n des/k maisons/n] V[brille/v:briller] T[après/r la/d pluie/n].
+32 S.fp[Les/d traces/n du/k loup/n] V[traversent/v:traverser] O[la/d clairière/n].
+34 S.fs[La/d porte/n des/k écuries/n] V[grince/v:grincer] T[la/d nuit/n].
+34 S.mp[Les/d petits/n de/r la/d renarde/n] V[jouent/v:jouer] L[devant/r le/d terrier/n].
+34 S.fs[La/d crinière/n des/k poneys/n] V[cache/v:cacher] O[leurs/d yeux/n].
+36 S.ms[Le/d bruit/n des/k vagues/n] V[réveille/v:réveiller] O[les/d campeurs/n].
+36 S.mp[Les/d marins/n du/k navire/n] V[chantent/v:chanter] L[sur/r le/d pont/n].
+36 S.ms[Le/d petit/a chien/n des/k voisins/n] V[aboie/v:aboyer] T[chaque/d matin/n].
+42 S.fs[La/d rivière/n] V[déborde/v:déborder] W[à_cause_des/x orages/n].
+42 W[À_cause_de/x la/d neige/n], S.mp[les/d trains/n] V[roulent/v:rouler] M[lentement/b].
+42 W[Grâce_au/x soleil/n], S.fp[les/d fraises/n] V[mûrissent/v:mûrir] M[vite/b].
+42 W[À_cause_du/x bruit/n], S.mp[les/d oiseaux/n] V[quittent/v:quitter] O[le/d jardin/n].
+42 S.mp[Les/d joueurs/n] V[sautent/v:sauter] W[de/r joie/n].
+42 W[Par/r habitude/n], S.ms[le/d chat/n] V[dort/v:dormir] L[sur/r mon/d lit/n].
+44 S.fs[La/d chèvre/n] V[recule/v:reculer] W[à_cause_du/x loup/n].
+44 S.fs[La/d voiture/n] V[glisse/v:glisser] W[à_cause_du/x verglas/n].
+44 S.mp[Les/d pêcheurs/n] V[rentrent/v:rentrer] W[à_cause_de/x la/d tempête/n].
+44 W[Par/r prudence/n], S.mp[les/d grimpeurs/n] V[vérifient/v:vérifier] O[leurs/d cordes/n].
+44 W[À_cause_de/x la/d panne/n], S.fs[la/d classe/n] V[travaille/v:travailler] L[dans/r le/d couloir/n].
+46 S.ms[Le/d chiot/n] V[hurla/v:hurler] W[de/r peur/n].
+46 W[À_cause_de/x la/d sécheresse/n], S.ms[le/d fermier/n] V[arrosa/v:arroser] O[ses/d légumes/n] T[chaque/d soir/n].
 `;
 
 /* jetons { t, p? } → phrase : une espace entre deux jetons, sauf après une apostrophe ou un trait d'union */
