@@ -171,7 +171,13 @@ m[oins] | Cinq, c’est ~ que six. | on écrit o, i, n, et un « s » qui se tai
 quan[d] | Je ris ~ tu me chatouilles. | il commence par « qu » et finit par « d »
 co[mm]en[t] | Dis-moi ~ tu fais ! | deux « m », et un « t » qu’on n’entend pas
 co[m]b[ien] | Devine ~ j’ai de billes ! | un « m » devant le « b », et la fin s’écrit i, e, n
-pour[qu]oi | Dis-moi ~ tu ris ! | deux petits mots collés, « pour » et « quoi »`,
+pour[qu]oi | Dis-moi ~ tu ris ! | deux petits mots collés, « pour » et « quoi »
+tro[p] | Cette soupe est ~ chaude. | il finit par un « p » qu’on n’entend pas
+pui[s] | On goûte, ~ on joue dehors. | il finit par un « s » qu’on n’entend pas
+don[c] | Il pleut, ~ je reste ici. | il finit par un « c »
+ver[s] | Le chien court ~ moi. | il finit par un « s » qu’on n’entend pas
+[en]tre | Le chat dort ~ deux coussins. | le début s’écrit e, n
+c[on]tre | Pose l’échelle ~ le mur. | le début s’écrit c, o, n`,
   doubles1: `
 ba[ll]e | Le chien rapporte la ~. | il y a deux « l »
 be[ll]e | Cette coccinelle est ~. | il y a deux « l »
@@ -253,6 +259,12 @@ fi[l]s | La lionne lèche son ~. | un « l » se tait au milieu | c
 tr[an][qu]i[ll]e | Le lac est ~ ce matin. | le son « k » s’écrit « qu », et il y a deux « l » | k e
 p[oê]le | Les crêpes sautent dans la ~. | on entend « oi », mais on écrit « o » puis « ê » | i a`,
   invar2: `
+de[ss]u[s] | Cette chaise est solide, monte ~ ! | deux « s » au milieu, et un « s » qui se tait | c
+de[ss]ou[s] | Soulève la pierre : un crabe se cache ~. | deux « s » au milieu, et un « s » qui se tait | c
+[ai][ll]eur[s] | Il y a trop de bruit, allons ~. | le début s’écrit a, i, puis deux « l », et un « s » se tait | y
+mieu[x] | Ce matin, le poulain va ~. | il finit par un « x » qui se tait | s
+plu[s]ieur[s] | Ma cousine a ~ poissons rouges. | un « s » pour le son « z », et un « s » qui se tait | z
+pourt[ant] | Il fait froid, ~ le soleil brille. | la fin s’écrit a, n, t | e m
 b[eau]cou[p] | Les fourmis travaillent ~. | deux petits mots collés, « beau » et « coup » | t
 m[ain]ten[ant] | Il faut partir ~. | on écrit « main », et la fin s’écrit a, n, t | e d
 p[en]d[ant] | Le loir dort ~ tout l’hiver. | le premier son « an » s’écrit e, n, le deuxième a, n, et le « t » se tait | s
@@ -318,6 +330,7 @@ a[nn]ée | La Terre met une ~ à tourner autour du Soleil. | deux « n », et la
 perso[nn]e | Il n’y a ~ dans la cabane. | il y a deux « n » | s
 co[ll]ine | Le moulin est en haut de la ~. | il y a deux « l » | n`,
   invar3: `
+d[è]s | Nous partirons ~ que le jour se lève. | un accent grave, et un « s » qui se tait | é e
 [c]ep[en]d[ant] | Il fait froid ; ~, le soleil brille. | deux petits mots collés, « ce » et « pendant » | s
 lors[que] | Les hiboux sortent ~ la nuit tombe. | deux petits mots collés, « lors » et « que » | k
 puis[que] | Restons à l’abri, ~ l’orage approche. | deux petits mots collés, « puis » et « que » | k
@@ -354,6 +367,14 @@ nua[ge]u[x] | Le ciel reste ~ toute la journée. | il garde le « e » de « nua
 l[en]tem[ent] | Le paresseux grimpe ~ à l’arbre. | il vient de « lente », avec « ment » à la fin | a
 g[en]tim[ent] | La vétérinaire parle ~ au chaton. | il vient de « gentil », avec « ment » à la fin | a j
 prud[emm]ent | Le renard s’avance ~ vers la route. | on entend « a », mais on écrit « emm », car il vient de « prudent » | a
+rarem[ent] | Le panda roux descend ~ de son arbre. | il vient de « rare », avec « ment » à la fin | a
+dou[c]em[ent] | La neige tombe ~ sur le village. | il vient de « douce », avec « ment » à la fin | s a
+vr[ai]m[ent] | Cette cascade est ~ haute. | il vient de « vrai », avec « ment » à la fin | a è
+polim[ent] | Elle demande ~ son chemin. | il vient de « poli », avec « ment » à la fin | a
+réc[emm]ent | Un faon est né ~ dans le parc. | on entend « a », mais on écrit « emm », car il vient de « récent » | a
+pati[emm]ent | Le héron attend ~ un poisson. | on entend « a », mais on écrit « emm », car il vient de « patient » | a
+méch[amm]ent | Le loup du conte ricane ~. | on écrit « amm », car il vient de « méchant » | e
+bruy[amm]ent | Les oies crient ~ dans la cour. | on écrit « amm », car il vient de « bruyant » | e i
 jardin[age] | Mamie adore le ~. | il vient de « jardin », avec « age » à la fin | j
 vo[y]age | Les cigognes partent pour un long ~. | un « y » au milieu, et « age » à la fin | i j
 ne[tt]o[y]age | Le grand ~ de la plage a lieu dimanche. | deux « t », un « y », et « age » à la fin | i è`,

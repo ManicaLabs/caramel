@@ -13,7 +13,7 @@
      envol, dicte (tuiles) : data { mot, tuiles, fort, phrase, img } ; fort = rangs des lettres où l'on hésite, à montrer pendant le regard
                      puis à la fin. dicte : le mot n'est pas montré, il est dit ; écarté sans voix (opts.muet), où il devient un envol.
      trou (choix) : data { mot, trou: [début, fin[, phrase, img } ; les choix sont des lettres, jamais un mot.
-     homophone (choix) : data { phrase } ; toutes les formes proposées existent.
+     homophone (choix) : data { phrase } ; toutes les formes proposées existent. Petits mots (pareil.*) ou mots de sens différent (sens.*).
      phrase = { before, after }, le mot manque entre les deux ('' et '' : pas de phrase, il y a un dessin) ; img = dessin, CP et CE1.
    opts : avoid, kind, notion, locked, muet (voir moteur, maths/nombres.js). */
 
@@ -22,13 +22,14 @@ import { moteur, qcm } from '../maths/nombres.js';
 import * as dictee from './dictee.js';
 import { MOTS } from './mots-1.js';
 import { PAREILS, TROUS } from './mots-2.js';
+import { JUMEAUX } from './mots-3.js';
 import { MOT } from './sons.js';
 
 export const axis = 'fr.ortho';
 export const KINDS = Object.freeze(['envol', 'dicte', 'trou', 'homophone']);
 
 /* ================= CALENDRIER DES NOTIONS ================= */
-/* mots.<groupe de MOTS>, trou.<groupe de TROUS>, pareil.<groupe de PAREILS> : arrivée, famille, source, note */
+/* mots.<groupe de MOTS>, trou.<groupe de TROUS>, pareil.<groupe de PAREILS>, sens.<groupe de JUMEAUX> : arrivée, famille, source, note */
 const DATES = {
   'mots.simples':  ['CP-P1', 'courts', 'bo', 'mots réguliers « fréquents et transparents » en fin de période 1'],
   'trou.lettres':  ['CP-P1', 'courts', 'bo', 'une lettre, un son : confusions de lettres et de sons voisins'],
@@ -63,18 +64,21 @@ const DATES = {
   'pareil.ce':     ['CM1-P1', 'ce', 'courant', 'ce, se (attendu de fin de CM2)'],
   'mots.invar3':   ['CM1-P2', 'invariables', '2019', 'nouveaux mots invariables'],
   'trou.doubles':  ['CM1-P2', 'doubles', 'annee', 'consonne simple ou double'],
+  'sens.courants': ['CM1-P2', 'jumeaux', 'annee', 'homonymes (CM) : mer, mère, maire'],
   'pareil.ces':    ['CM1-P2', 'ces', 'courant', 'ces, ses'],
   'mots.suffixes': ['CM1-P3', 'familles', 'annee', 'formation des mots : -tion, -ment, -eux, -age'],
   'trou.tion':     ['CM1-P3', 'tion', 'annee', '-tion, -ssion, -sion'],
   'pareil.la':     ['CM1-P4', 'la', 'courant', 'la, là, l’a'],
   'mots.grecs':    ['CM1-P4', 'grecs', '2019', 'ph, th, ch, y'],
   'pareil.cest':   ['CM1-P5', 'cest', 'courant', 'c’est, s’est (attendu de fin de CM2)'],
+  'sens.noms':     ['CM1-P5', 'jumeaux', 'annee', 'cour, cours, court'],
   'mots.muettes2': ['CM2-P1', 'muettes', 'annee', 'consonnes muettes, h muet'],
   'trou.finales':  ['CM2-P1', 'finales', 'annee', 'noms en -é, -ée, -er'],
   'pareil.leur':   ['CM2-P1', 'leur', 'courant', 'leur, leurs'],
   'mots.finales':  ['CM2-P2', 'finales', 'annee', '-ée, -té, -oir, -oire, -ueil'],
   'trou.oir':      ['CM2-P2', 'finales', 'annee', 'noms en -oir, -oire'],
   'pareil.peu':    ['CM2-P2', 'peu', 'courant', 'peu, peut, peux'],
+  'sens.fins':     ['CM2-P2', 'jumeaux', 'annee', 'cane, canne ; plutôt, plus tôt'],
   'mots.savants':  ['CM2-P3', 'grecs', '2019', 'étymologie : aqua, hémi, sc, -um'],
   'pareil.sans':   ['CM2-P3', 'sans', 'courant', 'sans, s’en, sent, cent'],
   'mots.pieges':   ['CM2-P4', 'irreguliers', 'annee', 'mots fréquents où l’on hésite'],
@@ -102,6 +106,7 @@ export const FAMILIES = Object.freeze(Object.fromEntries(Object.entries({
   tion:        { child: 'les mots en « tion » et en « ssion »', adult: 'Mots en -tion, -ssion, -sion', icon: '➕' },
   grecs:       { child: 'les mots venus du grec et du latin', adult: 'Mots venus du grec et du latin : ph, th, ch, y, sc', icon: '🏛️' },
   finales:     { child: 'les fins de mots, comme « ée » et « oir »', adult: 'Fins de mots : -é, -ée, -er, -oir, -oire', icon: '🏁' },
+  jumeaux:     { child: 'les mots qui se disent pareil, comme « mer » et « mère »', adult: 'Mots qui se disent pareil : mer, mère, maire', icon: '🌊' },
   a: pareils('a', 'à'), et: pareils('et', 'est'), on: pareils('on', 'ont'), son: pareils('son', 'sont'), ou: pareils('ou', 'où'),
   ce: pareils('ce', 'se'), ces: pareils('ces', 'ses'), cest: pareils('c’est', 's’est'), la: pareils('la', 'là', 'l’a'),
   leur: pareils('leur', 'leurs'), peu: pareils('peu', 'peut', 'peux'), sans: pareils('sans', 's’en', 'sent'), quel: pareils('quelle', 'qu’elle')
@@ -258,10 +263,28 @@ const pareil = g => ({
   }
 });
 
+/* ================= MOTS DE SENS DIFFÉRENT ================= */
+export const JUMEAUX_LUS = Object.fromEntries(Object.entries(JUMEAUX).map(([g, t]) => [g, t.trim().split('\n\n').flatMap(bloc => {
+  const famille = lignes(bloc).map(([forme, sens, ...phrases]) => ({ forme, sens, phrases }));
+  return famille.flatMap(({ forme, sens, phrases }, k) => phrases.map((phrase, i) => ({ id: `${cle(famille[0].forme)}:${g}${k}${i}`, forme, sens, phrase, famille })));
+})]));
+const jumeau = g => ({
+  kind: 'homophone', notions: ['sens.' + g], w: 1.2,
+  make({ rng }) {
+    const x = rng.pick(JUMEAUX_LUS[g]), prompt = 'Que faut-il écrire dans la phrase ?', c = v => ({ value: v, label: v }), dire = m => `« ${m.forme} » : ${m.sens}.`;
+    const autres = x.famille.filter(m => m.forme !== x.forme);
+    return {
+      id: x.id, ui: 'choix', prompt, say: [prompt, dit(complete(x.phrase, x.forme))], answer: x.forme, choices: qcm(rng, c(x.forme), autres.map(m => c(m.forme))), nommer: false,
+      hint: `Ces mots se disent pareil. Lequel a ce sens : ${x.sens} ?`, explain: autres.map(dire).reduce((t, d) => (t.length + d.length < 158 ? t + ' ' + d : t), dire(x)),
+      data: { phrase: phraseDe(x.phrase) }
+    };
+  }
+});
+
 /* ================= TIRAGE ================= */
 const tirer = moteur(axis, NOTIONS, [
   ...Object.keys(MOTS).flatMap(g => (g === 'simples' ? [ecrire(g)] : [ecrire(g), ecrire(g, true)])),      /* pas de dictée avant la période 2 du CP */
-  ...Object.keys(TROUS).map(trou), ...Object.keys(PAREILS).map(pareil)
+  ...Object.keys(TROUS).map(trou), ...Object.keys(PAREILS).map(pareil), ...Object.keys(JUMEAUX).map(jumeau)
 ]);
 export function gen(A, rng, opts) {
   const o = opts || {};

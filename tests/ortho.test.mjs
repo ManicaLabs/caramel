@@ -10,12 +10,13 @@ import { FAM_RE, LAG, atLevel } from '../js/content/calendar.js';
 import * as dictee from '../js/content/fr/dictee.js';
 import { MOTS } from '../js/content/fr/mots-1.js';
 import { PAREILS, TROUS } from '../js/content/fr/mots-2.js';
-import { axis, gen, CALENDAR, FAMILIES, KINDS, MOTS_LUS, NOTIONS, PAREILS_LUS, TROUS_LUS } from '../js/content/fr/ortho.js';
+import { JUMEAUX } from '../js/content/fr/mots-3.js';
+import { axis, gen, CALENDAR, FAMILIES, JUMEAUX_LUS, KINDS, MOTS_LUS, NOTIONS, PAREILS_LUS, TROUS_LUS } from '../js/content/fr/ortho.js';
 
 const SRC = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const ids = Object.keys(NOTIONS), date = id => atLevel(NOTIONS[id].at);
-const DE = { mots: 'envol', trou: 'trou', pareil: 'homophone' };
-const LUS = { mots: MOTS_LUS, trou: TROUS_LUS, pareil: PAREILS_LUS };
+const DE = { mots: 'envol', trou: 'trou', pareil: 'homophone', sens: 'homophone' };
+const LUS = { mots: MOTS_LUS, trou: TROUS_LUS, pareil: PAREILS_LUS, sens: JUMEAUX_LUS };
 const banque = id => { const [q, g] = id.split(':')[1].split('.'); return LUS[q][g]; };
 /* toutes les questions de la banque : chaque notion tirée jusqu'à épuisement (200 essais au plus) */
 const TOUT = ids.flatMap(id => {
@@ -50,7 +51,7 @@ test('contrat, calendrier, poids : chaque ligne de la banque donne une question'
   }
   assert.equal(new Set(Object.values(NOTIONS).map(n => n.fam)).size, Object.keys(FAMILIES).length, 'aucune famille vide');
   assert.equal(CALENDAR.notions, NOTIONS);
-  for (const f of ['ortho', 'mots-1', 'mots-2']) assert.ok(statSync(new URL(`../js/content/fr/${f}.js`, import.meta.url)).size <= 60000, f);
+  for (const f of ['ortho', 'mots-1', 'mots-2', 'mots-3']) assert.ok(statSync(new URL(`../js/content/fr/${f}.js`, import.meta.url)).size <= 60000, f);
 });
 
 test('quantité : 60 mots, 40 trous et 40 phrases au moins par classe', () => {
@@ -144,12 +145,29 @@ const RESOUT = {
 };
 test('petits mots pareils : une seule forme convient, retrouvée par les mots voisins ; toutes les formes existent', () => {
   for (const it of TOUT) {
-    if (it.kind !== 'homophone') continue;
+    if (!/:pareil\./.test(it.notion)) continue;
     const g = it.notion.split('.').at(-1), av = plat(it.data.phrase.before).trim(), ap = (/^[-,?!. ]*([\p{L}’]+)/u.exec(plat(it.data.phrase.after)) || [])[1] || '';
     assert.equal(RESOUT[g](av, ap, phrase(it, '~')), it.answer, phrase(it, '~'));
     const v = it.choices.map(c => c.value), formes = Object.values(PAREILS).flatMap(Object.keys);
     assert.ok(v.length >= 2 && v.length <= 4 && new Set(v).size === v.length && v.includes(it.answer), it.key);
     assert.ok(v.every(x => formes.includes(x)), it.key);
+    assert.ok(it.data.phrase.before, 'jamais en début de phrase (majuscule) : ' + it.key);
+  }
+});
+
+test('mots de sens différent : deux phrases par mot au moins, aucune ne contient un autre mot de la famille ; l’aide dit le sens, pas le mot', () => {
+  const vus = new Set();
+  for (const [g, t] of Object.entries(JUMEAUX)) for (const bloc of t.trim().split('\n\n')) {
+    const mots = bloc.split('\n').map(l => l.split('|').map(x => x.trim())), formes = mots.map(m => m[0]);
+    assert.ok(formes.length >= 2 && formes.length <= 4 && new Set(formes).size === formes.length, g + ' : ' + formes);
+    for (const [f, sens, ...phrases] of mots) {
+      assert.ok(!vus.has(f) && sens.length > 5 && phrases.length >= 2, f); vus.add(f);
+      for (const p of phrases) { assert.equal(p.split('~').length, 2, p); assert.ok(!formes.some(x => entier(p).includes(x)), p); }
+      assert.ok(!entier(sens).includes(f), `${f} : ${sens}`);
+    }
+  }
+  for (const it of TOUT) if (/:sens\./.test(it.notion)) {
+    assert.ok(it.choices.length >= 2 && it.choices.length <= 4 && it.choices.some(c => c.value === it.answer), it.key);
     assert.ok(it.data.phrase.before, 'jamais en début de phrase (majuscule) : ' + it.key);
   }
 });
