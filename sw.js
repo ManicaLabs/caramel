@@ -21,9 +21,9 @@
    - Rappels quotidiens (periodicsync 'caramel-daily', enregistré par js/core/notifs.js) et notificationclick. */
 
 /* ASSETS:START */
-const VERSION = '2.23.0';
+const VERSION = '2.24.0';
 const ASSETS = {
-  'index.html': '425827643588e9fc',
+  'index.html': 'f085a4a120ebbcb5',
   'manifest.webmanifest': 'a04e19e114a5b0de',
   'favicon-32.png': 'c1c0da5ec78765d6',
   'icon-192.png': '5fe589d49344336a',
@@ -89,7 +89,7 @@ const ASSETS = {
   'js/content/fr/classes.js': '063faa3af2ca668a',
   'js/content/fr/comp-ecrit.js': 'ff4336ec1656f213',
   'js/content/fr/comp-oral.js': 'f15dab51a9af833e',
-  'js/content/fr/conjug.js': 'ca3e8143d1911c29',
+  'js/content/fr/conjug.js': '9e59a8b543c4d92c',
   'js/content/fr/constituants.js': '10480f1535042faa',
   'js/content/fr/dictee.js': '5394325a0bad7ed9',
   'js/content/fr/mots-1.js': 'b187ff13f84048ba',

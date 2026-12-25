@@ -1170,7 +1170,8 @@ function formHint(spec, A, extra) {
   const { verb, tense } = spec;
   const steps = bare => subjectStep(spec, extra) + ' ' + tableStep(verb, tense, A, bare);
   const notes = spec.kind === 'terminaison' ? '' : futurStemStep(verb, tense) + variantStep(verb, tense, A);
-  return firstFit(HINT_MAX, steps() + notes, steps(true) + notes, steps(), steps(true), steps(true).replace('pronom le remplace', 'pronom'));
+  const court = steps(true).replace('pronom le remplace', 'pronom');
+  return firstFit(HINT_MAX, steps() + notes, steps(true) + notes, steps(), steps(true), court, court.replace(/ : «[^»]*»(, pas «[^»]*»)?\./, '.'));   /* un sujet long : il se lit dans la phrase */
 }
 /* « des voisins » dans « la jument des voisins » */
 const restOf = subj => subj.t.slice(subj.t.indexOf(subj.head) + subj.head.length).trim();
@@ -1268,7 +1269,7 @@ function structOk(struct, frame, person) {
   }
 }
 
-function randomSpec(A, rng, kind) {
+function randomSpec(A, rng, kind, avant) {
   if (kind === 'participe') return participeSpec(A, rng);
   if (kind === 'accord' && A >= LEVELS.struct.codpron - 1e-9 && rng.chance(0.12)) return codSpec(A, rng, 'codpron');
   if ((kind === 'accord' || kind === 'temps') && A >= LEVELS.struct.q - 1e-9 && rng.chance(0.14)) return questionSpec(A, rng, kind);
@@ -1290,9 +1291,9 @@ function randomSpec(A, rng, kind) {
   const frames = FR[verb] || [];
   if (!frames.length) return null;
   const frame = rng.pick(frames);
-  const tenses = tensesFor(verb, kind, A).filter(t => !frame.t || frame.t.includes(t));
+  const tenses = tensesFor(verb, kind, A).filter(t => (!frame.t || frame.t.includes(t)) && (!avant || BASIC.includes(t)));
   if (!tenses.length) return null;
-  const tense = pickW(rng, tenses, t => nearW(A, tenseTop(verb, t, A)));
+  const tense = avant ? rng.pick(tenses) : pickW(rng, tenses, t => nearW(A, tenseTop(verb, t, A)));
   let persons = framePersons(frame).filter(p => tenseLevel(tense, p) <= A + 1e-9 && verbLevel(verb, tense, p) <= A + 1e-9);
   if (isEtreVerb(verb) && isCompound(tense)) persons = persons.filter(p => p.startsWith('3') && (A >= LEVELS.etreFull - 1e-9 || p === '3s'));
   if (kind === 'terminaison') {
@@ -1744,13 +1745,16 @@ function buildAccord(rng, spec, A) {
     : subj.kind === 'multi2' ? q(subj.t) + ' peut être remplacé par ' + q(pr)
     : 'le verbe s’accorde avec ' + q(subj.t) + (subj.kind === 'pron' ? '' : ' (' + pr + ')');
   const base = clause(subj, answer) + ' : ' + why + '.' + (sent.order === 'vs' && subj.kind !== 'cdn' ? ' Le sujet est placé après le verbe.' : '');
+  /* la même en plus court, pour les phrases longues */
+  const court = subj.kind === 'cdn' ? base.replace(', pas avec ' + q(restOf(subj)), '')
+    : sent.order === 'vs' ? clause(subj, answer) + ' : le sujet ' + q(subj.t) + ' (' + pr + ') est placé après le verbe.' : base;
   let explain;
   if (isCompound(tense)) {
     const r = conjugate(verb, tense, person, { g }), part = partFact(verb, r, person, g, A), aux = ' Avec ' + q(PRON_OF(person, g)) + ', ' + auxFact(verb, tense, r.aux);
     explain = firstFit(EXPLAIN_MAX, base + aux + part, base + part, base + part.replace('s’accorde avec le sujet', 'aussi'), base);
   } else {
     const fact = endingFact(verb, tense, person, g), note = variantNote(verb, tense, person);
-    explain = firstFit(EXPLAIN_MAX, base + fact + note, base + fact, base + endingFact(verb, tense, person, g, true), ...(endingTable(verb, tense) ? [] : [base]));
+    explain = firstFit(EXPLAIN_MAX, base + fact + note, base + fact, base + endingFact(verb, tense, person, g, true), ...(endingTable(verb, tense) ? [court + fact, court + endingFact(verb, tense, person, g, true)] : [base]));
   }
   let model = null;
   if (spec.struct === 'pluriel') {
@@ -1781,7 +1785,7 @@ function buildCodpron(rng, spec, A) {
   const hint = formHint(spec, A, { pro });
   const base = clause(subj, answer, pro) + ' : le verbe s’accorde avec ' + q(subj.t) + ' (' + pronOfSubj(subj) + '), pas avec ' + q(pro);
   const fact = endingFact(verb, tense, person, g);
-  const explain = firstFit(EXPLAIN_MAX, base + ', qui remplace ' + q(cod.t) + '.' + fact, base + '.' + fact, base + '.' + endingFact(verb, tense, person, g, true));
+  const explain = firstFit(EXPLAIN_MAX, base + ', qui remplace ' + q(cod.t) + '.' + fact, base + '.' + fact, base + '.' + endingFact(verb, tense, person, g, true), base + '.');
   return Object.assign(itemBase(spec), {
     prompt: frTypo('Choisis le verbe bien accordé avec son sujet.'), answer, choices, hint, explain,
     data: baseData(spec, sentence, { form: answer, full, cod: { text: cod.t, g: cod.g, n: cod.n }, pronoun: pro,
@@ -1834,7 +1838,7 @@ function buildSujet(rng, spec, A) {
   const memePersonne = four.some(c => c !== subj && personOf(c) === person);      /* « le poulain » et « la jument » : seul l'accord du participe départage */
   const hint = isCompound(tense) ? firstFit(HINT_MAX, essai + (memePersonne ? '. Regarde l’auxiliaire, puis la fin du participe passé.' : '. L’auxiliaire change selon la personne.'),
     essai + '. Regarde aussi la fin du participe passé.')
-    : endingTable(verb, tense) ? firstFit(HINT_MAX, essai + '. ' + tableStep(verb, tense, A), essai + '. ' + tableStep(verb, tense, A, true))
+    : endingTable(verb, tense) ? firstFit(HINT_MAX, essai + '. ' + tableStep(verb, tense, A), essai + '. ' + tableStep(verb, tense, A, true), essai.replace(' (ou son pronom)', '') + '. ' + tableStep(verb, tense, A, true))
     : firstFit(HINT_MAX, essai + ' et récite ' + q(verb) + ' ' + TENSE_AT[tense] + ' dans ta tête.');
   const va = q(form) + ' va avec ' + q(subj.t) + (subj.kind !== 'pron' ? ' (' + pronOfSubj(subj) + ')' : '');
   const id = va + ' : ' + q(verb) + ' ' + TENSE_AT[tense] + ', ' + PERSON_LABEL[person] + '.';
@@ -1872,7 +1876,7 @@ function buildParticipe(rng, spec, A) {
   const add = answer === pp ? 'il ne change pas' : 'on ajoute ' + q('-' + answer.slice(pp.length));
   /* indice : la règle générale de l'accord avec être et le sujet à regarder, jamais le participe */
   const cdn = subj.kind === 'cdn', marks = ' Féminin : -e ; pluriel : -s.', deux = 'Repère tout le sujet : ' + q(subj.t) + '. Quel pronom le remplace : ' + q('ils') + ' ou ' + q('elles') + ' ?';
-  const hint = subj.kind === 'multi' ? firstFit(HINT_MAX, deux + marks, deux) : firstFit(HINT_MAX, 'Avec ' + q('être') + ', le participe passé s’accorde avec le ' + (cdn ? 'mot principal du sujet : ' : 'sujet : ') + q(subj.t) + '.' + marks,
+  const hint = subj.kind === 'multi' ? firstFit(HINT_MAX, deux + marks, deux, deux.replace(/ : «[^»]*»\./, '.')) : firstFit(HINT_MAX, 'Avec ' + q('être') + ', le participe passé s’accorde avec le ' + (cdn ? 'mot principal du sujet : ' : 'sujet : ') + q(subj.t) + '.' + marks,
     subjectStep(spec).replace(/ Quel pronom.*$/, '') + marks);
   const said = clause(subj, answer, r.aux) + ' : ';
   const rule = 'avec ' + q('être') + ', le participe passé s’accorde avec ' + (cdn ? q(subj.head) : 'le sujet');
@@ -1898,8 +1902,9 @@ function buildParticipeCod(rng, spec, A) {
     sentence = finalize(lead, loc + '.');
     const gTxt = (cod.g === 'f' ? 'féminin' : 'masculin') + ' ' + (cod.n === 'p' ? 'pluriel' : 'singulier');
     hint = 'Avec ' + q('avoir') + ', le participe passé s’accorde avec le COD placé avant le verbe : ' + q(pro) + ' (' + cod.t + ').';
-    explain = lead.trim() + ' ' + answer + ' : le participe passé s’accorde avec le COD ' + q(pro) + ' (' + gTxt + '), placé avant le verbe : '
+    const dit = lead.trim() + ' ' + answer + ' : le participe passé s’accorde avec le COD ' + q(pro) + ' (' + gTxt + '), placé avant le verbe : '
       + (answer === pp ? 'il ne change pas.' : 'on ajoute ' + q('-' + answer.slice(pp.length)) + '.');
+    explain = firstFit(EXPLAIN_MAX, dit, dit.replace('placé avant le verbe', 'placé avant'));
   } else {
     r = conjugate(verb, tense, person, {});
     answer = r.participle;
@@ -1937,12 +1942,15 @@ export function gen(A, rng, opts = {}) {
   const forced = typeof o.kind === 'string' && KINDS.includes(o.kind) ? o.kind : null;
   if (forced && LEVELS.kind[forced] > a) a = LEVELS.kind[forced];
   const kinds = availableKinds(a);
+  /* au CM2, une question sur quatre revient au présent, à l'imparfait, au futur et au passé composé, dans les phrases du CM2 (v2.24) :
+     sans cela, le passé simple et le plus-que-parfait prenaient neuf questions sur dix */
+  const avant = a >= LEVELS.tense.passe_simple - 1e-9 && rng.chance(0.25);
   let last = null;
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const kind = forced || pickW(rng, kinds, k => KIND_WEIGHT[k]);
     const specs = [];
     for (let i = 0; i < N_CANDIDATES * 3 && specs.length < N_CANDIDATES; i++) {
-      const s = randomSpec(a, rng, kind);
+      const s = randomSpec(a, rng, kind, avant);
       if (s && s.L <= a + 1e-9) specs.push(s);
     }
     if (!specs.length) continue;

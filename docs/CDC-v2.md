@@ -449,6 +449,11 @@ docs/CDC-v2.md
 
 ## 18. Journal de livraison
 
+### v2.24.0 (25/12/2026) — les temps d'avant reviennent au CM2
+
+- **Le Chef d'orchestre** : au CM2, une question sur quatre revient au présent, à l'imparfait, au futur ou au passé composé, dans les phrases du CM2 (sujet après le verbe, sujet éloigné) ; avant, le passé simple et le plus-que-parfait prenaient neuf questions sur dix.
+- Conjugaison : plus aucune aide de plus de 110 signes ni explication de plus de 160, même quand le sujet est long (« les musiciens de la fanfare ») ; plusieurs centaines de phrases étaient concernées.
+
 ### v2.23.0 (25/12/2026) — l'accord de l'attribut, des questions de CM2 mieux réparties
 
 - **Le Caméléon des accords** : accord de l'attribut avec le sujet (programme du CM2 : « appliquer la chaîne d'accords sujet/verbe, sujet/attribut du sujet »), 36 phrases avec être, sembler, paraître, rester, devenir ; d'abord un nom et son complément, puis deux noms.

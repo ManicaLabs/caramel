@@ -479,7 +479,8 @@ const CALIB_A = [2, 2.5, 3, 3.5, 4, 4.5, 5];
 /* v2.5 (calendrier, décisions du parent du 07/10/2026) : la période 1 du CM2 (A de 4,0 à 4,2) n'apporte plus aucune
    notion nouvelle — passé simple en P2, plus-que-parfait en P3 : on y révise les quatre temps du CM1 —, les items y sont
    donc un peu sous A (tolérance −0,32 au lieu de −0,25 dans cette bande seulement) */
-const calibMin = A => (A >= 4 - 1e-9 && A < 4.2 - 1e-9 ? -0.32 : -0.25);
+/* v2.24 : au CM2, une question sur quatre revient à un temps d'avant (présent, imparfait, futur, passé composé), donc un peu plus facile */
+const calibMin = A => (A >= 4 - 1e-9 ? -0.33 : -0.25);
 test('conjug : calibrage — moyenne de item.A − A ≥ −0,25 pour A = 2 → 5 (1 000 graines), variété gardée', () => {
   const lines = [];
   for (const A of CALIB_A) {
@@ -731,4 +732,17 @@ test('conjug : textes courts, comme dans les autres jeux (aide 110, explication 
     assert.ok(it.prompt.length <= 60, it.prompt);
   }
   assert.ok(longs < n * 0.12, `${longs} textes trop longs sur ${n}`);      /* le reste : sujets longs au passé simple (CM2) */
+});
+
+test('conjug : au CM2, les temps d’avant reviennent ; aucun texte trop long, même avec un long sujet (v2.24)', () => {
+  const AVANT = ['present', 'imparfait', 'futur', 'passe_compose'];
+  for (const A of [4.4, 5]) {
+    let n = 0;
+    for (let s = 0; s < 600; s++) if (AVANT.includes(G.gen(A, makeRng(`avant${A}:${s}`)).data.tense)) n++;
+    assert.ok(n > 600 * 0.2 && n < 600 * 0.42, `A=${A} : ${n} sur 600`);
+  }
+  for (const kind of ['accord', 'sujet', 'forme', 'participe']) for (const A of [2.4, 3, 3.8, 4.2, 4.6, 5, 5.6]) for (let s = 0; s < 150; s++) {
+    const it = G.gen(A, makeRng(`long:${kind}:${A}:${s}`), { kind });
+    assert.ok(it.hint.length <= 110 && it.explain.length <= 160, `${it.key} (${it.hint.length}, ${it.explain.length}) : ${it.hint} | ${it.explain}`);
+  }
 });
