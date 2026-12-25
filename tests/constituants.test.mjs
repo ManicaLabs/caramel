@@ -40,7 +40,7 @@ test('constituants : contrat de l’item, aucune notion avant sa date', () => {
     assert.ok(it.prompt.length <= 60 && it.hint.length <= 110 && it.explain.length <= 160, `${ou} : ${it.explain} ${it.explain.length}`);
     assert.ok(it.A <= Math.max(A, PREMIER) + 1e-9, `${ou} : question de niveau ${it.A}`);
     assert.ok(it.A >= Math.max(...it.notions.map(date)) - 1e-9, `${ou} : avant sa notion`);
-    assert.equal(joindre(it.data.tokens), phraseDe(it).texte, ou);
+    assert.equal(joindre(it.kind === 'point' ? it.data.apres : it.data.tokens), phraseDe(it).texte, ou);
     if (it.ui === 'choix') {
       const v = it.choices.map(c => c.value);
       assert.ok(v.length >= 3 && v.length <= 4 && new Set(v).size === v.length, ou);
@@ -87,7 +87,7 @@ test('constituants : 12 tirages sans répétition, 40 questions à chaque demi-n
 /* ce que la consigne cherche → les codes de la banque qui y répondent */
 const REPOND = { cod: 'O', coi: 'O', verbe: 'V', sujet: 'S', complement: 'OELTMW', ou: 'LE', quand: 'T', comment: 'M', pourquoi: 'W', objet: 'O', circonstanciel: 'LTMW', attribut: 'A' };
 test('constituants, toucher un groupe : un seul groupe répond à la consigne', () => {
-  for (const [, it] of ITEMS.filter(([, it]) => it.ui === 'phrase' && !/^(deplace|noyau)$/.test(it.kind))) {
+  for (const [, it] of ITEMS.filter(([, it]) => it.ui === 'phrase' && !/^(deplace|noyau|paroles)$/.test(it.kind))) {
     const ph = phraseDe(it), objet = g => (/^(à|au|aux|de|d’)$/i.test(g.mots[0].t) ? 'coi' : 'cod');
     const rangs = ph.groupes.map((g, i) => (REPOND[it.data.cherche].includes(g.f) && (!/^co[di]$/.test(it.data.cherche) || objet(g) === it.data.cherche) ? i : -1)).filter(i => i >= 0);
     assert.deepEqual(rangs, [it.answer], `${it.key} ${it.prompt} ${ph.texte}`);
@@ -157,6 +157,36 @@ test('constituants, type et forme : le point final, la négation et le début de
     assert.ok(Object.values(it.data.dit)[0] === 'phrase ' + { D: 'déclarative', Q: 'interrogative', I: 'impérative' }[type] && it.explain.includes({ D: 'déclarative', Q: 'interrogative', I: 'impérative' }[type]), it.explain);
   }
   assert.ok(Object.keys(nb).length === 9 && Object.values(nb).every(n => n >= 7), JSON.stringify(nb));
+});
+
+test('constituants, point et paroles : le signe est celui de la banque, les guillemets entourent la bonne pierre', () => {
+  const NOM = { '.': 'point', '?': 'point d’interrogation', '!': 'point d’exclamation' }, signes = new Set();
+  for (const [, it] of de('point')) {
+    const texte = phraseDe(it).texte, fin = texte.at(-1);
+    signes.add(fin);
+    assert.equal(it.answer, `${NOM[fin]}\u202f${fin}`, texte);
+    assert.ok(!/[.?!]/.test(joindre(it.data.tokens)) && joindre(it.data.tokens).endsWith(' …'), 'le signe est caché : ' + texte);
+    assert.ok(it.say.endsWith('.') && !/^(Tu|Vous) /.test(texte), 'dite sans question ni émotion : ' + texte);
+    if (fin !== '.') assert.match(texte, fin === '!' ? /^(Quel|Comme|Que)/ : /^(Où|Qui|Quand|Combien|Pourquoi|Comment|Quel|À quel|De quel|Sur quel|Est-ce)|-(tu|vous|il) /, texte);
+  }
+  assert.equal(signes.size, 3);
+  for (const [, it] of de('paroles')) {
+    const { tokens, apres, dit } = it.data, dite = tokens[it.answer];
+    assert.ok(tokens.length >= 2 && tokens.length <= 3, it.key);
+    assert.doesNotMatch(joindre(tokens), /[«»]/, it.key);
+    assert.equal(apres[it.answer].t, `«\u202f${joindre([dite])}\u202f»`, it.key);
+    assert.deepEqual(apres.filter((_, i) => i !== it.answer), tokens.filter((_, i) => i !== it.answer), it.key);
+    assert.deepEqual(Object.keys(dit), [String(it.answer)], it.key);
+    const avant = it.answer && joindre([tokens[it.answer - 1]]), suite = it.answer + 1 < tokens.length ? joindre([tokens[it.answer + 1]]) : '';
+    assert.ok(/:$/.test(avant || '') || /^[a-zé]/.test(suite), 'deux points avant, ou « dit-il » après : ' + it.key);
+    if (/^[a-zé]/.test(suite)) assert.match(dite.p, /[!?]$/, 'pas de point avant « dit-il » : ' + it.key);
+  }
+  for (const [, it] of de('quiparle')) {
+    const t = joindre(it.data.tokens);
+    assert.ok(it.choices.every(c => c.value === 'les deux' || t.toLowerCase().includes(c.value.replace(/^(le|la|les|sa) |^l’/, ''))), it.key);
+    assert.equal(it.choices.at(-1).value, 'les deux', it.key);
+    assert.match(t, /^[^«»]*«\u202f[^«»]+\u202f»[^«»]*$/, it.key);
+  }
 });
 
 test('constituants, négation : « ne » devant le verbe conjugué, l’autre mot juste après, le participe ensuite', () => {

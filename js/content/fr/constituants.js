@@ -50,6 +50,8 @@
    | pronom.coi                 | CM1-P5  | annee (→ lui, leur)                                 |
    | nature                     | CM1-P5  | annee (« distinguer les notions de nature et de fonction ») |
    | circ                       | CM2-P1  | annee (compléments circonstanciels de temps, de lieu ; de cause avec « cause ») |
+   | point                      | CE1-P3  | annee (les types de phrases « en lien avec la ponctuation ») |
+   | paroles                    | CE2-P2  | annee (« reconnaitre les marques du discours rapporté ») |
    Relier (relu le 25/12/2026) : CE1 « Insérer des connecteurs pour rendre cohérent l'enchainement de plusieurs phrases » ; CM
    « Appliquer les principes de la cohérence textuelle », « les liens logiques ». CM1 « Transformer […] des phrases d'un type à un
    autre, d'une forme à une autre », « Remplacer un groupe nominal objet par un pronom personnel objet ».
@@ -75,10 +77,13 @@
    lien : la pierre en valeur commence par « … » → le mot qui relie deux idées ; apres = la phrase complète.
    transforme : une phrase → la même, négative, interrogative, impérative ou exclamative.
    nature : deux natures et deux fonctions au choix ; on demande l'une ou l'autre. circ : le lieu, le temps ou la cause.
-   noyau (ui 'phrase') : le groupe à deux noms, mot par mot ; toucher celui qui commande. */
+   noyau (ui 'phrase') : le groupe à deux noms, mot par mot ; toucher celui qui commande.
+   point : la phrase sans son point final → point, point d'interrogation, point d'exclamation.
+   paroles (ui 'phrase') : un petit texte sans guillemets, toucher les paroles ; quiparle : un texte avec ses guillemets (paroles.js). */
 
 import { EXPLAIN_MAX, capFirst, firstFit, frList, frTypo, slug } from '../../core/util.js';
 import { hashSeed } from '../../core/rng.js';
+import { PAROLES, QUI_PARLE } from './paroles.js';
 import { PHRASES, FONCTIONS, QUESTIONS, TROIS_TEMPS, IL_CHANGE, auTemps, cite, joindre, nu, sansMajuscule, niveau, registre, item, tirer } from './phrases.js';
 
 export const axis = 'fr.constituants';
@@ -114,7 +119,9 @@ export const NOTIONS = Object.freeze({
   'fr.constituants:pronom.objet':    { at: 'CM1-P4', fam: 'fr.constituants:pronom.objet', src: 'annee', note: 'le, la, les' },
   'fr.constituants:pronom.coi':      { at: 'CM1-P5', fam: 'fr.constituants:pronom.objet', src: 'annee', note: 'lui, leur' },
   'fr.constituants:nature':          { at: 'CM1-P5', fam: 'fr.constituants:nature', src: 'annee', note: 'groupe nominal, pronom… ou sujet, complément…' },
-  'fr.constituants:circ':            { at: 'CM2-P1', fam: 'fr.constituants:objet', src: 'annee', note: 'de temps, de lieu, de cause' }
+  'fr.constituants:circ':            { at: 'CM2-P1', fam: 'fr.constituants:objet', src: 'annee', note: 'de temps, de lieu, de cause' },
+  'fr.constituants:point':           { at: 'CE1-P3', fam: 'fr.constituants:ponctuation', src: 'annee', note: 'les trois points de fin de phrase' },
+  'fr.constituants:paroles':         { at: 'CE2-P2', fam: 'fr.constituants:ponctuation', src: 'annee', note: 'guillemets, qui parle' }
 });
 export const FAMILIES = Object.freeze({
   'fr.constituants:phrase':      { child: 'à remettre une phrase dans l’ordre', adult: 'Remettre une phrase dans l’ordre', icon: '🚂' },
@@ -133,11 +140,12 @@ export const FAMILIES = Object.freeze({
   'fr.constituants:lien':        { child: 'les mots qui relient deux phrases', adult: 'Relier deux phrases (ensuite, parce que, pourtant…)', icon: '🔗' },
   'fr.constituants:noyau':       { child: 'le nom noyau', adult: 'Nom noyau d’un groupe', icon: '🚃' },
   'fr.constituants:pronom.objet': { child: 'à remplacer un complément par un pronom', adult: 'Remplacer un complément par le, la, les, lui, leur', icon: '🚃' },
-  'fr.constituants:nature':      { child: 'la nature et la fonction', adult: 'Distinguer la nature et la fonction', icon: '🚃' }
+  'fr.constituants:nature':      { child: 'la nature et la fonction', adult: 'Distinguer la nature et la fonction', icon: '🚃' },
+  'fr.constituants:ponctuation': { child: 'les points et les guillemets', adult: 'Point final, guillemets et paroles', icon: '💬' }
 });
 export const CALENDAR = Object.freeze({ notions: NOTIONS, families: FAMILIES });
-export const KINDS = ['ordre', 'verbe', 'sujet', 'complement', 'tous', 'fonction', 'pronom', 'deplace', 'type', 'forme', 'negation', 'direct', 'complexe', 'nom', 'lien', 'transforme', 'noyau', 'remplace', 'nature', 'circ'];
-const POIDS = { ordre: 2, verbe: 2, sujet: 3, complement: 3, tous: 3, fonction: 3, pronom: 2, deplace: 2, type: 3, forme: 3, negation: 3, direct: 3, complexe: 3, nom: 3, lien: 3, transforme: 3, noyau: 2, remplace: 3, nature: 3, circ: 3 };
+export const KINDS = ['ordre', 'verbe', 'sujet', 'complement', 'tous', 'fonction', 'pronom', 'deplace', 'type', 'forme', 'negation', 'direct', 'complexe', 'nom', 'lien', 'transforme', 'noyau', 'remplace', 'nature', 'circ', 'point', 'paroles', 'quiparle'];
+const POIDS = { ordre: 2, verbe: 2, sujet: 3, complement: 3, tous: 3, fonction: 3, pronom: 2, deplace: 2, type: 3, forme: 3, negation: 3, direct: 3, complexe: 3, nom: 3, lien: 3, transforme: 3, noyau: 2, remplace: 3, nature: 3, circ: 3, point: 3, paroles: 2, quiparle: 2 };
 const { specs, ajoute, at } = registre(axis, NOTIONS);
 
 /* ---------- lecture d'une phrase ---------- */
@@ -242,6 +250,12 @@ const TYPE = {
   I: { fait: 'donne un ordre', nom: 'impérative', dit: 'Elle donne un ordre ou un conseil' }
 };
 const AUCUNE = 'ni l’une ni l’autre';
+/* le point final : sans « Tu » ni « Vous » (« Tu viens. » pourrait être une question), et une exclamation qui se voit au premier mot */
+const SIGNE = {
+  D: { nom: 'point', signe: '.', dit: 'Elle raconte quelque chose', si: /^(?!Tu |Vous )/ },
+  Q: { nom: 'point d’interrogation', signe: '?', dit: 'Elle pose une question', si: /./ },
+  E: { nom: 'point d’exclamation', signe: '!', dit: 'Elle montre une émotion', si: /^(?!Quel courage)/ }
+};
 
 /* ---------- FORME NÉGATIVE : niveau × 10, puis les tuiles dans l'ordre (sujet, négation, verbe…) ---------- */
 const NEGATIONS = `
@@ -457,6 +471,7 @@ for (const [A, l] of lignes(TYPES)) {
   const [, type, bonne, texte, pourquoi] = /^([DQIE])(\*?) (.+?)(?: \| (.+))?$/.exec(l), nom = type !== 'E' && (A < 3 ? 'type' : 'type.nom');
   const mot = /(?:^|\s)n(?:e |’).*?\b(pas|plus|jamais|rien)\b/i.exec(texte), p = { texte, type, mot: mot && mot[1], pourquoi };
   if (nom) ajoute('type', cle('t', texte), [ID(nom)], A, { ...p, r: type });
+  if (SIGNE[type] && SIGNE[type].si.test(texte)) ajoute('point', cle('t', texte), [ID('point')], A, { ...p, r: type });
   if (type === 'E' || mot || bonne) ajoute('forme', cle('t', texte), [ID('forme')], A, { ...p, r: type === 'E' ? 'exclamative' : mot ? 'négative' : AUCUNE });
 }
 for (const [A, l] of lignes(NEGATIONS)) {
@@ -474,6 +489,12 @@ for (const [A, l] of lignes(TRANSFORMATIONS)) {
   const [texte, ...formes] = l.split('|'), nues = formes.map(t => t.replace('*', ''));
   formes.forEach((t, i) => { if (t[0] !== '*') { const vise = i === 0 ? 'négative' : i === 1 ? 'interrogative' : t.endsWith('!') ? 'exclamative' : 'impérative'; ajoute('transforme', cle('f', texte) + ':' + slug(vise), [ID('transforme')], A, { texte, formes: nues, vise, t, r: vise }); } });
 }
+
+for (const [A, l] of lignes(PAROLES.replace(/'/g, '’'))) {
+  const [de, ...parts] = l.split('|'), k = parts.findIndex(x => x[0] === '*');
+  ajoute('paroles', cle('d', l), [ID('paroles')], A, { de, k, parts: parts.map(x => frTypo(x.replace('*', ''))), texte: parts.join(' ').replace('*', '') });
+}
+for (const [A, l] of lignes(QUI_PARLE.replace(/'/g, '’'))) { const [r, autre, texte] = l.split('|'); ajoute('quiparle', cle('d', l), [ID('paroles')], A, { qui: r, autre, texte }); }
 
 /* ---------- remplacer un complément d'objet (v2.26) : le, la, l’, les ; lui, leur pour une personne ou un animal ---------- */
 const FEMININS = new Set('classe allée eau herbe oreille'.split(' '));      /* après l’, leur, notre : le déterminant ne dit pas le genre */
@@ -600,6 +621,30 @@ const auChoix = l => l.map(x => ({ label: x, value: x }));
 const COD = 'complément d’objet direct (COD)', COI = 'complément d’objet indirect (COI)';
 const NB = ['', '1 verbe conjugué : simple', '2 verbes conjugués : complexe', '3 verbes conjugués : complexe'];
 const FAIRE = {
+  point(s, a, rng) {
+    const prompt = 'Quel signe faut-il à la fin de la phrase ?', S = SIGNE[s.type], { t, p } = entiere(s.texte).tokens[0], choix = x => `${x.nom}\u202f${x.signe}`;
+    return item(s, {
+      ui: 'choix', prompt: frTypo(prompt), say: frTypo(`${prompt} ${t}.`), answer: choix(S), choices: auChoix(rng.shuffle(Object.values(SIGNE)).map(choix)),
+      hint: frTypo('Raconte-t-elle quelque chose, pose-t-elle une question, ou montre-t-elle une émotion ?'), explain: frTypo(`${S.dit} : elle finit par un ${S.nom}.`),
+      data: { tokens: [{ t, p: ' …', on: true }], apres: [{ t, p }], dit: { 0: S.nom } }
+    });
+  },
+  paroles(s) {
+    const { de, parts, k } = s, prompt = `Touche les paroles ${de}.`, morceau = x => { const [, t, p] = /^(.*?)(\s?[.?!:])$/.exec(x); return { t, p }; };
+    return item(s, {
+      ui: 'phrase', prompt, say: prompt + ' ' + parts.join(' '), answer: k,
+      hint: frTypo('Quels mots sortent de sa bouche ? Les autres mots racontent l’histoire.'), explain: frTypo(`On met ses paroles entre guillemets : ${cite(parts[k])}`),
+      data: { tokens: parts.map(morceau), apres: parts.map((x, i) => (i === k ? { t: frTypo(cite(x)) } : morceau(x))), dit: { [k]: 'paroles ' + de } }
+    });
+  },
+  quiparle(s, a, rng) {
+    const { qui, autre, texte } = s, prompt = 'Qui parle ?';
+    return item(s, {
+      ui: 'choix', prompt: frTypo(prompt), say: frTypo(prompt + ' ' + texte), answer: qui, choices: auChoix([...rng.shuffle([qui, autre]), 'les deux']),
+      hint: frTypo('Les paroles sont entre guillemets. Qui les dit, qui les écoute ?'), explain: frTypo(`C’est ${qui} qui parle : ses paroles sont entre guillemets.`),
+      data: { tokens: [{ t: frTypo(texte), on: true }], dit: { 0: qui + ' parle' } }
+    });
+  },
   type(s, a, rng) {
     const T = TYPE[s.type], nom = s.notions[0] === ID('type.nom'), prompt = nom ? 'Quel est le type de cette phrase ?' : 'Que fait cette phrase ?';
     return item(s, {

@@ -45,6 +45,18 @@ const REFAIT = {
   hasard(it, d) { const p = d.parts.filter(x => x === d.couleur).length / d.parts.length; return p === 0 ? 'impossible' : p < 0.5 ? 'peu probable' : p === 0.5 ? 'une chance sur deux' : p < 1 ? 'probable' : 'certain'; },
   chances: (it, d) => d.parts.filter(x => x === d.couleur).length + '/' + d.parts.length,
   compare(it, d) { const [a, b] = ['A', 'B'].map(k => d.roues[k].filter(x => x === d.couleur).length / d.roues[k].length); return a > b ? 'A' : b > a ? 'B' : 'pareil'; },
+  issues: (it, d) => d.table.rows.length * d.table.cols.length,
+  /* refait à partir des cases du tableau et des mots de la question */
+  etapes(it, d) {
+    const q = plat(it.prompt), l = d.table.cases.flat().map(x => x.split(', ')), mot = /(pile|face|rouge|bleu|vert|jaune) \?$/.exec(q)?.[1];
+    const va = /une fois pile et une fois face/.test(q) || /différentes/.test(q) ? ([a, b]) => a !== b : /la même couleur/.test(q) ? ([a, b]) => a === b : /deux fois/.test(q) ? x => x.every(y => y === mot) : /au moins/.test(q) ? x => x.includes(mot)
+      : /mais pas/.test(q) ? ([a, b]) => q.includes('avoir ' + a) && b !== mot : /avoir (pile|face)/.test(q) ? ([a, b]) => q.includes('avoir ' + a) && b === mot : ([, b]) => b === mot;
+    assert.equal(new Set(l.map(String)).size, l.length, it.key); assert.deepEqual(d.table.vise, d.table.cases.flatMap((r, i) => r.flatMap((x, j) => (va(x.split(', ')) ? [[i, j]] : []))), it.key);
+    return l.filter(va).length + '/' + l.length;
+  },
+  proportion(it, d) { const [a, b, c] = d.note.map(nombres); assert.equal(d.note.length, 3); for (const [x, y] of [b, c]) assert.equal(a[1] * x === y * a[0], it.answer === 'oui', it.key); return a[1] * b[0] === b[1] * a[0] ? 'oui' : 'non'; },
+  /* ce qui se fait en même temps ne change pas ; ce qui se compte un par un change autant de fois */
+  piege(it, d) { const [a, t] = nombres(d.note[0]), [b] = nombres(it.prompt), v = /musiciens|œufs|serviettes|amis/.test(d.note[0]) ? t : t * b / a; assert.ok(![a, b].includes(v), it.key + ' : la réponse est dans la question'); return v; },
   piece(it, d) { if (!d.parts) return 'autant'; const n = c => d.parts.filter(x => x === c).length, [a, b] = [...new Set(d.parts)]; return n(a) === n(b) ? 'autant' : n(a) > n(b) ? a : b; }
 };
 /* les barres ou les points nommés dans la question, dans l'ordre */
@@ -61,7 +73,7 @@ test('chaque réponse se retrouve à partir du dessin et de la question', () => 
     if (it.choices) assert.equal(it.choices.filter(c => c.value === it.answer).length, 1, it.key);
     if (it.choices) assert.equal(new Set(it.choices.map(c => c.label)).size, it.choices.length, it.key);
     if (it.data.titre === 'La température dehors') { const v = it.data.serie.map(s => s.v); assert.ok(Math.max(...v) - Math.min(...v) <= 15, 'journée impossible : ' + it.key); }
-    if (it.kind === 'chances') assert.equal(new Set(it.choices.map(c => c.value.split('/')).map(([a, b]) => (a / b).toFixed(6))).size, it.choices.length, 'deux chances égales parmi les choix : ' + it.key);
+    if (/^(chances|etapes)$/.test(it.kind)) assert.equal(new Set(it.choices.map(c => c.value.split('/')).map(([a, b]) => (a / b).toFixed(6))).size, it.choices.length, 'deux chances égales parmi les choix : ' + it.key);
     vus.set(it.kind, (vus.get(it.kind) || 0) + 1);
   }
   assert.equal(vus.size, D.KINDS.length);
@@ -91,6 +103,21 @@ test('égalités des explications : toutes justes', () => {
     assert.equal(v, +m[2], it.explain); n++;
   }
   assert.ok(n > 1000, String(n));
+});
+
+test('deux étapes, proportionnel ou pas : chaque réponse sort aussi souvent, et l’histoire décide', () => {
+  const rng = makeRng('proportion'), n = {}, histoires = { oui: new Set(), non: new Set() }, chances = new Set();
+  for (let i = 0; i < 1200; i++) {
+    const p = D.gen(4.9, rng, { kind: 'proportion' }), q = D.gen(4.9, rng, { kind: 'piege' }), e = D.gen(4.9, rng, { kind: 'etapes' });
+    n[p.answer] = (n[p.answer] || 0) + 1; histoires[p.answer].add(p.key.split(':')[2]);
+    const non = /n’est pas proportionnel/.test(q.explain); n[non] = (n[non] || 0) + 1;
+    for (const c of q.choices) assert.match(plat(c.label), c.value === 1 ? /^1 \p{L}+[^s]$/u : /^\d+ (kg|\p{L}+s)$/u);
+    chances.add(e.answer);
+  }
+  for (const [k, v] of Object.entries(n)) assert.ok(v > 480 && v < 720, `${k} : ${v}`);
+  for (const x of ['cerises', 'manege']) assert.ok(histoires.oui.has(x) && histoires.non.has(x), x + ' : l’histoire ne doit pas donner la réponse');
+  assert.ok(chances.size >= 7, [...chances].join());
+  assert.equal(D.gen(4.9, rng, { kind: 'issues' }).data.table.cache, true);
 });
 
 test('axes : gradués régulièrement, lisibles sur un téléphone, et jamais plus précis que l’œil', () => {

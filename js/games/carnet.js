@@ -96,7 +96,7 @@ const scene = api => {
 
   /* ---------- tableaux ---------- */
   function tableau(t, fini) {
-    const sur = (r, c) => t.vise.some(([a, b]) => a === r && b === c), dedans = (x, r, c) => (t.trou && t.trou[0] === r && t.trou[1] === c && !fini ? h('b', { class: 'ca-trou' }, '?') : t.formes ? h('span', { html: figure(x) }, h('span', { class: 'sr-only' }, x.join(' '))) : [fmtNum(x), t.unite && ' ' + t.unite]);
+    const sur = (r, c) => t.vise.some(([a, b]) => a === r && b === c), dedans = (x, r, c) => (t.trou && t.trou[0] === r && t.trou[1] === c && !fini ? h('b', { class: 'ca-trou' }, '?') : t.formes ? h('span', { html: figure(x) }, h('span', { class: 'sr-only' }, x.join(' '))) : t.cache && !fini ? '' : [fmtNum(x), t.unite && ' ' + t.unite]);
     const coin = t.rows.length > 1 || !t.teintes;
     return h('table', { class: ['ca-table', t.formes && 'est-formes', `a-${t.cols.length}`] }, h('thead', null, h('tr', null, coin ? h('td') : '', t.cols.map((c, j) => h('th', { scope: 'col', 'data-c': j }, t.formes ? [h('span', { 'aria-hidden': 'true', html: svg('0 0 40 40', `${FORMES[c]} fill="#fffdf6"/>`, 'class="ca-figure"') }), h('span', { class: 'sr-only' }, c)] : t.teintes ? [h('i', { class: 'ca-puce', style: '--c:' + TEINTES[j] }), c] : c)))),
       h('tbody', null, t.cases.map((l, r) => h('tr', null, coin ? h('th', { scope: 'row', 'data-r': r }, t.formes ? [h('i', { class: 'ca-puce', style: '--c:' + COULEUR[t.rows[r]] }), t.rows[r]] : t.rows[r]) : '', l.map((x, c) => h('td', { class: [t.rows[r] === 'Total' || t.cols[c] === 'Total' ? 'est-total' : '', fini && sur(r, c) && 'est-juste'], 'data-case': r + '.' + c }, dedans(x, r, c)))))));
@@ -116,7 +116,7 @@ const scene = api => {
   const sansPastille = () => { const p = el.querySelector('.ex-later'); if (p) p.remove(); };
   function dessine(fini) {
     const d = it.data;
-    clear(place).append(...[d.tas && tas(d.tas), d.table && tableau(d.table, fini), (d.dessin === 'barres' || d.dessin === 'courbe') && graphique(d), d.dessin === 'rond' && avecRond(d, fini ? d.vise : [], fini),
+    clear(place).append(...[d.tas && tas(d.tas), d.note && h('ul', { class: 'ca-note' }, d.note.map(l => h('li', null, F(l)))), d.table && tableau(d.table, fini), (d.dessin === 'barres' || d.dessin === 'courbe') && graphique(d), d.dessin === 'rond' && avecRond(d, fini ? d.vise : [], fini),
       d.dessin === 'roue' && h('div', { class: 'ca-roue', role: 'img', 'aria-label': 'Une roue : ' + d.parts.join(', '), html: roue(d.parts) }), d.dessin === 'roues' && h('div', { class: 'ca-roues' }, Object.entries(d.roues).map(([nom, l]) => h('div', { role: 'img', 'aria-label': `La roue ${nom} : ` + l.join(', ') }, h('span', { html: roue(l) }), h('b', { 'data-roue': nom }, nom)))),
       d.dessin === 'sac' && sac(d.parts), d.dessin === 'pieces' && pieces(d.pieces)].filter(Boolean));
     relie(fini);

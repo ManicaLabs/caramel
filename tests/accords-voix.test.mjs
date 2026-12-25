@@ -65,7 +65,7 @@ const OTHER = new Set(('nouveaux nouvelles verres bonds doigt doigts remplis-tu 
   'millilitre hl hm mg dam petites ' +
   'sommets coins clous losanges triangles carrés cubes trapèzes disques rayons rectangles pentagones quadrilatères leurs ses grands seulement ' +
   'centime centimes prix tournesols frères citrons cochons canards ballons savons cahiers crayons croissants fromages pots lots fait y nombres ' +
-  'repartent il grelots colliers morceaux casques matchs nichoirs licols rangs paniers bidons janvier février mars avril mai juin juillet août septembre octobre novembre décembre jours jour depuis ce les mois min s siècles quarts trimestres se manque').split(' '));
+  'repartent il grelots colliers morceaux casques matchs nichoirs licols rangs paniers bidons janvier février mars avril mai juin juillet août septembre octobre novembre décembre jours jour depuis ce ces wagon wagons musiciens tour les mois min s siècles quarts trimestres se manque').split(' '));
 
 test('chaque nom qui suit un nombre dans les exercices est classé (féminin, masculin à voyelle, ou sans enjeu)', async () => {
   const files = { 'ma.ligne': 'maths/ligne.js', 'ma.faits': 'maths/faits.js', 'ma.procedures': 'maths/procedures.js',

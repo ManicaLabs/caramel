@@ -113,7 +113,7 @@ const plurals = list => list.flatMap(w => [w, /[sxz]$/.test(w) ? w : /eau$/.test
 export const FEM_WORDS = new Set(plurals(['moitié', 'sorte', 'demi-heure', 'brique', 'goutte', 'main', 'carafe', 'pomme', 'étoile', 'réponse', 'dizaine', 'centaine', 'unité', 'minute', 'seconde',
   'heure', 'carotte', 'fraction', 'retenue', 'part', 'botte', 'poule', 'boîte', 'brosse', 'chèvre', 'barre', 'pile', 'ligne',
   'colonne', 'tenue', 'place', 'ferme', 'selle', 'question', 'partie', 'étape', 'mission', 'semaine', 'notion', 'famille',
-  'histoire', 'phrase', 'série', 'médaille', 'carte', 'erreur', 'chenille', 'abeille', 'vache', 'graine', 'oie', 'poire',
+  'histoire', 'phrase', 'série', 'serviette', 'couleur', 'médaille', 'carte', 'erreur', 'chenille', 'abeille', 'vache', 'graine', 'oie', 'poire',
   'fraise', 'tarte', 'voiture', 'maison', 'fleur', 'patte', 'plume', 'roue', 'pièce', 'bille', 'bougie', 'crêpe', 'tomate',
   'banane', 'cerise', 'noisette', 'noix', 'feuille', 'branche', 'pousse', 'glace', 'sucette', 'souris', 'table', 'chaise',
   'classe', 'fille', 'sœur', 'journée', 'année', 'nuit', 'saison', 'personne', 'équipe', 'course', 'balade', 'promenade',

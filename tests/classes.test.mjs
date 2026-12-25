@@ -109,6 +109,22 @@ test('classes, sorte : article, possessif ou démonstratif ; chaque réponse sor
   assert.ok(Object.keys(nb).length === 4 && Object.values(nb).every(n => n > 60 && n < 140), JSON.stringify(nb));
 });
 
+test('classes, nom propre : majuscule au milieu d’une phrase, piège du premier mot, chaque réponse sort aussi souvent', () => {
+  const n = { 'nom propre': 0, 'nom commun': 0, 'pas un nom': 0 }, pieges = new Set();
+  for (const [, it] of TOUT.filter(([, x]) => x.kind === 'propre')) {
+    const { tokens } = it.data, on = tokens.filter(t => t.on), rang = tokens.indexOf(on[0]), grand = /^\p{Lu}/u.test(on[0].t), texte = joindre(tokens);
+    assert.equal(on.length, 1, texte);
+    assert.match(texte, /^\p{Lu}[^*]*[.?!]$/u, texte);
+    assert.equal(grand, it.answer === 'nom propre' || rang === 0, texte);
+    if (!rang && it.answer !== 'nom propre') { pieges.add(it.answer); assert.match(it.explain, /début de la phrase\.$/, texte); }
+    assert.ok(tokens.length <= (it.A < 2 ? 8 : it.A < 3 ? 12 : 16), texte);
+    assert.equal(it.explain.includes(it.answer.replace('pas un nom', 'n’est pas un nom').replace(/^nom commun$/, 'commun')), true, it.explain);
+  }
+  assert.equal(pieges.size, 2, 'un nom commun et un autre mot en tête de phrase');
+  for (let g = 0; g < 600; g++) n[gen(2.4, makeRng('np' + g), { kind: 'propre' }).answer]++;
+  for (const [r, k] of Object.entries(n)) assert.ok(k > 150 && k < 250, `${r} : ${k}`);
+});
+
 test('classes, subordination : le mot devant une proposition qui ne tient pas seule, « parce que » en un seul panier', () => {
   const vus = new Set();
   for (const s of _specs.filter(s => s.notions[0] === 'fr.classes:subordination')) {

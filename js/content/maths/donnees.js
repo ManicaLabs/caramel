@@ -12,13 +12,16 @@
    Cycle 3 (BO n°16 du 17/04/2025, annexe 2), « Organisation et gestion de données et probabilités » : CM1 : courbes, points à placer, problèmes
    en plusieurs étapes ; « impossible », « certain », « probable », « peu probable », « une chance sur deux ». CM2 : diagramme circulaire,
    reconnaître le graphique d'un tableau, « a chances sur b », comparer des chances, une pièce « ne se souvient pas ».
+   Relu le 25/12/2026 (v2.26) : CM2, « recenser toutes les issues possibles d'une expérience aléatoire en deux étapes dans un tableau » ; CM1 et CM2,
+   « Identifier une situation de proportionnalité », avec des phrases : « les élèves n'utilisent pas de tableaux de proportionnalité au cours moyen ».
 
    ---------- ITEM : { …contrat commun, data } ----------
    data = { titre, dessin: 'barres' | 'courbe' | 'rond' | 'roue' | 'roues' | 'sac' | 'pieces', serie: [{ nom, img?, v, f? }] (une barre, un point ou une part), max, pas (graduations de
             l'axe), cubes? (CP : une case par objet), tas? (CP : les images à compter), trou? (rang de la barre ou du point à placer), cran (ce dont
             le doigt avance), vise: [rangs] (ce dont parle la question : montré à l'aide), unite?, abscisse? (nom de l'axe du bas),
             table?: { cols, rows, cases: [[…]], trou?: [ligne, colonne], vise: [[ligne, colonne]], unite?, formes?, teintes? }, fractions? (écrites dans la légende),
-            parts? (couleurs de la roue ou des billes), roues? ({ A, B }), pieces?, depart? (la barre dont on parle) }
+            parts? (couleurs de la roue ou des billes), roues? ({ A, B }), pieces?, depart? (la barre dont on parle), note? (des phrases écrites
+            dans le carnet) } ; table.cache : les cases restent vides jusqu'à la réponse
    choix dessinés : choice.forme = [forme, couleur], choice.parts = [fractions du rond]
    'wagon' : toucher une barre ou un point (answer = son rang) ; 'geste' : monter la barre ou le point qui manque (answer = sa valeur)
    Clé : 'ma.donnees:<kind>:<sujet>[:<variante>]'. */
@@ -27,7 +30,7 @@ import { capFirst, fmtNum as nb, frList, firstFit, HINT_MAX, EXPLAIN_MAX } from 
 import { moteur, qcm } from './nombres.js';
 
 export const axis = 'ma.donnees';
-export const KINDS = Object.freeze(['plus', 'autant', 'barre', 'lire', 'ecart', 'tout', 'case', 'tableau', 'complete', 'tarif', 'moment', 'quel', 'part', 'hasard', 'chances', 'compare', 'piece']);
+export const KINDS = Object.freeze(['plus', 'autant', 'barre', 'lire', 'ecart', 'tout', 'case', 'tableau', 'complete', 'tarif', 'moment', 'quel', 'part', 'hasard', 'chances', 'compare', 'piece', 'issues', 'etapes', 'proportion', 'piege']);
 
 const N = (at, fam, note, src = 'annee') => ({ at, fam: axis + ':' + fam, src, note });
 export const NOTIONS = Object.freeze({
@@ -56,14 +59,18 @@ export const NOTIONS = Object.freeze({
   'ma.donnees:quel': N('CM2-P2', 'rond', 'reconnaître le diagramme d’un tableau', 'bo'),
   'ma.donnees:fractions': N('CM2-P3', 'rond', 'diagramme circulaire : fractions écrites sur les parts', 'bo'),
   'ma.donnees:compare': N('CM2-P3', 'chances', 'comparer deux chances, et une chance sur deux', 'bo'),
-  'ma.donnees:piece': N('CM2-P4', 'chances', 'une pièce ne se souvient pas du lancer d’avant', 'bo')
+  'ma.donnees:piece': N('CM2-P4', 'chances', 'une pièce ne se souvient pas du lancer d’avant', 'bo'),
+  'ma.donnees:proportion': N('CM1-P4', 'proportion', 'dire si deux grandeurs sont proportionnelles', 'bo'),
+  'ma.donnees:piege': N('CM1-P5', 'proportion', 'proportionnel ou pas : 40 musiciens ne jouent pas plus longtemps que 20', 'bo'),
+  'ma.donnees:etapes': N('CM2-P4', 'chances', 'deux étapes : tous les résultats dans un tableau, puis « 1 chance sur 4 »', 'bo')
 });
 export const FAMILIES = Object.freeze({
   'ma.donnees:barres': { child: 'les graphiques en barres', adult: 'Lire et compléter un diagramme en barres', icon: '📊' },
   'ma.donnees:tableau': { child: 'les tableaux', adult: 'Lire et compléter un tableau à double entrée', icon: '📋' },
   'ma.donnees:courbe': { child: 'les courbes', adult: 'Lire une courbe, placer un point', icon: '📈' },
   'ma.donnees:rond': { child: 'les diagrammes en rond', adult: 'Lire un diagramme circulaire', icon: '🥧' },
-  'ma.donnees:chances': { child: 'les chances au hasard', adult: 'Probabilités : du « certain » à « 3 chances sur 8 »', icon: '🎡' }
+  'ma.donnees:chances': { child: 'les chances au hasard', adult: 'Probabilités : du « certain » à « 3 chances sur 8 »', icon: '🎡' },
+  'ma.donnees:proportion': { child: 'ce qui est proportionnel', adult: 'Reconnaître une situation de proportionnalité', icon: '⚖️' }
 });
 export const CALENDAR = Object.freeze({ notions: NOTIONS, families: FAMILIES });
 
@@ -296,13 +303,14 @@ const hasard = ({ rng }) => {
     hint: `Compte les ${des(o, 2)}, puis toutes les ${o.sac ? 'billes' : 'parts'}. Est-ce plus ou moins de la moitié ?`,
     explain: d === 0 ? `Il n’y a aucune ${des(o, 1)} : c’est impossible.` : `${k} ${quoi} sur ${n} : ${raison}. C’est ${d === 2 ? 'une chance sur deux' : DEGRES[d]}.`, data: { titre: o.titre, dessin: o.dessin, parts: o.parts, couleur: c } };
 };
-const surN = (a, b) => `${a} chance${a > 1 ? 's' : ''} sur${NB}${b}`;
+const surN = (a, b) => `${a} chance${a > 1 ? 's' : ''} sur${NB}${b}`, lab = (a, b) => ({ label: surN(a, b), value: `${a}/${b}`, v: a / b });
+/* les mauvaises réponses, puis d'autres faites de leurs morceaux */
+const parmi = (rng, k, n, l) => qcm(rng, lab(k, n), l.filter(x => x && x.v < 1 && x.v !== k / n), 4, x => x.v, { coupe: x => x.value.split('/'), colle: (a, b) => +a < +b && lab(+a, +b) });
 const chances = ({ rng }) => {
-  const c = rng.pick(TEINTES), n = rng.pick([5, 6, 8, 10]), k = jusqua(() => rng.int(1, n - 1), x => 2 * x !== n), o = objet(rng, n, k, c), lab = (a, b) => ({ label: surN(a, b), value: `${a}/${b}`, v: a / b }), m = new Set(o.parts).size;
+  const c = rng.pick(TEINTES), n = rng.pick([5, 6, 8, 10]), k = jusqua(() => rng.int(1, n - 1), x => 2 * x !== n), o = objet(rng, n, k, c), m = new Set(o.parts).size;
   return { id: `${o.dessin}:${o.parts.map(x => x[0]).join('')}:${c}`, ui: 'choix', prompt: o.sac ? `Une bille au hasard : quelle chance d’avoir une ${o.c} ?` : `On tourne la roue. Quelle chance de tomber sur le ${c} ?`, answer: `${k}/${n}`,
     /* erreurs visées : comparer à l'autre couleur au lieu du tout, prendre l'autre couleur, compter les couleurs */
-    choices: qcm(rng, lab(k, n), [k < n - k && lab(k, n - k), lab(n - k, n), lab(1, m), lab(1, n), lab(k + 1, n), k > 1 && lab(k - 1, n)].filter(x => x && x.v < 1 && x.v !== k / n), 4, x => x.v,
-      { coupe: x => x.value.split('/'), colle: (a, b) => +a < +b && lab(+a, +b) }),
+    choices: parmi(rng, k, n, [k < n - k && lab(k, n - k), lab(n - k, n), lab(1, m), lab(1, n), lab(k + 1, n), k > 1 && lab(k - 1, n)]),
     hint: `Compte les ${des(o, 2)}, puis ${o.sac ? 'toutes les billes du sac' : 'toutes les parts de la roue'}.`, explain: `${k} ${des(o, k)} sur ${n} ${o.sac ? 'billes' : 'parts pareilles'} : ${surN(k, n)}.`, data: { titre: o.titre, dessin: o.dessin, parts: o.parts, couleur: c } };
 };
 /* deux roues : le même nombre de parts, une moitié à comparer, ou deux moitiés (« pareil ») */
@@ -325,6 +333,75 @@ const piece = ({ rng }) => {
   const t = rng.pick([6, 8]), k = rng.int(1, t / 2 - 1), parts = rng.shuffle([...Array(k).fill(c), ...Array(t - k).fill(autre)]), o = x => ({ c: bille(x) });
   return { ...q, id: `memoire:${n}${parts.map(x => x[0]).join('')}`, prompt: `${n} fois ${c} de suite ! Au prochain tour de roue ?`, answer: autre, hint: `La roue ne se souvient pas des tours d’avant. Compte ses ${des(o(c), 2)} et ses ${des(o(autre), 2)}.`,
     explain: `La roue ne se souvient pas. Il y a ${t - k} ${des(o(autre), t - k)} et ${k} ${des(o(c), k)} : plutôt ${autre}.`, data: { titre: 'La roue de la fête', dessin: 'roue', parts } };
+};
+
+/* ================= DEUX ÉTAPES : un tableau de tous les résultats, qui ont tous autant de chances ================= */
+const COTES = ['pile', 'face'];
+/* { id, titre, rows (première étape), cols (seconde), des: ce qu'on peut demander [la phrase, le résultat (a, b) convient-il ?] } */
+const experience = rng => {
+  const l = rng.shuffle(TEINTES), c = l[0], x = rng.pick(COTES), roue = rng.shuffle(l.slice(0, 3));
+  return rng.pick([
+    { id: 'pieces', titre: 'Une pièce lancée 2 fois', rows: COTES, cols: COTES, calcul: '2 côtés, et 2 côtés pour chacun', des: [[`deux fois ${x}`, (a, b) => a === x && b === x], ['une fois pile et une fois face', (a, b) => a !== b], [`au moins une fois ${x}`, (a, b) => a === x || b === x]] },
+    { id: 'piece-roue', titre: 'Une pièce, puis une roue', rows: COTES, cols: roue, calcul: '2 côtés, et 3 couleurs pour chacun', des: [[`${x} et du ${c}`, (a, b) => a === x && b === c], [`du ${c}`, (a, b) => b === c], [`${x}, mais pas du ${c}`, (a, b) => a === x && b !== c]] },
+    { id: 'deux-tours', titre: 'Une roue tournée 2 fois', rows: roue, cols: roue, calcul: '3 couleurs, et 3 couleurs pour chacune', des: [[`deux fois du ${c}`, (a, b) => a === c && b === c], ['deux fois la même couleur', (a, b) => a === b], [`au moins une fois du ${c}`, (a, b) => a === c || b === c], ['deux couleurs différentes', (a, b) => a !== b]] }
+  ]);
+};
+const grille = (e, ok, plus) => ({ titre: e.titre, table: { rows: e.rows, cols: e.cols, cases: e.rows.map(a => e.cols.map(b => `${a}, ${b}`)), vise: e.rows.flatMap((a, r) => e.cols.flatMap((b, c) => (ok(a, b) ? [[r, c]] : []))), ...plus } });
+const sujet = e => `${e.id}:${[...e.rows, ...e.cols].map(x => x[0]).join('')}`;
+const issues = ({ rng }) => {
+  const e = experience(rng), [n, m] = [e.rows.length, e.cols.length], prompt = 'Combien de résultats possibles en tout ?';
+  return { id: sujet(e), ui: 'pave', prompt, say: `${e.titre}. ${prompt}`, answer: n * m, hint: 'Chaque case du tableau est un résultat. ' + (e.id === 'piece-roue' ? 'Compte-les toutes.' : `${capFirst(e.rows[0])} puis ${e.cols[1]}, ce n’est pas ${e.cols[1]} puis ${e.rows[0]}.`),
+    explain: `${e.calcul} : ${n} × ${m} = ${n * m}. Le tableau n’en oublie aucun.`, data: grille(e, () => false, { cache: true }) };
+};
+const etapes = ({ rng }) => {
+  const e = experience(rng), i = rng.int(0, e.des.length - 1), [quoi, ok] = e.des[i], data = grille(e, ok), k = data.table.vise.length, n = e.rows.length * e.cols.length, prompt = `Quelle chance d’avoir ${quoi} ?`;
+  return { id: `${sujet(e)}${i}${data.table.vise[0].join('')}`, ui: 'choix', prompt, say: `${e.titre}. ${prompt}`, answer: `${k}/${n}`,
+    /* erreurs visées : compter « deux piles, deux faces, une de chaque » (3 résultats), comparer aux autres cases au lieu du tout */
+    choices: parmi(rng, k, n, [lab(1, 3), k < n - k && lab(k, n - k), lab(n - k, n), lab(k + 1, n), k > 1 && lab(k - 1, n), lab(1, n), lab(1, 2)]),
+    hint: 'Compte les cases qui conviennent, puis toutes les cases du tableau.', explain: `${k} case${k > 1 ? 's' : ''} sur ${n}, et chaque case a autant de chances que les autres : ${surN(k, n)}.`, data };
+};
+
+/* ================= PROPORTIONNEL, OU PAS ? : des phrases, jamais un tableau (BO, cours moyen) ================= */
+const PROPORTION = 'Proportionnel, ou pas ?', EUROS = NB + '€', un = (n, x) => `${n}${NB}${x}${n > 1 && x !== 'kg' ? 's' : ''}`;
+/* [identifiant, ce qui change, e du féminin, « au nombre de… », « 2 fois plus… », une phrase du carnet, x → y, x possibles] */
+const LIENS = [
+  ['cerises', 'Le prix', '', 'à la masse', 'de cerises', (x, y) => `${x}${NB}kg de cerises : ${y}${EUROS}`, rng => { const p = rng.int(4, 9); return x => p * x; }],
+  ['cerises', 'Le prix', '', 'à la masse', 'de cerises', (x, y) => `${x}${NB}kg de cerises : ${y}${EUROS}`, rng => { const p = rng.int(6, 9), r = rng.int(1, 2); return x => p * x - r * (x - 1); }],
+  ['manege', 'Le prix', '', 'au nombre de tours', 'de tours', (x, y) => `${un(x, 'tour')} de manège : ${y}${EUROS}`, rng => { const p = rng.int(2, 6); return x => p * x; }],
+  ['manege', 'Le prix', '', 'au nombre de tours', 'de tours', (x, y) => `${un(x, 'tour')} de manège : ${y}${EUROS}`, rng => { const p = rng.int(3, 6); return x => p * x - (x - 1); }],
+  ['livres', 'La masse', 'e', 'au nombre de livres', 'de livres', (x, y) => `${un(x, 'livre')} : ${nb(y)}${NB}g`, rng => { const p = 50 * rng.int(4, 11); return x => p * x; }],
+  ['wagons', 'La longueur', 'e', 'au nombre de wagons', 'de wagons', (x, y) => `${un(x, 'wagon')} : ${y}${NB}m`, rng => { const p = rng.int(11, 25); return x => p * x; }],
+  ['taxi', 'Le prix', '', 'à la distance', 'de kilomètres', (x, y) => `${x}${NB}km en taxi : ${y}${EUROS}`, rng => { const p = rng.int(2, 3), f = rng.int(3, 6); return x => f + p * x; }],
+  ['taille', 'La taille', 'e', 'à l’âge', 'd’années', (x, y) => `À ${x}${NB}ans, Lila mesure ${y}${NB}cm`, rng => { const d = rng.int(-3, 3); return x => ({ 2: 87, 4: 102, 8: 128 })[x] + d; }, [2, 4, 8]],
+  ['ages', 'L’âge de Hugo', '', 'à celui de Zoé', 'd’années', (x, y) => `Zoé a ${x}${NB}ans, Hugo a ${y}${NB}ans`, rng => { const d = rng.int(2, 7); return x => x + d; }, [3, 6, 12]]
+];
+const proportion = ({ rng }) => {
+  /* une fois sur deux, c'est proportionnel ; le prix du manège et celui des cerises : tantôt oui, tantôt non */
+  const oui = rng.chance(0.5), lot = LIENS.map(l => { const x = l[7] || rng.pick([[1, 2, 4], [1, 3, 6], [2, 4, 8]]); return { l, x, y: x.map(l[6](rng)) }; }).filter(({ x, y }) => (y[1] * x[0] === y[0] * x[1]) === oui);
+  const { l: [nom, quoi, e, a, de2, ligne], x, y } = rng.pick(lot), k = x[1] / x[0], accord = `est-${e ? 'elle' : 'il'}`, prompt = `${quoi} ${accord} proportionnel${e ? 'le' : ''} ${a} ?`, note = x.map((n, i) => ligne(n, y[i]));
+  return { id: `${nom}:${x.join('.')}-${y.join('.')}`, ui: 'choix', prompt, say: `${note.join('. ')}. ${prompt}`, answer: oui ? 'oui' : 'non', choices: ['oui', 'non'].map(v => ({ label: v, value: v })),
+    hint: `De ${x[0]} à ${x[1]}, c’est ${k} fois plus. ${quoi} ${accord} aussi ${k} fois plus grand${e} ?`,
+    explain: `${k} fois plus ${de2}, ` + (oui ? `et ${k} × ${nb(y[0])} = ${nb(y[1])} : c’est proportionnel.` : `mais ${k} × ${nb(y[0])} = ${nb(k * y[0])}, et pas ${nb(y[1])} : ce n’est pas proportionnel.`), data: { titre: PROPORTION, note } };
+};
+/* la même question dans les deux cas : il faut lire l'histoire avant de calculer. [identifiant, a possibles, l'unité, l'histoire, la question, l'aide,
+   puis : ce qui ne change pas et les valeurs possibles, ou « 2 fois plus de… », « 2 fois plus… » (de 2 à 4 par cahier, par seau, par tour)] */
+const HISTOIRES = [
+  ['musiciens', [10, 20, 30], 'minute', (a, t) => `${a} musiciens jouent un air en ${t}.`, b => `Combien de temps mettent ${b} musiciens pour cet air ?`, 'Quand les musiciens sont plus nombreux, l’air devient-il plus long ?', 'C’est le même air', [6, 8, 12, 18, 24]],
+  ['oeufs', [2, 3, 4], 'minute', (a, t) => `${a} œufs cuisent en ${t} dans une casserole.`, b => `Combien de temps pour ${b} œufs, dans la même casserole ?`, 'Faut-il attendre qu’un œuf soit cuit pour cuire le suivant ?', 'Tous les œufs cuisent en même temps', [9, 10]],
+  ['serviettes', [2, 3, 4], 'heure', (a, t) => `${a} serviettes étendues au soleil sèchent en ${t}.`, b => `Combien de temps pour ${b} serviettes étendues ?`, 'Les serviettes sèchent-elles l’une après l’autre, ou toutes en même temps ?', 'Toutes les serviettes sèchent en même temps', [2, 3, 4, 5]],
+  ['amis', [2, 3, 4], 'minute', (a, t) => `${a} amis marchent ensemble jusqu’à l’école en ${t}.`, b => `Combien de temps pour ${b} amis, au même pas ?`, 'Les amis marchent-ils l’un après l’autre, ou tous ensemble ?', 'Ils marchent tous ensemble', [10, 12, 15, 20]],
+  ['cahiers', [2, 3, 4, 5], 'euro', (a, t) => `${a} cahiers pareils coûtent ${t}.`, b => `Combien coûtent ${b} de ces cahiers ?`, 'Chaque cahier coûte-t-il le même prix ?', ['de cahiers', 'cher']],
+  ['pasteques', [2, 3, 4, 5], 'kg', (a, t) => `${a} pastèques pareilles pèsent ${t}.`, b => `Combien pèsent ${b} de ces pastèques ?`, 'Chaque pastèque pèse-t-elle la même masse ?', ['de pastèques', 'lourd']],
+  ['seaux', [2, 3, 4, 5], 'minute', (a, t) => `Un robinet remplit ${a} seaux en ${t}.`, b => `Combien de temps pour remplir ${b} seaux ?`, 'Le robinet remplit-il les seaux l’un après l’autre, ou tous ensemble ?', ['de seaux', 'de temps']],
+  ['tours', [2, 3, 4, 5], 'minute', (a, t) => `Un poney fait ${a} tours de piste en ${t}.`, b => `Combien de temps pour ${b} tours, à la même allure ?`, 'Le poney fait-il ses tours l’un après l’autre, ou tous ensemble ?', ['de tours', 'de temps']]
+];
+const piege = ({ rng }) => {
+  const [nom, as, unite, dit, demande, hint, clef, ts] = rng.pick(HISTOIRES), monte = rng.chance(0.5), entier = v => v > 0 && Number.isInteger(v);
+  const { a, b, k, t, change } = jusqua(() => { const x = rng.pick(as), k = rng.int(2, 3), [a, b] = monte ? [x, x * k] : [x * k, x], t = ts ? rng.pick(ts) : a * rng.int(2, 4); return { a, b, k, t, change: monte ? t * k : t / k }; }, q => entier(q.change) && ![q.a, q.b].some(x => x === q.t || x === q.change));
+  const bon = ts ? t : change, plus = monte ? 'plus' : 'moins', ecart = b - a, n = v => ({ label: un(v, unite), value: v }), note = [dit(a, un(t, unite))];
+  /* erreurs visées : multiplier quand rien ne change, ne rien changer quand il faut multiplier, ajouter l'écart, partir dans l'autre sens */
+  return { id: `${nom}:${a}.${b}.${t}`, ui: 'choix', prompt: demande(b), say: `${note[0]} ${demande(b)}`, answer: bon, choices: qcm(rng, n(bon), [ts ? change : t, t + ecart, monte ? t / k : t * k, change + k, change * 2, t + k, t - 1, change - 1].filter(v => entier(v) && v !== bon).map(n)), hint,
+    explain: ts ? `${clef} : toujours ${un(t, unite)}. Ce n’est pas proportionnel.` : `${k} fois ${plus} ${clef[0]}, ${k} fois ${plus} ${clef[1]} : ${t} ${monte ? '×' : '÷'} ${k} = ${bon}. C’est proportionnel.`, data: { titre: PROPORTION, note } };
 };
 
 /* ================= GABARITS ================= */
@@ -363,7 +440,11 @@ const GABARITS = [
   { kind: 'quel', notions: ['quel'], w: 1.6, make: quel },
   { kind: 'part', notions: ['fractions'], w: 2, make: part(true) },
   { kind: 'compare', notions: ['compare'], w: 1.6, make: compare },
-  { kind: 'piece', notions: ['piece'], w: 0.6, make: piece }
+  { kind: 'piece', notions: ['piece'], w: 0.6, make: piece },
+  { kind: 'issues', notions: ['etapes'], w: 0.5, make: issues },
+  { kind: 'etapes', notions: ['etapes'], w: 1.6, make: etapes },
+  { kind: 'proportion', notions: ['proportion'], w: 1.4, make: proportion },
+  { kind: 'piege', notions: ['piege'], w: 1.6, make: piege }
 ];
 
 export const gen = moteur(axis, NOTIONS, GABARITS);

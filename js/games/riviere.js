@@ -29,8 +29,9 @@ const scene = api => {
   const el = h('div', { class: 'ex-scene rv' }, loin,
     h('div', { class: 'rv-lit' }, h('div', { class: 'rv-fleurs', 'aria-hidden': 'true', html: NENUPHAR + NENUPHAR }), eau), pres);
   const pierres = () => [...eau.children];
-  /* « … » en tête d'une pierre : la place du mot à trouver */
-  const texte = g => { const t = F(g.t) + (g.p || ''); return t.startsWith('… ') ? h('span', null, h('span', { class: 'rv-trou', role: 'img', 'aria-label': 'mot à trouver' }), ' ' + t.slice(2)) : t; };
+  /* « … » au début ou à la fin d'une pierre : la place du mot, ou du point, à trouver */
+  const trou = dit => h('span', { class: 'rv-trou', role: 'img', 'aria-label': dit });
+  const texte = g => { const t = F(g.t) + (g.p || ''); return t.startsWith('… ') ? h('span', null, trou('mot à trouver'), ' ' + t.slice(2)) : t.endsWith(' …') ? h('span', null, t.slice(0, -1), trou('signe à trouver')) : t; };
   /* l'étiquette d'une petite pierre au bord de l'eau reste entière */
   const etiquete = (p, t) => {
     const s = p.appendChild(h('small', null, t)), a = s.getBoundingClientRect(), b = eau.getBoundingClientRect();

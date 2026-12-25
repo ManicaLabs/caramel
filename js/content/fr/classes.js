@@ -23,6 +23,7 @@
    | preposition           | CM2-P1  | annee                                           |
    | determinant.sorte     | CM1-P2  | annee (article, possessif, démonstratif)        |
    | subordination         | CM2-P3  | annee (quand, parce que, si, que…)              |
+   | nom.propre            | CE1-P3  | annee (« le nom commun, le nom propre »)        |
 
    ---------- TYPES DE QUESTIONS ET data ----------
    panier (ui 'choix') : un mot en valeur dans une phrase → sa nature. Choix : 2 à 4 natures déjà vues, la bonne et ses
@@ -35,9 +36,11 @@
      data = { nature: 'nom' } (celle des trois autres mots : à ne montrer qu'après la réponse).
    tous (ui 'geste') : « Touche tous les noms. » ; 2 à 4 mots de cette nature ; answer = leurs rangs (« 1,4,6 »).
      data = { tokens: [{ t, p? }], nature: 'nom', nb: 3 }.
+   propre (ui 'choix') : un mot en valeur → nom propre, nom commun ou pas un nom ; data comme panier, phrases d'ici (PROPRES).
    Pose des jetons : joindre() de phrases.js (rien après une apostrophe ou un trait d'union). */
 
 import { capFirst, frList, frTypo, slug } from '../../core/util.js';
+import { hashSeed } from '../../core/rng.js';
 import { PHRASES, NATURES, TROIS_TEMPS, IL_CHANGE, auTemps, cite, joindre, nu, sansMajuscule, homographe, niveau, registre, item, tirer } from './phrases.js';
 
 export const axis = 'fr.classes';
@@ -54,7 +57,8 @@ export const NOTIONS = Object.freeze({
   'fr.classes:pronom.complement': { at: 'CM1-P4', fam: 'fr.classes:pronom', src: 'annee', note: 'le, la, les, lui, leur devant un verbe' },
   'fr.classes:preposition':       { at: 'CM2-P1', fam: 'fr.classes:preposition', src: 'annee' },
   'fr.classes:determinant.sorte': { at: 'CM1-P2', fam: 'fr.classes:determinant.sorte', src: 'annee', note: 'article défini, indéfini, possessif, démonstratif' },
-  'fr.classes:subordination':     { at: 'CM2-P3', fam: 'fr.classes:subordination', src: 'annee', note: 'quand, parce que, si, que, lorsque, puisque, comme' }
+  'fr.classes:subordination':     { at: 'CM2-P3', fam: 'fr.classes:subordination', src: 'annee', note: 'quand, parce que, si, que, lorsque, puisque, comme' },
+  'fr.classes:nom.propre':        { at: 'CE1-P3', fam: 'fr.classes:nom.propre', src: 'annee', note: 'la majuscule du début de phrase ne suffit pas' }
 });
 export const FAMILIES = Object.freeze({
   'fr.classes:nom':         { child: 'à reconnaître un nom', adult: 'Reconnaître le nom', icon: '🧺' },
@@ -66,11 +70,12 @@ export const FAMILIES = Object.freeze({
   'fr.classes:conjonction': { child: 'les conjonctions de coordination', adult: 'Reconnaître la conjonction de coordination', icon: '🧺' },
   'fr.classes:preposition': { child: 'à reconnaître une préposition', adult: 'Reconnaître la préposition', icon: '🧺' },
   'fr.classes:determinant.sorte': { child: 'les sortes de déterminants', adult: 'Articles, déterminants possessifs et démonstratifs', icon: '🧺' },
-  'fr.classes:subordination': { child: 'les conjonctions de subordination', adult: 'Reconnaître la conjonction de subordination', icon: '🧺' }
+  'fr.classes:subordination': { child: 'les conjonctions de subordination', adult: 'Reconnaître la conjonction de subordination', icon: '🧺' },
+  'fr.classes:nom.propre': { child: 'le nom propre et le nom commun', adult: 'Nom propre, nom commun', icon: '🧺' }
 });
 export const CALENDAR = Object.freeze({ notions: NOTIONS, families: FAMILIES });
-export const KINDS = ['panier', 'trouve', 'tous', 'intrus', 'sorte'];
-const POIDS = { panier: 4, trouve: 2, tous: 4, intrus: 2, sorte: 4 };
+export const KINDS = ['panier', 'trouve', 'tous', 'intrus', 'sorte', 'propre'];
+const POIDS = { panier: 4, trouve: 2, tous: 4, intrus: 2, sorte: 4, propre: 3 };
 const { specs, ajoute, at } = registre(axis, NOTIONS);
 
 /* ---------- les natures : codes de la banque, confusions fréquentes, indices (une manipulation, jamais la réponse) ----------
@@ -233,6 +238,83 @@ const SORTES = {
 };
 const sorteDe = m => m.n === 'd' && Object.keys(SORTES).find(k => SORTES[k].l.split(' ').includes(m.t.toLowerCase()));
 
+/* ---------- NOM PROPRE, NOM COMMUN OU PAS UN NOM (v2.26) : niveau × 10, P, C ou N, la phrase, puis de quoi c'est le nom (P), ce qu'il
+   peut désigner (C ; « = » : l'explication entière) ou pourquoi ce n'est pas un nom (N). La majuscule du début de phrase est le piège.
+   Pas de nom d'habitant (« les Français ») : les grammaires ne s'accordent pas. À FAIRE RELIRE PAR UN ADULTE : chaque ligne. */
+const PROPRES = `
+14 P Ce matin, *Pépin* saute la barrière. | d’un poney
+14 P Ma cousine *Zoé* adore les poneys. | d’une fille
+14 P Nous partons à *Paris* en train. | d’une ville
+14 P Le chien de *Hugo* dort. | d’un garçon
+14 P Mamie habite à *Marseille*. | d’une ville
+14 P *Médor* creuse un trou. | d’un chien
+14 P Ce bateau part pour la *Corse*. | d’une île
+14 P *Lila* range ses billes. | d’une fille
+14 C Nous traversons une grande *ville*. | toutes les villes
+14 C Le *poney* saute la barrière. | tous les poneys
+14 C Ma *cousine* joue dehors. | toutes les cousines
+14 C Le *boulanger* ouvre tôt. | tous les boulangers
+14 C Il neige sur la *montagne*. | toutes les montagnes
+14 C *Renards* et loups vivent dans la forêt. | tous les renards
+14 C Nous partons en *janvier*. | =Les jours et les mois sont des noms communs : pas de majuscule.
+14 C Je vois un *chien* sur la plage. | tous les chiens
+14 N *Demain*, Zoé part en voyage. | il dit quand
+14 N *Il* joue avec Médor. | c’est un pronom
+14 N *Cette* tortue marche lentement. | c’est un déterminant
+14 N *Où* est passé Pépin ? | il sert à demander un lieu
+14 N *Regarde* la lune ! | c’est un verbe
+14 N Hugo *mange* une pomme. | c’est un verbe
+14 N Zoé a une *petite* tortue. | il dit comment est la tortue
+14 N *Nous* aimons Marseille. | c’est un pronom
+22 P Le navire entre dans le port de *Brest*. | d’une ville
+22 P La *Loire* traverse plusieurs villes. | d’un fleuve
+22 P Mon livre parle du roi *Arthur*. | d’un roi
+22 P Les *Alpes* sont couvertes de neige. | de montagnes
+22 P Notre tortue s’appelle *Caroline*. | d’une tortue
+22 P Nous avons visité l’*Italie* l’été dernier. | d’un pays
+22 P La planète *Mars* est toute rouge. | d’une planète
+22 C Un *fleuve* traverse la ville. | tous les fleuves
+22 C Le *roi* habite un immense château. | tous les rois
+22 C *Girafes* et zèbres boivent au même étang. | toutes les girafes
+22 C Le marché a lieu chaque *samedi*. | =Les jours et les mois sont des noms communs : pas de majuscule.
+22 C Cette *planète* a de beaux anneaux. | toutes les planètes
+22 C Les jonquilles fleurissent en *mars*. | =Les jours et les mois sont des noms communs : pas de majuscule.
+22 C Paris est la *capitale* de la France. | toutes les capitales
+22 N *Bientôt*, nous irons à Lyon. | il dit quand
+22 N *Quand* arrive le train de Nantes ? | il sert à demander un moment
+22 N *Notre* chatte s’appelle Minette. | c’est un déterminant
+22 N *Doucement*, Lila ouvre la cage. | il dit comment
+22 N *Prends* ton manteau, Hugo ! | c’est un verbe
+22 N *Elles* viennent de Belgique. | c’est un pronom
+22 N *Sous* le pont de Rouen passe une péniche. | il ne nomme rien, il aide à dire où
+32 P Victor *Hugo* a écrit de très longs romans. | d’un écrivain
+32 P Le soir, *Vénus* brille juste au-dessus du toit. | d’une planète
+32 P Notre péniche descend lentement la *Garonne*. | d’un fleuve
+32 P *Bruxelles* attire des visiteurs toute l’année. | d’une ville
+32 P Le guide raconte la vie de *Cléopâtre*. | d’une reine
+32 C Elle apprend l’*espagnol* avec son cousin. | =Les noms de langues sont des noms communs : pas de majuscule.
+32 C La reine reçoit un *président* au palais. | tous les présidents
+32 C Le facteur connaît chaque *rue* de Bordeaux. | toutes les rues
+32 C *Musiciens* et danseurs saluent la foule. | tous les musiciens
+32 C La nuit de *décembre* tombe très vite. | =Les jours et les mois sont des noms communs : pas de majuscule.
+32 N Ce fromage *italien* sent très fort. | c’est un adjectif, il n’a pas de majuscule
+32 N *Autrefois*, Paris s’appelait Lutèce. | il dit quand
+32 N *Chaque* matin, Bordeaux se réveille au bord du fleuve. | c’est un déterminant
+32 N Mes voisins *belges* rentrent à Bruxelles. | c’est un adjectif, il n’a pas de majuscule
+32 N *Heureux* de partir, Hugo chante sous la pluie. | c’est un adjectif
+`;
+const PANIERS = { P: 'nom propre', C: 'nom commun', N: 'pas un nom' };
+/* « l’*Italie* l’été dernier. » → les mots de la phrase, le mot entre étoiles en valeur */
+function jetons(texte) {
+  const l = [];
+  for (const x of texte.replace(/’/g, '’ ').split(' ')) {
+    if (/^[?!]$/.test(x)) { l.at(-1).p = frTypo(' ' + x); continue; }
+    const [, on, t, p] = /^(\*?)(.+?)\*?([.,]?)$/.exec(x);
+    l.push({ t, ...(p ? { p } : {}), ...(on ? { on: true } : {}) });
+  }
+  return l;
+}
+
 for (const ph of PHRASES) {
   ph.mots.forEach((m, i) => {
     if (pourPanier(ph, m)) ajoute('panier', ph.id + ':' + i, notionsDe(m), ph.A, { ph, m });
@@ -258,6 +340,11 @@ for (const id of HORS_CONTEXTE) {
   }
 }
 
+for (const l of PROPRES.trim().split('\n')) {
+  const [, A, r, texte, dit] = /^(\d+) ([PCN]) (.+?) \| (.+)$/.exec(l);
+  ajoute('propre', 'p' + hashSeed(texte).toString(36), [ID('nom.propre')], A / 10, { tokens: jetons(texte), dit, r });
+}
+
 /* ---------- construction de l'item ---------- */
 const enValeur = (ph, m) => ph.mots.map(x => ({ t: x.t, ...(x.p ? { p: x.p } : {}), ...(x === m ? { on: true } : {}) }));
 const FAIRE = {
@@ -268,6 +355,16 @@ const FAIRE = {
       answer: r, choices: rng.shuffle(Object.keys(SORTES)).map(x => ({ label: x, value: x })),
       hint: frTypo(/^art/.test(r) ? 'C’est un article. Annonce-t-il une chose précise, ou une chose parmi d’autres ?' : 'Ce mot montre-t-il quelque chose du doigt, ou répond-il à la question « de qui ? » ?'),
       explain: frTypo(`${capFirst(mot)} est un ${r}, comme ${frList(autres.map(cite))} : ${dit}.`), data: { tokens: enValeur(ph, m) }
+    });
+  },
+  propre(s, a, rng) {
+    const { tokens, r, dit } = s, { t } = tokens.find(x => x.on), premier = !!tokens[0].on, mot = cite(premier && r !== 'P' ? t.toLowerCase() : t);
+    return item(s, {
+      ui: 'choix', prompt: frTypo('Dans quel panier va ce mot ?'), say: frTypo(`Dans quel panier va le mot ${mot} ? ${joindre(tokens)}`), answer: PANIERS[r], choices: rng.shuffle(Object.values(PANIERS)).map(x => ({ label: x, value: x })),
+      hint: frTypo(premier ? 'Ce mot commence la phrase : sa majuscule ne suffit pas. Nomme-t-il quelqu’un ou quelque chose ?' : 'Nomme-t-il quelqu’un ou quelque chose ? Un seul en particulier, ou tous ceux qui se ressemblent ?'),
+      explain: frTypo((r === 'P' ? `${mot} est le nom ${dit} : c’est un nom propre. Il prend toujours une majuscule.` : dit[0] === '=' ? dit.slice(1) : r === 'C' ? `${mot} peut désigner ${dit} : c’est un nom commun.` : `${mot} n’est pas un nom : ${dit}.`)
+        + (premier && r !== 'P' ? ' Sa majuscule montre le début de la phrase.' : '')),
+      data: { tokens }
     });
   },
   panier(s, a, rng, locked) {

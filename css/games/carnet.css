@@ -77,6 +77,10 @@ button.ca-col:active { background: #ffe27a55; }
 .est-formes tbody th { white-space: nowrap; }
 .ca-puce { display: inline-block; width: .82em; height: .82em; margin-right: .35em; border-radius: 50%; border: 1.8px solid var(--n-outline); background: var(--c); vertical-align: -.06em; }
 
+/* ---------- des phrases écrites dans le carnet ---------- */
+.ca-note { align-self: stretch; margin: 0; padding: 0 6px; list-style: none; text-align: center; font-weight: 700; font-size: 1.25rem; font-size: clamp(1.05rem, 7.4cqh, 1.5rem); line-height: 1.25; }
+.ca-note li { padding: .32em 0; border-bottom: 1.6px solid #dccdb2; text-wrap: balance; }
+
 /* ---------- le rond, la roue, le sac, les pièces ---------- */
 .ca-deux { flex: 1 1 auto; min-height: 0; align-self: stretch; display: flex; align-items: center; justify-content: center; gap: 12px; container-type: size; }
 .ca-disque { flex: none; width: min(100cqh, 50cqw); height: min(100cqh, 50cqw); }
