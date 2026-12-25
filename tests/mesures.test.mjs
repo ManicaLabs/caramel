@@ -228,7 +228,7 @@ test('textes : longueurs, typographie, unités dites en toutes lettres et accord
     for (const t of [it.prompt, it.say || '', it.hint, it.explain]) {
       assert.ok(!/ {2}|\s$|^\s|['"]| [.,]|undefined|NaN|null|Infinity/.test(t), t);
       assert.equal(frTypo(t), t, 'typographie : ' + t);
-      assert.ok(!/\b(de les?|à les?|que une?\b|que ils?|faux|erreur|raté)|de hect|\btableau/i.test(t), t);
+      assert.ok(!/\b(de les?|à les?|que une?\b|que 1\s|que ils?|faux|erreur|raté)|de hect|\btableau/i.test(t), t);
     }
     const voix = [it.say || it.prompt, it.hint, it.explain];
     for (const t of voix) {
@@ -246,6 +246,25 @@ test('textes : longueurs, typographie, unités dites en toutes lettres et accord
     const bon = it.ui === 'pave' ? String(it.answer).replace('.', ',') : it.ui === 'choix' ? it.choices.find(c => c.value === it.answer).dit : it.kind === 'compare' && it.data.liste ? it.data.liste[it.answer].dit : null;      /* « 1 mètre, c'est 100 centimètres » ne montre pas un ruban d'1 m */
     if (bon && !(it.kind === 'compare' && /^1[0\u202F]*\u00A0/.test(bon))) assert.ok(!new RegExp(`(?<![\\d\\p{L},\u202F-])${bon.replace(/[.]/g, '\\$&')}(?![\\d\\p{L}\u202F-]|,\\d)`, 'iu').test(it.hint), `l’indice donne la réponse : ${it.key} ${it.hint}`);
   }
+});
+
+test('vraisemblance et classe : un objet pèse ce qu’il peut peser ; l’aide connaît toutes les unités proposées ; pas de nombre au-delà de la classe', () => {
+  const PLAUSIBLE = { miel: [250, 1000], citrouille: [1000, 10000], fromage: [100, 2000], sac: [0, Infinity] };
+  const vus = new Set();
+  for (const it of ITEMS) {
+    const d = it.data;
+    if (it.kind === 'peser' || d.forme === 'cadran' || d.forme === 'masses') {
+      const g = it.kind === 'peser' ? d.n : it.answer * VALEUR[d.unite] / 1000, [min, max] = PLAUSIBLE[d.objet];
+      assert.ok(g >= min && g <= max, `${d.objet} de ${g} g : ${it.key}`); vus.add(d.objet);
+    }
+    if (it.kind === 'peser') {
+      assert.ok(!/fois [^,:]* et \d/.test(it.explain.split(' : ')[0]), '« 2 fois 1 kg et 50 g » se lit de deux façons : ' + it.explain);
+      if (/,/.test(d.texte)) assert.ok(it.explain.includes(enMots(d.n < 1000 ? `${d.n}\u00A0g` : `${Math.floor(d.n / 1000)}\u202F${String(d.n % 1000).padStart(3, '0')}\u00A0g`)) || d.n % 1000 === 0, 'la virgule n’est pas expliquée : ' + it.explain);
+    }
+    if (it.kind === 'unite' && it.notion !== 'ma.mesures:unites.m') for (const c of it.choices) if (grandeur(c.value) === grandeur(it.answer)) assert.ok(nomme(it.hint, c.value), `${c.value} absent de l’aide : ${it.key} ${it.hint}`);
+    if (d.forme === 'etiquettes' && it.A < 2) for (const m of (it.hint + it.explain).matchAll(/\d[\d\u202F]*/g)) assert.ok(nombre(m[0]) <= (it.A < 1 ? 100 : 1000), `trop grand pour la classe (${it.A}) : ${it.hint} ${it.explain}`);
+  }
+  assert.equal(vus.size, 4);
 });
 
 test('variété : 12 questions sans redite, au moins 40 questions par demi-année', () => {

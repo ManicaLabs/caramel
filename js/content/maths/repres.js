@@ -161,8 +161,10 @@ function extreme(rng, liste, sens, prompt, hint, pourquoi) {
 const quelNombre = sens => `Quel est le plus ${sens === 'max' ? 'grand' : 'petit'} nombre ?`;
 
 /* ---------- entiers ---------- */
-/* le premier rang qui diffère : « mêmes centaines, mais 5 dizaines, c’est plus que 2 » */
+/* au-delà de 99, le nombre de chiffres suffit s'il diffère ; sinon le premier rang qui diffère : « mêmes centaines, mais 5 dizaines, c’est plus que 2 » */
 function raison(a, b) {
+  const [l, m] = [a, b].map(n => String(n).length);
+  if (l !== m && Math.max(a, b) > 99) return `${nb(l, 'chiffre')}, c’est ${plusMoins(l - m)} que ${m}`;
   const r = [1e4, 1e3, 100, 10, 1].find(k => Math.floor(a / k) !== Math.floor(b / k));
   const [x, y] = [a, b].map(n => Math.floor(n / r) % 10), haut = Math.floor(a / r / 10);
   const debut = !haut ? '' : haut > 9 ? 'même début, mais ' : `mêmes ${RANG.get(r * 10)[1]}, mais `;
@@ -175,7 +177,7 @@ const extremeEntiers = palier => ({ A, rng }) => {
   const nombres = [n, ...rng.sample(confusions(n, max).filter(v => v > 2).slice(0, 7), 3)];
   return extreme(rng, nombres.map(v => ({ label: fmtNum(v), value: v, v })), sens, quelNombre(sens),
     max <= 20 ? `Compte dans ta tête : quel nombre arrive en ${sens === 'max' ? 'dernier' : 'premier'} ?`
-      : max <= 100 ? 'Regarde d’abord les dizaines. Si elles sont pareilles, regarde les unités.'
+      : Math.max(...nombres) < 100 ? 'Regarde d’abord les dizaines. Si elles sont pareilles, regarde les unités.'
         : 'Compte les chiffres. Compare ensuite en partant de la gauche.',
     (x, y) => (max <= 20 ? `C’est ${x.v}. Quand on compte, on le dit en ${sens === 'max' ? 'dernier' : 'premier'}.`
       : `C’est ${fmtNum(x.v)}. Il est plus ${sens === 'max' ? 'grand' : 'petit'} que ${fmtNum(y.v)} : ${raison(x.v, y.v)}.`));
@@ -188,7 +190,8 @@ const signeEntiers = palier => ({ A, rng }) => {
   do { n = tire(rng, A); termes = chiffres(n).filter(c => c.n).map(c => fmtNum(c.n * c.rang)); } while (termes.length < 2);
   const m = rng.chance(0.25) ? n : rng.pick(confusions(n, max).slice(0, 5)), somme = m === n || rng.chance(0.3);
   const x = somme ? { txt: termes.join(' + '), dit: termes.join(' plus '), k: n + 's', v: n } : cote(n);
-  const debut = String(n).length === String(m).length ? `Compare d’abord les ${RANG.get(chiffres(n)[0].rang)[1]}.` : 'Compte d’abord les chiffres.';
+  const debut = Math.max(n, m) < 100 ? 'Compare les dizaines. Si elles sont pareilles, compare les unités.'
+    : String(n).length === String(m).length ? 'Compare chiffre par chiffre, en partant de la gauche.' : 'Compte d’abord les chiffres.';
   return signe(rng, x, cote(m), n,
     somme ? `Calcule d’abord ${x.dit}, puis compare.` : `${debut} La pointe du signe montre le plus petit.`,
     (g, d) => (m === n ? `les deux font ${dire(chiffres(n).filter(c => c.n))}` : raison(g.v, d.v)));
@@ -205,12 +208,12 @@ const memeDen = ({ rng }) => {
     x => `C’est ${dit(x)} : c’est là qu’on prend le ${sens === 'max' ? 'plus' : 'moins'} de parts.`);
 };
 const memeNum = (dens, nums) => ({ rng }) => {
-  const num = rng.pick(nums), sens = rng.chance(0.4) ? 'min' : 'max', taille = sens === 'max' ? 'grandes' : 'petites';
+  const num = rng.pick(nums), sens = rng.chance(0.4) ? 'min' : 'max', [taille, moins, petit] = sens === 'max' ? ['grandes', 'moins', 'petit'] : ['petites', 'plus', 'grand'];
   return extremeFractions(rng, rng.sample(dens.filter(d => d > num), 4).map(d => F(num, d)), sens,
     num === 1 ? 'Avec beaucoup de parts, chaque part est petite.'
       : `On prend le même nombre de parts partout : cherche les parts les plus ${taille}.`,
-    x => (num === 1 ? `C’est ${dit(x)} : avec ${x.den} parts, elles sont les plus ${taille}.`
-      : `C’est ${dit(x)} : on prend ${num} parts partout, et les ${parts(x.den)} sont les plus ${taille}.`));
+    x => (num === 1 ? `C’est ${dit(x)} : ${moins} on fait de parts, plus elles sont ${taille}, et ${x.den} est le plus ${petit} nombre de parts.`
+      : `C’est ${dit(x)} : on prend ${num} parts partout, et les ${parts(x.den)} sont les parts les plus ${taille}.`));
 };
 const coteF = f => ({ txt: ecrit(f), dit: dit(f), k: cle(f), v: val(f) });
 /* un dénominateur multiple de l'autre : 5/6 et 7/12 */
@@ -257,19 +260,19 @@ const PAIRES = {
     ])();
   }
 };
-/* « 5 dixièmes font 50 centièmes » : les deux nombres dits avec la même unité */
+/* comme l'aide, le premier rang qui diffère : « mêmes unités, mais 4 dixièmes, c’est moins que 5 » ; nombres égaux : « 5 dixièmes font 50 centièmes » */
 function raisonDec(x, y) {
-  const [a, b] = [x, y].map(entiere), [court, long] = x.d < y.d ? [x, y] : [y, x], k = apres(court);
-  if (a !== b) return `${nb(a, 'unité')}, c’est ${plusMoins(a - b)} que ${b}`;
-  if (court.d === long.d) return `mêmes unités, mais ${nb(apres(x), NOM[x.d])}, c’est ${plusMoins(x.n - y.n)} que ${apres(y)}`;
+  const [a, b] = [x, y].map(z => [entiere(z), ...chiffresApres(z), 0, 0]), i = NOM.findIndex((_, k) => a[k] !== b[k]);
+  if (i >= 0) return `${i ? (i > 1 ? 'même début, mais ' : 'mêmes unités, mais ') : ''}${nb(a[i], NOM[i])}, c’est ${plusMoins(a[i] - b[i])} que ${b[i]}`;
+  const [court, long] = x.d < y.d ? [x, y] : [y, x], k = apres(court);
   return `${nb(k, NOM[court.d])} ${k > 1 ? 'font' : 'fait'} ${nb(k * 10 ** (long.d - court.d), NOM[long.d])}`;
 }
 /* « avant la virgule » et non « les unités » : 10 a 0 pour chiffre des unités, et pourtant 10 est plus grand que 9,9 */
-const conseilDec = palier => 'Compare d’abord ce qui est avant la virgule, puis les dixièmes.'
-  + (palier === 'dec1' ? '' : ' Le plus long n’est pas toujours le plus grand.');
+const conseilDec = palier => (palier === 'dec1' ? 'Compare d’abord ce qui est avant la virgule, puis les dixièmes.'
+  : 'Compare ce qui est avant la virgule, puis les dixièmes, puis les centièmes, jusqu’à la première différence.');
 const signeDecimaux = palier => ({ rng }) => {
   const [x, y] = PAIRES[palier](rng, rng.int(0, 19)).map(z => ({ txt: virgule(z), dit: lire(z), k: cleD(z), v: z.v, z }));
-  return signe(rng, x, y, x.k, conseilDec(palier), (g, d) => raisonDec(g.z, d.z));
+  return signe(rng, x, y, x.k, x.v === y.v ? `${nb(apres(x.z), NOM[x.z.d])}, c’est combien de ${NOM[y.z.d]}s ? Compare ensuite.` : conseilDec(palier), (g, d) => raisonDec(g.z, d.z));
 };
 const extremeDecimaux = palier => ({ rng }) => {
   const e = rng.int(0, 19), liste = [], sens = rng.chance(0.35) ? 'min' : 'max';
@@ -341,7 +344,7 @@ const colorierEgal = ({ rng }) => {
   const forme = rng.pick(FORMES), groupes = n => (n > 1 ? spell(n) + ' groupes' : 'un seul groupe');
   return aColorier(cle(f), forme, f, { parts: total, fin: `${ecrit(f)} = ${ecrit(g)}`, prompt: `Colorie ${ecrit(f)} de la ${forme}.`, say: `Colorie ${dit(f)} de la ${forme}.`,
     hint: `Il y a ${total} parts. Fais ${groupes(f.den)} pareils, puis colorie ${groupes(f.num)}.`,
-    explain: `${Dit(f)}, c’est ${dit(g)} : ${nb(g.num, 'part')} sur ${total}.` });
+    explain: `${Dit(f)}, c’est ${nb(g.num, 'part')} : en ${groupes(f.den)}, il y a ${nb(total / f.den, 'part')} par groupe${f.num > 1 ? `, et ${f.num} fois ${total / f.den} font ${g.num}` : ''}.` });
 };
 /* « 5/4 de tarte », « 1,3 » : une forme entière, et un morceau de la deuxième */
 const colorierPlus = ({ rng }) => {
@@ -405,10 +408,13 @@ const FAUX = {
       plus(entiere(x) + 1, ...r), plus(...tete(x), [r[0][0] % 9 + 1, r[0][1]], ...r.slice(1))];
   }
 };
-const conseilEcriture = (d, de, vers) => {
-  const p = nb(10 ** d, NOM[d]);
-  if (vers === 'virgule') return `Après la virgule, on lit ${['les dixièmes', 'les dixièmes, puis les centièmes', 'les dixièmes, les centièmes, puis les millièmes'][d - 1]}.`;
-  if (vers === 'fraction') return `1 unité, c’est ${p}. Compte tout en ${NOM[d]}s.`;
+/* ce qui vaut plus que le dernier rang : [combien, son nom, combien chacun en vaut] ; 0,632 → [6, dixième, 100], [3, centième, 10] */
+const avant = x => [entiere(x), ...chiffresApres(x)].slice(0, -1).map((c, i) => [c, NOM[i], 10 ** (x.d - i)]).filter(t => t[0]);
+const conseilEcriture = (x, de, vers) => {
+  const { d } = x, p = nb(10 ** d, NOM[d]), rangs = `Après la virgule, on lit ${['les dixièmes', 'les dixièmes, puis les centièmes', 'les dixièmes, les centièmes, puis les millièmes'][d - 1]}.`;
+  if (vers === 'virgule') return rangs;
+  if (vers === 'fraction') return !avant(x).length ? `${rangs} Combien de ${NOM[d]}s y a-t-il ?`
+    : de === 'rangs' || x.v < 1 ? `Compte tout en ${NOM[d]}s : ${frList(avant(x).map(([, nom, v]) => `${nb(1, nom)} en vaut ${fmtNum(v)}`))}.` : `1 unité, c’est ${p}. Compte tout en ${NOM[d]}s.`;
   if (vers === 'rangs') return `Prends les rangs un par un : les unités, les dixièmes, ${d === 2 ? 'puis les centièmes' : 'les centièmes, puis les millièmes'}.`;
   return de === 'virgule' ? 'Sépare les unités entières de ce qui reste après la virgule.'
     : de === 'rangs' ? `Garde les unités à part, et compte le reste en ${NOM[d]}s.` : `${p} font 1 unité. Combien d’unités entières y a-t-il ?`;
@@ -427,10 +433,12 @@ const ecritures = d => ({ rng }) => {
     id: `${cleD(x)}:${de}-${vers}`, ui: 'choix', answer: bon.label, choices: parmi(rng, bon, rng.shuffle(FAUX[vers](x, de))),
     prompt: `Quelle écriture est égale à ${source.label} ?`,
     say: de === 'virgule' ? 'Quelle écriture montre le même nombre ?' : `Quelle écriture est égale à ${LIRE[de](x)} ?`,
-    hint: conseilEcriture(d, de, vers),
-    explain: (!e ? `${nb(f, NOM[d])}, c’est ${tout}.`                                       /* 7 centièmes : 0 unité, 0 dixième et 7 centièmes */
-      : [de, vers].includes('fraction') ? `${nb(x.n, NOM[d])}, c’est ${lire(x)}.${vers === 'rangs' && !un ? ` ${detail}` : ''}`
-        : `${un ? '' : detail + ' '}En tout : ${tout}.`)                                    /* 3 + 73/100 : le nombre 373 n'est pas à l'écran */
+    hint: conseilEcriture(x, de, vers),
+    explain: (vers === 'fraction' && (de === 'rangs' || !e) && avant(x).length
+      ? `${nb(x.n, NOM[d])} : ${avant(x).map(([c, nom, v]) => `${nb(c, nom)} en ${c > 1 ? 'font' : 'fait'} ${fmtNum(c * v)}`).join(', ')}, et il y en a encore ${x.n % 10}.`
+      : !e ? `${nb(f, NOM[d])}, c’est ${tout}.`                                     /* 7 centièmes : 0 unité, 0 dixième et 7 centièmes */
+        : [de, vers].includes('fraction') ? `${nb(x.n, NOM[d])}, c’est ${lire(x)} : ${nb(e * p, NOM[d])} font ${nb(e, 'unité')}.${vers === 'rangs' && !un ? ` ${detail}` : ''}`
+          : `${un ? '' : detail + ' '}En tout : ${tout}.`)                                  /* 3 + 73/100 : le nombre 373 n'est pas à l'écran */
       + (vers === 'virgule' && chiffresApres(x).includes(0) ? ' Un zéro garde la place vide.' : ''),
     data: { de, vers, texte: source.label }
   };

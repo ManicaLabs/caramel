@@ -72,6 +72,17 @@ export function bigNumbers(text) {
     });
 }
 
+/* ---------- mots que Piper lit mal (v2.22) ----------
+   Ses phonèmes viennent d'espeak : « ranch », « dos », « bruns » étaient dits à l'anglaise, « les roues » [ʁw], « sort-il » sans son t.
+   Chaque écriture de droite a été vérifiée phonème par phonème sur les 8 000 mots du contenu ; la voix du téléphone n'en a pas besoin. */
+const MAL_LUS = { ranch: 'ranche', dos: 'dau', bruns: 'brun', viking: 'vikinng', laid: 'lait', 'vœu': 'veu', respect: 'respet', perdrix: 'perdri', persil: 'persi', sourcil: 'sourci', sourcils: 'sourci',
+  iguane: 'igouane', iguanes: 'igouane', zigzagua: 'zigzaga', kiwi: 'ki oui', kiwis: 'ki oui', pizza: 'pidza', pizzas: 'pidza', steak: 'stèque', steaks: 'stèque', pull: 'pule', pulls: 'pule', papy: 'papi', jury: 'juri',
+  box: 'boxe', puzzle: 'peuzle', puzzles: 'peuzle', parking: 'parkinng', camping: 'campinng', foot: 'foute', football: 'foutebole', igloo: 'iglou', igloos: 'iglou', mammouth: 'mamoute', mammouths: 'mamoute',
+  'assieds-toi': 'assié-toi', 'plus-que-parfait': 'plusse-que-parfait', nathan: 'Natan', noah: 'Noa', samy: 'Sami', maya: 'Maïa', rayan: 'Raïane', yanis: 'Yanisse', mohammed: 'Mohamède' };
+const MAL_LUS_RE = new RegExp(`(?<![\\p{L}-])(?:${Object.keys(MAL_LUS).join('|')})(?!\\p{L})`, 'giu');
+export const bienLu = t => t.replace(MAL_LUS_RE, m => MAL_LUS[m.toLowerCase()]).replace(/(?<=\p{L}ou)(?:es|ent)(?!\p{L})/gu, 'e')
+  .replace(/(?<=\p{L}(?:ien|or|ar|er|on))[td]-(?=(?:ils?|elles?|on)(?!\p{L}))/gu, '-t-').replace(/(?<=\p{L})s-y(?!\p{L})/gu, '-zi').replace(/(?<![Ll]es |[Dd]es )(?<!\p{L})fils(?!\p{L})/gu, 'fisse');
+
 /* ---------- texte pour la voix fluide (Piper calculé sur l'appareil, js/core/voice-fluid.js) ----------
    texte affiché → ce que Piper lit : speakable(), puis les corrections de prononciation du prototype (PT-proto, phonèmes
    vérifiés) — sans elles, espeak dirait « plus » [ply], « un pomme », « trente-hui(t) plus », [siz eɡal] */
@@ -87,7 +98,7 @@ export function fluidText(text) {
   /* calcul : un nombre suivi d'un signe (sauf « fois ») est lu seul, sans enchaînement : « trente-huit | plusse »
      garde son t, « six | égale » se dit [sis] ; « huit fois » reste [ɥi fwa] (« | » : js/core/piper-engine.js) */
   t = t.replace(/(\d)\s+(?=(?:plusse|moins|égale|divisé)\b)/giu, '$1 | ');
-  return bigNumbers(t);                               /* « 1 000 » → « mille » (en dernier : les règles voient les chiffres) */
+  return bigNumbers(bienLu(t));                       /* « 1 000 » → « mille » (en dernier : les règles voient les chiffres) */
 }
 
 /* ---------- réglages de l'enchaînement (mesurés : tools/voix.mjs --mesure) ---------- */
@@ -109,7 +120,7 @@ export const FEM_WORDS = new Set(plurals(['moitié', 'sorte', 'demi-heure', 'bri
   'image', 'photo', 'bouteille', 'assiette', 'tasse', 'mangue', 'saucisse', 'crevette', 'mandarine', 'salade', 'pastèque',
   'pizza', 'tranche', 'tablette', 'case', 'marche', 'lettre', 'syllabe', 'page', 'chanson', 'note', 'fourmi', 'coccinelle',
   'grenouille', 'brebis', 'jument', 'lapine', 'cane', 'dinde', 'licorne', 'baleine', 'chouette', 'girafe', 'tortue', 'porte',
-  'fenêtre', 'pierre', 'perle', 'rose', 'tulipe', 'plante', 'olive', 'orange', 'prune', 'figue', 'framboise', 'pêche',
+  'fenêtre', 'pierre', 'perle', 'rose', 'tulipe', 'marguerite', 'plante', 'olive', 'orange', 'prune', 'figue', 'framboise', 'pêche',
   'clémentine', 'citrouille', 'châtaigne', 'gaufre', 'galette', 'brioche', 'madeleine', 'balle', 'raquette', 'toupie', 'poupée',
   'caisse', 'cage', 'ruche', 'niche', 'grange', 'écurie', 'cuve', 'brouette', 'charrette', 'calèche', 'remorque', 'cabane',
   'tente', 'échelle', 'corde', 'chaussette', 'chaussure', 'robe', 'casquette', 'écharpe', 'couronne', 'aile', 'corne', 'dent',
@@ -117,8 +128,8 @@ export const FEM_WORDS = new Set(plurals(['moitié', 'sorte', 'demi-heure', 'bri
   'règle', 'trousse', 'craie', 'cartouche', 'framboise', 'myrtille', 'noisette', 'part', 'portion', 'parcelle', 'rangée',
   'haie', 'clôture', 'barrière', 'mare', 'rivière', 'montagne', 'colline', 'forêt', 'île', 'école', 'ville', 'rue', 'piste',
   'semence', 'récolte', 'citerne', 'tonne', 'livre',
-  'face', 'arête', 'base', 'diagonale', 'paire', 'façon', 'baguette',
-  /* adjectifs des énoncés (« 7 sont rousses » : « une rousse ») */ 'rousse', 'grise', 'blanche', 'noire', 'brune']));
+  'face', 'arête', 'base', 'diagonale', 'paire', 'façon', 'baguette', 'chance', 'charnière', 'vis', 'équerre', 'ficelle', 'mangeoire', 'couverture',
+  /* adjectifs des énoncés (« 7 sont rousses » : « une rousse ») */ 'rousse', 'grise', 'blanche', 'noire', 'brune', 'apportée']));
 /* noms masculins qui commencent par une voyelle ou un h muet : « un‿œuf », « un‿euro » (la liaison en [n] ne se fait que
    si « un » est écrit en lettres ; jamais devant un h aspiré : hibou, haricot, hamburger, hérisson… ne sont pas ici) */
 export const MASC_VOWEL = new Set(plurals(['hectomètre', 'hectolitre', 'adulte', 'œuf', 'euro', 'enclos', 'âne', 'an', 'arbre', 'oiseau', 'objet', 'enfant', 'élève',
@@ -126,7 +137,7 @@ export const MASC_VOWEL = new Set(plurals(['hectomètre', 'hectolitre', 'adulte'
   'épi', 'étage', 'insecte', 'outil', 'ordinateur', 'ami', 'animal', 'anniversaire', 'atelier', 'élastique', 'écureuil',
   'homme', 'hôtel', 'hectare', 'oursin', 'ouvrier', 'exercice', 'essai', 'écran', 'étui', 'igloo', 'iceberg', 'accessoire',
   'aliment', 'arc-en-ciel', 'autocollant', 'album', 'abri', 'arbuste', 'épouvantail', 'entrepôt', 'avocat', 'éclair',
-  'angle', 'axe', 'hexagone', 'article']));
+  'angle', 'axe', 'hexagone', 'article', 'animaux', 'invité']));
 const FEM_ONE = new Set([1, 21, 31, 41, 51, 61, 81]);
 /* « neuf ans », « neuf heures » : [nœv] (le phonémiseur ne le fait qu'avec le mot écrit) */
 const NEUF_V = /^(ans?|heures?)$/;
@@ -239,6 +250,11 @@ const frag = list => grp('m', list.map(x => {
 /* prononciation de Piper (phonèmes vérifiés) : « steak » [stɛk] et non [steɪk], « pizza » [pidza], « hamburger » [ɑ̃buʁɡœʁ] */
 const FOOD_SAY = { steak: 'un stèque !', pizza: 'de la pidza !', burger: 'un hambourgueur !' };
 
+/* v2.22 : ce que compte « Le Carnet du ranch » (js/content/maths/donnees.js), pour ses consignes et ses aides du CP, dites en entier */
+const COMPTES = [['Quels animaux', 'nombreux', ['lapins', 'poules', 'moutons', 'chèvres', 'poneys', 'canards', 'vaches', 'cochons']],
+  ['Quels fruits', 'nombreux', ['pommes', 'poires', 'fraises', 'cerises', 'citrons', 'bananes']], ['Quelles fleurs', 'nombreuses', ['roses', 'tulipes', 'tournesols', 'marguerites']]];
+const COMPTES_NOMS = COMPTES.flatMap(c => c[2]), JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi'];
+
 const SRC = [
   /* 1re partie d'un jeu (js/ui/game-shell.js, GAME_HELLO) */
   ...grp('hello', [
@@ -261,6 +277,7 @@ const SRC = [
     { id: 'envolees', text: 'Le vent adore emporter les lettres de mes mots : regarde-les bien, puis remets-les à leur place !' },
     { id: 'cerfs', text: 'Bienvenue à l’atelier : trouve les bonnes figures, et mon cerf-volant montera dans le ciel !' },
     { id: 'epicerie', text: 'Ma petite épicerie est ouverte : compte bien les pièces, et rends la monnaie avec moi !' },
+    { id: 'carnet', text: 'Dans mon carnet, je note tout ce que je compte au ranch : aide-moi à le lire !' },
     /* l'orchestre se présente lui-même (js/games/orchestre.js) */
     { id: 'orchestre', text: 'L’orchestre t’attend ! 🎻' },
     { id: 'orchestre-n', text: '{N} dirige les musiciens. À chaque bonne réponse, une note s’ajoute à ta mélodie : à la fin, l’orchestre la joue pour toi !',
@@ -466,14 +483,33 @@ const SRC = [
     { id: 'les-problemes-de-durees', text: 'Tu n’as pas encore appris les problèmes de durées en classe ?' },
     { id: 'les-fractions-d-une-quantite', text: 'Tu n’as pas encore appris les fractions d’une quantité en classe ?' },
     { id: 'les-problemes-de-proportionnalite', text: 'Tu n’as pas encore appris les problèmes de proportionnalité en classe ?' },
-    { id: 'les-problemes-devinettes-avec-des-ba', text: 'Tu n’as pas encore appris les problèmes « devinettes » avec des barres en classe ?' }
+    { id: 'les-problemes-devinettes-avec-des-ba', text: 'Tu n’as pas encore appris les problèmes « devinettes » avec des barres en classe ?' },
+    { id: 'les-problemes-combien-au-maximum', text: 'Tu n’as pas encore appris les problèmes « combien au maximum » en classe ?' },
+    { id: 'les-problemes-avec-des-mesures', text: 'Tu n’as pas encore appris les problèmes avec des mesures en classe ?' },
+    { id: 'les-suites-qui-grandissent', text: 'Tu n’as pas encore appris les suites qui grandissent en classe ?' },
+    { id: 'les-graphiques-en-barres', text: 'Tu n’as pas encore appris les graphiques en barres en classe ?' },
+    { id: 'les-tableaux', text: 'Tu n’as pas encore appris les tableaux en classe ?' },
+    { id: 'les-courbes', text: 'Tu n’as pas encore appris les courbes en classe ?' },
+    { id: 'les-diagrammes-en-rond', text: 'Tu n’as pas encore appris les diagrammes en rond en classe ?' },
+    { id: 'les-chances-au-hasard', text: 'Tu n’as pas encore appris les chances au hasard en classe ?' }
+  ]),
+  /* v2.22 : « Le Carnet du ranch » ; tests/donnees.test.mjs vérifie que toutes les consignes et les aides du CP sont là, sans phrase de trop */
+  ...grp('carnet', [
+    'Touche leur barre.', 'Touche sa barre.', 'Monte leur barre.', 'Monte la barre.', 'Puis monte la barre jusqu’à ce nombre.', 'Cherche la barre qui monte le plus haut.', 'Cherche la barre la plus basse.',
+    'Quelle autre barre s’arrête à la même hauteur ?', 'Quelle forme va dans la case vide ?', 'Regarde la couleur au début de la ligne, puis la forme en haut de la colonne.',
+    'Lis toutes les barres, l’une après l’autre, puis ajoute les nombres.', 'Combien d’élèves ont voté ?', 'Combien d’œufs a-t-on ramassés en tout ?',
+    ...['d’animaux', 'de fruits', 'de fleurs'].map(x => `Combien y a-t-il ${x} en tout ?`),
+    ...COMPTES.flatMap(([quels, nombreux, noms]) => [`${quels} sont les plus ${nombreux} ?`, `${quels} sont les moins ${nombreux} ?`, ...noms.flatMap(n => [`Compte les ${n}, puis monte leur barre.`,
+      `Touche les ${n} en les comptant, sans en oublier.`, `Combien y a-t-il de ${n} ?`, { id: slug('autant ' + n), text: `${quels} sont aussi ${nombreux} que les ${n} ?` }, `Regarde où s’arrête la barre des ${n}.`])]),
+    ...[...COMPTES_NOMS.map(n => 'des ' + n), ...JOURS.map(j => 'de ' + j)].map(x => `Cherche la barre ${x}, puis va voir en face quel nombre elle touche.`),
+    ...[['rouge', 'rouge'], ['bleue', 'bleu'], ['verte', 'vert'], ['jaune', 'jaune']].flatMap(([e, c]) => [['ronds', 'rond'], ['carrés', 'carré'], ['triangles', 'triangle'], ['cœurs', 'cœur']]
+      .map(([s, f]) => ({ id: `case-${f.replace('œ', 'oe').replace('é', 'e')}-${c}`, text: `Ligne ${e}, colonne des ${s} : c’est un ${f} ${c}.` })))
   ]),
   /* v2.4 : « Les Missions du ranch » (js/games/missions-logic.js : INTRO, SCHEMA_SAY) et les questions et indices sans
      nombre ni prénom des énoncés (js/content/maths/problemes.js), dits phrase par phrase : les plus fréquents d'abord */
   ...grp('missions', [
     { id: 'intro', text: 'Je pars en mission au ranch ! Écoute bien, puis aide-moi à trouver la réponse.' },
     { id: 'schema', text: 'Regarde le dessin : le point d’interrogation, c’est ce qu’on cherche.' },
-    { id: 'combien-de-piquets-la-tempet-1miiy', text: 'Combien de piquets la tempête a-t-elle cassés ?' },
     { id: 'laiterie-avant-la-vente', text: 'Combien de litres de lait la laiterie avait-elle avant la vente ?' },
     { id: 'cooperative-avant-la-vente', text: 'Combien de kilos de blé la coopérative avait-elle avant la vente ?' },
     { id: 'ble-produit-l-an-dernier', text: 'Combien de kilos de blé la ferme a-t-elle produits l’an dernier ?' },
@@ -483,30 +519,25 @@ const SRC = [
     { id: 'combien-la-marchande-lui-ren-1b5qc', text: 'Combien la marchande lui rend-elle ?' },
     { id: 'combien-de-litres-de-lait-la-exe8v', text: 'Combien de litres de lait la ferme a-t-elle produits l’an dernier ?' },
     { id: 'combien-d-euros-lui-manque-t-1h8c5', text: 'Combien d’euros lui manque-t-il ?' },
-    { id: 'on-cherche-le-prix-des-deux-160ao', text: 'On cherche le prix des deux achats ensemble : euros avec euros, centimes avec centimes.' },
     { id: 'combien-de-bottes-de-foin-lu-5ra08', text: 'Combien de bottes de foin lui reste-t-il ?' },
     { id: 'combien-de-litres-de-lait-la-1eixc', text: 'Combien de litres de lait la ferme a-t-elle produits cette année ?' },
     { id: 'combien-de-bottes-de-foin-re-asuee', text: 'Combien de bottes de foin reste-t-il dans la grange ?' },
     { id: 'd-abord-combien-de-bottes-de-12o2b', text: 'D’abord : combien de bottes de foin y a-t-il mercredi soir ?' },
     { id: 'combien-de-litres-de-lait-re-xesmf', text: 'Combien de litres de lait reste-t-il dans la cuve ?' },
     { id: 'combien-de-litres-de-lait-la-4jgr2', text: 'Combien de litres de lait la ferme a-t-elle produits de plus cette année ?', say: 'Combien de litres de lait la ferme a-t-elle produits de plusse cette année ?' },
-    { id: 'on-compare-deux-annees-on-ch-q2kge', text: 'On compare deux années : on cherche l’écart.' },
     { id: 'combien-coute-le-seau-jmaig', text: 'Combien coûte le seau ?' },
     { id: 'd-abord-combien-coute-une-br-y4mbl', text: 'D’abord : combien coûte une brosse ?' },
     { id: 'combien-pese-le-cheval-6ad0m', text: 'Combien pèse le cheval ?' },
     { id: 'd-abord-combien-coutent-les-k9voo', text: 'D’abord : combien coûtent les deux achats ensemble ?' },
     { id: 'combien-de-litres-de-lait-la-1gd8g', text: 'Combien de litres de lait la ferme a-t-elle produits en tout ?' },
-    { id: 'il-y-a-deux-parties-le-lait-1enqw', text: 'Il y a deux parties : le lait de janvier et celui de février. On cherche le tout.' },
     { id: 'combien-pese-le-poney-nkaqi', text: 'Combien pèse le poney ?' },
     { id: 'd-abord-combien-de-bottes-de-uvfis', text: 'D’abord : combien de bottes de foin sont données en tout ?' },
     { id: 'combien-de-visiteurs-sont-ve-12bth', text: 'Combien de visiteurs sont venus en tout ?' },
-    { id: 'il-y-a-deux-groupes-de-visit-1ff7k', text: 'Il y a deux groupes de visiteurs : ceux du samedi et ceux du dimanche. On cherche combien il y en a en tout.' },
     { id: 'combien-coute-le-van-1m4tu', text: 'Combien coûte le van ?' },
     { id: 'combien-de-pommes-y-a-t-il-d-1dqu5', text: 'Combien de pommes y a-t-il dans le panier ?' },
     { id: 'fers-a-cheval-en-tout', text: 'Combien de fers à cheval faut-il en tout ?' },
     { id: 'combien-de-kilos-de-ble-rest-1ptnt', text: 'Combien de kilos de blé reste-t-il dans le silo ?' },
     { id: 'combien-de-kilos-le-cheval-p-1xiju', text: 'Combien de kilos le cheval pèse-t-il de plus que le poney ?', say: 'Combien de kilos le cheval pèse-t-il de plusse que le poney ?' },
-    { id: 'on-compare-deux-poids-on-che-1064u', text: 'On compare deux poids : on cherche l’écart.' },
     { id: 'combien-pese-le-sac-de-grain-16rqt', text: 'Combien pèse le sac de grain ?' },
     { id: 'd-abord-combien-pese-un-seau-18gg4', text: 'D’abord : combien pèse un seau d’eau ?' },
     { id: 'combien-de-poules-y-a-t-il-m-1ytkk', text: 'Combien de poules y a-t-il maintenant dans la cour ?' },
@@ -538,20 +569,17 @@ const SRC = [
     { id: 'combien-de-poules-les-deux-f-j7bhn', text: 'Combien de poules les deux fermes ont-elles en tout ?' },
     { id: 'd-abord-combien-de-poules-la-op11y', text: 'D’abord : combien de poules la ferme du Moulin a-t-elle ?' },
     { id: 'combien-d-euros-le-tracteur-1g78w', text: 'Combien d’euros le tracteur coûte-t-il de plus que le van ?', say: 'Combien d’euros le tracteur coûte-t-il de plusse que le van ?' },
-    { id: 'on-compare-deux-prix-on-cher-12np0', text: 'On compare deux prix : on cherche l’écart.' },
     { id: 'combien-de-seaux-la-fermiere-2nq7p', text: 'Combien de seaux la fermière peut-elle remplir ?' },
     { id: 'combien-de-seaux-le-fermier-og7k4', text: 'Combien de seaux le fermier peut-il remplir ?' },
     { id: 'combien-de-boites-le-fermier-1141h', text: 'Combien de boîtes le fermier remplit-il ?' },
     { id: 'combien-d-ufs-lui-reste-t-il-f56tw', text: 'Combien d’œufs lui reste-t-il ?' },
     { id: 'combien-de-boites-pleines-la-1pngw', text: 'Combien de boîtes pleines la fermière peut-elle remplir ?' },
     { id: 'combien-de-centimetres-le-ch-1ycmd', text: 'Combien de centimètres le cheval mesure-t-il de plus que le poney ?', say: 'Combien de centimètres le cheval mesure-t-il de plusse que le poney ?' },
-    { id: 'on-compare-deux-tailles-on-c-1gjjf', text: 'On compare deux tailles : on cherche l’écart.' },
     { id: 'combien-de-carottes-lui-rest-thu0y', text: 'Combien de carottes lui reste-t-il ?' },
     { id: 'combien-de-carottes-le-fermi-1kjiu', text: 'Combien de carottes le fermier met-il en tout ?' },
     { id: 'combien-de-boites-pleines-le-wvo2u', text: 'Combien de boîtes pleines le fermier peut-il remplir ?' },
     { id: 'combien-de-rubans-ont-ils-a-189oe', text: 'Combien de rubans ont-ils à eux deux ?' },
     { id: 'combien-de-kilos-de-foin-le-1t4jh', text: 'Combien de kilos de foin le poney mange-t-il par jour ?' },
-    { id: 'attention-c-est-le-cheval-qu-nen87', text: 'Attention : c’est le cheval qui mange le plus. Le poney mange moins.', say: 'Attention : c’est le cheval qui mange le plusse. Le poney mange moins.' },
     { id: 'combien-de-boites-la-fermier-l3q9u', text: 'Combien de boîtes la fermière remplit-elle ?' },
     { id: 'combien-de-carottes-ont-ils-18pat', text: 'Combien de carottes ont-ils à eux deux ?' },
     { id: 'combien-de-bottes-de-foin-y-137u3', text: 'Combien de bottes de foin y a-t-il en tout ?' },
@@ -579,8 +607,6 @@ const SRC = [
     { id: 'combien-de-minutes-dure-la-r-mf32q', text: 'Combien de minutes dure la randonnée ?' },
     { id: 'combien-de-poneys-y-a-t-il-m-r203d', text: 'Combien de poneys y a-t-il maintenant dans le pré ?' },
     { id: 'combien-de-minutes-dure-le-s-5nv73', text: 'Combien de minutes dure le soin des chevaux ?' },
-    { id: 'd-abord-combien-coutent-les-1vm9y', text: 'D’abord : combien coûtent les sacs ? Puis les bottes ?' },
-    { id: 'on-compare-deux-nombres-d-uf-18pz3', text: 'On compare deux nombres d’œufs : on cherche l’écart.' },
     { id: 'il-en-met-autant-dans-chaque-156bm', text: 'Il en met autant dans chaque râtelier.' },
     { id: 'combien-de-kilos-de-foin-le-12257', text: 'Combien de kilos de foin le fermier met-il dans chaque râtelier ?' },
     { id: 'combien-de-sacs-de-grain-le-1d9lm', text: 'Combien de sacs de grain le fermier avait-il avant la vente ?' },
@@ -594,7 +620,6 @@ const SRC = [
     { id: 'combien-de-carottes-chaque-c-5grz4', text: 'Combien de carottes chaque chèvre reçoit-elle ?' },
     { id: 'combien-de-poneys-reste-t-il-1n3jx', text: 'Combien de poneys reste-t-il dans le pré ?' },
     { id: 'combien-de-moutons-y-a-t-il-isc9d', text: 'Combien de moutons y a-t-il dans le pré ?' },
-    { id: 'on-compare-deux-nombres-de-p-1yfqe', text: 'On compare deux nombres de pommes : on cherche l’écart.' },
     { id: 'combien-de-poneys-la-fermier-10bel', text: 'Combien de poneys la fermière doit-elle encore brosser ?' },
     { id: 'combien-de-lapins-sont-gris-1wmbs', text: 'Combien de lapins sont gris ?' },
     { id: 'combien-d-ufs-la-fermiere-av-b52au', text: 'Combien d’œufs la fermière avait-elle avant la vente ?' },
@@ -637,7 +662,66 @@ const SRC = [
     { id: 'elle-en-vend-les-trois-dixie-1diom', text: 'Elle en vend les trois dixièmes au marché.' },
     { id: 'il-en-vend-le-cinquieme-au-m-17amj', text: 'Il en vend le cinquième au marché.' },
     { id: 'combien-de-poneys-y-avait-il-1a6xr', text: 'Combien de poneys y avait-il au ranch avant ?' },
-    { id: 'elle-en-vend-les-trois-quart-s53jn', text: 'Elle en vend les trois quarts au marché.' }
+    { id: 'elle-en-vend-les-trois-quart-s53jn', text: 'Elle en vend les trois quarts au marché.' },
+    /* v2.22 : les phrases des nouveaux problèmes et de leurs aides, les plus fréquentes */
+    { id: 'on-cherche-ce-qui-reste', text: 'On cherche ce qui reste.' },
+    { id: 'on-cherche-combien-il-y-en-a-en-tout', text: 'On cherche combien il y en a en tout.' },
+    { id: 'on-cherche-combien-il-y-en-a-a-la-fi', text: 'On cherche combien il y en a à la fin.' },
+    { id: 'quel-morceau-depasse', text: 'Quel morceau dépasse ?' },
+    { id: 'avant-la-vente-c-est-le-tout', text: 'Avant la vente, c’est le tout.' },
+    { id: 'on-cherche-ce-qui-reste-a-faire', text: 'On cherche ce qui reste à faire.' },
+    { id: 'combien-de-piquets-la-tempete-a-t-el', text: 'Combien de piquets la tempête a-t-elle fait tomber ?' },
+    { id: 'on-cherche-combien-sont-tombes', text: 'On cherche combien sont tombés.' },
+    { id: 'ce-qui-manque-en-premier-decide', text: 'Ce qui manque en premier décide.' },
+    { id: 'combien-de-litres-de-lait-la-ferme-a', text: 'Combien de litres de lait la ferme a-t-elle produits la semaine dernière ?' },
+    { id: 'quelle-semaine-a-donne-le-plus', text: 'Quelle semaine a donné le plus ?', say: 'Quelle semaine a donné le plusse ?' },
+    { id: 'on-cherche-ce-qui-manque', text: 'On cherche ce qui manque.' },
+    { id: 'on-cherche-l-autre-partie', text: 'On cherche l’autre partie.' },
+    { id: 'on-cherche-une-part', text: 'On cherche une part.' },
+    { id: 'on-cherche-ce-qu-il-y-a-dans-une-boi', text: 'On cherche ce qu’il y a dans une boîte.' },
+    { id: 'on-cherche-le-nombre-d-ufs-en-tout', text: 'On cherche le nombre d’œufs en tout.' },
+    { id: 'fais-un-tableau', text: 'Fais un tableau !' },
+    { id: 'combien-d-euros-ont-ils-a-eux-deux', text: 'Combien d’euros ont-ils à eux deux ?' },
+    { id: 'le-poney-pese-donc-moins', text: 'Le poney pèse donc moins.' },
+    { id: 'combien-de-litres-de-lait-la-ferm-2', text: 'Combien de litres de lait la ferme a-t-elle produits de plus cette semaine ?', say: 'Combien de litres de lait la ferme a-t-elle produits de plusse cette semaine ?' },
+    { id: 'imagine-deux-barres-l-une-sous-l-aut', text: 'Imagine deux barres, l’une sous l’autre, pour les deux semaines.' },
+    { id: 'on-cherche-le-nombre-de-groupes', text: 'On cherche le nombre de groupes.' },
+    { id: 'd-abord-combien-coutent-les-trois-ac', text: 'D’abord : combien coûtent les trois achats ensemble ?' },
+    { id: 'il-y-a-deux-groupes-de-visiteurs-ceu', text: 'Il y a deux groupes de visiteurs : ceux du samedi et ceux du dimanche.' },
+    { id: 'on-cherche-le-nombre-de-fers-en-tout', text: 'On cherche le nombre de fers en tout.' },
+    { id: 'ajoute-les-euros-ensemble-puis-les-c', text: 'Ajoute les euros ensemble, puis les centimes ensemble.' },
+    { id: 'combien-de-litres-de-lait-la-ferm-3', text: 'Combien de litres de lait la ferme a-t-elle produits cette semaine ?' },
+    { id: 'combien-de-parts-reste-t-il', text: 'Combien de parts reste-t-il ?' },
+    { id: 'le-cheval-pese-donc-plus', text: 'Le cheval pèse donc plus.', say: 'Le cheval pèse donc plusse.' },
+    { id: 'on-cherche-le-nombre-de-carottes-en', text: 'On cherche le nombre de carottes en tout.' },
+    { id: 'on-cherche-le-nombre-de-paquets', text: 'On cherche le nombre de paquets.' },
+    { id: 'attention-seules-les-boites-pleines', text: 'Attention : seules les boîtes pleines comptent.' },
+    { id: 'on-cherche-le-nombre-de-boites', text: 'On cherche le nombre de boîtes.' },
+    { id: 'ajoute-les-euros-puis-les-centimes', text: 'Ajoute les euros, puis les centimes.' },
+    { id: 'combien-de-kilometres-reste-t-il-a-f', text: 'Combien de kilomètres reste-t-il à faire ?' },
+    { id: 'd-abord-combien-de-kilometres-sont-d', text: 'D’abord : combien de kilomètres sont déjà faits ?' },
+    { id: 'on-cherche-combien-d-euros-se-sont-a', text: 'On cherche combien d’euros se sont ajoutés.' },
+    { id: 'combien-de-kilos-de-prunes-y-a-t-il', text: 'Combien de kilos de prunes y a-t-il ?' },
+    { id: 'd-abord-combien-pesent-les-pommes-et', text: 'D’abord : combien pèsent les pommes et les poires ensemble ?' },
+    { id: 'd-abord-combien-coute-tout-l-achat', text: 'D’abord : combien coûte tout l’achat ?' },
+    { id: 'combien-de-metres-de-corde-reste-t-i', text: 'Combien de mètres de corde reste-t-il ?' },
+    { id: 'd-abord-combien-de-metres-de-corde-s', text: 'D’abord : combien de mètres de corde sont coupés ?' },
+    { id: 'd-abord-quelle-est-la-longueur-du-to', text: 'D’abord : quelle est la longueur du tour du pré ?' },
+    { id: 'il-y-a-deux-longueurs-et-deux-largeu', text: 'Il y a deux longueurs et deux largeurs.' },
+    { id: 'on-cherche-combien-d-ufs-se-sont-ajo', text: 'On cherche combien d’œufs se sont ajoutés.' },
+    { id: 'enleve-les-du-total-il-reste-deux-pa', text: 'Enlève-les du total : il reste deux parts égales.' },
+    { id: 'on-cherche-le-tout', text: 'On cherche le tout.' },
+    { id: 'puis-combien-d-argent-reste-t-il', text: 'Puis : combien d’argent reste-t-il ?' },
+    { id: 'il-y-a-deux-parties-le-ble-du-grand', text: 'Il y a deux parties : le blé du grand champ et celui du petit champ.' },
+    { id: 'compare-les-deux-achats-qu-est-ce-qu', text: 'Compare les deux achats : qu’est-ce qu’il y a en plus dans le deuxième ?', say: 'Compare les deux achats : qu’est-ce qu’il y a en plusse dans le deuxième ?' },
+    { id: 'attention-seules-les-bottes-complete', text: 'Attention : seules les bottes complètes comptent.' },
+    { id: 'combien-de-minutes-de-cours-y-a-t-il', text: 'Combien de minutes de cours y a-t-il, sans la pause ?' },
+    { id: 'attention-personne-ne-doit-rester-a', text: 'Attention : personne ne doit rester à terre !' },
+    { id: 'on-cherche-le-nombre-de-moutons-en-t', text: 'On cherche le nombre de moutons en tout.' },
+    { id: 'qui-en-a-le-plus', text: 'Qui en a le plus ?', say: 'Qui en a le plusse ?' },
+    { id: 'on-cherche-le-prix-de-tout-l-achat', text: 'On cherche le prix de tout l’achat.' },
+    { id: 'on-cherche-l-autre-partie-les-rubans', text: 'On cherche l’autre partie : les rubans d’avant.' },
+    { id: 'on-cherche-la-somme-a-la-fin', text: 'On cherche la somme à la fin.' }
   ]),
   ...grp('boutique', [
     ...['poney', 'cheval', 'chat', 'capybara', 'dauphin', 'lion', 'licorne', 'dragon',
@@ -701,12 +785,13 @@ const SRC = [
     'remplace', 'remplacent', 'retourne dans le coffre.', 'retournent dans le coffre.',
     /* opérations posées : consigne de chaque étape (js/games/operations-logic.js) */
     'Quel chiffre écris-tu ?', 'Unités :', 'Dizaines :', 'Centaines :', 'Milliers :', 'de retenue.', 'de retenue égale', 'en bas,',
-    'il n’y a que', 'rien à enlever.', 'rien à ajouter.', 'je pose', 'et je retiens', 'Vérifie :', 'Le total dépasse',
+    'il n’y a que', 'rien à enlever.', 'rien à ajouter.', 'je pose', 'et je retiens', 'Vérifie :', 'Vérifie en changeant l’ordre :', 'Le total dépasse',
     'écris seulement son chiffre des unités et garde les dizaines en retenue.',
     'N’oublie pas la retenue écrite en haut de la colonne.', 'Ajoute les chiffres de la colonne.',
     /* tables : astuces et explications (js/content/maths/faits.js) */
     'Lève', 'doigts.', 'doigt.', 'Sur tes dix doigts, combien restent baissés ?', 'donc le nombre qui manque est', 'De', 'à',
     'c’est le double', 'c’est le double de', 'il y a', 'Donc', 'dizaines.', 'unités.', 'dizaines et',
+    'doigts restent baissés.', 'doigt reste baissé.', 'Compte de', 'en', 'Cela fait', 'nombres', 'Il reste', 'deviennent',
     /* pommes : « Ajouter 1, c'est trouver le nombre qui vient juste après. » (js/content/maths/procedures.js) */
     'Ajouter', 'Enlever', { id: 'trouver-apres-f', text: 'c’est trouver le nombre qui vient juste après.' },
     { id: 'trouver-avant-f', text: 'c’est trouver le nombre qui vient juste avant.' }, 'Juste après', 'Juste avant', 'vient',
@@ -717,7 +802,10 @@ const SRC = [
     'piquets avant', 'piquets.', 'piquet.', 'piquets font', 'c’est le nombre', 'bonds.', 'intervalles :', 'intervalles.', 'est plus grand que', 'est plus petit que', 'continue après', 'cherche avant',
     'D’un piquet au suivant, on passe de', 'd’un piquet au suivant, on avance de', 'de combien avance-t-on ?', 'De combien avance-t-on à chaque bond ?', 'De combien avance-t-on à chaque piquet ?',
     'De combien avance-t-on de', 'deux piquets voisins ?', 'Compte ensuite jusqu’au drapeau.', 'Trouve les piquets', 'est entre les deux.', 'Le milieu de ces deux piquets vaut',
-    'est un peu avant le milieu, plus près de', 'est un peu après le milieu, plus près de'
+    'est un peu avant le milieu, plus près de', 'est un peu après le milieu, plus près de',
+    /* le Carnet du ranch : « La barre des roses est la plus haute : elle s’arrête à 7. » */
+    'La barre des', 'La barre de', 'et la barre des', ...COMPTES_NOMS.filter(n => n !== 'pommes'), ...JOURS, 'est la plus haute', 'est la plus basse', 'elle s’arrête à', 's’arrête à',
+    's’arrêtent toutes les deux à', 'la barre monte jusqu’à', 'Cherche', 'à gauche, puis monte la barre juste en face.', 'en tout.'
   ])
 ];
 
@@ -777,7 +865,8 @@ export function commonIds() {
 
 /* ce que Piper lit pour une entrée (sans la phrase porteuse : tools/voix.mjs l'ajoute pour cut === 'carrier') */
 export function synthText(e) {
-  return String(e.say || speakable(e.text)).replace(/\s+/g, ' ').trim();
+  const t = String(e.say || speakable(e.text)).replace(/\s+/g, ' ').trim();
+  return /\[\[/.test(t) ? t : bienLu(t);              /* [[ … ]] : déjà des phonèmes */
 }
 
 /* ---------- reconnaissance ---------- */
@@ -859,8 +948,8 @@ const SKIP = 1000;
 /* nombre suivi du nom qu'il compte (même groupe, sans ponctuation entre eux) : les clips des nombres sont enregistrés
    seuls (« six » [sis]) ; devant une consonne, six, huit, dix → variante -pc (« six pommes » [si]) ; devant une voyelle,
    la liaison (« trois unités » [z], « vingt euros » [t], « un intervalle » [n]) n'est pas enregistrée → téléphone */
-const NOUN_C = /^(pommes?|réponses?|dizaines?|centaines?|milliers?|petits?|piquets?|bonds?|doigts|minutes?|secondes?|carottes?|fractions?)$/;
-const NOUN_V = /^(unités?|intervalles?|euros?|étoiles?|heures?|ans)$/;
+const NOUN_C = /^(pommes?|réponses?|dizaines?|centaines?|milliers?|petits?|piquets?|bonds?|doigts|nombres|minutes?|secondes?|carottes?|fractions?)$/, NOMS_C = new Set(COMPTES_NOMS);
+const NOUN_V = /^(unités?|intervalles?|euros?|étoiles?|heures?|ans|en)$/;   /* en : « de deux en deux » [z] */
 const END_C = /(^|[\s-])(six|huit|dix)$/;
 const END_V = /(^|[\s-])(un|deux|trois|six|dix|vingts?|cents?)$/;
 const saidOf = id => { const e = LINE_BY_ID[id]; return e ? synthText(e).replace(/[\s.]+$/, '') : ''; };
@@ -869,7 +958,7 @@ const saidOf = id => { const e = LINE_BY_ID[id]; return e ? synthText(e).replace
 function beforeNoun(ids, noun) {
   if (!noun || !ids.every(Boolean)) return ids;
   const k = ids.length - 1, said = saidOf(ids[k]);
-  if ((NOUN_C.test(noun) || noun === 'fois') && END_C.test(said)) {
+  if ((NOUN_C.test(noun) || NOMS_C.has(noun) || noun === 'fois') && END_C.test(said)) {
     const pc = ids[k] + '-pc';
     if (LINE_BY_ID[pc]) return [...ids.slice(0, k), pc];
     return noun === 'fois' ? ids : [null];

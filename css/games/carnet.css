@@ -1,0 +1,134 @@
+/* ============ LE CARNET DU RANCH (js/games/carnet.js) ============
+   Une page de carnet à spirale. Le graphique est une grille : l'axe et le cadre, les noms dessous. Tout suit la hauteur de la scène
+   (@container) : le graphique rétrécit, ses mots non. */
+.ca { padding: 20px 10px 8px; background: #fffdf4; font-family: var(--font-read); }
+.ca svg { display: block; width: 100%; height: 100%; }
+.ca svg text { fill: var(--n-ink); stroke: none; font-family: var(--font-read); font-weight: 800; text-anchor: middle; }
+.ca-spirale { position: absolute; inset: 0 0 auto; height: 18px; background: radial-gradient(circle at 13px 11px, #6b4a35 0 4px, transparent 4.6px) 0 0 / 26px 18px repeat-x, linear-gradient(#d9c4a4, #d9c4a4) 0 0 / 100% 9px no-repeat; border-bottom: 2px dashed #ecdcc0; }
+.ca-tete { flex: none; position: relative; display: flex; align-items: flex-end; justify-content: center; min-height: 28px; }
+.ca-titre { margin: 0; padding: 2px 46px; font: 800 1.06rem/1.2 var(--font-read); color: #7a4a2b; text-align: center; text-wrap: balance; }
+.ca-pet { position: absolute; right: -2px; bottom: -7px; width: 48px; z-index: 3; pointer-events: none; }
+.ca-place { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: safe center; align-items: center; gap: 4px; }
+
+/* ---------- le graphique : l'axe, le cadre, les noms ---------- */
+.ca-graph { flex: 1 1 auto; align-self: stretch; min-height: 0; max-width: 620px; width: 100%; margin-inline: auto; padding: 12px 4px 0 0; display: grid; grid-template: minmax(0, 1fr) auto auto / auto minmax(0, 1fr); column-gap: 7px; }
+.ca-axe { position: relative; font-weight: 700; font-size: .95rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.ca-axe span { position: absolute; right: 0; transform: translateY(50%); }
+.ca-axe em { position: absolute; right: 0; bottom: calc(100% + 1px); transform: translate(22px, -2px); font-style: normal; font-size: .84rem; color: #7a4a2b; }
+.ca-large { visibility: hidden; }      /* la place du plus long nombre */
+.ca-cadre { position: relative; border: solid var(--n-outline); border-width: 0 0 2.6px 2.6px; }
+.ca-ligne { position: absolute; inset: auto 0; height: 0; border-top: 1.6px solid #dccdb2; pointer-events: none; }
+.ca-cols { position: absolute; inset: 0; display: flex; }
+.ca-col { flex: 1 1 0; min-width: 0; position: relative; padding: 0; border: 0; border-radius: 8px 8px 0 0; background: none; }
+button.ca-col { cursor: pointer; }
+button.ca-col:active { background: #ffe27a55; }
+.ca-barre { position: absolute; inset: auto 16% 0; height: var(--v); border: solid var(--n-outline); border-width: 2.4px 2.4px 0; border-radius: 6px 6px 0 0; background: var(--c); transition: height .16s var(--ease-out); }
+.est-cubes { border-radius: 3px 3px 0 0; background: repeating-linear-gradient(to top, transparent 0 calc(100% / var(--n) - 2px), var(--n-outline) 0 calc(100% / var(--n))), var(--c); }
+.est-trou .ca-barre { border-style: dashed dashed solid; min-height: 6px; }
+.est-trou:not(.est-pose) .ca-barre { background: #fff; }
+.est-trou { outline-offset: -3px; background: #ffe27a4d; cursor: ns-resize; }
+.est-geste .ca-cadre { touch-action: none; -webkit-user-select: none; user-select: none; }
+.est-depart { background: repeating-linear-gradient(45deg, #ffe27a77 0 6px, transparent 6px 12px); }
+.is-miss { opacity: .35; }
+.ca-valeur { position: absolute; left: 50%; bottom: min(calc(var(--v) + 3px), calc(100% - 13px)); z-index: 2; transform: translateX(-50%); padding: 0 7px 1px; border-radius: 9px; border: 2px solid var(--n-outline); background: #d9f7d4; font-size: 1rem; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.est-juste > .ca-barre { box-shadow: 0 0 0 3.5px #2f9e44; }
+.ca-noms { grid-column: 2; display: flex; padding: 3px 0 0 2.6px; }
+.ca-noms span { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.1; }
+.ca-noms i { font-style: normal; font-size: 1.35rem; line-height: 1.15; }
+.ca-noms b { font-size: clamp(.76rem, var(--t), 1.05rem); white-space: nowrap; }
+.ca-abscisse { grid-column: 2; text-align: right; font-size: .84rem; font-weight: 700; color: #7a4a2b; }
+
+/* ---------- la courbe ---------- */
+.ca-trait { position: absolute; inset: 0; pointer-events: none; }
+.ca-trait polyline { stroke: #2f7de8; stroke-width: 3.4; }
+.ca-point { position: absolute; left: 50%; bottom: var(--v); width: 17px; height: 17px; margin: 0 0 -8.5px -8.5px; border-radius: 50%; border: 2.6px solid var(--n-outline); background: #ffc93c; }
+.est-trou .ca-point { background: #fff; border-style: dashed; }
+.est-trou.est-pose .ca-point { background: #ff8a73; border-style: solid; }
+.est-juste > .ca-point { background: #6ccb6a; }
+.est-courbe .ca-valeur { margin-bottom: 9px; }
+.ca-guide { position: absolute; left: 0; height: 0; border-top: 3px dashed #d9480f; pointer-events: none; z-index: 1; }
+.ca-guide.est-haut { bottom: 0; width: 0; border: 0; border-left: 3px dashed #d9480f; }
+.ca-guide.est-fini { border-color: #2f9e44; }
+
+/* ---------- à compter, puis à monter ---------- */
+.ca-tas { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 1px 3px; max-width: 460px; padding: 3px 6px; border-radius: 14px; background: #e9f7dd; border: 2.4px solid var(--n-outline); }
+.ca-tas span { width: 33px; height: 33px; display: grid; place-items: center; font-size: 1.5rem; line-height: 1; cursor: pointer; border-radius: 50%; border: 2.4px solid transparent; }
+.ca-tas .est-vu { border-color: #2f9e44; background: #fff; }
+.ca-crans { display: flex; justify-content: center; gap: 14px; }
+.ca-cran { width: 74px; min-height: 50px; border-radius: 16px; border: 2.5px solid var(--n-outline); background: #fffdf6; color: var(--n-ink); font: 800 1.9rem/1 var(--font-read); box-shadow: 0 4px 0 var(--n-wood); }
+.ca-cran:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--n-wood); }
+
+/* ---------- les tableaux ---------- */
+.ca-table { --f: clamp(30px, 11.5cqh, 52px); border-collapse: separate; border-spacing: 0; border: 2.4px solid var(--n-outline); border-radius: 12px; overflow: hidden; background: #fff; font-size: clamp(1.05rem, 5.4cqh, 1.3rem); font-variant-numeric: tabular-nums; }
+.ca-table :is(th, td) { padding: clamp(5px, 2.2cqh, 12px) 9px; border: solid #dccdb2; border-width: 0 0 1.6px 1.6px; text-align: center; font-weight: 700; line-height: 1.15; }
+.ca-table tr > :first-child { border-left: 0; }
+.ca-table tbody tr:last-child > * { border-bottom: 0; }
+.ca-table th { background: #ffeccb; font-size: .92em; }
+.ca-table thead td { background: #ffeccb; }
+.ca-table tbody th { text-align: left; }
+.ca-table .est-total { background: #f2f8ff; }
+.ca-table .est-vise { background: #ffe27a; }
+.ca-table .est-juste { background: #d9f7d4; box-shadow: inset 0 0 0 3px #2f9e44; }
+.ca-trou { display: inline-block; min-width: 1.8em; padding: 0 .3em; border-radius: 8px; border: 2.4px dashed var(--n-outline); background: #fffbe0; }
+.ca .kit-answer { min-width: 58px; min-height: 0; margin: 0; padding: 0 5px; border-width: 2.4px; border-radius: 9px; font-size: 1em; line-height: 1.25; color: var(--n-ink); }
+.a-4 :is(th, td), .a-3 :is(th, td) { padding-inline: 6px; }
+.ca-table .ca-figure { width: var(--f); height: var(--f); margin: auto; }
+.ca-table.est-formes :is(th, td) { padding: 4px 10px; }
+.est-formes tbody th { white-space: nowrap; }
+.ca-puce { display: inline-block; width: .82em; height: .82em; margin-right: .35em; border-radius: 50%; border: 1.8px solid var(--n-outline); background: var(--c); vertical-align: -.06em; }
+
+/* ---------- le rond, la roue, le sac, les pièces ---------- */
+.ca-deux { flex: 1 1 auto; min-height: 0; align-self: stretch; display: flex; align-items: center; justify-content: center; gap: 12px; container-type: size; }
+.ca-disque { flex: none; width: min(100cqh, 50cqw); height: min(100cqh, 50cqw); }
+.ca-part { transition: opacity .3s; }
+.ca svg:has(.est-vise) .ca-part:not(.est-vise) { opacity: .35; }
+.ca-legende { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-weight: 700; font-size: 1.05rem; }
+.ca-legende li { display: flex; align-items: center; gap: .15em; white-space: nowrap; }
+.ca-legende .ex-frac { margin-left: .45em; }
+.ca-legende .est-juste { border-radius: 9px; background: #d9f7d4; box-shadow: 0 0 0 4px #d9f7d4; }
+.ca-roue { flex: 1 1 auto; min-height: 0; margin-top: 7px; aspect-ratio: 200 / 214; max-width: 100%; }
+.ca-roues { flex: 1 1 auto; min-height: 0; align-self: stretch; display: flex; align-items: center; justify-content: center; gap: 12px; container-type: size; }
+.ca-roues > div { width: min(47cqw, 92cqh); display: flex; flex-direction: column; align-items: center; }
+.ca-roues span { width: 100%; }
+.ca-roues b { margin-top: -4px; font-size: 1.3rem; line-height: 1.1; }
+.ca-tourne { transform-origin: 100px 100px; }
+.ca-sac { width: min(92%, 268px); padding: 26px 26px 16px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; border: 3px solid var(--n-outline); border-radius: 46% 46% 34px 34px / 34% 34% 34px 34px; background: #d9b98c; box-shadow: inset 0 12px 0 -4px #b98a5a; }
+.ca-sac i { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; border: 2.6px solid var(--n-outline); background: radial-gradient(circle at 33% 28%, #ffffffcc 0 14%, transparent 16%), var(--c); font: 800 1.05rem/1 var(--font-read); }
+.ca-pieces { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.ca-pieces span { width: 62px; height: 62px; display: grid; place-items: center; border-radius: 50%; border: 3px solid var(--n-outline); background: #ffd86b; box-shadow: inset 0 0 0 4px #f0b429; font-weight: 800; }
+.ca-pieces .est-trou { background: #fff; box-shadow: none; border-style: dashed; font-size: 1.5rem; cursor: default; }
+.ca-choix { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; font: 800 1.1rem/1.1 var(--font-read); }
+.ca-choix > svg { display: block; width: min(100%, 132px); height: auto; }
+.ex-carnet .choice:has(.ca-choix) { padding: 6px 4px; }
+.ca-choix > .ca-figure { width: 46px; height: 46px; }
+
+/* « Pas encore appris » prend la place du titre */
+.ca > .ex-later { position: absolute; inset: 3px 50px auto; z-index: 4; }
+.ca:has(> .ex-later) .ca-titre { visibility: hidden; }
+
+/* téléphone : la page garde la hauteur. Le pavé tient sur deux rangées, « C'est prêt » se glisse entre − et + */
+@media (max-width: 600px), (max-height: 560px) {
+  .ex-carnet .kit-keys { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+  .ex-carnet .kit-keys .key { padding-inline: 0; min-height: 50px; }
+  .ex-carnet .kit-keys .kit-key-gap { display: none; }
+  .ex-carnet .kit-keys [data-k="6"] { grid-column: 1; }
+  .ex-carnet .kit-keys .key[data-k="0"] { grid-area: 2 / 5; }
+  .ex-carnet .kit-keys .key.del { grid-area: 1 / 6; }
+  .ex-carnet .kit-keys .key.ok { grid-area: 2 / 6; }
+  .ex-carnet .kit-keypad > .kit-answer { min-height: 46px; margin-block: 0 7px; font-size: 1.55rem; }
+  .ex-carnet .ex-pad:has(.ca-crans) { display: grid; grid-template-columns: 60px 1fr 60px; align-items: center; gap: 9px; }
+  .ex-carnet .ex-pad .ca-crans { display: contents; }
+  .ca-cran { width: 60px; min-height: 58px; }
+  .ca-cran:last-child { order: 1; }
+  .ex-carnet .ex-pret { grid-area: 1 / 2; margin: 0; padding-inline: 4px; white-space: nowrap; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .ex-carnet .ex-pad:has(.ca-crans) { grid-template-columns: 54px 1fr 54px; gap: 7px; }
+  .ca-cran { width: 54px; } .ex-carnet .ex-pret { font-size: 1.15rem; }
+}
+/* page basse (bulle d'aide, pavé) : d'abord un nombre de l'axe sur deux, puis les images, puis le titre */
+@container (max-height: 340px) { .est-serre span:nth-child(even) { visibility: hidden; } }
+@container (max-height: 290px) { .ca-tas span { width: 30px; height: 30px; font-size: 1.32rem; } }
+@container (max-height: 250px) { .ca-axe span:nth-child(even) { visibility: hidden; } .ca-noms i { display: none; } }
+@container (max-height: 215px) { .ca-tete { min-height: 22px; } .ca-titre { font-size: .95rem; } .ca-axe { font-size: .84rem; } .ca-table { font-size: .98rem; } .ca-table :is(th, td) { padding-block: 3px; } .ca-sac { padding-block: 16px 8px; } .ca-sac i { width: 34px; height: 34px; } .ca-pet { width: 38px; } }
+@container (max-height: 165px) { .ca-tete { display: none; } .ca-noms i { display: none; } .ca-table { font-size: .9rem; } .ca-table th { font-size: .86rem; } .ca-table :is(th, td) { padding-block: 1px; } .ca-pieces span { width: 48px; height: 48px; } }

@@ -36,7 +36,7 @@ const ok = (t, p) => {
   return r;
 };
 
-test('inventaire ↔ manifeste ↔ fichiers : chaque phrase a son clip à jour, rien d’orphelin, ≤ BUDGET (7 Mo)', () => {
+test('inventaire ↔ manifeste ↔ fichiers : chaque phrase a son clip à jour, rien d’orphelin, ≤ BUDGET (9 Mo)', () => {
   const ids = V.LINES.map(e => e.id);
   assert.equal(new Set(ids).size, ids.length, 'identifiants uniques');
   for (const id of ids) assert.match(id, /^[a-z0-9][a-z0-9.-]*$/, 'nom de fichier sûr : ' + id);
@@ -73,10 +73,10 @@ test('ce que Piper lit : français des clips (prononciation, emoji muets, ni pr�
   /* « plus » des calculs : [plys] (espeak lit « plus » [ply]) */
   assert.equal(V.synthText(V.LINE_BY_ID['m.plus']), 'plusse');
   /* … et partout où « plus » ajoute : « combien plus 7 », « 2 plus combien », « Une de plus » [plys] ; « un peu plus
-     tard », « il n’a plus faim », « choisis plus petit », « plus près », « le plus-que-parfait » (v2.4) gardent [ply] */
+     tard », « il n’a plus faim », « choisis plus petit », « plus près », « le plus haut » gardent [ply] ; « plus-que-parfait » se dit [plys] (v2.22) */
   for (const e of V.LINES) {
     if (!/\bplus\b/.test(e.text)) continue;
-    if (/plus tard|n’a plus|plus petit|plus grand|plus près|plus-que-parfait/.test(e.text)) assert.match(V.synthText(e), /\bplus( tard| faim| petit| grand| près|-que-parfait)/, e.id);
+    if (/plus (tard|petit|grand|près|haute?|basse|nombreu)|n’a plus/.test(e.text)) assert.match(V.synthText(e), /\bplus (tard|faim|petit|grand|près|haute?|basse|nombreu)/, e.id);
     else assert.doesNotMatch(V.synthText(e), /\bplus\b/, e.id + ' : « plusse »');
   }
   assert.equal(V.synthText(V.LINE_BY_ID['m.combien-plus']), 'combien plusse');

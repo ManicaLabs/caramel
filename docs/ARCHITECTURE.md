@@ -90,7 +90,7 @@ js/ui/theme-picker.js         v2.1 — application du thème (html[data-theme], 
 js/ui/radar-detect.js         v2.1 — détection automatique du radar photographié (+ radar-detect-worker.js, Web Worker)
 js/ui/<écran>.js              écrans (home, profiles, onboarding, balade, game-shell, progres, parents, import-eval, backup, radar, companion,
                               famille et battle en v2.1)
-js/games/index.js             ✅ écrit — registre des 22 jeux (chargement paresseux)
+js/games/index.js             ✅ écrit — registre des 23 jeux (chargement paresseux)
 js/games/exercice.js          v2.15 — déroulé commun des jeux d'exercices : defineGame(meta, createScene) ; le jeu ne fournit que sa scène
 js/games/scene.js             v2.16 — morceaux communs des scènes : mots en valeur, fraction empilée, auvent, saut d'un personnage
 js/games/<id>.js              un fichier par jeu (interface §7)

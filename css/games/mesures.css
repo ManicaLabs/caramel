@@ -79,6 +79,7 @@
 
 /* à tirer : tout l'instrument suit le doigt */
 .me-curseur, .me-grille { touch-action: none; cursor: grab; }
+.me-curseur svg, .me-grille svg { pointer-events: none; }      /* le dessin est refait pendant le geste : c'est le cadre qui tient le doigt */
 .me-curseur:focus-visible { outline-offset: -3px; }
 
 /* sous la scène : les masses à prendre, les crans */

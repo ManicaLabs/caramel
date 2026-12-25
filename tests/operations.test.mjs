@@ -6,7 +6,7 @@
    §4.6, §5 ; maths-c3 §5, §8 (recopiées ici indépendamment du générateur). */
 import { test, assert } from './_t.mjs';
 import { makeRng } from '../js/core/rng.js';
-import { fmtNum } from '../js/core/util.js';
+import { EXPLAIN_MAX, fmtNum } from '../js/core/util.js';
 import * as O from '../js/content/maths/operations.js';
 
 const NNBSP = '\u202f';
@@ -53,10 +53,10 @@ function checkEqualities(text, ctx) {
     const parts = m[0].split(' = ').map(evalFr);
     for (const p of parts.slice(1)) assert.ok(eqQ(p, parts[0]), `égalité fausse « ${m[0]} » (${ctx})`);
   }
-  const ineq = new RegExp(`${LB}(${EXPR}) (<|≤) (${EXPR})${LA}`, 'g');
+  const ineq = new RegExp(`${LB}(${EXPR}) < (${EXPR})${LA}`, 'g');
   while ((m = ineq.exec(s))) {
-    const a = evalFr(m[1]), b = evalFr(m[3]), lhs = a.n * b.d, rhs = b.n * a.d;
-    assert.ok(m[2] === '<' ? lhs < rhs : lhs <= rhs, `inégalité fausse « ${m[0]} » (${ctx})`);
+    const a = evalFr(m[1]), b = evalFr(m[2]);
+    assert.ok(a.n * b.d < b.n * a.d, `inégalité fausse « ${m[0]} » (${ctx})`);
   }
 }
 function checkText(s, ctx) {
@@ -66,6 +66,7 @@ function checkText(s, ctx) {
   assert.ok(!/'/.test(s), `apostrophe droite dans « ${s} »`);
   assert.ok(!/ [?!;:]/.test(s), `espace ordinaire avant ? ! ; : dans « ${s} »`);
   assert.ok(!/\S[?!;:]/.test(s.replace(new RegExp(NNBSP + '[?!;:]', 'g'), '')), `ponctuation haute collée dans « ${s} »`);
+  assert.ok(!/[≤≥]/.test(s), `signe inconnu à l'école primaire dans « ${s} »`);
   assert.ok(!/ {2}/.test(s), `double espace dans « ${s} »`);
   assert.ok(!/\d ?-\d|(^|[^a-zé+])-\d/.test(s), `tiret au lieu du signe moins dans « ${s} »`);
   assert.ok(!/\d\.\d/.test(s), `point décimal dans « ${s} »`);
@@ -323,7 +324,7 @@ function checkItem(it, A, ctx, method = 'compensation') {
   else assert.deepEqual(promptNums, shown, `${ctx} énoncé ↔ opérandes`);
   assert.equal(keyOps.split(/[+\-x/]/).map(x => fmtNum(Number(x), decimalsOf(x.replace('.', ',')) || undefined)).join('|'), promptNums.join('|'), `${ctx} clé ↔ énoncé`);
   assert.ok(it.prompt.includes(` ${SIGN[it.kind]} `), ctx);
-  checkText(it.hint, `${ctx} hint`); checkText(it.explain, `${ctx} explain`);
+  checkText(it.hint, `${ctx} hint`); checkText(it.explain, `${ctx} explain`); assert.ok(it.explain.length <= EXPLAIN_MAX, `${ctx} trop long : ${it.explain}`);
   /* jouer, relire */
   const g = d.grid, { at } = play(it, ctx);
   const exact = exactResult(it);
@@ -469,6 +470,14 @@ test('opérations : chaque opération arrive à son palier', () => {
   assert.equal(O.fromKey('ma.operations:div:2458/6', 4).data.remainder, '4');
 });
 
+test('opérations : une addition se vérifie par une soustraction déjà apprise, sinon en changeant l’ordre', () => {
+  const fin = k => O.fromKey('ma.operations:add:' + k, 5).explain;
+  assert.match(fin('387+556'), /Vérifie en changeant l’ordre\u202f: 556 \+ 387 = 943\.$/);
+  assert.match(fin('4.56+15.30:euros'), /changeant l’ordre/);
+  assert.match(fin('2625+6852'), /Vérifie\u202f: 9\u202f477 − 6\u202f852 = 2\u202f625\.$/);
+  assert.match(fin('250+250'), /^250 \+ 250 = 500\.$/);
+});
+
 test('opérations : soustraction, les deux techniques sur les mêmes nombres', () => {
   for (const [a, b] of [['364', '18'], ['503', '47'], ['1000', '1'], ['4000', '1257'], ['72', '47'], ['34,5', '2,58'], ['12', '4,75'], ['10003', '9']]) {
     const ops = `${a.replace(',', '.')}-${b.replace(',', '.')}`;
@@ -508,6 +517,8 @@ test('opérations : multiplication (règle des 0, retenues par ligne, plus petit
   const m = O.fromKey('ma.operations:mul:876x208', 5);
   assert.ok(m.data.steps.some(s => s.type === 'info' && /Le chiffre des dizaines de 208 est 0/.test(s.say)), 'ligne du 0 sautée');
   assert.equal(m.data.grid.cells.filter(c => c.zero).length, 2, '× 200 : deux 0 posés');
+  assert.match(m.hint, /sauf pour le 0\. Pour les centaines, écris d’abord deux 0\./);
+  assert.match(m.explain, /^876 × 8 = 7\u202f008 et 876 × 200 = 175\u202f200\. 7\u202f008 \+ 175\u202f200 = 182\u202f208\. Donc/);
   const dec = O.fromKey('ma.operations:mul:8.76x208', 5);
   const comma = dec.data.steps.filter(s => s.type === 'comma');
   assert.equal(comma.length, 1); assert.match(comma[0].say, /2 chiffres après la virgule/);
@@ -517,7 +528,8 @@ test('opérations : division (potence, encadrement, soustractions écrites, virg
   const it = O.fromKey('ma.operations:div:9456/7', 4);
   const count = it.data.steps[0];
   assert.equal(count.type, 'count'); assert.equal(count.expect, '4');
-  assert.match(count.say, /7\u202f000 ≤ 9\u202f456 < 70\u202f000/);
+  assert.match(count.say, /^9\u202f456 est entre 7\u202f000 et 70\u202f000/);
+  assert.match(O.fromKey('ma.operations:div:700/7', 4).data.steps[0].say, /^700, c’est 7 × 100\u202f: le quotient est 100\./);
   assert.equal(it.data.steps.filter(s => s.type === 'quotient').length, 4);
   assert.equal(it.data.steps.filter(s => s.type === 'product').length, 4, 'soustractions intermédiaires écrites');
   assert.match(it.data.steps.at(-1).say, /9\u202f456 = 7 × 1\u202f350 \+ 6/);

@@ -56,7 +56,8 @@
            'ma.operations:add:347+58', 'ma.operations:sub:364-18:cassage', 'ma.operations:mul:16x548',
            'ma.operations:add:4.56+15.30:euros', 'ma.operations:div:9456/7', 'ma.operations:divdec:785/4'
            (la méthode, 'compensation' ou 'cassage', n'existe que pour la soustraction et fait partie de la clé)
-   hint    stratégie générale de l'opération ; explain : le résultat et sa vérification (« Vérifie : 405 − 58 = 347. »)
+   hint    stratégie générale de l'opération (jamais affichée : le jeu montre l'aide de chaque étape)
+   explain le résultat et sa vérification ; pour une multiplication d'entiers, ses produits partiels
    item.A  niveau réel de l'opération (taille, retenues, zéros, décimaux), puis A demandé borné à [ce niveau ; + 0,6]
    opts    avoid (Set de clés), kind (imposé ; s'il n'existe pas encore, pris au premier niveau où il existe),
            subMethod : 'compensation' (défaut) | 'cassage' — réglage parent settings.subMethod, à transmettre par
@@ -112,7 +113,7 @@
    pâlir les retenues d'un produit partiel terminé ; souligner les cases 'sub' ; une case cachée visée par l'étape en
    cours se dessine en pointillés. */
 
-import { fmtNum, frTypo } from '../../core/util.js';
+import { EXPLAIN_MAX, firstFit, fmtNum, frList, frTypo } from '../../core/util.js';
 
 export const axis = 'ma.operations';
 export const KINDS = ['add', 'sub', 'mul', 'div', 'divdec'];
@@ -558,11 +559,12 @@ function buildDiv(nStr, dStr, decimal) {
   St.push({ type: 'count', ask: true, expect: qIntLen, focus: [...dividendCells, divCell],
     prompt: `Avant de commencer : combien de chiffres aura ${decimal ? 'la partie entière du quotient' : 'le quotient'} ?`,
     hint: `Encadre ${f(intVal)} : ${d} × ${f(lo)} = ${f(d * lo)} et ${d} × ${f(hi)} = ${f(d * hi)}.`,
-    say: `${f(d * lo)} ≤ ${f(intVal)} < ${f(d * hi)} : le quotient est entre ${f(lo)} et ${f(hi)}. Il a ${qIntLen} ${pl(qIntLen, 'chiffre', 'chiffres')}${decimal ? ' avant la virgule' : ''}.` });
+    say: `${toNum(nStr) === d * lo ? `${f(intVal)}, c’est ${d} × ${f(lo)} : le quotient est ${f(lo)}`
+      : `${fs(nStr)} est entre ${f(d * lo)} et ${f(d * hi)} : le quotient est entre ${f(lo)} et ${f(hi)}`}. Il a ${qIntLen} ${pl(qIntLen, 'chiffre', 'chiffres')}${decimal ? ' avant la virgule' : ''}.` });
   /* 2. première tranche */
   const p0 = intLen - firstLen, first = parts[0].cur;
   St.push({ type: 'info', focus: dividendCells.slice(0, firstLen),
-    say: firstLen > 1 ? `${digits[0]} < ${d} : je prends ${f(first)} ${rk(p0, first)}.` : `Je commence par les ${first} ${rk(p0, first)} : ${first} ≥ ${d}.` });
+    say: firstLen > 1 ? `${digits[0]} < ${d} : je prends ${f(first)} ${rk(p0, first)}.` : `Je commence par les ${first} ${rk(p0, first)} : c’est assez pour faire ${d} parts.` });
   /* 3. chiffre par chiffre */
   parts.forEach((x, t) => {
     const partCells = t === 0 ? dividendCells.slice(0, firstLen) : [restCells[t - 1], bringCells[t - 1]];
@@ -885,6 +887,13 @@ function opNotion(kind, lo, spec) {
 
 /* ========== ITEM ========== */
 const euro = (str, unit) => `${fs(str)}${unit ? `${NNBSP}€` : ''}`;
+/* les lignes de la multiplication posée : « 56 × 7 = 392 et 56 × 80 = 4 480. 392 + 4 480 = 4 872. » ; un seul chiffre en bas : on coupe
+   le nombre du haut, « 6 × 7 = 42 et 50 × 7 = 350. » */
+function produits(top, bot) {
+  const court = bot.length < 2, [entier, coupe] = court ? [bot, top] : [top, bot];
+  const morceaux = [...coupe].reverse().map((c, i) => c * 10 ** i).filter(Boolean), lignes = morceaux.map(m => m * entier);
+  return `${frList(morceaux.map((m, i) => `${(court ? [m, entier] : [entier, m]).map(f).join(' × ')} = ${f(lignes[i])}`))}. ${lignes.map(f).join(' + ')} = ${f(top * bot)}.`;
+}
 function makeItem(kind, spec, method, A) {
   let data, lo, prompt, ops, hint, explain;
   try {
@@ -896,7 +905,10 @@ function makeItem(kind, spec, method, A) {
       hint = (D ? 'Pose virgule sous virgule. Calcule colonne par colonne en commençant par la droite' : 'Calcule colonne par colonne en commençant par les unités')
         + (data.steps.some(s => s.type === 'carry') ? ', sans oublier les retenues.' : '.');
       const res = euro(data.result, spec.unit);
-      explain = spec.terms.length === 2 && lo >= 1 ? `${prompt} = ${res}. Vérifie : ${res} − ${euro(spec.terms[1], spec.unit)} = ${euro(spec.terms[0], spec.unit)}.` : `${prompt} = ${res}.`;
+      const [t1, t2] = spec.terms.map(t => euro(t, spec.unit));
+      explain = `${prompt} = ${res}.` + (spec.terms.length > 2 || lo < 1 ? ''
+        : levelSub(data.result, spec.terms[1], spec.unit) <= lo ? ` Vérifie : ${res} − ${t2} = ${t1}.`      /* une soustraction que l'enfant sait déjà poser */
+          : t1 === t2 ? '' : ` Vérifie en changeant l’ordre : ${t2} + ${t1} = ${res}.`);
     } else if (kind === 'sub') {
       data = buildSub(spec.a, spec.b, method, spec.unit); lo = levelSub(spec.a, spec.b, spec.unit);
       ops = `${ascii(spec.a)}-${ascii(spec.b)}`;
@@ -914,13 +926,14 @@ function makeItem(kind, spec, method, A) {
       prompt = `${show(spec.x)} × ${show(spec.y)}`;
       const nb = parse(spec.bot).s.length, dec = parse(spec.top).dec;
       hint = (dec ? 'Calcule d’abord sans la virgule. ' : '') + (nb === 1 ? 'Multiplie chaque chiffre du haut par le chiffre du bas, de droite à gauche, sans oublier les retenues.'
-        : `Fais une ligne par chiffre du bas. Pour les dizaines, écris d’abord un 0${nb > 2 ? ' ; pour les centaines, écris deux 0' : ''}. Additionne ensuite les lignes.`)
+        : `Fais une ligne par chiffre du bas${nb > 2 && spec.bot[1] === '0' ? ', sauf pour le 0. Pour les centaines, écris d’abord deux 0'
+          : `. Pour les dizaines, écris d’abord un 0${nb > 2 ? ' ; pour les centaines, écris deux 0' : ''}`}. Additionne ensuite les lignes.`)
         + (dec ? ` Remets enfin la virgule : ${dec} ${pl(dec, 'chiffre', 'chiffres')} après elle, comme dans ${fs(spec.top)}.` : '');
       if (data) {
         const res = euro(data.result, spec.unit);
         const N = parse(spec.top).s, NP = f(BigInt(N) * BigInt(spec.bot)), nom = spec.unit && dec === 2 ? 'centimes' : rk(-dec);
         explain = dec ? `${fs(spec.top)}${spec.unit ? `${NNBSP}€` : ''}, c’est ${f(N)} ${nom}. ${f(N)} × ${f(spec.bot)} = ${NP}, et ${NP} ${nom}, c’est ${res}. Donc ${prompt} = ${res}.`
-          : `${prompt} = ${res}.`;
+          : firstFit(EXPLAIN_MAX, `${produits(spec.top, spec.bot)} Donc ${prompt} = ${res}.`, `${prompt} = ${res}.`);
       }
     } else {
       const decimal = kind === 'divdec';

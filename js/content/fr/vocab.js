@@ -15,7 +15,7 @@
    imposé), notion, locked (notions à ne pas utiliser ; ignoré si tout est verrouillé).
    À FAIRE RELIRE PAR UN ADULTE : chaque ligne des banques (une seule bonne réponse). */
 
-import { frTypo, clamp, slug, capFirst, frList } from '../../core/util.js';
+import { frTypo, clamp, slug, capFirst, frList, firstFit, EXPLAIN_MAX } from '../../core/util.js';
 import { A_MAX } from '../../core/levels.js';
 import { atLevel } from '../calendar.js';
 import { relie, trios } from './paires.js';
@@ -84,7 +84,7 @@ poissons : une truite, un saumon, une sardine, un requin, un thon, une carpe | o
 insectes : une abeille, un papillon, une mouche, une coccinelle, une fourmi, un moustique | oiseaux, poissons, serpents # Ils sont petits et ils ont six pattes.
 saisons : le printemps, l'été, l'automne, l'hiver | mois, jours, fêtes # Il y en a quatre dans l'année.
 sports : le judo, le tennis, le football, le rugby, la natation, l'escrime | métiers, outils, jouets # On s'entraîne pour progresser.
-instruments : une flûte, un piano, une guitare, un violon, un tambour, une harpe | outils, chansons, danses # On en joue pour faire de la musique.
+instruments de musique : une flûte, un piano, une guitare, un violon, un tambour, une harpe | outils, chansons, danses # On en joue pour faire de la musique.
 @CE1-P1
 métiers : boulanger, dentiste, maçon, vétérinaire, journaliste, coiffeuse, infirmière, agricultrice | sports, jeux, loisirs # On les apprend pour travailler.
 arbres : un chêne, un sapin, un bouleau, un pommier, un platane, un érable | fleurs, champignons, fruits # Ils ont un tronc et des branches.
@@ -93,7 +93,7 @@ bijoux : une bague, un collier, un bracelet, une broche, un pendentif | vêtemen
 pays : la France, l'Italie, le Maroc, le Japon, le Canada, la Grèce, le Sénégal | villes, continents, montagnes # Chacun a son drapeau.
 émotions : la joie, la peur, la colère, la tristesse, la surprise | maladies, métiers, jeux # On les ressent dans son cœur.
 @CE1-P5
-agrumes : une orange, un citron, une mandarine, un pamplemousse, une clémentine | fruits rouges, légumes, céréales # Leur jus est un peu acide.
+agrumes : une orange, un citron, une mandarine, un pamplemousse, une clémentine | fruits rouges, légumes, céréales # Ils ont des quartiers et un jus acide.
 @CE2-P1
 mammifères : un chien, une vache, un ours, un dauphin, une souris, une baleine | poissons, oiseaux, reptiles # Leurs petits boivent le lait de leur mère.
 habitations : une maison, un immeuble, un chalet, un igloo, une cabane, un château | véhicules, quartiers, meubles # On y vit à l'abri.
@@ -123,7 +123,7 @@ fleurs : un chêne = un arbre ; une poire = un fruit
 @CE1-P1
 mois : samedi = un jour ; automne = une saison
 poissons : un canard = un oiseau ; un crabe = un crustacé
-instruments : un marteau = un outil ; une toupie = un jouet
+instruments de musique : un marteau = un outil ; une toupie = un jouet
 arbres : une jonquille = une fleur ; un cèpe = un champignon
 métiers : judo = un sport ; piano = un instrument
 @CE2-P1
@@ -213,9 +213,9 @@ sauter > bondir | marcher, ramper, glisser # La grenouille saute loin. Regarde-l
 @CE1-P5
 bizarre > étrange | normal, joli, connu # Une vache qui miaule, c'est bizarre, c'est ~étrange.
 malin > rusé | timide, gentil, lent # Le renard est malin. Dans les fables, il est très ~rusé.
-courageux > brave | peureux, sage, rapide # La pompière est courageuse. Elle est vraiment ~brave.
+courageux > brave | peureux, sage, rapide # La pompière n'a pas peur du feu. Elle est courageuse, elle est ~brave.
 jeter > lancer | attraper, ramasser, garder # Elle veut jeter le ballon vers le panier. Elle va le ~lancer.
-mince > fin | épais, petit, léger # Un fil est mince. Un cheveu est encore plus ~fin.
+mince > fin | épais, petit, léger # Ce long fil de fer est mince. Il est ~fin.
 une forêt > un bois | un champ, une prairie, une branche # Une toute petite forêt, c'est un ~bois.
 trembler > frissonner | transpirer, sauter, rire # Sans manteau, on tremble de froid. Brr ! On se met à ~frissonner.
 tranquille > calme | agité, seul, lent # Sans vent, le lac est tranquille. Il est très ~calme.
@@ -229,7 +229,7 @@ Le vent *casse* une branche du pommier. > brise | plie, secoue, ramasse # mettre
 Cette histoire est vraiment *amusante*. > drôle | longue, triste, connue # qui fait rire
 Le fermier *bâtit* une cabane pour les lapins. > construit | démolit, nettoie, peint # monter des murs et un toit
 Une *énorme* citrouille pousse au potager. > gigantesque | minuscule, vieille, jolie # très, très grosse
-La bergère *rassemble* ses moutons. > réunit | compte, nourrit, perd # mettre tous ensemble
+La bergère *rassemble* ses moutons. > réunit | compte, nourrit, perd # mettre ensemble, en un seul groupe
 @CE2-P3
 Ce gâteau est *délicieux*. > excellent | brûlé, léger, énorme # très bon à manger
 Le *chemin* traverse la forêt. > sentier | ruisseau, pont, train # une petite route pour marcher
@@ -305,41 +305,41 @@ fleur : fleuriste = la personne qui vend des fleurs ; fleurir = se couvrir de fl
 neige : déneiger = enlever la neige ; enneigé = couvert de neige ; neiger | nager, neveu / hiver, flocon
 terre : terrier = un abri creusé dans la terre ; enterrer = mettre dans la terre ; déterrer | terrible, terminer / planète, jardin
 grand : grandir = devenir plus grand ; agrandir = rendre plus grand ; grandeur | grange, gratter / géant, énorme
-chant : chanteur = la personne qui chante ; chanter = faire de la musique avec sa voix ; chanson | chantier, champ / piano, guitare
+chant : chanteur = la personne qui chante ; chanter = faire entendre un chant ; chanson | chantier, champ / piano, guitare
 @CE2-P3
 poisson : poissonnier = la personne qui vend du poisson ; poissonnerie = le magasin où l'on vend du poisson | poison, boisson / truite, rivière
-école : écolier = l'enfant qui va en classe ; scolaire | écologie, récolte / cahier, cartable
-peur : peureux = qui s'effraie d'un rien ; apeuré = tout effrayé | vapeur, trompeur / danger, monstre
-ami : amitié = le lien entre deux copains ; amical = gentil, comme avec un copain | amiral, camion / camarade, voisin
+école : écolier = l'enfant qui va à l'école ; scolaire | écologie, récolte / cahier, cartable
+peur : peureux = qui a peur d'un rien ; apeuré = qui a très peur | vapeur, trompeur / danger, monstre
+ami : amitié = le lien entre deux amis ; amical = gentil, comme avec un ami | amiral, camion / camarade, voisin
 soleil : ensoleillé = plein de soleil ; parasol = un abri contre le soleil ; solaire | solide, soldat / été, chaleur
-coudre : couture = le travail avec une aiguille et du fil ; découdre = défaire les fils ; couturière | coude, couteau / bouton, tissu
+coudre : couture = le travail de la personne qui coud ; découdre = défaire ce qui est cousu ; couturière | coude, couteau / bouton, tissu
 colle : décoller = séparer deux papiers collés ; coller = fixer avec de la colle ; autocollant | collier, colline / feutre, ciseaux
 chat : chaton = le petit du chat ; chatière = la petite porte pour le chat | château, châtaigne / souris, moustache
 nom : prénom = le mot qui va devant le nom de famille ; surnom = un nom familier à la place du vrai ; nommer | nombre, nomade / adresse, lettre
 @CE2-P5
-long : allonger = rendre plus long ; longueur = la mesure d'un bout à l'autre ; rallonge | plonger, losange / grand, court
-lent : ralentir = aller moins vite ; lenteur = le contraire de la rapidité ; lentement | lentille, talent / tortue, escargot
-mer : marin = la personne qui travaille sur un bateau ; marée = l'eau qui monte et qui descend ; sous-marin | merci, merle / plage, vague
-vent : ventilateur = l'appareil qui fait de l'air ; paravent = ce qui protège du vent ; venteux | ventre, aventure / tempête, nuage
+long : allonger = rendre plus long ; longueur = ce qu'on mesure pour savoir si c'est long ; rallonge | plonger, losange / grand, court
+lent : ralentir = devenir plus lent ; lenteur = le fait d'être lent ; lentement | lentille, talent / tortue, escargot
+mer : marin = la personne qui travaille en mer ; marée = la mer qui monte et qui descend ; sous-marin | merci, merle / plage, vague
+vent : ventilateur = l'appareil qui fait du vent ; paravent = ce qui protège du vent ; venteux | ventre, aventure / tempête, nuage
 @CM1-P1
-cheval : chevalier = un combattant d'autrefois, sur sa monture ; chevaucher = avancer à cheval | cheveu, cheville / poney, selle
+cheval : chevalier = un combattant d'autrefois, sur son cheval ; chevaucher = avancer à cheval | cheveu, cheville / poney, selle
 sel : salière = le petit pot qui contient le sel ; saler = ajouter du sel | selle, salir / poivre, sucre
-jour : journée = le temps du matin au soir ; journal = des nouvelles imprimées ; bonjour | jouer, joue / soleil, semaine
-pluie : pluvieux = où il pleut beaucoup ; parapluie = un abri pour les jours d'averse ; pleuvoir | plume, plusieurs / nuage, orage
-signe : signer = écrire son nom en bas d'une page ; signal = un geste ou un bruit pour prévenir ; signature | cygne, singe / flèche, panneau
+jour : journée = le temps que dure un jour ; journal = les nouvelles du jour, imprimées ; bonjour | jouer, joue / soleil, semaine
+pluie : pluvieux = où la pluie tombe souvent ; parapluie = un abri contre la pluie ; pleuvoir | plume, plusieurs / nuage, orage
+signe : signer = écrire son nom, un signe bien à soi ; signal = un signe pour prévenir ; signature | cygne, singe / flèche, panneau
 @CM1-P3
-écrire : écrivain = la personne qui fait des livres ; écriteau = une pancarte avec un texte ; écriture | écran, crier / stylo, cahier
-livre : libraire = la personne qui vend des romans ; livret = un tout petit livre | libre, livrer / page, lecture
-fort : fortifier = rendre plus fort ; renfort = une aide en plus ; forteresse | forêt, fortune / muscle, courage
+écrire : écrivain = la personne qui écrit des livres ; écriteau = une pancarte où l'on écrit ; écriture | écran, crier / stylo, cahier
+livre : libraire = la personne qui vend des livres ; livret = un tout petit livre | libre, livrer / page, lecture
+fort : fortifier = rendre plus fort ; renfort = une aide pour être plus fort ; forteresse | forêt, fortune / muscle, courage
 @CM2-P1
-main : manuel = qui se fait avec les mains ; manier = tenir et bouger un outil | demain, humain / doigt, gant
-pied : piéton = la personne qui marche dans la rue ; piétiner = marcher sur place ; trépied | pièce, pie / chaussure, orteil
-air : aérer = ouvrir les fenêtres ; aérien = qui se passe dans le ciel ; aéroport | éclair, chair / vent, souffle
-goût : goûter = essayer un plat ; dégoûter = couper l'appétit | goutte, égout / bouche, sucre
+main : manuel = qui se fait avec les mains ; manier = tenir et bouger avec la main | demain, humain / doigt, gant
+pied : piéton = la personne qui va à pied ; piétiner = remuer les pieds sur place ; trépied | pièce, pie / chaussure, orteil
+air : aérer = faire entrer de l'air ; aérien = qui se passe dans l'air ; aéroport | éclair, chair / vent, souffle
+goût : goûter = essayer un plat pour sentir son goût ; dégoûter = ôter le goût de manger | goutte, égout / bouche, sucre
 @CM2-P3
-bond : bondir = sauter d'un coup ; rebondir = sauter encore, comme une balle | vagabond, abondant / saut, ballon
-cuire : cuisson = l'action de faire cuire un plat ; cuisinier = la personne qui prépare les repas | cuir, cuisse / four, casserole
-art : artiste = la personne qui crée des œuvres ; artisan = la personne qui fabrique à la main ; artistique | artichaut, artère / peinture, musée`;
+bond : bondir = faire un bond ; rebondir = faire un nouveau bond, comme une balle | vagabond, abondant / saut, ballon
+cuire : cuisson = l'action de faire cuire un plat ; cuisinier = la personne qui fait cuire les repas | cuir, cuisse / four, casserole
+art : artiste = la personne qui crée des œuvres d'art ; artisan = la personne qui a l'art de fabriquer à la main ; artistique | artichaut, artère / peinture, musée`;
 
 /* préfixe : son sens : deux mots pour comparer (jamais la réponse d'une question) */
 const PREFIXES = `
@@ -509,7 +509,7 @@ avoir la chair de poule > avoir des frissons | avoir des plumes, manger du poule
 @CM2-P3
 mettre la main à la pâte > participer au travail | préparer une tarte, se salir les mains, donner des ordres # Pour finir la cabane, chacun met la main à la pâte.
 avoir les yeux plus gros que le ventre > se servir plus qu'on ne peut manger | avoir de grands yeux, être très curieux, avoir mal au ventre # Il ne finit pas ses crêpes, il a eu les yeux plus gros que le ventre.
-jeter l'éponge > abandonner | faire la vaisselle, se mettre en colère, gagner un match # Après trois heures de puzzle, nous avons jeté l'éponge.
+jeter l'éponge > abandonner | faire la vaisselle, se mettre en colère, gagner un match # Le puzzle était trop dur. Nous avons jeté l'éponge, et nous l'avons rangé.
 se lever du pied gauche > être de mauvaise humeur | être gaucher, se lever très tôt, marcher de travers # Ne lui parle pas ce matin, il s'est levé du pied gauche.
 tomber dans les pommes > s'évanouir | glisser au verger, manger trop de fruits, s'endormir très vite # Il faisait si chaud qu'elle est tombée dans les pommes.
 avoir une mémoire d'éléphant > se souvenir de tout | oublier très vite, avoir une grosse tête, aimer les animaux # Elle se rappelle toutes les dates, elle a une mémoire d'éléphant.
@@ -580,9 +580,10 @@ const dire = prompt => mots => capFirst(frList(mots)) + '. ' + prompt;
 /* trois mots de la liste à partir du rang i (la liste fait un tour) */
 const trois = (mots, i, pas = [0, 1, 2]) => pas.map(k => mots[(i + k) % mots.length]);
 
-const MEMBRES = {};
+const MEMBRES = {}, COMMUN = {};
 each(CATEGORIES, ([pl, membres, faux, commun], A) => {
   const m = MEMBRES[pl] = list(membres);
+  COMMUN[pl] = commun;
   m.forEach((mot, i) => {
     const [a, b, c] = trois(m, i, [0, 2, 3]);
     add('categorie', A < 1 ? 'categorie' : 'categorie.fine', A, slug(pl) + ':' + slug(mot), {
@@ -595,7 +596,7 @@ each(CATEGORIES, ([pl, membres, faux, commun], A) => {
 const nu = w => w.replace(/^(une?|le) /, '');
 each(INTRUS, ([pl, intrus], A) => pairs(intrus).forEach(([mot, est], i) => add('intrus', 'intrus', A, slug(pl) + ':' + slug(mot), {
   prompt: LEQUEL, say: dire(LEQUEL), answer: nu(mot), wrong: trois(MEMBRES[pl], i).map(nu),
-  hint: `Trois mots sont des ${pl}. Un seul n’en est pas.`, explain: `${nom(mot)} est ${est}. Les autres sont des ${pl}.`,
+  hint: `Trois mots sont des ${pl}. ${COMMUN[pl]} Cherche l’autre.`, explain: `${nom(mot)} est ${est}. Les autres sont des ${pl}. ${COMMUN[pl]}`,
   data: { of: 'categorie' }
 })));
 
@@ -624,7 +625,9 @@ each(FAMILLES, ([mot, membres, intrus], A) => {
   const m = pairs(membres), [proches, voisins] = intrus.replace(/^\//, ' /').split(' /').map(list), id = slug(mot);
   for (const [answer, sens] of m) if (sens) add('famille', 'famille', A, id + ':' + slug(answer), {
     prompt: `Quel mot est de la famille du mot ${g(mot)} ?`, answer, wrong: [...proches, ...voisins],
-    hint: `Cherche un mot qui veut dire : ${sens}.`, explain: `${G(answer)} est de la famille du mot ${g(mot)} : ${sens}.`, data: { word: mot }
+    hint: `Cherche un mot qui ressemble à ${g(mot)}. Son sens doit être proche aussi.`,
+    explain: firstFit(EXPLAIN_MAX, ...[`${G(proches[0])} et ${g(proches[1])} lui ressemblent, mais parlent d’autre chose.`, `${G(proches[0])} lui ressemble, mais parle d’autre chose.`]
+      .map(t => `${G(answer)} est de la famille du mot ${g(mot)} : ${sens}. ${t}`)), data: { word: mot }
   });
   const prompt = 'Quel mot n’est pas de la même famille que les autres ?', tous = [mot, ...m.map(x => x[0])];
   [...proches, ...voisins].forEach((answer, i) => add('intrus', 'intrus.famille', A, id + ':' + slug(answer), {
@@ -637,7 +640,7 @@ each(FAMILLES, ([mot, membres, intrus], A) => {
 });
 
 /* préfixes et suffixes : l'indice compare avec deux autres mots */
-function affixes(kind, table, bank, où, même) {
+function affixes(kind, table, bank, même) {
   const T = {};
   each(table, ([id, sens, ex]) => { T[id] = { sens, ex: list(ex) }; });
   each(bank, ([id, question, answer, faux], A) => {
@@ -645,12 +648,13 @@ function affixes(kind, table, bank, où, même) {
     add(kind, kind, A, slug(question), {
       prompt: question.endsWith('…') ? question : `Quel est le contraire du mot ${g(question)} ?`, answer, wrong: list(faux),
       hint: `Compare avec ${g(ex[0])} et ${g(ex[1])} : ${même}, la même idée.`,
-      explain: `C’est ${g(answer)}. ${où} d’un mot, ${g(affix)} ${kind === 'prefixe' ? 'veut dire ' + g(sens) : sens}.`, data: { affix }
+      /* « comme dans… » : ni « regarder » ni « table » ne suivent la règle, elle ne vaut pas pour tous les mots */
+      explain: `C’est ${g(answer)}. Comme dans ${g(ex[0])} et ${g(ex[1])}, ${g(affix)} ${kind === 'prefixe' ? 'veut dire ' + g(sens) : sens.replace(' souvent', '')}.`, data: { affix }
     });
   });
 }
-affixes('prefixe', PREFIXES, PREFIXE, 'Au début', 'le même début');
-affixes('suffixe', SUFFIXES, SUFFIXE, 'À la fin', 'la même fin');
+affixes('prefixe', PREFIXES, PREFIXE, 'le même début');
+affixes('suffixe', SUFFIXES, SUFFIXE, 'la même fin');
 
 /* mots à plusieurs sens : trouver le sens, ou (format Repères) la phrase où le mot a ce sens */
 each(SENS, ([mot, emplois], A) => {
@@ -666,7 +670,7 @@ each(SENS, ([mot, emplois], A) => {
     const où = `Où ${g(mot)} veut-il dire ${g(e.sens)} ?`;
     if (où.length <= 60) add('sens', 'sens.phrase', A, id + '.phrase', {
       prompt: où, answer: e.texte, wrong: autres.map(x => x.texte),
-      hint: `Dans chaque phrase, remplace ${g(mot)} par ${g(e.sens)}.`,
+      hint: `De quoi parle chaque phrase ? Essaie ${g(e.sens)} à la place du mot.`,
       explain: `${g(e.texte)} Ici, c’est ${g(e.sens)}. Ailleurs, le mot a un autre sens.`, data: { word: mot, sense: e.sens, mode: 'phrase' }
     });
   });

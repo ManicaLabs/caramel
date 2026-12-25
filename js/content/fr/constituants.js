@@ -40,8 +40,8 @@
    tous (ui 'geste') : « Touche tous les compléments. » (circonstanciels au CM) ; answer = leurs rangs (« 0,3 ») ;
      data = { tokens, cherche: 'complement' | 'circonstanciel', dit: { rang: 'où' } } (le petit mot écrit sur chaque pierre trouvée). */
 
-import { capFirst, frList, frTypo, slug } from '../../core/util.js';
-import { PHRASES, FONCTIONS, QUESTIONS, auTemps, cite, nu, sansMajuscule, niveau, registre, item, tirer } from './phrases.js';
+import { EXPLAIN_MAX, capFirst, firstFit, frList, frTypo, slug } from '../../core/util.js';
+import { PHRASES, FONCTIONS, QUESTIONS, TROIS_TEMPS, IL_CHANGE, auTemps, cite, nu, sansMajuscule, niveau, registre, item, tirer } from './phrases.js';
 
 export const axis = 'fr.constituants';
 const ID = nom => axis + ':' + nom;
@@ -77,6 +77,8 @@ const { specs, ajoute, at } = registre(axis, NOTIONS);
 
 /* ---------- lecture d'une phrase ---------- */
 const CIRC = 'LTMW', PRONOM = { ms: 'il', fs: 'elle', mp: 'ils', fp: 'elles' };
+/* à « qui est-ce qui caresse ? », on répond « moi », jamais « je » */
+const REPONSE = { je: 'moi', tu: 'toi', il: 'lui', ils: 'eux' };
 const bas = g => sansMajuscule(nu(g.t), g.mots[0].n);                        /* « Le poney » → « le poney » */
 const nominal = g => !'so'.includes(g.mots[0].n);
 const plusieurs = g => g.mots.some(m => m.n === 'c');
@@ -145,12 +147,13 @@ for (const ph of PHRASES) {
 /* « C'est le poney qui mange une pomme. » : l'encadrement montre le sujet ; pronom complément et suite du verbe compris */
 function expliqueSujet({ ph, S, V }) {
   const iV = ph.groupes.indexOf(V), apres = apresVerbe(ph);
-  if (!nominal(S)) return `${cite(bas(S))} est le sujet du verbe ${cite(bas(V))}${apres ? ' : dans cette question, il est après le verbe' : '. C’est un pronom personnel'}.`;
+  if (!nominal(S)) return apres ? `${cite(bas(S))} est le sujet du verbe ${cite(bas(V))} : dans cette question, il est après le verbe.`
+    : `À « qui est-ce qui ? », on répond ${cite(REPONSE[bas(S)] || bas(S))}${REPONSE[bas(S)] ? ', donc ' + cite(bas(S)) : ''}. Ce pronom est le sujet du verbe ${cite(bas(V))}.`;
   const avant = ph.groupes[iV - 1], suite = ph.groupes.slice(iV + 1).find(g => 'OAE'.includes(g.f));
   const verbe = (avant && avant.f === 'O' ? avant.t + ' ' : '') + bas(V) + (suite ? ' ' + suite.t : '');
   return `On peut dire : « ${S.gn[1] === 'p' ? 'Ce sont' : 'C’est'} ${bas(S)} qui ${verbe}. » Le sujet est ${cite(bas(S))}${apres ? ', après le verbe' : ''}.`;
 }
-const expliqueVerbe = ({ V }) => `Le verbe est ${cite(bas(V))} : c’est le verbe ${cite(infinitif(V))}. Il change quand on passe à hier ou à demain.`;
+const expliqueVerbe = ({ V }) => `Le verbe est ${cite(bas(V))} : c’est le verbe ${cite(infinitif(V))}. ${IL_CHANGE}`;
 function expliqueComplement({ ph, V, g }, terme) {
   const t = cite(bas(g));
   if (terme === 'attribut') return `${t} est l’attribut du sujet : avec le verbe ${cite(bas(V))}, il dit comment est le sujet, ou ce qu’il est.`;
@@ -172,6 +175,7 @@ const CHOSES = new Set(('étoiles vent neige montre barque nuage arbres danse ma
 function indiceSujet({ ph, S, V }) {
   const nom = S.mots.find(m => m.n === 'n'), qui = nom && CHOSES.has(nom.t) ? 'qu’est-ce qui' : 'qui est-ce qui';
   if (apresVerbe(ph)) return `Le sujet n’est pas toujours devant le verbe. Demande « ${qui} ? » avec le verbe ${cite(bas(V))}.`;
+  if (REPONSE[bas(S)]) return `Demande « qui est-ce qui ? » avec le verbe ${cite(bas(V))}. On répond ${cite(REPONSE[bas(S)])} : quel mot veut dire ${cite(REPONSE[bas(S)])} ?`;
   /* « qui est-ce qui est ? » ne se dit pas : « qui est-ce qui est timide ? » */
   const suite = ph.groupes.find(g => 'AE'.includes(g.f) || (g.f === 'O' && infinitif(V) === 'avoir')), verbe = bas(V) + (suite ? ' ' + suite.t : '');
   return nominal(S) && S.gn[1] === 's' && V.mots.length === 1 ? `Pose la question : « ${capFirst(qui)} ${verbe} ? »`
@@ -180,7 +184,7 @@ function indiceSujet({ ph, S, V }) {
 const INDICE_FONCTION = {
   S: 'Essaie de dire « c’est » ou « ce sont » devant ce groupe, et « qui » juste après.',
   sujetPronom: 'Demande « qui est-ce qui ? » avec le verbe. Ce mot répond-il ?',
-  V: 'Mets la phrase à hier ou à demain : ce groupe change-t-il ?',
+  V: TROIS_TEMPS + ' : ce groupe change-t-il ?',
   O: 'Essaie de mettre ce groupe tout au début de la phrase. Est-ce possible ?',
   indirect: 'Dis le sujet et le verbe, puis demande « à qui ? » ou « à quoi ? ». Ce groupe répond-il ?',
   A: 'Regarde le verbe : dit-il une action, ou comment est quelqu’un ou quelque chose ?',
@@ -205,7 +209,8 @@ const FAIRE = {
     let tuiles;
     do { tuiles = rng.shuffle(answer); } while (tuiles.join() === answer.join());
     return item(s, { ui: 'tuiles', prompt, say: prompt, answer, hint: frTypo('La phrase commence par une majuscule. Elle finit par un point.'),
-      explain: frTypo(`La phrase est : ${cite(ph.texte)}`), data: { tokens: jetons(ph), tuiles } });
+      explain: firstFit(EXPLAIN_MAX, `La majuscule montre le début : ${cite(answer[0])}. ${ph.groupes[1] === s.V ? `Ensuite vient le verbe, ${cite(answer[1])}${answer[3] ? `, puis ${cite(answer[2])}` : ''}.` : `Ensuite vient ${cite(answer[1])}.`} Le point montre la fin : ${cite(answer.at(-1))}`,
+        `La majuscule montre le début, le point montre la fin : ${cite(ph.texte)}`), data: { tokens: jetons(ph), tuiles } });
   },
   tous(s) {
     const { ph, l, cherche } = s, circ = cherche === 'circonstanciel', prompt = `Touche tous les compléments${circ ? ' circonstanciels' : ''}.`, rang = g => ph.groupes.indexOf(g);
@@ -234,20 +239,23 @@ const FAIRE = {
       prompt: frTypo(cycle2 ? 'Est-ce le sujet, le verbe ou un complément ?' : 'Quelle est la fonction de ce groupe ?'),
       say: frTypo(cycle2 ? `${ph.texte} ${capFirst(cite(bas(g)))} : est-ce le sujet, le verbe ou un complément ?` : `Quelle est la fonction du groupe ${cite(bas(g))} ? ${ph.texte}`),
       answer: bonne, choices: rng.shuffle(noms).map(x => ({ label: x, value: x })),
-      hint: frTypo(INDICE_FONCTION[cycle2 && !'SV'.includes(g.f) ? 'cycle2' : circ ? (apresVerbe(ph) ? 'circApresVerbe' : 'circ')
+      hint: frTypo(g.f === 'S' && REPONSE[bas(g)] ? `Demande « qui est-ce qui ? » avec le verbe. On répond ${cite(REPONSE[bas(g)])} : ce mot veut-il dire ${cite(REPONSE[bas(g)])} ?`
+        : INDICE_FONCTION[cycle2 && !'SV'.includes(g.f) ? 'cycle2' : circ ? (apresVerbe(ph) ? 'circApresVerbe' : 'circ')
         : g.f === 'S' && !nominal(g) ? 'sujetPronom' : indirect(g) ? 'indirect' : g.f]), explain: frTypo(explain),
       data: { tokens: jetons(ph, g) }
     });
   },
   pronom(s, a, rng) {
-    const { ph, S } = s, bon = PRONOM[S.gn], multi = plusieurs(S);
+    const { ph, S } = s, bon = PRONOM[S.gn], multi = plusieurs(S), [principal, autre] = S.mots.filter(m => 'np'.includes(m.n));
     const genre = S.gn[0] === 'f' ? 'féminin' : 'masculin', nombre = S.gn[1] === 'p' ? 'pluriel' : 'singulier';
     return item(s, {
       ui: 'choix', prompt: frTypo('Par quel pronom remplacer ces mots ?'),
       say: frTypo(`Par quel pronom remplacer ${cite(bas(S))} ? ${ph.texte}`),
       answer: bon, choices: rng.shuffle(Object.values(PRONOM)).map(x => ({ label: x, value: x })),
-      hint: frTypo(multi ? 'Combien y a-t-il de noms ? Y a-t-il au moins un nom masculin ?' : 'Dis « un » ou « une » devant le nom. Parle-t-on d’un seul ou de plusieurs ?'),
+      hint: frTypo(multi ? 'Combien y a-t-il de noms ? Y a-t-il au moins un nom masculin ?' : autre ? 'Il y a deux noms. Lequel est le principal ? Dis « un » ou « une » devant lui, puis : un seul ou plusieurs ?'
+        : 'Dis « un » ou « une » devant le nom. Parle-t-on d’un seul ou de plusieurs ?'),
       explain: frTypo(multi ? `Il y a plusieurs noms, ${S.gn[0] === 'f' ? 'tous féminins' : 'dont au moins un masculin'} : on dit ${cite(bon)}.`
+        : autre ? `Le nom principal est ${cite(principal.t)}, pas ${cite(autre.t)}. Il est ${genre} ${nombre} : on dit ${cite(bon)}.`
         : `${cite(bas(S))} est au ${genre} ${nombre} : on dit ${cite(bon)}.`),
       data: { tokens: jetons(ph, S) }
     });

@@ -93,6 +93,7 @@ Transformer « La course de Caramel » (fluence seule) en **compagnon d'accompag
 | `ma.mesures` | Les mesures | idem : longueurs, masses, contenances, conversions, périmètres et aires | CP→CM2 |
 | `ma.monnaie` | La monnaie | idem (v2.20) : payer, rendre, comparer et écrire des prix | CP→CM2 |
 | `ma.geo` | Les figures | idem (v2.20) : figures, angles, symétrie, chemins, solides | CP→CM2 |
+| `ma.donnees` | Tableaux et graphiques | idem (v2.22) : lire et compléter un tableau, un graphique en barres, une courbe, un diagramme en rond ; probabilités (CM) | CP→CM2 |
 
 ### 4.2 Échelle de maîtrise (identique aux fiches officielles)
 
@@ -176,6 +177,7 @@ Règles communes :
 | 21 | **Les Lettres envolées** (✅ v2.20) | fr.ortho | regarder un mot, puis remettre ses lettres emportées par le vent (la copie différée du programme) ; écrire un mot entendu ; compléter un trou (« m » devant m, b, p, lettre muette…) ; choisir entre deux petits mots (a / à, son / sont) | les lettres reviennent sur la corde à linge |
 | 22 | **L’Atelier des cerfs-volants** (✅ v2.20) | ma.geo | reconnaître et construire des figures sur une planche à clous, angles, droites, symétrie, chemins, solides, patrons | chaque réussite devient un cerf-volant dans le ciel |
 | 23 | **La Petite Épicerie** (✅ v2.20) | ma.monnaie | compter l’argent, payer, avec le moins de pièces possible, rendre la monnaie, comparer et écrire des prix, estimer, proportionnalité (CM) | le tiroir de la caisse s’ouvre, le client repart avec son panier |
+| 24 | **Le Carnet du ranch** (✅ v2.22) | ma.donnees | compter et monter une barre, lire et comparer un graphique, compléter un tableau (à deux entrées, avec totaux), courbes (lire, placer un point, quand cela monte ou descend), diagrammes en rond et fractions, chances à la roue et au sac de billes, lancers qui ne se souviennent pas des précédents | la page du carnet se remplit, la roue tourne, le compagnon sautille |
 | — | **Le Grand check-up** | tous | positionnement adaptatif ≈ 10 min, 2-3 items par axe, aucun score affiché à l'enfant | — |
 
 ## 7. Moteur adaptatif « doux »
@@ -208,7 +210,7 @@ Quatre blocs :
 3. révision espacée ou priorité 2 ;
 4. récompense (course de Caramel ou jeu libre).
 
-Poids d'un axe = `(3 − θ)^1,5 × importance × fraîcheur`. Importance par défaut ×1,3 pour fluence et faits numériques (leviers transverses). Jamais deux fois le même jeu de suite. Chaque axe actif est vu au moins une fois par semaine (jusqu’à la 2.15 ; v2.16 : avec un jeu par compétence, trois étapes par jour ne suffisent plus à toutes les revoir chaque semaine : au plus tard tous les 6 jours au CP, 9 au CE1, 11 au CM2, mesuré sur 28 jours ; v2.19 : 17 compétences au CM2 et 20 au CE1, soit environ deux semaines au CM2 et deux et demie au CE1 pour les points forts ; les plus fragiles reviennent plus souvent).
+Poids d'un axe = `(3 − θ)^1,5 × importance × fraîcheur`. Importance par défaut ×1,3 pour fluence et faits numériques (leviers transverses). Fraîcheur : 0,5 le jour même, puis 1 + jours/7, jusqu’à 3 au bout de deux semaines ou si l’axe n’a jamais été joué (v2.22 ; plafond de 2 à une semaine avant). Jamais deux fois le même jeu de suite. Chaque axe actif est vu au moins une fois par semaine (jusqu’à la 2.15 ; v2.16 : avec un jeu par compétence, trois étapes par jour ne suffisent plus à toutes les revoir chaque semaine : au plus tard tous les 6 jours au CP, 9 au CE1, 11 au CM2, mesuré sur 28 jours ; v2.19 : 17 compétences au CM2 et 20 au CE1, soit environ deux semaines au CM2 et deux et demie au CE1 pour les points forts ; les plus fragiles reviennent plus souvent ; v2.22 : 21 compétences au CM2 et 24 au CE1, chacune revue au plus tard au bout de 10 à 13 jours selon la classe, mesuré sur 56 jours ; les deux plus fragiles restent les plus fréquentes, tous les 4 jours environ).
 Règles affinées en v2.0 (revue pédagogique, simulations sur 10-30 jours) : l'échauffement **tourne** parmi les 3 meilleurs θ (de préférence ≥ 2) sans reprendre celui des 2 jours précédents ; un axe faible pris en échauffement peut revenir en révision à son vrai niveau ; la révision ne reprend pas l'axe révisé la veille ; la règle hebdomadaire porte sur une pratique **au niveau** (hors échauffement) ; un bloc de lecture en priorité ou révision compte **2 histoires** (3 pour 20 min), 1 en échauffement ou récompense.
 
 ### 7.5 Répétition espacée
@@ -432,7 +434,7 @@ docs/CDC-v2.md
 - Caractères invisibles (espace fine U+202F, insécable U+00A0, accents combinants) : toujours en séquence d'échappement dans le code (`\u202f`), jamais en littéral.
 - Polices : les fichiers Fredoka ont été modifiés (ajout d'un glyphe U+202F de 0,2 em, absent à l'origine) ; ne pas les remplacer par une version téléchargée sans refaire cet ajout.
 - Bancs d'essai : `tests/harness/game.html?id=<jeu>&classe=…&theta=…` monte un jeu avec le vrai ctx et une sauvegarde en mémoire ; `window.__caramelDebug = {}` expose l'item en cours dans l'app réelle (tests automatisés). Tests vocaux : voix de synthèse Piper en faux micro (`--use-file-for-fake-audio-capture`), outil de développement hors dépôt.
-- Voix du compagnon (v2.2.2) : tout texte dit a son clip quand c'est possible. Un texte de l'inventaire (`js/content/voice-lines.js`) changé → régénérer les clips (`node tools/voix.mjs`, avec Piper et ffmpeg : variables `PIPER`, `PIPER_MODEL`, `FFMPEG`), puis `node tools/voix.mjs --check` (budget 1,9 Mo) ; un réglage de voix changé (dont la voix d'enfant `YOUTH`) refait tous les clips.
+- Voix du compagnon (v2.2.2) : tout texte dit a son clip quand c'est possible. Un texte de l'inventaire (`js/content/voice-lines.js`) changé → régénérer les clips (`node tools/voix.mjs`, avec Piper et ffmpeg : variables `PIPER`, `PIPER_MODEL`, `FFMPEG`), puis `node tools/voix.mjs --check` (budget 9 Mo) ; un mot que Piper lit mal se corrige dans `MAL_LUS` (`js/content/voice-lines.js`), jamais dans le texte affiché ; un réglage de voix changé (dont la voix d'enfant `YOUTH`) refait tous les clips.
 - espeak-ng, embarqué par piper-phonemize, est sous GPL : jamais dans le dépôt (téléchargé depuis jsDelivr par l'appareil, seul le sous-ensemble français est gardé). Modèle Piper (MIT) et données SIWIS (CC BY 4.0) : crédit obligatoire (À propos, README, `models/piper/LISEZMOI.txt`).
 - Une synthèse de la voix fluide ne s'interrompt pas : ne préparer à l'avance que ce qui sera dit (question suivante, bilan, visite guidée), jamais ce qui retarderait la phrase suivante (astuces, explications). Le découpage des phrases longues aux virgules a été essayé puis écarté : il crée des sauts de hauteur, le défaut reproché aux clips assemblés.
 - Tests de la voix en Chrome headless : le service worker sert l'ancien code tant que `sw.js` ne change pas (régénérer le précache ou partir d'un profil neuf), et un ancien serveur resté lancé sur le même port sert un autre code (l'arrêter avant de relancer) ; le ralentissement du processeur de DevTools ne s'applique pas aux workers (mesurer la voix fluide sur le fil principal : `?piper=main`) ; une page gelée par CDP (`Page.setWebLifecycleState frozen`) reste cachée après `active` (simuler le retour avec `Emulation.setFocusEmulationEnabled`) ; `pkill -f` tue aussi le shell qui le lance.
@@ -446,6 +448,16 @@ docs/CDC-v2.md
 5. Avant le push : précache, check, `node tools/voix.mjs --check`, version, mise à jour de ce CDC (§18).
 
 ## 18. Journal de livraison
+
+### v2.22.0 (25/12/2026) — le carnet du ranch, vingt problèmes de plus, une voix qui dit mieux
+Un jeu de plus : 23 pour apprendre.
+
+- **Le Carnet du ranch** (CP → CM2, ma.donnees) : tableaux et graphiques, une partie entière du programme que l'appli ne travaillait pas. Au CP, on compte et on monte une barre ; au CM, on lit une courbe, on relie un diagramme en rond à des fractions, on compare des chances. 17 sortes de questions, au doigt, au clavier ou avec − et +. Au CP, tout ce qui s'affiche s'écoute.
+- **Vingt sortes de problèmes de plus au CM1 et au CM2** (Les Missions du ranch : 26 → 46), prises des exemples officiels de 2025 : trajets à virgule, fraction du reste, prix d'un seul, écarts entre lots, motifs qui se suivent… Le dessin d'une mission ne coupe plus ses nombres (« 7… ») : le texte rapetisse un peu, ou ne s'écrit qu'une fois quand les parts sont pareilles.
+- **Balade du jour** : une compétence qui attend pèse de plus en plus lourd, jusqu'à deux semaines (avant : une seule). Avec 21 compétences au CM2 et 24 au CE1, les deux plus fragiles prenaient toute la place. Mesuré sur 56 jours : chacune revient au plus tard au bout de 10 à 13 jours.
+- **Aides et explications relues par un second regard** (1 660 questions lues en entier, français, calcul, mesures, géométrie) : aucune bonne réponse fausse. Une centaine de textes corrigés : règles dites sans leurs exceptions (« beaucoup de noms en -teur… mais on dit : une chanteuse »), raisons incomplètes (« c'est un carré : 4 côtés égaux » sans les angles droits), aides qui donnaient la réponse ou ne disaient rien. « Ours » et « nounours » ne sont plus proposés ensemble.
+- **La voix du compagnon** : elle lisait à l'anglaise « ranch », « dos », « bruns », « viking », et mal « les roues », « ils jouent », « contient-elle », « sort-il ». Les 8 000 mots du contenu ont été contrôlés phonème par phonème ; une table (`MAL_LUS`) les réécrit pour la voix enregistrée et la voix fluide. 260 phrases de plus : les énoncés des missions, le Carnet.
+- **Un toucher ne se perd plus** : après un glisser du doigt, le bouton touché dans les 300 ms n'était pas toujours pris (Grange aux mesures, Horloge, Formes du nombre, Jardin des mots). Corrigé (`sansElan`, js/games/exercice.js).
 
 ### v2.21.0 (24/12/2026) — des questions qui ne se devinent plus, des aides plus claires
 Relecture à l'aveugle (un relecteur qui ne voit pas les réponses) des banques jamais relues : 37 histoires, le Train des sons, sept jeux de calcul ; 548 questions. Aucun calcul faux, aucune question à deux bonnes réponses. Trois sortes de défauts, corrigés :

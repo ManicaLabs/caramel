@@ -3,8 +3,9 @@
    (rapports de recherche maths-c2 §2.4, §3.4, §4.4 ; maths-c3 §4), recopiées ici indépendamment. */
 import { test, assert } from './_t.mjs';
 import { makeRng } from '../js/core/rng.js';
-import { fmtNum } from '../js/core/util.js';
+import { EXPLAIN_MAX, fmtNum, HINT_MAX } from '../js/core/util.js';
 import * as F from '../js/content/maths/faits.js';
+import { planSpeech } from '../js/content/voice-lines.js';
 
 const NNBSP = '\u202f';
 const GRID = Array.from({ length: 57 }, (_, i) => i / 10);
@@ -102,6 +103,7 @@ function checkItem(it, A, ctx = `A=${A}`) {
   assert.ok(F.KINDS.includes(it.kind), `${ctx} kind ${it.kind}`);
   assert.ok(Number.isFinite(it.A) && it.A >= 0 && it.A <= 5.6, `${ctx} A`);
   checkText(it.hint, ctx); checkText(it.explain, ctx);
+  assert.ok(it.hint.length <= HINT_MAX && it.explain.length <= EXPLAIN_MAX, `${ctx} trop long : ${it.hint} | ${it.explain}`);
   assert.ok(!it.prompt.includes('−'), `${ctx} pas de signe − dans un fait mémorisé : ${it.prompt}`);
   assert.ok(!it.choices, `${ctx} réponse saisie (pavé ou voix), pas de QCM`);
   const s = solve(it.prompt);
@@ -346,4 +348,24 @@ test('faits : stratégies attendues dans les indices', () => {
   assert.equal(half.answer, 4.5); assert.equal(half.data.voice, false); assert.equal(half.autoMs, 5000);
   const p = F.fromKey('ma.faits:p10:0.45/10', 4.2, makeRng(1));
   assert.equal(p.answer, 0.045); assert.match(p.explain, /4 dixièmes deviennent 4 centièmes et 5 centièmes deviennent 5 millièmes/);
+});
+
+test('faits : l’aide et l’explication suivent le même chemin', () => {
+  const vus = new Map();
+  for (const A of [0.2, 0.4, 1.7, 2.8, 3.4]) for (let s = 0; s < 1500; s++) { const it = F.gen(A, makeRng(`c${A}|${s}`)); vus.set(it.prompt, it); }
+  const suit = (prompt, aide, chemin) => { const it = vus.get(prompt); assert.ok(it, prompt); assert.match(it.hint, aide, prompt); assert.match(it.explain, chemin, prompt); };
+  suit('8 + … = 10', /^Lève 8 doigts\./, /Lève 8 doigts\. 2 doigts restent baissés\.$/);
+  suit('9 + … = 10', /^Lève 9 doigts\./, /Lève 9 doigts\. 1 doigt reste baissé\.$/);
+  suit('6 + … = 12', /dans tes doubles/, /Le double de 6 est 12\.$/);
+  suit('1 × 25 = …', /^Multiplier par 1 ne change pas/, /1 fois 25, c’est 25\.$/);
+  suit('9 × … = 63', /table de 9/, /Compte de 9 en 9.*\. Cela fait 7 nombres\u202f: 7 fois 9\.$/);
+  suit('5 × … = 60', /^Commence par 5 × 10 = 50\./, /5 × 10 = 50\. Il reste 10, et 5 × 2 = 10\. 10 \+ 2 = 12\.$/);
+  suit('60 ÷ 4 = …', /moitié de 60, puis encore la moitié/, /La moitié de 60 est 30, et la moitié de 30 est 15\.$/);
+  suit('20 × 10 = …', /les dizaines deviennent des centaines/, /2 dizaines deviennent 2 centaines\.$/);
+});
+
+test('voix : « de deux en deux » demande une liaison qui n’est pas enregistrée ; « de neuf en neuf » non', () => {
+  for (const [k, dit] of [[2, false], [3, false], [6, false], [20, false], [4, true], [5, true], [8, true], [9, true]]) {
+    assert.equal(planSpeech(`Compte de ${k} en ${k} : ${k}, ${2 * k}.`).ok, dit, `de ${k} en ${k}`);
+  }
 });

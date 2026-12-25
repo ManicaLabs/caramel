@@ -42,7 +42,9 @@ export const AXES = {
   'ma.mesures':      { subject: 'ma', label: 'Mesurer et convertir', child: 'Les mesures', emoji: '⚖️', grades: ALL },
   /* v2.20 : la monnaie (grandeurs et mesures) et la géométrie, elles aussi absentes des fiches */
   'ma.monnaie':      { subject: 'ma', label: 'Payer et rendre la monnaie', child: 'La monnaie', emoji: '💶', grades: ALL },
-  'ma.geo':          { subject: 'ma', label: 'Reconnaître et construire des figures', child: 'Les figures', emoji: '📐', grades: ALL }
+  'ma.geo':          { subject: 'ma', label: 'Reconnaître et construire des figures', child: 'Les figures', emoji: '📐', grades: ALL },
+  /* v2.22 : une partie entière du programme, du CP au CM2, qu'aucune fiche Repères n'évalue */
+  'ma.donnees':      { subject: 'ma', label: 'Lire un tableau ou un graphique', child: 'Tableaux et graphiques', emoji: '📊', grades: ALL }
 };
 
 export const axisSubject = id => (AXES[id] ? AXES[id].subject : id.split('.')[0]);
@@ -192,7 +194,7 @@ export function radarTemplate(classe, subject) {
 }
 /* v2.19 : le même gabarit, suivi des compétences qu'un jeu entraîne mais que les fiches Repères n'évaluent pas : pas de branche
    sur le radar, mais une ligne dans le détail de l'espace parents et une médaille possible */
-export const OFF_RADAR = ['ma.temps', 'ma.mesures', 'ma.monnaie', 'ma.geo'];
+export const OFF_RADAR = ['ma.temps', 'ma.mesures', 'ma.monnaie', 'ma.geo', 'ma.donnees'];
 export function fullTemplate(classe, subject) {
   const t = radarTemplate(classe, subject);
   t.axes.push(...OFF_RADAR.filter(id => AXES[id].subject === subject).map(id => ({ id, label: AXES[id].label })));

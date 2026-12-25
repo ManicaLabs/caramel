@@ -4,7 +4,7 @@
    recopiées ici indépendamment du générateur. */
 import { test, assert } from './_t.mjs';
 import { makeRng } from '../js/core/rng.js';
-import { fmtNum } from '../js/core/util.js';
+import { EXPLAIN_MAX, fmtNum, HINT_MAX } from '../js/core/util.js';
 import * as P from '../js/content/maths/procedures.js';
 
 const NNBSP = '\u202f', HOLE = '…';
@@ -314,6 +314,7 @@ test('procédures : items justes et dans le programme sur toute la grille (57 ni
     const sol = checkItem(it, A, ctx);
     checkStrategy(it, sol, ctx);
     assert.ok(it.A <= A + 1e-9, `${ctx} niveau réel ${it.A} ≤ demandé`);
+    assert.ok(it.hint.length <= HINT_MAX && it.explain.length <= EXPLAIN_MAX, `${ctx} trop long : ${it.hint} | ${it.explain}`);
     if (it.choices) for (const c of it.choices) assert.ok(c.value <= fieldCap(A + 1e-9), `${ctx} choix ${c.label} hors champ`);
     n++;
   }
@@ -379,6 +380,8 @@ test('procédures : stratégies attendues dans les indices et les explications',
   assert.match(it('div8:260/8').explain, /Moitié de 260\u202f: 130\. Moitié de 130\u202f: 65\. Moitié de 65\u202f: 32,5/);
   assert.match(it('moitie:470').explain, /470 = 400 \+ 70\. La moitié de 400 est 200 et la moitié de 70 est 35/);
   assert.match(it('decDiv:439.4/10').explain, /9 unités deviennent 9 dixièmes/);
+  assert.match(it('fois1000:758x1000').explain, /^758 unités deviennent 758 milliers/);
+  assert.match(it('decFois:920.4x1000').explain, /2 dizaines deviennent 2 dizaines de milliers, et de même pour les autres chiffres/);
   assert.match(it('estimation:52x37').explain, /52 ≈ 50 et 37 ≈ 40\. 50 × 40 = 2\u202f000/);
   assert.match(it('parentheses:37-(3x(14-6))').hint, /parenthèse la plus à l’intérieur/);
 });

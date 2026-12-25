@@ -97,6 +97,8 @@ test('côtés, sommets, angles droits : recomptés sur le dessin', () => {
     assert.equal(it.answer, it.data.quoi === 'droits' ? m.angles.filter(a => Math.abs(a - 90) < 0.6).length : m.n, it.key);
     for (const a of m.angles) assert.ok(a < 154 && (it.data.quoi !== 'droits' || Math.abs(a - 90) < 0.6 || Math.abs(a - 90) > 13), `${it.key} ${a}`);
     if (it.data.quoi === 'droits') assert.ok(it.data.pts.every((s, i, P) => croix(V(P[(i + P.length - 1) % P.length], s), V(s, P[(i + 1) % P.length])) * croix(V(P.at(-1), P[0]), V(P[0], P[1])) > 0), 'angle rentrant : ' + it.key);
+    /* « plus ouvert », « plus fermé » que le coin d'une feuille : seulement s'il y en a */
+    if (it.data.quoi === 'droits') for (const [mot, est] of [['ouvert', a => a > 91], ['fermé', a => a < 89]]) assert.equal(it.explain.includes(mot), m.angles.some(est), it.explain);
   }
 });
 
@@ -314,12 +316,16 @@ test('chemins : la case d’arrivée refaite par une tortue ; un seul ordre des 
     const virages = ordres.filter(o => o.length < 2).length;
     assert.ok(virages <= (it.A < 1 ? 2 : 3) && ordres.length <= 7 && (it.A >= 3.8 || !ordres.some(o => o[0] === 'R')), it.key);
     assert.ok(ordres.every((o, i) => !i || (o.length < 2) !== (ordres[i - 1].length < 2)), 'deux ordres du même genre à la suite');
+    assert.equal(/recule/.test(it.hint), ordres.some(o => o[0] === 'R'), it.hint);
   }
   for (const it of de('chemin', 'ordre').filter((_, i) => i < 150)) {
     const { de: d, sens, chemin, tuiles } = it.data, bon = R => JSON.stringify(tortue(d, sens, R)) === JSON.stringify(chemin), tous = rangements(tuiles);
     assert.ok(bon(it.answer) && it.answer.join() !== tuiles.join(), it.key);
     assert.equal(tous.filter(bon).length, 1, 'plusieurs rangements : ' + it.key);
     for (const t of tuiles) assert.ok(it.data.dits[t] && !/\d/.test(it.data.dits[t]));
+    /* l'explication, suivie sur l'image (« deux cases vers le bas »), mène au bout du chemin */
+    const pas = [...it.explain.matchAll(/(une|deux|trois) cases? vers l[ea] (\p{L}+)/gu)].map(([, n, v]) => [{ une: 1, deux: 2, trois: 3 }[n], { haut: [0, -1], droite: [1, 0], bas: [0, 1], gauche: [-1, 0] }[v]]);
+    assert.deepEqual(pas.reduce(([x, y], [n, [u, v]]) => [x + n * u, y + n * v], d), chemin.at(-1), it.explain);
   }
 });
 

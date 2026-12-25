@@ -43,6 +43,11 @@
    | algebre                 | CM1-P4  | algebre (« une brosse et un seau coûtent 14 €, 3 brosses 12 € »)    |
    | propor.etapes           | CM2-P1  | propor2 (6 sachets = 4 sachets + 2 sachets)                         |
    | algebre.sd              | CM2-P2  | somdiff (somme et différence)                                       |
+   Ajoutés en v2.22 (exemples officiels 2025 du CM1 et du CM2) : mul.cmp.tout CM1-P1 foistout · pt.dec CM1-P2 trajet ·
+   mixte.trois CM1-P3 rangement · cmp.deux.inv CM1-P3 refdeux · optim CM1-P4 maxi · CM2-P1 : propor.passage propor3, pt.etapes
+   rendu3, tr.initial.deux depart, fraction.reste fracreste, duree.etapes heures · CM2-P2 : mul.cmp.part foispart, mixte.inverse
+   unprix, mul.partage.dec partdec, mesure.etapes cloture · CM2-P3 : algebre.ecart ecartlots, denombrement rencontres ·
+   CM2-P4 : algebre.trois troisparts. Et encore : CM2-P1 algebre.inverse moulin · CM2-P2 mesure.unites morceaux · CM2-P3 motifs motifs.
    Calendrier : NOTIONS et FAMILIES ci-dessous, exportés aussi en CALENDAR = { notions, families } (format de
    js/content/calendar.js, fusionné par useGenerator) ; item.notion = la notion qui fixe le niveau, item.notions =
    toutes celles que l'énoncé mobilise (la principale en premier).
@@ -98,11 +103,31 @@ export const NOTIONS = Object.freeze({
   'ma.problemes:cartesien':     { at: 'CE2-P3', fam: 'ma.problemes:combinaisons', src: 'bo' },
   'ma.problemes:duree':         { at: 'CE2-P3', fam: 'ma.problemes:durees', src: 'bo' },
   'ma.problemes:etapes3':       { at: 'CE2-P4', fam: 'ma.problemes:etapes', src: 'bo' },
+  'ma.problemes:mul.cmp.tout':  { at: 'CM1-P1', fam: 'ma.problemes:fois', src: 'bo' },
+  'ma.problemes:pt.dec':        { at: 'CM1-P2', fam: 'ma.problemes:etapes', src: 'bo' },
   'ma.problemes:fraction':      { at: 'CM1-P2', fam: 'ma.problemes:fractions', src: 'bo' },
   'ma.problemes:propor':        { at: 'CM1-P3', fam: 'ma.problemes:proportionnalite', src: 'bo' },
+  'ma.problemes:mixte.trois':   { at: 'CM1-P3', fam: 'ma.problemes:etapes', src: 'bo' },
+  'ma.problemes:cmp.deux.inv':  { at: 'CM1-P3', fam: 'ma.problemes:etapes', src: 'bo' },
+  'ma.problemes:optim':         { at: 'CM1-P4', fam: 'ma.problemes:optimisation', src: 'bo' },
   'ma.problemes:algebre':       { at: 'CM1-P4', fam: 'ma.problemes:algebre', src: 'bo' },
   'ma.problemes:propor.etapes': { at: 'CM2-P1', fam: 'ma.problemes:proportionnalite', src: 'bo' },
-  'ma.problemes:algebre.sd':    { at: 'CM2-P2', fam: 'ma.problemes:algebre', src: 'caramel' }
+  'ma.problemes:propor.passage': { at: 'CM2-P1', fam: 'ma.problemes:proportionnalite', src: 'livret' },
+  'ma.problemes:pt.etapes':     { at: 'CM2-P1', fam: 'ma.problemes:prix', src: 'bo' },
+  'ma.problemes:tr.initial.deux': { at: 'CM2-P1', fam: 'ma.problemes:etapes', src: 'bo' },
+  'ma.problemes:fraction.reste': { at: 'CM2-P1', fam: 'ma.problemes:fractions', src: 'bo' },
+  'ma.problemes:duree.etapes':  { at: 'CM2-P1', fam: 'ma.problemes:durees', src: 'bo' },
+  'ma.problemes:algebre.inverse': { at: 'CM2-P1', fam: 'ma.problemes:algebre', src: 'bo' },
+  'ma.problemes:algebre.sd':    { at: 'CM2-P2', fam: 'ma.problemes:algebre', src: 'bo' },
+  'ma.problemes:mul.cmp.part':  { at: 'CM2-P2', fam: 'ma.problemes:fois', src: 'bo' },
+  'ma.problemes:mixte.inverse': { at: 'CM2-P2', fam: 'ma.problemes:etapes', src: 'bo' },
+  'ma.problemes:mul.partage.dec': { at: 'CM2-P2', fam: 'ma.problemes:partage', src: 'bo' },
+  'ma.problemes:mesure.etapes': { at: 'CM2-P2', fam: 'ma.problemes:mesures', src: 'bo' },
+  'ma.problemes:mesure.unites': { at: 'CM2-P2', fam: 'ma.problemes:mesures', src: 'bo' },
+  'ma.problemes:algebre.ecart': { at: 'CM2-P3', fam: 'ma.problemes:algebre', src: 'bo' },
+  'ma.problemes:denombrement':  { at: 'CM2-P3', fam: 'ma.problemes:combinaisons', src: 'bo' },
+  'ma.problemes:motifs':        { at: 'CM2-P3', fam: 'ma.problemes:motifs', src: 'bo' },
+  'ma.problemes:algebre.trois': { at: 'CM2-P4', fam: 'ma.problemes:algebre', src: 'bo' }
 });
 /* familles (ce que voient l'enfant et le parent) */
 export const FAMILIES = Object.freeze({
@@ -113,10 +138,13 @@ export const FAMILIES = Object.freeze({
   'ma.problemes:partage':          { child: 'les problèmes de partage', adult: 'Problèmes de partage et de groupement (division)', icon: '🍰' },
   'ma.problemes:fois':             { child: 'les problèmes « fois plus, fois moins »', adult: 'Comparaison multiplicative', icon: '✖️' },
   'ma.problemes:prix':             { child: 'les prix avec une virgule', adult: 'Problèmes de prix (euros et centimes)', icon: '💶' },
-  'ma.problemes:combinaisons':     { child: 'les problèmes de combinaisons', adult: 'Produit cartésien', icon: '🎀' },
+  'ma.problemes:combinaisons':     { child: 'les problèmes de combinaisons', adult: 'Dénombrement (combinaisons, chacun contre chacun)', icon: '🎀' },
   'ma.problemes:durees':           { child: 'les problèmes de durées', adult: 'Problèmes de durées (heures, minutes)', icon: '⏱️' },
   'ma.problemes:fractions':        { child: 'les fractions d’une quantité', adult: 'Fraction d’une quantité', icon: '🥧' },
   'ma.problemes:proportionnalite': { child: 'les problèmes de proportionnalité', adult: 'Proportionnalité (linéarité)', icon: '📐' },
+  'ma.problemes:optimisation':     { child: 'les problèmes « combien au maximum »', adult: 'Optimisation (combien au maximum, avec plusieurs contraintes)', icon: '🏆' },
+  'ma.problemes:mesures':          { child: 'les problèmes avec des mesures', adult: 'Périmètre, aire et changements d’unité, en plusieurs étapes', icon: '📏' },
+  'ma.problemes:motifs':           { child: 'les suites qui grandissent', adult: 'Suites de motifs : trouver le nombre à une étape donnée', icon: '🧱' },
   'ma.problemes:algebre':          { child: 'les problèmes « devinettes » avec des barres', adult: 'Problèmes algébriques (schéma en barres)', icon: '🧩' }
 });
 const PER = { P1: 0, P2: 0.2, P3: 0.4, P4: 0.6, P5: 0.8 };
@@ -166,7 +194,14 @@ const O = {
   fruit: nm('fruit', 'm'), legume: nm('légume', 'm'), gouter: nm('goûter', 'm'), chien: nm('chien', 'm'), chat: nm('chat', 'm'),
   arbre: nm('arbre', 'm'), degre: nm('degré', 'm'), poussin: nm('poussin', 'm'), cuve: nm('cuve', 'f'),
   botteC: nm('botte', 'f'), ferme: nm('ferme', 'f'), ratelier: nm('râtelier', 'm'), sachet: nm('sachet de graines', 'm', 'sachets de graines', { head: 'sachet' }),
-  ble: nm('kg de blé', 'm', 'kg de blé', { cb: 'kilos de blé', u: 'kilos', mat: 'le blé' }), banc: nm('banc', 'm'), foin: nm('kg de foin', 'm', 'kg de foin', { cb: 'kilos de foin' })
+  ble: nm('kg de blé', 'm', 'kg de blé', { cb: 'kilos de blé', u: 'kilos', mat: 'le blé' }), banc: nm('banc', 'm'),
+  planche: nm('planche', 'f'), vis: nm('vis', 'f', 'vis'), clou: nm('clou', 'm'), charniere: nm('charnière', 'f'), equerre: nm('équerre', 'f'),
+  perle: nm('perle', 'f'), grelot: nm('grelot', 'm'), miel: nm('pot de miel', 'm', 'pots de miel', { head: 'pot' }), nichoir: nm('nichoir', 'm'),
+  mangeoire: nm('mangeoire', 'f'), collier: nm('collier', 'm'), panier: nm('panier', 'm'), licol: nm('licol', 'm'), corde: nm('corde', 'f'),
+  casque: nm('casque', 'm'), bidon: nm('bidon', 'm'), heure: nm('heure', 'f'), jour: nm('jour', 'm'), equipe: nm('équipe', 'f'),
+  course: nm('course', 'f'), match: nm('match', 'm'), ficelle: nm('ficelle', 'f'), poire: nm('poire', 'f'), prune: nm('prune', 'f'),
+  foin: nm('kg de foin', 'm', 'kg de foin', { cb: 'kilos de foin' }), invite: nm('invité', 'm'), table: nm('table', 'f'),
+  graine: nm('graine', 'f'), barriere: nm('barrière', 'f'), morceau: nm('morceau', 'm', 'morceaux'), verre: nm('verre', 'm'), gramme: nm('gramme', 'm'), centimetre: nm('centimètre', 'm'), centilitre: nm('centilitre', 'm')
 };
 /* « 12 pommes » (insécable) ; 0 et 1 au singulier */
 export const qn = (n, N) => f(n) + NB + (Math.abs(n) >= 2 ? N.pl : N.sg);
@@ -178,6 +213,10 @@ export const eur = n => (Number.isInteger(r2(n)) ? f(r2(n)) : fmtNum(r2(n), 2)) 
 const kg = n => f(n) + NB + 'kg';
 /* grandes quantités de la ferme : du lait ou du blé */
 const enGros = rng => rng.pick([O.lait, O.ble]);
+/* une ferme d'une période à l'autre : le lait d'une semaine (moins de 20 000 litres), le lait ou le blé d'une année au-delà */
+const periode = (rng, max) => (max < 20000
+  ? { N: O.lait, cur: 'cette semaine', prev: 'la semaine dernière', deux: 'deux semaines', quelle: 'Quelle semaine', lab: ['avant', 'maintenant'] }
+  : { N: enGros(rng), cur: 'cette année', prev: 'l’an dernier', deux: 'deux années', quelle: 'Quelle année', lab: ['l’an dernier', 'cette année'] });
 const cm = n => f(n) + NB + 'cm';
 /* inversion du sujet : « a-t-il », « mange-t-elle », « met-il », « vend-elle » */
 export const inv = (v, pr) => (/[aeéiouy]$/.test(v) ? `${v}-t-${pr}` : `${v}-${pr}`);
@@ -294,7 +333,8 @@ const row = (label, segs, total = null, extra = {}) => ({ label: label || '', se
 /* ================= GABARITS =================
    make(e) → spec | null ; e = { A, rng, range: [min, max] du tout, cmax (étapes, multiplicatifs) }
    spec = { scene, sentences, question, answer, unit, ops, schema, hint, cherche, modele, reponse, numbers,
-            inter?, trap?, alt (distracteurs : [{ v, why }]), dec?, lo? (arrivée propre à une variante) } */
+            inter?, trap?, alt (distracteurs : [{ v, why }]), dec?, lo? (arrivée propre à une variante),
+            least? (« au maximum » : la réponse est le plus petit résultat), euros? (tous les calculs en euros), noUseless? (jamais de donnée inutile) } */
 const KINDS = [];
 function kind(id, notion, spec) {
   KINDS.push({ id, notion: 'ma.problemes:' + notion, lo: LO(notion), w: 1, ...spec,
@@ -377,8 +417,8 @@ kind('ajout', 'pt', {
         reponse: `Il y a maintenant ${qn(t, N)} dans la grange.`,
         hint: `Au début, il y a ${qn(a, N)}. On en apporte ${f(b)}. On cherche combien il y en a à la fin.`,
         cherche: `On cherche le nombre ${de(N.pl)} à la fin.`,
-        modele: `Le nombre de la fin, c’est le tout : ${f(a)} au début et ${f(b)} apportés.`,
-        schema: { rows: [row('', [sg(a, undefined, { sub: 'au début' }), sg(b, undefined, { sub: 'apportés', tone: 'b' })], tot(t, true))] } };
+        modele: `Le nombre de la fin, c’est le tout : ${f(a)} au début et ${f(b)} ${ppl('apporté', N)}.`,
+        schema: { rows: [row('', [sg(a, undefined, { sub: 'au début' }), sg(b, undefined, { sub: ppl('apporté', N), tone: 'b' })], tot(t, true))] } };
     }
     if (sc.id === 'cuve') {
       return { ...base, scene: 'cuve', unit: O.lait,
@@ -395,7 +435,7 @@ kind('ajout', 'pt', {
       sentences: [`${R2.Name} a ${eur(a)} pour la ferme.`, `${R2.Il} vend du blé et gagne ${eur(b)}.`],
       question: `Combien d’euros ${R2.name} ${inv('a', R2.il)} maintenant ?`,
       reponse: `${R2.Name} a maintenant ${eur(t)}.`,
-      hint: `Au début : ${eur(a)}. On en gagne ${eur(b)}. On cherche combien il y en a à la fin.`,
+      hint: `Au début : ${eur(a)}. On gagne ${eur(b)}. On cherche la somme à la fin.`,
       cherche: 'On cherche la somme à la fin.',
       modele: `La somme de la fin, c’est le tout : ${eur(a)} au début et ${eur(b)} gagnés.`,
       schema: { rows: [row('', [sg(a, undefined, { sub: 'au début' }), sg(b, undefined, { sub: 'gagnés', tone: 'b' })], tot(t, true))] } };
@@ -537,15 +577,16 @@ kind('tout', 'pt', {
         modele: 'Samedi et dimanche sont les parties ; on cherche le tout.',
         schema: sch('samedi', 'dimanche') };
     }
-    if (a > b && rng.chance(0.6)) {
-      return { ...base, scene: 'champs', unit: O.ble,
-        sentences: [`Dans le grand champ, le fermier récolte ${qn(a, O.ble)}.`, `Dans le petit champ, il en récolte ${f(b)}.`],
+    const gd = Math.max(a, b), pt = Math.min(a, b);      /* deux mois de lait se ressemblent ; un grand et un petit champ, non */
+    if (gd > pt * 1.4 || (gd > pt && rng.chance(0.4))) {
+      return { ...base, scene: 'champs', unit: O.ble, numbers: [gd, pt], ops: [{ a: gd, op: '+', b: pt, r: t }],
+        sentences: [`Dans le grand champ, le fermier récolte ${qn(gd, O.ble)}.`, `Dans le petit champ, il en récolte ${f(pt)}.`],
         question: `${Combien(O.ble)} le fermier récolte-t-il en tout ?`,
         reponse: `Le fermier récolte ${qn(t, O.ble)} en tout.`,
         hint: 'Il y a deux parties : le blé du grand champ et celui du petit champ. On cherche le tout.',
         cherche: 'On cherche le nombre de kilos en tout.',
         modele: 'Le grand champ et le petit champ sont les parties ; on cherche le tout.',
-        schema: sch('grand champ', 'petit champ') };
+        schema: { rows: [row('', [sg(gd, undefined, { sub: 'grand champ' }), sg(pt, undefined, { sub: 'petit champ', tone: 'b' })], tot(t, true))] } };
     }
     return { ...base, scene: 'lait', unit: O.lait,
       sentences: [`En janvier, la ferme a produit ${qn(a, O.lait)}.`, `En février, elle en a produit ${f(b)}.`],
@@ -593,10 +634,10 @@ kind('partie', 'pt.partie', {
         sentences: [`${X.Name} doit ${v} ${qn(t, N)}.`, `${X.Il} en a déjà ${pp} ${f(a)}.`],
         question: `${Combien(N)} ${X.name} ${inv('doit', X.il)} encore ${v} ?`,
         reponse: `${X.Name} doit encore ${v} ${qn(r, N)}.`,
-        hint: `En tout, il y a ${qn(t, N)} à ${v}. ${Cap(f(a))} sont déjà faits. On cherche ce qui reste à faire.`,
+        hint: `En tout, il y a ${qn(t, N)} à ${v}. ${Cap(f(a))} sont déjà ${ppl(pp, N)}. On cherche ce qui reste à faire.`,
         cherche: `On cherche le nombre ${de(N.pl)} qui restent à ${v}.`,
         modele: `Le tout, c’est ${f(t)}. Une partie est faite : ${f(a)}. On cherche l’autre partie.`,
-        schema: sch('déjà faits', 'encore') };
+        schema: sch('déjà ' + ppl(pp, N), 'encore') };
     }
     const X = buyer(rng);
     const things = [[unArt(O.brosse), 5, 30], ['un licol', 12, 60], ['une couverture', 30, 100], ['une selle', 250, 1500],
@@ -627,17 +668,17 @@ kind('gain', 'tr.ecart', {
     const p = parts2(rng, R[0], R[1]);
     if (!p) return null;
     if (sc.id === 'tempete') {
-      const [c, r, a] = p;                               /* avant a, après c : cassés r = a − c */
+      const [c, r, a] = p;                               /* avant a, après c : tombés r = a − c */
       const R2 = role(rng);
       return { scene: 'tempete', unit: O.piquet, numbers: [a, c], answer: r, ops: [{ a, op: '−', b: c, r }],
         alt: [{ v: a + c, why: 'inverse' }], trap: true,
         sentences: [`${R2.Name} a ${qn(a, O.piquet)} autour du pré.`, `Après la tempête, il reste ${qn(c, O.piquet)} debout.`],
-        question: `Combien de piquets la tempête a-t-elle ${ppl('cassé', O.piquet)} ?`,
-        reponse: `La tempête a cassé ${qn(r, O.piquet)}.`,
-        hint: `Avant la tempête : ${qn(a, O.piquet)}. Après : ${f(c)}. On cherche combien sont cassés.`,
-        cherche: 'On cherche le nombre de piquets cassés.',
+        question: 'Combien de piquets la tempête a-t-elle fait tomber ?',
+        reponse: `La tempête a fait tomber ${qn(r, O.piquet)}.`,
+        hint: `Avant la tempête : ${qn(a, O.piquet)}. Après : ${f(c)}. On cherche combien sont tombés.`,
+        cherche: 'On cherche le nombre de piquets tombés.',
         modele: `Le tout, c’est ${f(a)} piquets avant la tempête. Une partie reste : ${f(c)}. On cherche l’autre partie.`,
-        schema: { rows: [row('', [sg(c, undefined, { sub: 'il reste' }), sq(r, { sub: 'cassés', tone: 'b' })], tot(a))] } };
+        schema: { rows: [row('', [sg(c, undefined, { sub: 'il reste' }), sq(r, { sub: 'tombés', tone: 'b' })], tot(a))] } };
     }
     const [a, r, c] = p;                                 /* avant a, après c : gagné r = c − a */
     const base = { numbers: [a, c], answer: r, ops: [{ a: c, op: '−', b: a, r }], alt: [{ v: a + c, why: 'inverse' }], trap: true };
@@ -944,8 +985,20 @@ kind('quotition', 'mul.partage', {
   make(e) {
     const { rng, A } = e;
     const tabs = tablesAt(A);
-    const v = rng.int(0, 2);
-    const k = v === 2 ? rng.pick(A < 1 ? [6, 10] : [6, 10, 12]) : rng.pick(tabs.filter(x => x <= 10));
+    const v = A >= 3 && rng.chance(0.5) ? 3 : rng.int(0, 2);
+    if (v === 3) {                                     /* une recette (CM : quotient à deux chiffres, puis à trois) */
+      const k = rng.int(3, 9), r = A < 4 ? rng.int(21, 99) : rng.int(101, 420), t = r * k;
+      return { scene: 'recette', unit: O.tour, numbers: [k, t], answer: r, lo: 3, ops: [{ a: t, op: '÷', b: k, r }],
+        alt: [{ v: t - k, why: 'inverse' }, { v: r + 10, why: 'proche' }, { v: r - 10, why: 'proche' }],
+        sentences: [`À la fête du ranch, un tour de calèche coûte ${eur(k)}.`, `À la fin de la journée, la fermière compte ${eur(t)}.`],
+        question: 'Combien de tours a-t-elle vendus ?',
+        reponse: `Elle a vendu ${qn(r, O.tour)}.`,
+        hint: `Chaque tour rapporte ${eur(k)}. Combien de fois ${eur(k)} dans ${eur(t)} ?`,
+        cherche: 'On cherche le nombre de tours vendus.',
+        modele: `Dans ${f(t)}, combien de fois ${f(k)} ?`,
+        schema: { rows: [paquets(r, k, tot(t, false, eur(t)), { t: eur(k), sub: 'un tour' })] } };
+    }
+    const k = v === 2 ? rng.pick([6, 10]) : rng.pick(tabs);
     const hi = Math.min(A < 2 ? 10 : 30, Math.floor(e.cmax / k));
     if (hi < 2) return null;
     const r = draw(rng, 2, hi), t = r * k;
@@ -1009,7 +1062,7 @@ kind('partition', 'mul.partage', {
     }
     if (v === 1) {                                     /* des œufs rangés dans des boîtes (6, 10 ou 12 par boîte) */
       const r = rng.pick(A < 1 ? [6, 10] : [6, 10, 12]);
-      const hi = Math.min(A < 2 ? 9 : 30, Math.floor(e.cmax / r));
+      const hi = Math.min(A < 2 ? 9 : 10, Math.floor(e.cmax / r));
       if (hi < 2) return null;
       const n = rng.int(2, hi), t = n * r;
       if (n === r) return null;
@@ -1019,7 +1072,7 @@ kind('partition', 'mul.partage', {
         sentences: [`${R2.Name} range ${qn(t, O.oeuf)} dans ${qn(n, O.boite)}.`, `${R2.Il} met le même nombre d’œufs dans chaque boîte.`],
         question: `Combien d’œufs ${R2.name} ${inv('met', R2.il)} dans chaque boîte ?`,
         reponse: `${R2.Name} met ${qn(r, O.oeuf)} dans chaque boîte.`,
-        hint: `On partage ${qn(t, O.oeuf)} en ${f(n)} boîtes égales. On cherche ce qu’il y a dans une boîte.`,
+        hint: `On range ${qn(t, O.oeuf)} dans ${f(n)} boîtes, autant dans chacune. On cherche ce qu’il y a dans une boîte.`,
         cherche: 'On cherche le nombre d’œufs dans une boîte.',
         modele: `${f(t)} partagé en ${f(n)} parts égales.`,
         schema: shareSchema(n, r, t) };
@@ -1070,9 +1123,9 @@ const CMP_SCENES = [
 ];
 /* deux objets de tailles différentes : le grand et le petit, un verbe, une unité */
 const DUOS = {
-  taille: { big: 'le cheval', small: 'le poney', verb: 'mesure', fmt: n => cm(n), unit: 'cm', hi: [150, 175], lo: [100, 145], ecartQ: 'Combien de centimètres', what: 'taille', whats: 'tailles' },
-  poids: { big: 'le cheval', small: 'le poney', verb: 'pèse', fmt: n => kg(n), unit: 'kg', hi: [450, 700], lo: [150, 350], ecartQ: 'Combien de kilos', what: 'poids', whats: 'poids' },
-  engins: { big: 'le tracteur', small: 'le van', verb: 'coûte', fmt: n => eur(n), unit: '€', hi: [20000, 90000], lo: [5000, 35000], ecartQ: 'Combien d’euros', what: 'prix', whats: 'prix' }
+  taille: { big: 'le cheval', small: 'le poney', verb: 'mesure', fmt: n => cm(n), unit: 'cm', hi: [150, 175], lo: [100, 145], ecartQ: 'Combien de centimètres', le: 'la taille', whats: 'tailles' },
+  poids: { big: 'le cheval', small: 'le poney', verb: 'pèse', fmt: n => kg(n), unit: 'kg', hi: [450, 700], lo: [150, 350], ecartQ: 'Combien de kilos', le: 'le poids', whats: 'poids' },
+  engins: { big: 'le tracteur', small: 'le van', verb: 'coûte', fmt: n => eur(n), unit: '€', hi: [20000, 90000], lo: [5000, 35000], ecartQ: 'Combien d’euros', le: 'le prix', whats: 'prix' }
 };
 const bare = s => s.replace(/^(le|la) /, '');
 function cmpSetup(rng, e, { allowComp = true } = {}) {
@@ -1107,9 +1160,9 @@ kind('plus', 'cmp', {
           sentences: [`${Cap(D.small)} ${D.verb} ${D.fmt(small)}.`, `${Cap(D.big)} ${D.verb} ${D.fmt(d)} de plus que ${D.small}.`],
           question: `Combien ${D.verb} ${D.big} ?`,
           reponse: `${Cap(D.big)} ${D.verb} ${D.fmt(big)}.`,
-          hint: `On compare deux ${D.whats} : ${D.big} a ${D.fmt(d)} de plus.`,
-          cherche: `On cherche le ${D.what} ${D.big.startsWith('le') ? 'du ' + lb : 'de la ' + lb}.`,
-          modele: `Deux barres : ${ls} (${D.fmt(small)}) et ${lb}, plus longue de ${D.fmt(d)}.`,
+          hint: `On compare deux ${D.whats} : ${D.big} ${D.verb} ${D.fmt(d)} de plus.`,
+          cherche: `On cherche ${D.le} ${D.big.startsWith('le') ? 'du ' + lb : 'de la ' + lb}.`,
+          modele: `Deux barres : ${D.small} (${D.fmt(small)}) et ${D.big}, qui ${D.verb} ${D.fmt(d)} de plus.`,
           schema: cmpSchema(ls, small, lb, big, d, 'b') };
       }
       return { scene: s.v, unit: D.unit, numbers: [big, d], answer: small, ops: [{ a: big, op: '−', b: d, r: small }],
@@ -1117,14 +1170,14 @@ kind('plus', 'cmp', {
         sentences: [`${Cap(D.big)} ${D.verb} ${D.fmt(big)}.`, `${Cap(D.small)} ${D.verb} ${D.fmt(d)} de moins que ${D.big}.`],
         question: `Combien ${D.verb} ${D.small} ?`,
         reponse: `${Cap(D.small)} ${D.verb} ${D.fmt(small)}.`,
-        hint: `On compare deux ${D.whats} : ${D.small} a ${D.fmt(d)} de moins.`,
-        cherche: `On cherche le ${D.what} du ${ls}.`,
-        modele: `Deux barres : ${lb} (${D.fmt(big)}) et ${ls}, plus courte de ${D.fmt(d)}.`,
+        hint: `On compare deux ${D.whats} : ${D.small} ${D.verb} ${D.fmt(d)} de moins.`,
+        cherche: `On cherche ${D.le} du ${ls}.`,
+        modele: `Deux barres : ${D.big} (${D.fmt(big)}) et ${D.small}, qui ${D.verb} ${D.fmt(d)} de moins.`,
         schema: cmpSchema(lb, big, ls, small, d, 'b') };
     }
     const t = cmpTotal(rng, e, s.cap);
     if (!t) return null;
-    const d = part(rng, t, 0.08, 0.5);
+    const d = s.v === 'gros' ? part(rng, t, 0.05, 0.3) : part(rng, t, 0.08, 0.5);   /* une ferme ne double pas d'une fois sur l'autre */
     const a = more ? t - d : t, r = more ? t : t - d;
     if (a < 2 || d < 2 || r < 2 || a === d) return null;
     const base = { numbers: [a, d], answer: r, ops: [{ a, op: more ? '+' : '−', b: d, r }],
@@ -1142,15 +1195,15 @@ kind('plus', 'cmp', {
         schema: cmpSchema(A1.name, a, B1.name, r, d, 'b') };
     }
     if (s.v === 'gros') {
-      const N = enGros(rng);
+      const { N, cur, prev, deux, lab } = periode(rng, t);
       return { ...base, scene: 'an-' + N.u, unit: N,
-        sentences: [`L’an dernier, la ferme a produit ${qn(a, N)}.`, `Cette année, elle en a produit ${f(d)} ${mot}.`],
-        question: `${Combien(N)} la ferme a-t-elle ${ppl('produit', N)} cette année ?`,
-        reponse: `Cette année, la ferme a produit ${qn(r, N)}.`,
-        hint: `On compare deux années : cette année, la ferme a produit ${f(d)} ${N.u} ${mot} que l’an dernier.`,
-        cherche: `On cherche ${N.mat} produit cette année.`,
-        modele: `Deux barres : l’an dernier (${f(a)}) et cette année, ${f(d)} ${mot}.`,
-        schema: cmpSchema('l’an dernier', a, 'cette année', r, d, 'b') };
+        sentences: [`${Cap(prev)}, la ferme a produit ${qn(a, N)}.`, `${Cap(cur)}, elle en a produit ${f(d)} ${mot}.`],
+        question: `${Combien(N)} la ferme a-t-elle ${ppl('produit', N)} ${cur} ?`,
+        reponse: `${Cap(cur)}, la ferme a produit ${qn(r, N)}.`,
+        hint: `On compare ${deux} : ${cur}, la ferme a produit ${f(d)} ${N.u} ${mot}.`,
+        cherche: `On cherche ${N.mat} produit ${cur}.`,
+        modele: `Deux barres : ${prev} (${f(a)}) et ${cur}, ${f(d)} ${mot}.`,
+        schema: cmpSchema(lab[0], a, lab[1], r, d, 'b') };
     }
     if (s.v === 'oeufs') {
       const { A1, B1 } = s;
@@ -1207,14 +1260,14 @@ kind('ecart', 'cmp.ecart', {
         sentences: [`${Cap(D.big)} ${D.verb} ${D.fmt(big)}.`, `${Cap(D.small)} ${D.verb} ${D.fmt(small)}.`],
         question: `${D.ecartQ} ${D.big} ${inv(D.verb, 'il')} de plus que ${D.small} ?`,
         reponse: `${Cap(D.big)} ${D.verb} ${D.fmt(d)} de plus que ${D.small}.`,
-        hint: `On compare deux ${D.whats} : on cherche l’écart.`,
-        cherche: 'On cherche l’écart entre les deux.',
+        hint: `Imagine deux barres, l’une sous l’autre : ${D.fmt(big)} et ${D.fmt(small)}. Quel morceau dépasse ?`,
+        cherche: `On cherche l’écart : ce que ${D.big} ${D.verb} en plus.`,
         modele: `Deux barres : ${D.fmt(big)} et ${D.fmt(small)}. On cherche le morceau en plus.`,
         schema: cmpSchema(lb, big, ls, small, d, 'd') };
     }
     const b = cmpTotal(rng, e, s.cap);
     if (!b) return null;
-    const a = part(rng, b, 0.2, 0.9);
+    const a = s.v === 'gros' ? part(rng, b, 0.6, 0.95) : part(rng, b, 0.2, 0.9);
     const d = Math.abs(a - b);
     if (a < 2 || d < 2 || a === b || a === d) return null;
     const base = { numbers: [a, b], answer: d, ops: [{ a: b, op: '−', b: a, r: d }], alt: [{ v: a + b, why: 'inverse' }] };
@@ -1224,21 +1277,21 @@ kind('ecart', 'cmp.ecart', {
         sentences: [`${A1.Name} a ${qn(a, O.an)}.`, `${B1.Name} a ${qn(b, O.an)}.`],
         question: `Combien d’années ${B1.name} ${inv('a', B1.il)} de plus que ${A1.name} ?`,
         reponse: `${B1.Name} a ${qn(d, O.an)} de plus que ${A1.name}.`,
-        hint: 'On compare deux âges : on cherche l’écart.',
-        cherche: 'On cherche l’écart entre les deux âges.',
+        hint: `Imagine deux barres, l’une sous l’autre : ${qn(b, O.an)} et ${qn(a, O.an)}. Quel morceau dépasse ?`,
+        cherche: `On cherche l’écart : les années que ${B1.name} a en plus.`,
         modele: `Deux barres : ${f(b)} et ${f(a)}. On cherche le morceau en plus.`,
         schema: cmpSchema(A1.name, a, B1.name, b, d, 'd') };
     }
     if (s.v === 'gros') {
-      const N = enGros(rng);
+      const { N, cur, prev, deux, lab } = periode(rng, b);
       return { ...base, scene: 'an-' + N.u, unit: N,
-        sentences: [`L’an dernier, la ferme a produit ${qn(a, N)}.`, `Cette année, elle en a produit ${f(b)}.`],
-        question: `${Combien(N)} la ferme a-t-elle ${ppl('produit', N)} de plus cette année ?`,
-        reponse: `Cette année, la ferme a produit ${qn(d, N)} de plus.`,
-        hint: 'On compare deux années : on cherche l’écart.',
-        cherche: 'On cherche l’écart entre les deux années.',
+        sentences: [`${Cap(prev)}, la ferme a produit ${qn(a, N)}.`, `${Cap(cur)}, elle en a produit ${f(b)}.`],
+        question: `${Combien(N)} la ferme a-t-elle ${ppl('produit', N)} de plus ${cur} ?`,
+        reponse: `${Cap(cur)}, la ferme a produit ${qn(d, N)} de plus.`,
+        hint: `Imagine deux barres, l’une sous l’autre, pour les ${deux}. Quel morceau dépasse ?`,
+        cherche: `On cherche l’écart entre les ${deux} : ce qu’il y a en plus.`,
         modele: `Deux barres : ${f(b)} et ${f(a)}. On cherche le morceau en plus.`,
-        schema: cmpSchema('l’an dernier', a, 'cette année', b, d, 'd') };
+        schema: cmpSchema(lab[0], a, lab[1], b, d, 'd') };
     }
     const { A1, B1 } = s;
     const egg = s.v === 'oeufs';
@@ -1251,8 +1304,8 @@ kind('ecart', 'cmp.ecart', {
       sentences: [`${A1.Name} ${verb} ${qn(a, N)}.`, `${B1.Name} en ${verb} ${f(b)}.`],
       question: `${Combien(N)} ${S1.name} ${inv('a', S1.il)}${pp} de ${moreQ ? 'plus' : 'moins'} que ${S2.name} ?`,
       reponse: `${S1.Name} ${verb} ${qn(d, N)} de ${moreQ ? 'plus' : 'moins'} que ${S2.name}.`,
-      hint: `On compare deux nombres ${de(N.pl)} : on cherche l’écart.`,
-      cherche: 'On cherche l’écart entre les deux nombres.',
+      hint: `Imagine deux barres, l’une sous l’autre : ${qn(b, N)} et ${qn(a, N)}. Quel morceau dépasse ?`,
+      cherche: `On cherche l’écart : les ${N.pl} en ${moreQ ? 'plus' : 'moins'}.`,
       modele: `Deux barres : ${f(b)} et ${f(a)}. On cherche le morceau en plus.`,
       schema: cmpSchema(A1.name, a, B1.name, b, d, 'd') };
   }
@@ -1275,9 +1328,9 @@ kind('referent', 'cmp.referent', {
           sentences: [`${Cap(D.big)} ${D.verb} ${D.fmt(big)}.`, `C’est ${D.fmt(d)} de plus que ${D.small}.`],
           question: `Combien ${D.verb} ${D.small} ?`,
           reponse: `${Cap(D.small)} ${D.verb} ${D.fmt(small)}.`,
-          hint: `Attention : c’est ${D.big} qui a ${D.fmt(d)} de plus. ${Cap(D.small)} a donc moins.`,
-          cherche: `On cherche le ${D.what} du ${ls}.`,
-          modele: `Deux barres : ${lb} (${D.fmt(big)}) et ${ls}, plus courte de ${D.fmt(d)}.`,
+          hint: `Attention : c’est ${D.big} qui ${D.verb} ${D.fmt(d)} de plus. ${Cap(D.small)} ${D.verb} donc moins.`,
+          cherche: `On cherche ${D.le} du ${ls}.`,
+          modele: `Deux barres : ${D.big} (${D.fmt(big)}) et ${D.small}, qui ${D.verb} ${D.fmt(d)} de moins.`,
           schema: cmpSchema(lb, big, ls, small, d, 'b') };
       }
       return { scene: s.v, unit: D.unit, numbers: [small, d], answer: big, ops: [{ a: small, op: '+', b: d, r: big }], trap: true,
@@ -1285,14 +1338,14 @@ kind('referent', 'cmp.referent', {
         sentences: [`${Cap(D.small)} ${D.verb} ${D.fmt(small)}.`, `C’est ${D.fmt(d)} de moins que ${D.big}.`],
         question: `Combien ${D.verb} ${D.big} ?`,
         reponse: `${Cap(D.big)} ${D.verb} ${D.fmt(big)}.`,
-        hint: `Attention : c’est ${D.small} qui a ${D.fmt(d)} de moins. ${Cap(D.big)} a donc plus.`,
-        cherche: `On cherche le ${D.what} du ${lb}.`,
-        modele: `Deux barres : ${ls} (${D.fmt(small)}) et ${lb}, plus longue de ${D.fmt(d)}.`,
+        hint: `Attention : c’est ${D.small} qui ${D.verb} ${D.fmt(d)} de moins. ${Cap(D.big)} ${D.verb} donc plus.`,
+        cherche: `On cherche ${D.le} du ${lb}.`,
+        modele: `Deux barres : ${D.small} (${D.fmt(small)}) et ${D.big}, qui ${D.verb} ${D.fmt(d)} de plus.`,
         schema: cmpSchema(ls, small, lb, big, d, 'b') };
     }
     const t = cmpTotal(rng, e, s.cap);
     if (!t) return null;
-    const d = part(rng, t, 0.08, 0.5);
+    const d = s.v === 'gros' ? part(rng, t, 0.05, 0.3) : part(rng, t, 0.08, 0.5);   /* une ferme ne double pas d'une fois sur l'autre */
     const b = more ? t : t - d, r = more ? t - d : t;
     if (b < 2 || d < 2 || r < 2 || b === d) return null;
     const base = { numbers: [b, d], answer: r, ops: [{ a: b, op: more ? '−' : '+', b: d, r }], trap: true,
@@ -1310,15 +1363,15 @@ kind('referent', 'cmp.referent', {
         schema: cmpSchema(B1.name, b, A1.name, r, d, 'b') };
     }
     if (s.v === 'gros') {
-      const N = enGros(rng);
+      const { N, cur, prev, quelle, lab } = periode(rng, t);
       return { ...base, scene: 'an-' + N.u, unit: N,
-        sentences: [`Cette année, la ferme a produit ${qn(b, N)}.`, `C’est ${f(d)} ${N.u} ${mot} que l’an dernier.`],
-        question: `${Combien(N)} la ferme a-t-elle ${ppl('produit', N)} l’an dernier ?`,
-        reponse: `L’an dernier, la ferme a produit ${qn(r, N)}.`,
-        hint: `Attention : c’est cette année qu’il y a ${f(d)} ${N.u} ${mot}. Quelle année a donné le plus ?`,
-        cherche: `On cherche ${N.mat} produit l’an dernier.`,
-        modele: `Deux barres : cette année (${f(b)}) et l’an dernier. La barre de cette année est ${more ? 'la plus longue' : 'la plus courte'}.`,
-        schema: cmpSchema('cette année', b, 'l’an dernier', r, d, 'b') };
+        sentences: [`${Cap(cur)}, la ferme a produit ${qn(b, N)}.`, `C’est ${f(d)} ${N.u} ${mot} que ${prev}.`],
+        question: `${Combien(N)} la ferme a-t-elle ${ppl('produit', N)} ${prev} ?`,
+        reponse: `${Cap(prev)}, la ferme a produit ${qn(r, N)}.`,
+        hint: `Attention : c’est ${cur} qu’il y a ${f(d)} ${N.u} ${mot}. ${quelle} a donné le plus ?`,
+        cherche: `On cherche ${N.mat} produit ${prev}.`,
+        modele: `Deux barres : ${cur} (${f(b)}) et ${prev}. La barre de ${cur} est ${more ? 'la plus longue' : 'la plus courte'}.`,
+        schema: cmpSchema(lab[1], b, lab[0], r, d, 'b') };
     }
     const egg = s.v === 'oeufs';
     const N = egg ? O.oeuf : s.v === 'rubans' ? O.ruban : O.pomme;
@@ -1415,9 +1468,10 @@ kind('reste', 'div.reste', {
   make(e) {
     const { rng, A } = e;
     const up = A >= 2 && rng.chance(0.5);
-    const carrots = !up && rng.chance(0.4);            /* bottes de carottes (4, 5 ou 8) ; boîtes d'œufs (6, 10 ou 12) */
-    const k = up ? rng.pick([4, 6, 8, 9, 12]) : carrots ? rng.pick([4, 5, 8]) : rng.pick([6, 10, 12]);
-    const q = rng.int(2, A < 2 ? 9 : 15);
+    const carrots = !up && rng.chance(0.4);            /* bottes de carottes (4, 5 ou 8) ; boîtes d'œufs (6 ou 10) */
+    const k = up ? rng.pick([4, 6, 8, 9, 10]) : carrots ? rng.pick([4, 5, 8]) : rng.pick([6, 10]);
+    const fete = up && A >= 3;                         /* cours moyen : les tables d'une grande fête */
+    const q = fete ? rng.int(12, A < 4 ? 40 : 99) : rng.int(2, A < 2 ? 9 : 15);
     const rest = rng.int(1, k - 1);
     const t = q * k + rest;
     if (t > e.cmax) return null;
@@ -1446,6 +1500,16 @@ kind('reste', 'div.reste', {
         schema: groupsSchema(q, k, t, { each: true, total: true, count: false }) };
     }
     const r = q + 1;
+    if (fete) return { scene: 'tables', unit: O.table, numbers: [t, k], answer: r, lo: 3, ops: [{ a: t, op: '÷', b: k, r: q, rest }, { a: q, op: '+', b: 1, r }],
+      inter: [{ v: q, txt: 'c’est le nombre de tables pleines : il reste encore des invités debout' }],
+      alt: [{ v: q, why: 'etape' }, { v: rest, why: 'etape' }, { v: t - k, why: 'inverse' }],
+      sentences: [`${qn(t, O.invite)} viennent dîner à la fête du ranch.`, `Autour de chaque table, il y a ${qn(k, O.place)}.`],
+      question: 'Combien de tables faut-il pour asseoir tous les invités ?',
+      reponse: `Il faut ${qn(r, O.table)}.`,
+      hint: `Avec chaque table, ${qn(k, O.invite)} sont assis. Attention : personne ne doit rester debout !`,
+      cherche: 'On cherche le nombre de tables.',
+      modele: `Dans ${f(t)}, combien de fois ${f(k)} ? Il reste ${f(rest)} ${rest >= 2 ? 'invités' : 'invité'} : il faut une table de plus.`,
+      schema: groupsSchema(q, k, t, { each: true, total: true, count: false }) };
     return { scene: 'caleche', unit: O.tour, numbers: [t, k], answer: r, ops: [{ a: t, op: '÷', b: k, r: q, rest }, { a: q, op: '+', b: 1, r }],
       inter: [{ v: q, txt: 'c’est le nombre de tours pleins : il reste encore des visiteurs' }],
       alt: [{ v: q, why: 'etape' }, { v: rest, why: 'etape' }, { v: t - k, why: 'inverse' }],
@@ -1594,6 +1658,7 @@ kind('achats', 'prix.dec', {
     if (Number.isInteger(p) && Number.isInteger(q)) return null;
     const X = buyer(rng);
     const s = r2(p + q);
+    const cc = cents(p) % 100 + cents(q) % 100, centimes = cc >= 100 ? ` Les centimes : ${cents(p) % 100} + ${cents(q) % 100} = ${cc}, c’est 1 euro${cc > 100 ? ` et ${cc - 100} centimes` : ' tout juste'}.` : '';
     if (A >= 2.6 && rng.chance(0.5)) {
       const Bv = [10, 20, 50, 100].find(x => x > s + 0.5);
       if (!Bv) return null;
@@ -1607,7 +1672,7 @@ kind('achats', 'prix.dec', {
         reponse: `La marchande lui rend ${eur(r)}.`,
         hint: 'D’abord : combien coûtent les deux achats ensemble ?',
         cherche: 'On cherche la monnaie rendue.',
-        modele: 'Étape 1 : on ajoute les deux prix. Étape 2 : le billet, c’est le tout ; le prix est une partie.',
+        modele: `Étape 1 : on ajoute les deux prix.${centimes} Étape 2 : le billet, c’est le tout ; le prix est une partie.`,
         schema: { rows: [row('', [sg(p, eur(p)), sg(q, eur(q), { tone: 'b' })], mid(s)), row('', [sqm(s, { sub: 'prix' }), sq(r, { sub: 'rendu', tone: 'c' })], tot(Bv, false, eur(Bv)))] } };
     }
     return { scene: 'total', unit: '€', numbers: [p, q], answer: s, dec: 2, ops: [{ a: p, op: '+', b: q, r: s }],
@@ -1615,9 +1680,9 @@ kind('achats', 'prix.dec', {
       sentences: [`${X.Name} achète ${t1[0]} à ${eur(p)} et ${t2[0]} à ${eur(q)}.`],
       question: `Combien ${X.name} ${inv('paie', X.il)} en tout ?`,
       reponse: `${X.Name} paie ${eur(s)} en tout.`,
-      hint: 'On cherche le prix des deux achats ensemble : euros avec euros, centimes avec centimes.',
+      hint: cc >= 100 ? 'Ajoute les euros, puis les centimes. Attention : 100 centimes, c’est 1 euro de plus.' : 'Ajoute les euros ensemble, puis les centimes ensemble.',
       cherche: 'On cherche le prix total.',
-      modele: 'Les deux prix sont les parties ; le prix total est le tout.',
+      modele: `Les deux prix sont les parties ; le prix total est le tout.${centimes}`,
       schema: { rows: [row('', [sg(p, eur(p)), sg(q, eur(q), { tone: 'b' })], tot(s, true))] } };
   }
 });
@@ -1677,10 +1742,10 @@ kind('duree', 'duree', {
       let m1, d;
       if (cross) {
         m1 = rng.int(6, 11) * 5;
-        d = rng.int(Math.ceil((65 - m1) / 5), A >= 4 ? 22 : 11) * 5;
+        d = rng.int(Math.max(6, Math.ceil((65 - m1) / 5)), A >= 4 ? 22 : 12) * 5;       /* une demi-heure au moins */
       } else {
-        m1 = rng.int(0, 9) * 5;
-        d = rng.int(2, Math.floor((55 - m1) / 5)) * 5;
+        m1 = rng.int(0, 7) * 5;
+        d = rng.int(4, Math.floor((55 - m1) / 5)) * 5;
       }
       const end = h * 60 + m1 + d;
       const h2 = Math.floor(end / 60), m2 = end % 60;
@@ -1694,7 +1759,7 @@ kind('duree', 'duree', {
         reponse: `${what} dure ${qn(d, O.minute)}.`,
         hint: h2 > h ? `Compte de ${hm(h, m1)} jusqu’à ${hm(h + 1, 0)}, puis jusqu’à ${hm(h2, m2)}.` : `Compte les minutes de ${hm(h, m1)} jusqu’à ${hm(h2, m2)}.`,
         cherche: 'On cherche une durée, en minutes.',
-        modele: h2 > h ? `On avance jusqu’à l’heure pile, puis jusqu’à la fin.` : `On avance de ${hm(h, m1)} jusqu’à ${hm(h2, m2)}.`,
+        modele: h2 > h ? 'On avance jusqu’à l’heure pile, puis jusqu’à la fin.' : 'L’heure ne change pas : on compte seulement les minutes.',
         schema: { rows: [row('', h2 > h
           ? [sqm(60 - m1, { sub: 'jusqu’à ' + f(h + 1) + ' h' })].concat(Array.from({ length: h2 - h - 1 }, () => sg(60, '1 h', { tone: 'b' })), m2 > 0 ? [sqm(m2, { tone: 'c', sub: 'après' })] : [])
           : [sq(d, { sub: 'durée' })], tot(d, true))], timeline: true } };
@@ -1796,7 +1861,7 @@ kind('fraction', 'fraction', {
         sentences: [`${R2.Name} a ${qn(t, O.oeuf)}.`, `${R2.Il} en vend ${txt} au marché.`],
         question: `Combien d’œufs ${R2.name} ${inv('vend', R2.il)} au marché ?`,
         reponse: `${R2.Name} vend ${qn(r, O.oeuf)} au marché.`,
-        hint: `Partage les ${f(t)} œufs en ${f(dd)} parts égales${k > 1 ? `, puis prends-en ${f(k)}` : ''}.`,
+        hint: `Partage les ${f(t)} œufs en ${f(dd)} parts égales${k > 1 ? `, puis prends ${f(k)} parts` : ''}.`,
         cherche: 'On cherche le nombre d’œufs vendus.',
         modele: `La barre des ${f(t)} œufs est coupée en ${f(dd)} parts égales ; on en prend ${f(k)}.`,
         schema: sch };
@@ -1807,7 +1872,7 @@ kind('fraction', 'fraction', {
       sentences: [`${X.Name} a ${qn(t, O.carotte)}.`, `${X.Il} en donne ${txt} à ${Y.name}.`],
       question: `Combien de carottes ${X.name} ${inv('donne', X.il)} à ${Y.name} ?`,
       reponse: `${X.Name} donne ${qn(r, O.carotte)} à ${Y.name}.`,
-      hint: `Partage les ${f(t)} carottes en ${f(dd)} parts égales${k > 1 ? `, puis prends-en ${f(k)}` : ''}.`,
+      hint: `Partage les ${f(t)} carottes en ${f(dd)} parts égales${k > 1 ? `, puis prends ${f(k)} parts` : ''}.`,
       cherche: `On cherche le nombre de carottes données à ${Y.name}.`,
       modele: `La barre des ${f(t)} carottes est coupée en ${f(dd)} parts égales ; on en prend ${f(k)}.`,
       schema: sch };
@@ -1876,11 +1941,11 @@ kind('propor2', 'propor.etapes', {
   w: 1, mul: true, steps: 2,
   make(e) {
     const { rng } = e;
-    const a = rng.pick([2, 4, 6, 8, 10]);
+    const a = rng.pick([4, 6, 8, 10]);
     const half = a / 2;
     const k = rng.int(1, 3);
     const b = a * k + half;                             /* ex. 6 = 4 + 2 ; 10 = 2 × 4 + 2 */
-    const pu = half * rng.int(2, 5);                    /* prix d’un « demi-lot » (½ a sachets, 2 à 5 € le sachet) */
+    const pu = half * rng.int(1, 4) + rng.int(1, half - 1);      /* prix de la moitié du lot ; un seul sachet ne ferait pas un prix entier */
     const q = pu * 2, r = q * k + pu;
     if (b === q || b === a) return null;
     const ops = [{ a: q, op: '÷', b: 2, r: pu, by: `${f(half)}, c’est la moitié de ${f(a)}` }];
@@ -1955,44 +2020,693 @@ kind('somdiff', 'algebre.sd', {
       sentences: [`${A1.Name} et ${B1.name} ont ${qn(t, N)} à ${eux} deux.`, `${B1.Name} en a ${f(d)} de plus que ${A1.name}.`],
       question: `${Combien(N)} ${Q.name} ${inv('a', Q.il)} ?`,
       reponse: `${Q.Name} a ${qn(grand ? big : small, N)}.`,
-      hint: `Si on enlève les ${f(d)} ${N.pl} en plus de ${B1.name}, les deux barres sont pareilles.`,
+      hint: `${B1.Name} a ${f(d)} ${N.pl} de plus. Enlève-les du total : il reste deux parts égales.`,
       cherche: `On cherche le nombre ${de(N.pl)} de ${Q.name}.`,
-      modele: `Deux barres : celle de ${B1.name} a ${f(d)} de plus. Sans ce morceau, il reste deux barres égales.`,
+      modele: `Deux barres : celle de ${B1.name} a ${f(d)} de plus. Sans ce morceau, il reste deux barres égales.${grand ? ` À la fin, on rend ses ${qn(d, N)} à ${B1.name}.` : ''}`,
       schema: { rows: [row(A1.name, [grand ? sqm(small) : sq(small)]), row(B1.name, [sg(small, '', { same: true }), sg(d, undefined, { tone: 'b', diff: true })], grand ? tot(big, true) : null)], cmp: true, brace: tot(t), braceAll: true } };
   }
 });
 
-/* ================= DONNÉE INUTILE (CE2-P2 et après) ================= */
-function useless(rng, used) {
-  for (let i = 0; i < 6; i++) {
-    const v = rng.int(0, 6);
-    const x = v === 0 ? rng.int(2, 9) : v === 1 ? rng.int(12, 28) : v === 2 ? rng.int(3, 15) : rng.int(8, 40);
-    if (used.some(u => Math.abs(u - x) < 1e-9)) continue;
-    const s = v === 0 ? `Au ranch, il y a ${qn(x, O.chien)}.`
-      : v === 1 ? `Aujourd’hui, il fait ${qn(x, O.degre)}.`
-      : v === 2 ? `Le ranch a ${qn(x, O.chat)}.`
-      : v === 3 ? `Devant le ranch, il y a ${qn(x, O.banc)}.`
-      : v === 4 ? `Le ranch a ouvert il y a ${qn(x, O.an)}.`
-      : v === 5 ? `Le ranch est à ${f(x)}${NB}km de la ville.`
-      : `Dans le verger du ranch, il y a ${qn(x, O.arbre)}.`;
-    return { v: x, s };
+/* ================= PROBLÈMES DU COURS MOYEN (programme du 10/04/2025, exemples officiels du CM1 et du CM2) =================
+   Structures : additif en plusieurs étapes, comparaison multiplicative en deux étapes, mixte, optimisation, dénombrement,
+   proportionnalité en deux étapes (livret CM2 2026, séquence 2), algèbre (deux achats comparés, trois quantités), périmètre et
+   aire, durées. Pas de pourcentages : ils arrivent en 6e. */
+/* un gabarit du cours moyen a beaucoup de contraintes : il retente son tirage, sinon il sortirait bien moins souvent que son poids */
+const kindCM = (id, notion, { make, ...spec }) => kind(id, notion, { ...spec, make(e) { for (let i = 0; i < 30; i++) { const x = make(e); if (x && valid(x)) return x; } return null; } });
+const km = n => f(n) + NB + 'km', metres = n => f(n) + NB + 'm', litres = n => f(n) + NB + 'litres';
+const dix = (rng, lo, hi) => rng.int(Math.round(lo * 10), Math.round(hi * 10)) / 10;      /* 3,4 : au dixième */
+const prix05 = (rng, lo, hi) => r2(rng.int(lo * 20, hi * 20) / 20);                      /* 13,85 € : de 5 en 5 centimes */
+const billet = (s, marge = 0.5) => [10, 20, 50, 100, 200, 500].find(x => x >= s + marge);
+const liste = a => a.slice(0, -1).join(', ') + ' et ' + a[a.length - 1];
+/* « ? × » : on ne sait pas combien de groupes (sinon le dessin donnerait la réponse) */
+const paquets = (n, k, total, o = {}) => row('', [sg(k, o.t, o.sub ? { sub: o.sub } : {}), sg(k, o.t), { v: k, t: '…', dots: true }], total, { n: { v: n, t: '?', q: true } });
+/* petit objet et grand objet, « k fois plus cher » : [petit, le petit, prix min, prix max, grand, le grand, k min, k max] */
+const PAIRES = [['un casque', 'le casque', 20, 60, 'une selle', 'la selle', 3, 6], ['un licol', 'le licol', 8, 25, 'une couverture', 'la couverture', 2, 5],
+  ['une brosse', 'la brosse', 3, 9, 'une paire de bottes', 'la paire de bottes', 4, 7], ['un seau', 'le seau', 4, 12, 'une brouette', 'la brouette', 5, 8]];
+const nom = s => s.replace(/^(un|une|le|la) /, '').replace('paire de ', '');
+
+/* ---------- foistout : « 4 fois plus cher », les deux ensemble (CM1-P1) ---------- */
+kindCM('foistout', 'mul.cmp.tout', {
+  also: ['mul.cmp'],
+  w: 1.1, mul: true, steps: 2,
+  make(e) {
+    const { rng } = e;
+    if (rng.chance(0.55)) {
+      const [un, le, lo, hi, gUn, gLe, k1, k2] = rng.pick(PAIRES);
+      const k = rng.int(k1, k2), a = rng.int(lo, hi), b = a * k, r = a + b;
+      return { scene: 'achat-' + nom(un), unit: '€', numbers: [a, k], answer: r, ops: [{ a, op: '×', b: k, r: b }, { a: b, op: '+', b: a, r }],
+        inter: [{ v: b, txt: `c’est le prix de ${gLe}` }],
+        alt: [{ v: b, why: 'etape' }, { v: 2 * a + k, why: 'inverse' }, { v: a + k, why: 'inverse' }],
+        sentences: [`Au marché, ${un} coûte ${eur(a)}.`, `${Cap(gUn)} coûte ${f(k)} fois plus cher.`],
+        question: `Combien coûtent ${le} et ${gLe} ensemble ?`,
+        reponse: `${Cap(le)} et ${gLe} coûtent ${eur(r)} ensemble.`,
+        hint: `D’abord : combien coûte ${gLe} ?`,
+        cherche: 'On cherche le prix des deux achats ensemble.',
+        modele: `Étape 1 : ${gLe} coûte ${f(k)} fois ${eur(a)}. Étape 2 : on ajoute le prix ${du(le)}.`,
+        schema: { ...mulCmpSchema(nom(un), a, nom(gUn), k, 'big'), brace: tot(r, true), braceAll: true } };
+    }
+    const [A1, B1] = two(rng), N = rng.pick([O.pomme, O.oeuf, O.carotte]), { ils, eux } = duo(A1, B1);
+    const k = rng.int(2, 5), a = rng.int(6, 30), b = a * k, r = a + b;
+    return { scene: 'ramasse-' + N.sg, unit: N, numbers: [a, k], answer: r, ops: [{ a, op: '×', b: k, r: b }, { a: b, op: '+', b: a, r }],
+      inter: [{ v: b, txt: `c’est le nombre ${de(N.pl)} de ${B1.name}` }],
+      alt: [{ v: b, why: 'etape' }, { v: 2 * a + k, why: 'inverse' }, { v: a + k, why: 'inverse' }],
+      sentences: [`${A1.Name} a ramassé ${qn(a, N)}.`, `${B1.Name} en a ramassé ${f(k)} fois plus.`],
+      question: `${Combien(N)} ${inv('ont', ils)} ${ppl('ramassé', N)} à ${eux} deux ?`,
+      reponse: `À ${eux} deux, ${ils} ont ramassé ${qn(r, N)}.`,
+      hint: `D’abord : ${combien(N)} ${B1.name} ${inv('a', B1.il)} ${ppl('ramassé', N)} ?`,
+      cherche: `On cherche le nombre ${de(N.pl)} de ${A1.name} et ${B1.name} ensemble.`,
+      modele: `Étape 1 : ${B1.name} en a ${f(k)} fois ${f(a)}. Étape 2 : on ajoute ${N.g === 'f' ? 'celles' : 'ceux'} de ${A1.name}.`,
+      schema: { ...mulCmpSchema(A1.name, a, B1.name, k, 'big'), brace: tot(r, true), braceAll: true } };
+  }
+});
+/* « le casque » → « du casque » ; « la selle » → « de la selle » */
+function du(le) { return le.startsWith('le ') ? 'du ' + le.slice(3) : 'de ' + le; }
+
+/* ---------- trajet : deux étapes avec des nombres à virgule (km, kg, m) (CM1-P2) ---------- */
+kindCM('trajet', 'pt.dec', {
+  also: ['deux.add'],
+  w: 1, add: true, steps: 2,
+  make(e) {
+    const { rng } = e, X = anyone(rng), v = rng.int(0, 2);
+    const [t, a, b] = v === 0 ? [rng.int(12, 28), dix(rng, 3, 9), dix(rng, 2, 8)] : v === 1 ? [rng.int(5, 12), dix(rng, 1.2, 4), dix(rng, 1.1, 4)] : [rng.int(6, 15), dix(rng, 1.5, 5), dix(rng, 1.2, 5)];
+    const s = r2(a + b), r = r2(t - s);
+    if (r < 1 || (Number.isInteger(a) && Number.isInteger(b))) return null;
+    const u = [km, kg, metres][v];
+    const base = { unit: ['km', 'kg', 'm'][v], numbers: [t, a, b], answer: r, dec: 1, ops: [{ a, op: '+', b, r: s }, { a: t, op: '−', b: s, r }],
+      alt: [{ v: s, why: 'etape' }, { v: r2(t - a), why: 'etape' }, { v: r2(t + s), why: 'inverse' }] };
+    const bar = (x, y, z) => ({ rows: [row('', [sg(a, undefined, { sub: x }), sg(b, undefined, { sub: y, tone: 'b' }), sq(r, { sub: z, tone: 'c' })], tot(t))] });
+    if (v === 0) return { ...base, scene: 'rando',
+      inter: [{ v: s, txt: 'c’est la distance déjà faite' }],
+      sentences: [`La randonnée à cheval fait ${u(t)}.`, `${X.Name} parcourt ${u(a)} le matin, puis ${u(b)} avant le goûter.`],
+      question: 'Combien de kilomètres reste-t-il à faire ?',
+      reponse: `Il reste ${u(r)} à faire.`,
+      hint: 'D’abord : combien de kilomètres sont déjà faits ?',
+      cherche: 'On cherche la distance qui reste.',
+      modele: 'Étape 1 : on ajoute les deux distances déjà faites. Étape 2 : on les enlève de la distance totale.',
+      schema: bar('matin', 'goûter', 'il reste') };
+    if (v === 1) return { ...base, scene: 'fruits',
+      inter: [{ v: s, txt: 'c’est le poids des pommes et des poires' }],
+      sentences: [`${X.Name} cueille ${u(t)} de fruits : des pommes, des poires et des prunes.`, `Il y a ${u(a)} de pommes et ${u(b)} de poires.`],
+      question: 'Combien de kilos de prunes y a-t-il ?',
+      reponse: `Il y a ${u(r)} de prunes.`,
+      hint: 'D’abord : combien pèsent les pommes et les poires ensemble ?',
+      cherche: 'On cherche le poids des prunes.',
+      modele: 'Étape 1 : on ajoute les pommes et les poires. Étape 2 : on les enlève du poids total.',
+      schema: bar('pommes', 'poires', 'prunes') };
+    return { ...base, scene: 'corde',
+      inter: [{ v: s, txt: 'c’est la longueur de corde coupée' }],
+      sentences: [`${X.Name} a une corde de ${u(t)}.`, `${X.Il} en coupe un morceau de ${u(a)}, puis un autre de ${u(b)}.`],
+      question: 'Combien de mètres de corde reste-t-il ?',
+      reponse: `Il reste ${u(r)} de corde.`,
+      hint: 'D’abord : combien de mètres de corde sont coupés ?',
+      cherche: 'On cherche la longueur de corde qui reste.',
+      modele: 'Étape 1 : on ajoute les deux morceaux coupés. Étape 2 : on les enlève de la corde entière.',
+      schema: bar('coupé', 'coupé', 'il reste') };
+  }
+});
+
+/* ---------- rangement : trois étapes, × puis − puis ÷ (CM1-P3) ---------- */
+kindCM('rangement', 'mixte.trois', {
+  also: ['mul.partage'],
+  w: 1, mul: true, steps: 3, noUseless: true,
+  make(e) {
+    const { rng } = e;
+    if (rng.chance(0.55)) {
+      const R2 = role(rng), [k1, k2] = rng.pick([[10, 6], [12, 6], [12, 10], [6, 10]]);
+      const n1 = rng.int(2, 8), n2 = rng.int(2, 9), s = n1 * k1, reste = n2 * k2, t = s + reste;
+      return { scene: 'boites', unit: O.boite, numbers: [t, n1, k1, k2], answer: n2,
+        ops: [{ a: n1, op: '×', b: k1, r: s }, { a: t, op: '−', b: s, r: reste }, { a: reste, op: '÷', b: k2, r: n2 }],
+        inter: [{ v: s, txt: `c’est le nombre d’œufs dans les boîtes de ${f(k1)}` }, { v: reste, txt: 'c’est le nombre d’œufs qui restent' }],
+        alt: [{ v: reste, why: 'etape' }, { v: s, why: 'etape' }, { v: Math.floor(t / k2), why: 'etape' }],
+        sentences: [`${R2.Name} a ${qn(t, O.oeuf)}.`, `${R2.Il} remplit ${qn(n1, O.boite)} de ${f(k1)}, puis ${R2.il} range le reste dans des boîtes de ${f(k2)}.`],
+        question: `Combien de boîtes de ${f(k2)} ${R2.name} ${inv('remplit', R2.il)} ?`,
+        reponse: `${R2.Name} remplit ${qn(n2, O.boite)} de ${f(k2)}.`,
+        hint: `D’abord : combien d’œufs sont déjà dans les boîtes de ${f(k1)} ?`,
+        cherche: `On cherche le nombre de boîtes de ${f(k2)}.`,
+        modele: `Étape 1 : les œufs des boîtes de ${f(k1)}. Étape 2 : les œufs qui restent. Étape 3 : dans ce reste, combien de fois ${f(k2)} ?`,
+        schema: { rows: [row('', [sg(s, px(n1, k1), { sub: `boîtes de ${f(k1)}` }), sqm(reste, { sub: 'le reste', tone: 'b' })], tot(t)), paquets(n2, k2, mid(reste))] } };
+    }
+    const X = buyer(rng), [N1, N2] = rng.pick([[O.brosse, O.sac], [O.seau, O.botte], [O.licol, O.botte], [O.corde, O.sac]]);
+    const p1 = rng.int(3, 12), n1 = rng.int(2, 5), p2 = N2 === O.sac ? rng.int(5, 9) : rng.int(3, 8), n2 = rng.int(2, 9), s = n1 * p1, reste = n2 * p2, t = s + reste;
+    return { scene: 'depense', unit: N2, numbers: [t, n1, p1, p2], answer: n2,
+      ops: [{ a: n1, op: '×', b: p1, r: s }, { a: t, op: '−', b: s, r: reste }, { a: reste, op: '÷', b: p2, r: n2 }],
+      inter: [{ v: s, txt: `c’est le prix des ${N1.pl}` }, { v: reste, txt: 'c’est l’argent qui reste' }],
+      alt: [{ v: reste, why: 'etape' }, { v: s, why: 'etape' }, { v: Math.floor(t / p2), why: 'etape' }],
+      sentences: [`${X.Name} a ${eur(t)}.`, `${X.Il} achète ${qn(n1, N1)} à ${eur(p1)} ${chacun(N1)}.`, `Avec tout le reste, ${X.il} achète des ${N2.pl} à ${eur(p2)} ${chacun(N2)}.`],
+      question: `${Combien(N2)} ${X.name} ${inv('achète', X.il)} ?`,
+      reponse: `${X.Name} achète ${qn(n2, N2)}.`,
+      hint: `D’abord : combien coûtent les ${N1.pl} ? Puis : combien d’argent reste-t-il ?`,
+      cherche: `On cherche le nombre ${de(N2.pl)}.`,
+      modele: `Étape 1 : le prix des ${N1.pl}. Étape 2 : l’argent qui reste. Étape 3 : dans ce reste, combien de fois ${eur(p2)} ?`,
+      schema: { rows: [row('', [sg(s, px(n1, p1, true), { sub: N1.pl }), sqm(reste, { sub: 'le reste', tone: 'b' })], tot(t, false, eur(t))), paquets(n2, p2, mid(reste), { t: eur(p2) })] } };
+  }
+});
+
+/* ---------- refdeux : « c’est 7 € de plus que Biscuit », les deux ensemble (CM1-P3 ; contre-exemple) ---------- */
+kindCM('refdeux', 'cmp.deux.inv', {
+  also: ['cmp.deux'],
+  w: 1, add: true, trap: true, steps: 2, cmp: true,
+  make(e) {
+    const { rng, A } = e, [A1, B1] = two(rng), { ils, eux } = duo(A1, B1), more = rng.chance(0.65), cent = A >= 4 && rng.chance(0.6);
+    const a = cent ? prix05(rng, 12, 45) : rng.int(14, 90), d = cent ? prix05(rng, 2, 9) : rng.int(3, Math.max(4, Math.floor(a / 3)));
+    const b = r2(more ? a - d : a + d), r = r2(a + b);
+    if (cent && Number.isInteger(a) && Number.isInteger(d)) return null;
+    return { scene: 'tirelires', unit: '€', numbers: [a, d], answer: r, dec: cent ? 2 : 0, euros: cent, lo: cent ? 4 : 0, trap: true,
+      ops: [{ a, op: more ? '−' : '+', b: d, r: b }, { a, op: '+', b, r }],
+      inter: [{ v: b, txt: `c’est l’argent de ${B1.name}` }],
+      alt: [{ v: r2(2 * a + (more ? d : -d)), why: 'inverse' }, { v: b, why: 'etape' }, { v: r2(a + d), why: more ? 'inverse' : 'etape' }],
+      sentences: [`${A1.Name} a ${eur(a)} dans sa tirelire.`, `C’est ${eur(d)} de ${more ? 'plus' : 'moins'} que ${B1.name}.`],
+      question: `Combien d’euros ${inv('ont', ils)} à ${eux} deux ?`,
+      reponse: `À ${eux} deux, ${ils} ont ${eur(r)}.`,
+      hint: `Attention : c’est ${(more ? A1 : B1).name} qui a le plus d’argent. D’abord : combien a ${B1.name} ?`,
+      cherche: `On cherche l’argent de ${A1.name} et ${B1.name} ensemble.`,
+      modele: `Étape 1 : ${B1.name} a ${eur(d)} de ${more ? 'moins' : 'plus'} que ${A1.name}. Étape 2 : on ajoute les deux.`,
+      schema: { ...cmpSchema(A1.name, a, B1.name, b, d, 'b', true), brace: tot(r, true), braceAll: true } };
+  }
+});
+
+/* ---------- maxi : optimisation, « combien au maximum ? » (CM1-P4, deux matériels ; CM2, trois) ---------- */
+const RECETTES = [
+  { un: 'un nichoir', N: O.nichoir, verbe: 'fabriquer', parts: [[O.planche, 3, 7], [O.vis, 6, 10], [O.charniere, 2, 2]] },
+  { un: 'une mangeoire', N: O.mangeoire, verbe: 'fabriquer', parts: [[O.planche, 4, 9], [O.clou, 6, 10], [O.equerre, 2, 4]] },
+  { un: 'un collier de fête', N: O.collier, verbe: 'fabriquer', parts: [[O.perle, 5, 10], [O.grelot, 3, 6], [O.ruban, 2, 2]] },
+  { un: 'un panier garni', N: O.panier, verbe: 'préparer', parts: [[O.pomme, 4, 9], [O.carotte, 5, 10], [O.miel, 2, 3]] }
+];
+kindCM('maxi', 'optim', {
+  also: ['div.reste'],
+  w: 1.1, mul: true, steps: 2, noUseless: true,
+  make(e) {
+    const { rng, A } = e, R = rng.pick(RECETTES), P = role(rng), N = R.N;
+    const parts = (A < 4 ? rng.sample(R.parts, 2) : R.parts).map(([M, lo, hi]) => ({ M, besoin: rng.int(lo, hi) }));
+    const n = rng.int(3, 9), min = rng.int(0, parts.length - 1);
+    parts.forEach((p, i) => { p.q = i === min ? n : n + rng.int(1, 4); p.reste = rng.int(0, p.besoin - 1); p.stock = p.q * p.besoin + p.reste; });
+    const L = parts[min].M;
+    return { scene: 'max-' + N.sg, unit: N, numbers: [...parts.map(p => p.besoin), ...parts.map(p => p.stock)], answer: n, least: true, lo: parts.length > 2 ? 4 : 0,
+      ops: parts.map(p => ({ a: p.stock, op: '÷', b: p.besoin, r: p.q, ...(p.reste ? { rest: p.reste } : {}), lab: Cap(p.M.head ? p.M.head + 's' : p.M.pl) })),
+      inter: parts.filter((p, i) => i !== min).map(p => ({ v: p.q, txt: `c’est le nombre de ${N.pl} possible avec les ${p.M.pl}` })).filter((x, i, l) => l.findIndex(y => y.v === x.v) === i),
+      alt: [{ v: Math.max(...parts.map(p => p.q)), why: 'etape' }, ...parts.map(p => ({ v: p.q, why: 'etape' })), { v: n + 1, why: 'proche' }],
+      sentences: [`Pour ${R.verbe} ${R.un}, il faut ${liste(parts.map(p => qn(p.besoin, p.M)))}.`, `${P.Name} a ${liste(parts.map(p => qn(p.stock, p.M)))}.`],
+      question: `Combien de ${N.pl} ${P.name} ${inv('peut', P.il)} ${R.verbe} au maximum ?`,
+      reponse: `${P.Name} peut ${R.verbe} ${qn(n, N)} au maximum : après, il n’y a plus assez ${de(L.pl)}.`,
+      hint: `Combien de ${N.pl} avec les ${parts[0].M.pl} ? Et avec les ${parts[1].M.pl} ? Ce qui manque en premier décide.`,
+      cherche: `On cherche le plus grand nombre de ${N.pl} possible.`,
+      modele: `On calcule combien de ${N.pl} on peut ${R.verbe} avec chaque chose. Le plus petit nombre décide.`,
+      schema: { rows: parts.map(p => paquets(p.q, p.besoin, tot(p.stock), { sub: p.M.head ? p.M.head + 's' : p.M.pl })) } };
+  }
+});
+
+/* ---------- rendu3 : trois achats, un prix inconnu, la monnaie rendue (CM2-P1) ---------- */
+const ACHATS = [['une brosse', 'la brosse', 2, 9], ['un licol', 'le licol', 8, 25], ['un sac de carottes', 'le sac de carottes', 3, 9], ['un seau', 'le seau', 3, 12],
+  ['une corde', 'la corde', 3, 10], ['un tapis de selle', 'le tapis de selle', 15, 45]];
+kindCM('rendu3', 'pt.etapes', {
+  also: ['prix.dec'],
+  w: 1, add: true, steps: 3, noUseless: true,
+  make(e) {
+    const { rng } = e, T3 = rng.sample(ACHATS, 3), [p1, p2, p3] = T3.map(x => prix05(rng, x[2], x[3])), X = buyer(rng);
+    if ([p1, p2, p3].filter(Number.isInteger).length > 1) return null;
+    const s12 = r2(p1 + p2), s = r2(s12 + p3), B = billet(s), rendu = B ? r2(B - s) : 0;
+    if (!B) return null;
+    const le = T3[2][1], court = i => nom(T3[i][1]).split(' ')[0];
+    return { scene: 'trois-achats', unit: '€', numbers: [p1, p2, B, rendu], answer: p3, dec: 2, euros: true,
+      ops: [{ a: B, op: '−', b: rendu, r: s }, { a: p1, op: '+', b: p2, r: s12 }, { a: s, op: '−', b: s12, r: p3 }],
+      inter: [{ v: s, txt: 'c’est le prix des trois achats' }, { v: s12, txt: 'c’est le prix des deux premiers achats' }],
+      alt: [{ v: r2(B - s12), why: 'etape' }, { v: s, why: 'etape' }, { v: s12, why: 'etape' }],
+      sentences: [`${X.Name} achète ${T3[0][0]} à ${eur(p1)}, ${T3[1][0]} à ${eur(p2)} et ${T3[2][0]}.`, `${X.Il} paie avec un billet de ${eur(B)} et on lui rend ${eur(rendu)}.`],
+      question: `Combien coûte ${le} ?`,
+      reponse: `${Cap(le)} coûte ${eur(p3)}.`,
+      hint: 'D’abord : combien coûtent les trois achats ensemble ?',
+      cherche: `On cherche le prix ${du(le)}.`,
+      modele: 'Étape 1 : le billet moins la monnaie, c’est le prix des trois achats. Étapes 2 et 3 : on enlève les deux prix connus.',
+      schema: { rows: [row('', [sg(p1, eur(p1), { sub: court(0) }), sg(p2, eur(p2), { sub: court(1), tone: 'b' }), sq(p3, { sub: court(2) }), sg(rendu, eur(rendu), { sub: 'rendu', tone: 'c' })], tot(B, false, eur(B)))] } };
+  }
+});
+
+/* ---------- depart : état initial en deux étapes, on remonte le temps (CM2-P1 ; contre-exemple) ---------- */
+kindCM('depart', 'tr.initial.deux', {
+  also: ['tr.initial'],
+  w: 1, add: true, trap: true, steps: 2,
+  make(e) {
+    const { rng } = e, v = rng.int(0, 2);
+    const cent = v === 0 && rng.chance(0.6);
+    const r = v === 0 ? (cent ? prix05(rng, 4, 40) : rng.int(5, 60)) : v === 1 ? rng.int(80, 900) : rng.int(20, 180);
+    const plus = v === 0 ? rng.int(8, 60) : v === 1 ? rng.int(40, 400) : rng.int(15, 90), u = r2(r + plus);
+    const moins = v === 0 ? (cent ? prix05(rng, 3, Math.floor(u) - 2) : rng.int(3, u - 3)) : rng.int(Math.ceil(u * 0.1), Math.floor(u * 0.7)), fin = r2(u - moins);
+    if (fin < 2 || plus === moins) return null;
+    const sens = r2(fin + plus - moins);            /* l'erreur typique : refaire l'histoire dans l'ordre où elle est racontée */
+    const m = v === 0 ? eur : f;
+    const base = { numbers: [plus, moins, fin], answer: r, dec: cent ? 2 : 0, euros: cent, trap: true, ops: [{ a: fin, op: '+', b: moins, r: u }, { a: u, op: '−', b: plus, r }],
+      alt: [...(sens > 0 ? [{ v: sens, why: 'inverse' }] : []), { v: u, why: 'etape' }, { v: r2(fin + moins + plus), why: 'inverse' }] };
+    const bar = (x, y, z) => ({ rows: [row('', [sq(r, { sub: x }), sg(plus, m(plus), { sub: y, tone: 'b' })], mid(u)), row('', [sg(fin, m(fin), { sub: 'à la fin' }), sg(moins, m(moins), { sub: z, tone: 'c' })], mid(u))] });
+    if (v === 0) {
+      const X = buyer(rng);
+      return { ...base, scene: 'marche', unit: '€',
+        inter: [{ v: u, txt: 'c’est l’argent qu’il y avait avant la dépense' }],
+        sentences: [`${X.Name} part au marché avec de l’argent.`, `${X.Il} gagne ${eur(plus)} en vendant des œufs, puis ${X.il} dépense ${eur(moins)}.`, `Le soir, il lui reste ${eur(fin)}.`],
+        question: `Combien d’euros ${X.name} ${inv('avait', X.il)} en partant ?`,
+        reponse: `${X.Name} avait ${eur(r)} en partant.`,
+        hint: `Remonte le temps : combien ${X.name} ${inv('avait', X.il)} juste avant de dépenser ${eur(moins)} ?`,
+        cherche: 'On cherche la somme du départ.',
+        modele: 'On remonte le temps. Étape 1 : on remet l’argent dépensé. Étape 2 : on enlève l’argent gagné.',
+        schema: bar('au départ', 'gagnés', 'dépensés') };
+    }
+    if (v === 1) return { ...base, scene: 'cour', unit: O.visiteur,
+      inter: [{ v: u, txt: 'c’est le nombre de visiteurs avant les départs' }],
+      sentences: ['Des visiteurs sont dans la cour du ranch.', `${qn(plus, O.visiteur)} arrivent, puis ${f(moins)} repartent.`, `Maintenant, il y a ${qn(fin, O.visiteur)} dans la cour.`],
+      question: 'Combien de visiteurs y avait-il au début ?',
+      reponse: `Il y avait ${qn(r, O.visiteur)} au début.`,
+      hint: `Remonte le temps : combien de visiteurs y avait-il juste avant que ${f(moins)} repartent ?`,
+      cherche: 'On cherche le nombre de visiteurs au début.',
+      modele: 'On remonte le temps. Étape 1 : on remet les visiteurs repartis. Étape 2 : on enlève les visiteurs arrivés.',
+      schema: bar('au début', 'arrivent', 'repartent') };
+    const R2 = role(rng);
+    return { ...base, scene: 'grange', unit: O.botte,
+      inter: [{ v: u, txt: 'c’est le nombre de bottes avant la vente' }],
+      sentences: ['Il y a des bottes de foin dans la grange.', `${R2.Name} en apporte ${f(plus)}, puis ${R2.il} en vend ${f(moins)}.`, `Maintenant, il reste ${qn(fin, O.botte)}.`],
+      question: 'Combien de bottes de foin y avait-il au début ?',
+      reponse: `Il y avait ${qn(r, O.botte)} au début.`,
+      hint: `Remonte le temps : combien de bottes y avait-il juste avant d’en vendre ${f(moins)} ?`,
+      cherche: 'On cherche le nombre de bottes de foin au début.',
+      modele: 'On remonte le temps. Étape 1 : on remet les bottes vendues. Étape 2 : on enlève les bottes apportées.',
+      schema: bar('au début', 'apportées', 'vendues') };
+  }
+});
+
+/* ---------- propor3 : proportionnalité en deux étapes, « 6 sacs pèsent 90 kg ; et 15 sacs ? » (CM2-P1) ---------- */
+kindCM('propor3', 'propor.passage', {
+  also: ['propor'],
+  w: 1.1, mul: true, steps: 2,
+  make(e) {
+    const { rng } = e, g = rng.pick([1, 1, 2, 3, 4, 5]), m = rng.int(2, g === 1 ? 6 : 4), n = rng.int(3, 9);
+    if (n <= m || [2, 3, 5].some(p => m % p === 0 && n % p === 0) || (g === 1 && m < 3)) return null;
+    const a = g * m, b = g * n, v = rng.int(0, 3);
+    /* valeur d'un objet : 10 à 25 kg le sac, 2 à 5 € le sachet, 2 à 4 minutes le tour, 8 à 12 kg de foin par cheval ;
+       quand on passe par un groupe (g > 1), une valeur « et demi » : chercher pour un seul serait plus dur */
+    const un = v === 0 ? rng.int(10, 25) : g === 1 ? rng.int(...[[2, 5], [2, 4], [8, 12]][v - 1]) : rng.pick([[1.5, 2.5, 3.5, 4.5], [1.5, 2.5], [7.5, 8.5, 9.5, 10.5, 12.5]][v - 1]);
+    const u = un * g, q = u * m, r = u * n;
+    if (!Number.isInteger(u) || b > 40) return null;
+    const N = [O.sac, O.sachet, O.tour, O.cheval][v], c = N.head ? N.head + 's' : N.pl, c1 = N.head || N.sg;
+    const pour = g > 1 ? `pour ${f(g)} ${c}` : `pour un seul ${c1}`;
+    const base = { numbers: [a, q, b], consts: [m, n, g].filter(x => x > 1), answer: r, ops: [{ a: q, op: '÷', b: m, r: u }, { a: u, op: '×', b: n, r }],
+      inter: [{ v: u, txt: `c’est ${['le poids de', 'le prix de', 'la durée de', 'le foin pour'][v]} ${g > 1 ? f(g) + ' ' + c : v === 3 ? 'un cheval' : 'un seul ' + c1}`.replace('de un', 'd’un') }],
+      alt: [{ v: q + b - a, why: 'inverse' }, { v: u, why: 'etape' }, { v: q * 2, why: 'inverse' }, { v: q + u, why: 'etape' }],
+      hint: g > 1 ? `${f(a)} ${c}, c’est ${f(m)} fois ${f(g)} ${c}. Cherche d’abord ${pour}.` : `Cherche d’abord ${pour}.`,
+      modele: g > 1 ? `${f(a)} ${c}, c’est ${f(m)} fois ${f(g)} ${c} ; ${f(b)} ${c}, c’est ${f(n)} fois ${f(g)} ${c}.` : `Étape 1 : on partage en ${f(a)} pour trouver un seul ${c1}. Étape 2 : on prend ${f(b)} fois ce nombre.`,
+      schema: { rows: [row(`${f(a)} ${c}`, Array.from({ length: m }, () => sqm(u)), tot(q, false, v === 1 ? eur(q) : undefined)), row(`${f(b)} ${c}`, Array.from({ length: n }, () => sg(u, '', { same: true })), tot(r, true))], cmp: true } };
+    if (v === 0) return { ...base, scene: 'sacs', unit: 'kg', sentences: [`${qn(a, N)} identiques pèsent ${kg(q)}.`], question: `Combien pèsent ${qn(b, N)} ?`,
+      reponse: `${qn(b, N)} pèsent ${kg(r)}.`, cherche: `On cherche le poids de ${qn(b, N)}.` };
+    if (v === 1) return { ...base, scene: 'sachets', unit: '€', sentences: [`${qn(a, N)} identiques coûtent ${eur(q)}.`], question: `Combien coûtent ${qn(b, N)} ?`,
+      reponse: `${qn(b, N)} coûtent ${eur(r)}.`, cherche: `On cherche le prix de ${qn(b, N)}.` };
+    if (v === 2) return { ...base, scene: 'tours', unit: O.minute, sentences: [`Un poney fait ${qn(a, N)} de piste en ${qn(q, O.minute)}.`, 'Il garde toujours la même allure.'], question: `Combien de minutes le poney met-il pour faire ${qn(b, N)} ?`,
+      reponse: `Il met ${qn(r, O.minute)} pour faire ${qn(b, N)}.`, cherche: `On cherche la durée de ${qn(b, N)}.` };
+    return { ...base, scene: 'foin', unit: 'kg', sentences: [`Pour nourrir ${qn(a, N)} pendant une journée, il faut ${kg(q)} de foin.`], question: `Combien de kilos de foin faut-il pour nourrir ${qn(b, N)} ?`,
+      reponse: `Il faut ${kg(r)} de foin.`, cherche: `On cherche le foin pour ${qn(b, N)}.` };
+  }
+});
+
+/* ---------- fracreste : une fraction part, on range ou on partage le reste (CM2-P1) ---------- */
+const PARTS = [[1, 3, 'le tiers'], [2, 3, 'les deux tiers'], [1, 4, 'le quart'], [3, 4, 'les trois quarts'], [2, 5, 'les deux cinquièmes'], [3, 5, 'les trois cinquièmes'], [3, 10, 'les trois dixièmes'], [7, 10, 'les sept dixièmes']];
+kindCM('fracreste', 'fraction.reste', {
+  also: ['fraction', 'mul.partage'],
+  w: 1, mul: true, steps: 3, noUseless: true,
+  make(e) {
+    const { rng } = e, [k, d, txt] = rng.pick(PARTS), oeufs = rng.chance(0.55), g = oeufs ? rng.pick([6, 10]) : rng.int(2, 8);
+    const n = rng.int(2, oeufs ? 9 : 10), reste = n * g, dk = d - k;
+    if (reste % dk) return null;
+    const p = reste / dk, t = p * d;
+    if (p < 3 || t > (oeufs ? 240 : 120)) return null;
+    const N = oeufs ? O.oeuf : O.carotte, X = oeufs ? role(rng) : anyone(rng);
+    return { scene: oeufs ? 'boites' : 'poneys', unit: oeufs ? O.boite : O.carotte, numbers: [t, g], consts: [d, k, dk].filter(x => x > 1), fracTxt: txt, answer: n,
+      ops: [{ a: t, op: '÷', b: d, r: p }, ...(dk > 1 ? [{ a: p, op: '×', b: dk, r: reste }] : []), { a: reste, op: '÷', b: g, r: n }],
+      inter: [...(dk > 1 ? [{ v: p, txt: `c’est une part sur ${f(d)}` }] : []), { v: reste, txt: `c’est le nombre ${de(N.pl)} qui restent` }],
+      alt: [{ v: reste, why: 'etape' }, { v: Math.floor(p * k / g), why: 'inverse' }, { v: Math.floor(t / g), why: 'etape' }, { v: p, why: 'etape' }],
+      sentences: oeufs ? [`${X.Name} a ${qn(t, N)}.`, `${X.Il} en vend ${txt}, puis ${X.il} range le reste dans des boîtes de ${f(g)}.`]
+        : [`${X.Name} a ${qn(t, N)}.`, `${X.Il} en garde ${txt} et partage le reste entre ${qn(g, O.poney)}, en parts égales.`],
+      question: oeufs ? `Combien de boîtes ${X.name} ${inv('remplit', X.il)} ?` : 'Combien de carottes chaque poney reçoit-il ?',
+      reponse: oeufs ? `${X.Name} remplit ${qn(n, O.boite)}.` : `Chaque poney reçoit ${qn(n, N)}.`,
+      hint: `Dessine une barre coupée en ${f(d)} parts égales. Combien de parts reste-t-il ?`,
+      cherche: oeufs ? 'On cherche le nombre de boîtes.' : 'On cherche la part de chaque poney.',
+      modele: `Il reste ${f(dk)} ${dk > 1 ? 'parts' : 'part'} sur ${f(d)}. On cherche ce reste, puis ${oeufs ? `combien de fois ${f(g)} il y a dedans` : `on le partage en ${f(g)}`}.`,
+      schema: { rows: [row('', Array.from({ length: d }, (_, i) => (i < k ? sg(p, '', { same: true, tone: 'c' }) : sqm(p))), tot(t)),
+        oeufs ? paquets(n, g, mid(reste)) : row('', Array.from({ length: g }, (_, i) => sq(n, { soft: i > 0, tone: 'b' })), mid(reste))] } };
+  }
+});
+
+/* ---------- heures : durées en deux étapes (CM2-P1) ---------- */
+kindCM('heures', 'duree.etapes', {
+  also: ['duree'],
+  w: 0.9, mul: true, steps: 2,
+  make(e) {
+    const { rng } = e;
+    if (rng.chance(0.55)) {
+      const k = rng.pick([15, 20, 25, 30, 40, 45, 50]), n = rng.int(3, 16), t = k * n, h = t / 60, X = anyone(rng);
+      if (!Number.isInteger(h) || h < 2) return null;
+      return { scene: 'entrainement', unit: O.heure, numbers: [k, n], answer: h, ops: [{ a: n, op: '×', b: k, r: t }, { a: t, op: '÷', b: 60, r: h }],
+        inter: [{ v: t, txt: 'c’est le nombre de minutes en tout' }],
+        alt: [{ v: t, why: 'etape' }, { v: Math.round(t / 100), why: 'inverse' }, { v: k + n, why: 'inverse' }],
+        sentences: [`Chaque jour, ${X.name} s’entraîne pendant ${qn(k, O.minute)}.`],
+        question: `Combien d’heures ${X.name} ${inv('s’entraîne', X.il)} en ${qn(n, O.jour)} ?`,
+        reponse: `${X.Name} s’entraîne ${qn(h, O.heure)} en ${qn(n, O.jour)}.`,
+        hint: 'D’abord : combien de minutes en tout ? Puis souviens-toi : une heure, c’est 60 minutes.',
+        cherche: 'On cherche la durée totale, en heures.',
+        modele: `Étape 1 : ${f(n)} fois ${qn(k, O.minute)}. Étape 2 : dans ce total, combien de fois 60 minutes ?`,
+        schema: { rows: [paquets(h, 60, mid(t), { t: '1 h' })] } };
+    }
+    const h1 = rng.int(9, 15), m1 = rng.int(1, 11) * 5, d = rng.int(15, 32) * 5, end = h1 * 60 + m1 + d, h2 = Math.floor(end / 60), m2 = end % 60, p = rng.pick([10, 15, 20, 25, 30]), r = d - p;
+    if (m1 === m2 || h2 === h1) return null;
+    const nums = [h1, m1, h2, m2].filter(x => x >= 2);
+    if (new Set(nums).size < nums.length || nums.includes(p)) return null;
+    return { scene: 'pause', unit: O.minute, numbers: [...nums, p], answer: r,
+      ops: [{ a: end, op: '−', b: h1 * 60 + m1, r: d, time: [hm(h1, m1), hm(h2, m2)] }, { a: d, op: '−', b: p, r }],
+      inter: [{ v: d, txt: 'c’est la durée avec la pause' }],
+      alt: [{ v: d, why: 'etape' }, { v: d + p, why: 'inverse' }, { v: r + 40, why: 'inverse' }],
+      sentences: [`Le cours d’équitation commence à ${hm(h1, m1)} et se termine à ${hm(h2, m2)}.`, `Au milieu, il y a une pause de ${qn(p, O.minute)}.`],
+      question: 'Combien de minutes de cours y a-t-il, sans la pause ?',
+      reponse: `Il y a ${qn(r, O.minute)} de cours, sans la pause.`,
+      hint: `D’abord : combien de minutes y a-t-il de ${hm(h1, m1)} à ${hm(h2, m2)} ?`,
+      cherche: 'On cherche la durée du cours, sans la pause.',
+      modele: 'Étape 1 : la durée du début à la fin, en passant par l’heure pile. Étape 2 : on enlève la pause.',
+      schema: { rows: [row('', [sq(r, { sub: 'cours' }), sg(p, undefined, { sub: 'pause', tone: 'c' })], mid(d))] } };
+  }
+});
+
+/* ---------- foispart : deux prix ensemble, l'un « 4 fois plus cher » (CM2-P2) ---------- */
+kindCM('foispart', 'mul.cmp.part', {
+  also: ['mul.cmp'],
+  w: 1.1, mul: true, steps: 2,
+  make(e) {
+    const { rng, A } = e, grand = rng.chance(0.5), achat = rng.chance(0.55);
+    const [un, le, lo, hi, gUn, gLe, k1, k2] = achat ? rng.pick(PAIRES) : [], k = achat ? rng.int(k1, k2) : rng.int(2, 5);
+    const cent = achat && A >= 4.8 && rng.chance(0.6), u = achat ? rng.int(lo, hi) + (cent ? rng.pick([0.25, 0.5, 0.75]) : 0) : rng.int(6, 30), g = u * k, t = u + g, r = grand ? g : u;
+    if (k + 1 === u) return null;
+    const [A1, B1] = two(rng), N = rng.pick([O.pomme, O.oeuf, O.carotte]), Q = grand ? A1 : B1, ch = grand ? gLe : le;
+    const ops = [{ a: k, op: '+', b: 1, r: k + 1, lab: 'Parts' }, { a: t, op: '÷', b: k + 1, r: u }].concat(grand ? [{ a: u, op: '×', b: k, r: g }] : []);
+    const base = { numbers: [t, k], answer: r, ops, dec: cent ? 2 : 0, euros: cent, lo: cent ? 4.8 : 0,
+      alt: [{ v: r2(t / k), why: 'inverse' }, { v: grand ? u : g, why: 'etape' }, { v: t - k, why: 'inverse' }] };
+    const sch = (petit, gros) => ({ rows: [row(petit, [grand ? sqm(u) : sq(u)]), row(gros, Array.from({ length: k }, () => sg(u, '', { same: true })), grand ? tot(g, true) : null)], cmp: true, brace: tot(t, false, achat ? eur(t) : undefined), braceAll: true });
+    if (achat) return { ...base, scene: 'ensemble-' + nom(un), unit: '€',
+      inter: [{ v: k + 1, txt: 'c’est le nombre de parts égales' }, { v: grand ? u : g, txt: `c’est le prix ${du(grand ? le : gLe)}` }],
+      sentences: [`${Cap(gLe)} et ${le} coûtent ${eur(t)} ensemble.`, `${Cap(gLe)} coûte ${f(k)} fois plus cher que ${le}.`],
+      question: `Combien coûte ${ch} ?`,
+      reponse: `${Cap(ch)} coûte ${eur(r)}.`,
+      hint: `${Cap(le)}, c’est 1 part ; ${gLe}, c’est ${f(k)} parts. Combien de parts y a-t-il en tout ?`,
+      cherche: `On cherche le prix ${du(ch)}.`,
+      modele: `${Cap(le)}, c’est 1 part ; ${gLe}, c’est ${f(k)} parts pareilles. On partage le prix total en ${f(k + 1)}.`,
+      schema: sch(nom(un), nom(gUn)) };
+    return { ...base, scene: 'ensemble-' + N.sg, unit: N,
+      inter: [{ v: k + 1, txt: 'c’est le nombre de parts égales' }, { v: grand ? u : g, txt: `c’est le nombre ${de(N.pl)} de ${(grand ? B1 : A1).name}` }],
+      sentences: [`${A1.Name} et ${B1.name} ont ramassé ${qn(t, N)} en tout.`, `${A1.Name} en a ramassé ${f(k)} fois plus que ${B1.name}.`],
+      question: `${Combien(N)} ${Q.name} ${inv('a', Q.il)} ${ppl('ramassé', N)} ?`,
+      reponse: `${Q.Name} a ramassé ${qn(r, N)}.`,
+      hint: `La récolte de ${B1.name}, c’est 1 part ; celle de ${A1.name}, c’est ${f(k)} parts. Combien de parts en tout ?`,
+      cherche: `On cherche le nombre ${de(N.pl)} de ${Q.name}.`,
+      modele: `${B1.Name}, c’est 1 part ; ${A1.name}, c’est ${f(k)} parts pareilles. On partage le total en ${f(k + 1)}.`,
+      schema: sch(B1.name, A1.name) };
+  }
+});
+
+/* ---------- unprix : quatre étapes, de la monnaie rendue au prix d'un objet (CM2-P2) ---------- */
+const OBJETS = [[O.brosse, 2, 9], [O.corde, 3, 9], [O.seau, 3, 12], [O.licol, 8, 20], [O.casque, 20, 45]];
+kindCM('unprix', 'mixte.inverse', {
+  also: ['mixte'],
+  w: 1, mul: true, steps: 4, noUseless: true,
+  make(e) {
+    const { rng } = e, X = buyer(rng), [[N1, l1, h1], [N2, l2, h2]] = rng.sample(OBJETS, 2);
+    const n1 = rng.int(2, 5), n2 = rng.int(2, 5), p1 = rng.int(l1 * 2, h1 * 2) / 2, p2 = rng.int(l2 * 2, h2 * 2) / 2;
+    const s1 = n1 * p1, s2 = n2 * p2, s = s1 + s2, B = billet(s, 1), rendu = B ? B - s : 0;
+    if (!B || n1 === n2) return null;
+    const dec = [p1, p2, s1, s2, s, rendu].some(x => !Number.isInteger(x)) ? 2 : 0;
+    return { scene: 'un-' + N2.sg, unit: '€', numbers: [n1, p1, n2, B, rendu], answer: p2, dec, euros: dec > 0,
+      ops: [{ a: B, op: '−', b: rendu, r: s }, { a: p1, op: '×', b: n1, r: s1 }, { a: s, op: '−', b: s1, r: s2 }, { a: s2, op: '÷', b: n2, r: p2 }],
+      inter: [{ v: s, txt: 'c’est le prix de tout l’achat' }, { v: s1, txt: `c’est le prix des ${N1.pl}` }, { v: s2, txt: `c’est le prix des ${qn(n2, N2)}` }],
+      alt: [{ v: s2, why: 'etape' }, { v: s, why: 'etape' }, { v: r2(s / n2), why: 'etape' }, { v: s1, why: 'etape' }],
+      sentences: [`${X.Name} achète ${qn(n1, N1)} à ${eur(p1)} ${chacun(N1)} et ${qn(n2, N2)} identiques.`, `${X.Il} paie avec un billet de ${eur(B)} et on lui rend ${eur(rendu)}.`],
+      question: `Combien coûte ${unArt(N2)} ?`,
+      reponse: `${Cap(unArt(N2))} coûte ${eur(p2)}.`,
+      hint: `D’abord : combien coûte tout l’achat ? Puis enlève le prix des ${N1.pl}.`,
+      cherche: `On cherche le prix d’${unArt(N2)}.`,
+      modele: `Étape 1 : le prix de tout l’achat. Étape 2 : le prix des ${N1.pl}. Étapes 3 et 4 : ce qui reste, partagé en ${f(n2)}.`,
+      schema: { rows: [row('', [sg(s1, px(n1, p1, true), { sub: N1.pl }), ...Array.from({ length: n2 }, (_, i) => sq(p2, { soft: i > 0, tone: 'b', ...(i === 0 ? { sub: N2.sg } : {}) })), sg(rendu, eur(rendu), { sub: 'rendu', tone: 'c' })], tot(B, false, eur(B)))] } };
+  }
+});
+
+/* ---------- partdec : partager un nombre à virgule (CM2-P2) ---------- */
+kindCM('partdec', 'mul.partage.dec', {
+  also: ['mul.partage'],
+  w: 0.9, mul: true,
+  make(e) {
+    const { rng } = e, v = rng.int(0, 2), n = rng.int(3, 8), N = rng.pick([O.licol, O.brosse, O.corde, O.seau]);
+    const r = v === 0 ? r2(rng.int(25, 180) / 10) : v === 1 ? dix(rng, 2.1, 9.5) : rng.int(5, 25) / 2, t = r2(r * n);
+    if (Number.isInteger(t) || Number.isInteger(r)) return null;
+    const base = { numbers: [t, n], answer: r, dec: v === 0 ? 2 : 1, ops: [{ a: t, op: '÷', b: n, r }], alt: [{ v: r2(t - n), why: 'inverse' }, { v: r2(t * n), why: 'inverse' }, { v: r2(r / 10), why: 'proche' }], schema: shareSchema(n, r, t, v === 0) };
+    if (v === 0) return { ...base, scene: 'lot-' + N.sg, unit: '€',
+      sentences: [`${Cap(qn(n, N))} identiques coûtent ${eur(t)}.`],
+      question: `Combien coûte ${unArt(N)} ?`,
+      reponse: `${Cap(unArt(N))} coûte ${eur(r)}.`,
+      hint: 'Partage d’abord les euros. S’il en reste, change-les en centimes, puis partage encore.',
+      cherche: `On cherche le prix d’${unArt(N)}.`,
+      modele: `${eur(t)} partagés en ${f(n)} parts égales.` };
+    if (v === 1) return { ...base, scene: 'corde', unit: 'm',
+      sentences: [`${FERMIER.Name} coupe une corde de ${metres(t)} en ${f(n)} morceaux de même longueur.`],
+      question: 'Combien de mètres mesure chaque morceau ?',
+      reponse: `Chaque morceau mesure ${metres(r)}.`,
+      hint: 'Partage d’abord les mètres. S’il en reste, change-les en dixièmes, puis partage encore.',
+      cherche: 'On cherche la longueur d’un morceau.',
+      modele: `${metres(t)} partagés en ${f(n)} parts égales.` };
+    return { ...base, scene: 'bidons', unit: 'litres',
+      sentences: [`${FERMIERE.Name} verse ${litres(t)} de lait dans ${qn(n, O.bidon)}.`, 'Elle en met autant dans chaque bidon.'],
+      question: 'Combien de litres de lait y a-t-il dans chaque bidon ?',
+      reponse: `Il y a ${litres(r)} de lait dans chaque bidon.`,
+      hint: 'Partage d’abord les litres. S’il en reste, change-les en dixièmes, puis partage encore.',
+      cherche: 'On cherche le lait d’un bidon.',
+      modele: `${litres(t)} partagés en ${f(n)} parts égales.` };
+  }
+});
+
+/* ---------- cloture : périmètre ou aire, puis une autre étape (CM2-P2) ---------- */
+kindCM('cloture', 'mesure.etapes', {
+  also: ['mul.partage'],
+  w: 1, mul: true, steps: 3,
+  make(e) {
+    const { rng } = e, v = rng.int(0, 2), R2 = role(rng);
+    if (v === 2) {
+      const L = rng.int(6, 20), l = rng.int(4, 12), g = rng.pick([4, 5, 6, 8, 10]), S = L * l, r = S / g;
+      if (l >= L || !Number.isInteger(r) || r < 3) return null;
+      return { scene: 'potager', unit: O.paquet, numbers: [L, l, g], answer: r, ops: [{ a: L, op: '×', b: l, r: S }, { a: S, op: '÷', b: g, r }],
+        inter: [{ v: S, txt: 'c’est l’aire du potager, en m²' }],
+        alt: [{ v: S, why: 'etape' }, { v: L * 2 + l * 2, why: 'inverse' }, { v: L + l, why: 'inverse' }],
+        sentences: [`Un potager rectangulaire mesure ${metres(L)} de long et ${metres(l)} de large.`, `Un paquet de graines suffit pour ${f(g)}${NB}m².`],
+        question: 'Combien de paquets faut-il pour semer tout le potager ?',
+        reponse: `Il faut ${qn(r, O.paquet)} de graines.`,
+        hint: 'D’abord : quelle est l’aire du potager, en m² ?',
+        cherche: 'On cherche le nombre de paquets de graines.',
+        modele: `Étape 1 : l’aire du potager, c’est la longueur fois la largeur. Étape 2 : dans cette aire, combien de fois ${f(g)}${NB}m² ?`,
+        schema: { rows: [paquets(r, g, mid(S), { t: f(g) + ' m²' })] } };
+    }
+    const L = rng.int(20, 90), l = rng.int(12, 60), s = L + l, P = s * 2, x = v === 0 ? rng.int(3, 5) : rng.int(3, 4), r = v === 0 ? P - x : P * x;
+    if (l >= L) return null;
+    return { scene: v === 0 ? 'porte' : 'fils', unit: 'm', numbers: [L, l, x], answer: r, ops: [{ a: L, op: '+', b: l, r: s }, { a: s, op: '×', b: 2, r: P }, { a: P, op: v === 0 ? '−' : '×', b: x, r }],
+      inter: [{ v: s, txt: 'c’est la moitié du tour du pré' }, { v: P, txt: 'c’est le tour du pré' }],
+      alt: [{ v: P, why: 'etape' }, { v: v === 0 ? s - x : s * x, why: 'etape' }, { v: s, why: 'etape' }],
+      sentences: [`Un pré rectangulaire mesure ${metres(L)} de long et ${metres(l)} de large.`, v === 0 ? `${R2.Name} pose une clôture tout autour, sauf devant une porte de ${metres(x)}.` : `${R2.Name} tend du fil tout autour, sur ${f(x)} rangs.`],
+      question: v === 0 ? `Combien de mètres de clôture ${R2.name} ${inv('pose', R2.il)} ?` : 'Combien de mètres de fil faut-il ?',
+      reponse: v === 0 ? `${R2.Name} pose ${metres(r)} de clôture.` : `Il faut ${metres(r)} de fil.`,
+      hint: 'D’abord : quelle est la longueur du tour du pré ? Il y a deux longueurs et deux largeurs.',
+      cherche: v === 0 ? 'On cherche la longueur de la clôture.' : 'On cherche la longueur de fil.',
+      modele: `Étapes 1 et 2 : le tour du pré, c’est 2 fois une longueur et une largeur. Étape 3 : on ${v === 0 ? 'enlève la porte' : `prend ${f(x)} fois ce tour`}.`,
+      schema: { rows: [row('', [sg(L), sg(l, undefined, { tone: 'b' }), sg(L), sg(l, undefined, { tone: 'b' })], mid(P)),
+        v === 0 ? row('', [sq(r, { sub: 'clôture' }), sg(x, undefined, { sub: 'porte', tone: 'c' })], mid(P)) : row('', Array.from({ length: x }, (_, i) => sqm(P, { sub: i === 0 ? 'un rang' : '' })), tot(r, true))] } };
+  }
+});
+
+/* ---------- ecartlots : deux achats presque pareils (CM2-P3) ; l'autre prix ensuite (fin de CM2) ---------- */
+kindCM('ecartlots', 'algebre.ecart', {
+  also: ['algebre'],
+  w: 1, mul: true, steps: 2, noUseless: true,
+  make(e) {
+    const { rng, A } = e, [[N1, l1, h1], [N2, l2, h2]] = rng.sample(OBJETS, 2), n1 = rng.int(2, 3), n2 = rng.int(2, 4), x = rng.int(2, 3), n3 = n2 + x;
+    const p1 = rng.int(l1, h1), p2 = rng.int(l2, h2), s1 = n1 * p1 + n2 * p2, s2 = s1 + x * p2, D = x * p2, autre = A >= 4.8 && rng.chance(0.5);
+    if (n1 === n2 || p1 === p2) return null;
+    const Q = autre ? N1 : N2;
+    return { scene: 'deux-achats', unit: '€', numbers: [n1, n2, s1, n3, s2], consts: [x], answer: autre ? p1 : p2, lo: autre ? 4.8 : 0,
+      ops: [{ a: s2, op: '−', b: s1, r: D }, { a: D, op: '÷', b: x, r: p2 }].concat(autre ? [{ a: n2, op: '×', b: p2, r: n2 * p2 }, { a: s1, op: '−', b: n2 * p2, r: n1 * p1 }, { a: n1 * p1, op: '÷', b: n1, r: p1 }] : []),
+      inter: [{ v: D, txt: `c’est le prix de ${qn(x, N2)}` }].concat(autre ? [{ v: p2, txt: `c’est le prix d’${unArt(N2)}` }, { v: n1 * p1, txt: `c’est le prix de ${qn(n1, N1)}` }] : []),
+      alt: [{ v: D, why: 'etape' }, { v: autre ? p2 : p1, why: 'etape' }, { v: Math.round(s1 / (n1 + n2)), why: 'inverse' }],
+      sentences: [`${qn(n1, N1)} et ${qn(n2, N2)} coûtent ${eur(s1)}.`, `${qn(n1, N1)} et ${qn(n3, N2)} coûtent ${eur(s2)}.`],
+      question: `Combien coûte ${unArt(Q)} ?`,
+      reponse: `${Cap(unArt(Q))} coûte ${eur(autre ? p1 : p2)}.`,
+      hint: autre ? `Compare les deux achats pour trouver le prix d’${unArt(N2)}. Ensuite, cherche celui d’${unArt(N1)}.` : 'Compare les deux achats : qu’est-ce qu’il y a en plus dans le deuxième ?',
+      cherche: `On cherche le prix d’${unArt(Q)}.`,
+      modele: `Le deuxième achat a ${qn(x, N2)} de plus : l’écart entre les deux prix, c’est le prix de ces ${qn(x, N2)}.${autre ? ` Avec le prix d’${unArt(N2)}, on trouve ensuite celui d’${unArt(N1)}.` : ''}`,
+      schema: { rows: [[n2, s1, 0], [n3, s2, x]].map(([c, s, plus]) => row('', [...Array.from({ length: n1 }, (_, i) => (autre && i === 0 ? sq(p1, { sub: N1.sg }) : sg(p1, '', { same: true, ...(i === 0 ? { sub: N1.sg } : {}) }))),
+        ...Array.from({ length: c }, (_, i) => (i >= c - plus ? sq(p2, { tone: 'b', diff: true, soft: autre || i > c - plus }) : sg(p2, '', { same: true, tone: 'b', ...(i === 0 ? { sub: N2.sg } : {}) })))], tot(s, false, eur(s)))) } };
+  }
+});
+
+/* ---------- rencontres : chacun contre chacun, sans compter deux fois (CM2-P3) ---------- */
+kindCM('rencontres', 'denombrement', {
+  also: ['cartesien'],
+  w: 0.6, mul: true, steps: 3,
+  make(e) {
+    const { rng } = e, n = rng.int(4, 7), v = rng.int(0, 2), R2 = role(rng), r = n * (n - 1) / 2;
+    const [N, C, un, contre] = [[O.poney, O.course, 'Le premier poney', 'court contre'], [O.equipe, O.match, 'La première équipe', 'joue contre'], [O.piquet, O.ficelle, 'Le premier piquet', 'est relié à']][v];
+    const ops = [];
+    for (let k = n - 2, s = n - 1; k >= 1; k--) { ops.push({ a: s, op: '+', b: k, r: s + k }); s += k; }
+    const e2 = N.g === 'f' ? 'La deuxième' : 'Le deuxième';
+    return { scene: 'chacun-' + C.sg, unit: C, numbers: [n], consts: Array.from({ length: n - 2 }, (_, i) => i + 2), answer: r, ops, noUseless: true,
+      inter: [{ v: n - 1, txt: `c’est pour ${un.charAt(0).toLowerCase() + un.slice(1)}` }, { v: n * (n - 1), txt: `mais ici, chaque ${C.sg} est ${C.g === 'f' ? 'comptée' : 'compté'} deux fois` }],
+      alt: [{ v: n * (n - 1), why: 'inverse' }, { v: n - 1, why: 'etape' }, { v: n * n, why: 'inverse' }],
+      sentences: v === 0 ? [`${qn(n, N)} font des courses, deux par deux.`, 'Chaque poney court une seule fois contre chacun des autres.']
+        : v === 1 ? [`${qn(n, N)} jouent au ballon.`, 'Chaque équipe joue un seul match contre chacune des autres.']
+        : [`${R2.Name} plante ${qn(n, N)} en rond.`, 'Une ficelle relie chaque piquet à chacun des autres.'],
+      question: `Combien de ${C.pl} ${v === 2 ? 'faut-il' : 'y a-t-il'} en tout ?`,
+      reponse: `Il ${v === 2 ? 'faut' : 'y a'} ${qn(r, C)} en tout.`,
+      hint: `${un} ${contre} ${f(n - 1)} autres. ${e2} : combien ${C.g === 'f' ? 'de nouvelles' : 'de nouveaux'} ${C.pl}, sans compter deux fois ?`,
+      cherche: `On cherche le nombre de ${C.pl}, sans en compter ${C.g === 'f' ? 'une' : 'un'} deux fois.`,
+      modele: `${un} ${contre} ${f(n - 1)} autres ; ${e2.toLowerCase()}, ${f(n - 2)} de plus ; et ainsi de suite, jusqu’à 1.`,
+      schema: { rows: [row('', Array.from({ length: n - 1 }, (_, i) => sqm(n - 1 - i, { sub: i === 0 ? (N.g === 'f' ? '1re' : '1er') : i + 1 + 'e', tone: i % 2 ? 'b' : 'a' })), tot(r, true))] } };
+  }
+});
+
+/* ---------- troisparts : trois quantités, une part et un écart (CM2-P4) ---------- */
+kindCM('troisparts', 'algebre.trois', {
+  also: ['algebre'],
+  w: 1, mul: true, steps: 3, noUseless: true,
+  make(e) {
+    const { rng } = e, [lieu, tous, N1, N2, N3] = rng.pick([['Dans le pré', 'animaux', O.chevre, O.mouton, O.poney], ['À la ferme', 'animaux', O.lapin, O.poule, O.mouton], ['Dans la cagette', 'fruits', O.poire, O.pomme, O.prune]]);
+    const u = rng.int(4, 24), k = rng.int(2, 5), d = rng.int(3, 18), deux = rng.chance(0.4), t = u * (k + 2) + d, Q = deux ? N2 : N1, r = deux ? u * k : u;
+    if (d === u) return null;
+    return { scene: 'trois-' + N1.sg, unit: Q, numbers: [t, k, d], answer: r,
+      ops: [{ a: t, op: '−', b: d, r: t - d }, { a: k, op: '+', b: 2, r: k + 2, lab: 'Parts' }, { a: t - d, op: '÷', b: k + 2, r: u }].concat(deux ? [{ a: u, op: '×', b: k, r }] : []),
+      inter: [{ v: t - d, txt: `c’est le total sans les ${f(d)} ${N3.pl} en plus` }, { v: k + 2, txt: 'c’est le nombre de parts égales' }, { v: deux ? u : u * k, txt: `c’est le nombre de ${(deux ? N1 : N2).pl}` }],
+      alt: [{ v: deux ? u : u * k, why: 'etape' }, { v: u + d, why: 'etape' }, { v: Math.round(t / (k + 2)), why: 'inverse' }],
+      sentences: [`${lieu}, il y a ${f(t)} ${tous} : des ${N1.pl}, des ${N2.pl} et des ${N3.pl}.`, `Il y a ${f(k)} fois plus de ${N2.pl} que de ${N1.pl}.`, `Il y a ${qn(d, N3)} de plus que de ${N1.pl}.`],
+      question: `Combien de ${Q.pl} y a-t-il ?`,
+      reponse: `Il y a ${qn(r, Q)}.`,
+      hint: `Les ${N1.pl}, c’est 1 part. Enlève les ${f(d)} ${N3.pl} en plus : combien de parts égales reste-t-il ?`,
+      cherche: `On cherche le nombre de ${Q.pl}.`,
+      modele: `Sans les ${f(d)} ${N3.pl} en plus, il reste des parts égales : 1 pour les ${N1.pl}, ${f(k)} pour les ${N2.pl} et 1 pour les ${N3.pl}.`,
+      schema: { rows: [row(N1.pl, [deux ? sqm(u) : sq(u)]), row(N2.pl, Array.from({ length: k }, () => sg(u, '', { same: true })), deux ? tot(r, true) : null), row(N3.pl, [sg(u, '', { same: true }), sg(d, undefined, { tone: 'b', diff: true })])], cmp: true, brace: tot(t), braceAll: true } };
+  }
+});
+
+/* ---------- moulin : remonter un calcul, « (6 × …) + 15 = 87 » (CM2-P1) ---------- */
+kindCM('moulin', 'algebre.inverse', {
+  also: ['mul.partage'],
+  w: 0.9, mul: true, steps: 2, noUseless: true,
+  make(e) {
+    const { rng, A } = e, X = rng.pick(POOL), k = rng.int(2, 6), x = rng.int(4, A < 4.4 ? 15 : 40), c = rng.int(3, 30), plus = rng.chance(0.6), kx = k * x, t = plus ? kx + c : kx - c;
+    if (t < 5 || new Set([k, c, t, x, kx]).size < 5) return null;
+    return { scene: plus ? 'ajoute' : 'garde', unit: O.graine, numbers: [k, c, t], answer: x,
+      ops: [{ a: t, op: plus ? '−' : '+', b: c, r: kx }, { a: kx, op: '÷', b: k, r: x }],
+      inter: [{ v: kx, txt: `c’est le nombre de graines juste après la multiplication` }],
+      alt: [{ v: kx, why: 'etape' }, { v: Math.round(t / k), why: 'inverse' }, { v: t * k, why: 'inverse' }],
+      sentences: [`Un moulin magique multiplie les graines par ${f(k)}, puis il en ${plus ? 'ajoute' : 'garde'} ${f(c)}${plus ? '' : ' pour lui'}.`, `${X.Name} y met des graines : il en sort ${f(t)}.`],
+      question: `Combien de graines ${X.name} ${inv('a', X.il)} mises dans le moulin ?`,
+      reponse: `${X.Name} a mis ${qn(x, O.graine)} dans le moulin.`,
+      hint: `Remonte le calcul en partant de la fin : ${plus ? `enlève d’abord les ${f(c)} graines ajoutées` : `rends d’abord les ${f(c)} graines gardées`}.`,
+      cherche: 'On cherche le nombre de graines du début.',
+      modele: `À l’aller : ×${NB}${f(k)}, puis ${plus ? '+' : '−'}${NB}${f(c)}. Au retour, on fait le contraire : ${plus ? '−' : '+'}${NB}${f(c)}, puis ÷${NB}${f(k)}.`,
+      schema: { rows: plus ? [row('', [sq(x), ...Array.from({ length: k - 1 }, () => sqm(x)), sg(c, undefined, { tone: 'b' })], tot(t))]
+        : [row('', [sq(x), ...Array.from({ length: k - 1 }, () => sqm(x))]), row('', [sg(t, undefined, { sub: 'sorties' }), sg(c, undefined, { tone: 'b', sub: 'gardées' })])], cmp: true } };
+  }
+});
+
+/* ---------- morceaux : changer d'unité, puis partager (CM2-P2) ---------- */
+kindCM('morceaux', 'mesure.unites', {
+  also: ['mul.partage'],
+  w: 0.9, mul: true, steps: 2,
+  make(e) {
+    const { rng } = e, [v, mille, pas, lo, hi] = rng.pick([['corde', 100, 5, 25, 95], ['graines', 1000, 50, 250, 950], ['jus', 100, 5, 20, 50]]);
+    const n = rng.int(4, 9), r = pas * rng.int(lo / pas, hi / pas), petit = n * r, t = petit / mille;
+    if (t < 2 || Number.isInteger(t) || Math.abs(t * 10 - Math.round(t * 10)) > 1e-9) return null;      /* 2,4 m : un seul chiffre après la virgule */
+    const N = v === 'corde' ? O.centimetre : v === 'graines' ? O.gramme : O.centilitre, R2 = role(rng), grand = v === 'corde' ? metres(t) : v === 'graines' ? kg(t) : litres(t), un = v === 'corde' ? 'un mètre' : v === 'graines' ? 'un kilo' : 'un litre';
+    return { scene: v, unit: N, numbers: [t, n], consts: [mille], answer: r, ops: [{ a: t, op: '×', b: mille, r: petit }, { a: petit, op: '÷', b: n, r }],
+      inter: [{ v: petit, txt: `c’est toute la quantité, en ${N.pl}` }],
+      alt: [{ v: petit, why: 'etape' }, { v: r * 10, why: 'proche' }, ...(r % 10 ? [] : [{ v: r / 10, why: 'proche' }])],
+      sentences: v === 'corde' ? [`${R2.Name} coupe une corde de ${grand} en ${qn(n, O.morceau)} de même longueur.`] : v === 'graines' ? [`${R2.Name} partage ${grand} de graines entre ${qn(n, O.mangeoire)}, en parts égales.`] : [`${R2.Name} verse ${grand} de jus de pomme dans ${qn(n, O.verre)}, autant dans chacun.`],
+      question: v === 'corde' ? 'Combien de centimètres mesure chaque morceau ?' : v === 'graines' ? 'Combien de grammes de graines y a-t-il dans chaque mangeoire ?' : 'Combien de centilitres de jus y a-t-il dans chaque verre ?',
+      reponse: v === 'corde' ? `Chaque morceau mesure ${qn(r, N)}.` : v === 'graines' ? `Il y a ${qn(r, N)} de graines dans chaque mangeoire.` : `Il y a ${qn(r, N)} de jus dans chaque verre.`,
+      hint: `La réponse est en ${N.pl}. Alors change d’abord ${grand} en ${N.pl}.`,
+      cherche: v === 'corde' ? 'On cherche la longueur d’un morceau, en centimètres.' : v === 'graines' ? 'On cherche le poids des graines d’une mangeoire, en grammes.' : 'On cherche le jus d’un verre, en centilitres.',
+      modele: `Étape 1 : ${un}, c’est ${qn(mille, N)}. Étape 2 : on partage en ${f(n)} parts égales.`,
+      schema: { rows: [row('', Array.from({ length: Math.min(n, 9) }, (_, i) => sq(r, { soft: i > 0 })), tot(petit, false, grand))] } };
+  }
+});
+
+/* ---------- motifs : une suite qui grandit toujours pareil (CM2-P3) ---------- */
+const SUITES = [                                     /* [phrase du début, objet compté, au départ, à chaque fois, ce qu'on ajoute, question] */
+  [X => `${X.Name} colle des enclos carrés les uns aux autres, en ligne.`, O.barriere, 4, 3, 'enclos', 'm'],
+  [X => `${X.Name} colle des enclos à trois côtés les uns aux autres, en ligne.`, O.barriere, 3, 2, 'enclos', 'm'],
+  [X => `${X.Name} colle des tables carrées les unes aux autres, en ligne, pour la fête.`, O.place, 4, 2, 'tables', 'f']
+];
+kindCM('motifs', 'motifs', {
+  also: ['mul.tout'],
+  w: 0.8, mul: true, steps: 3, noUseless: true,
+  make(e) {
+    const { rng } = e, [debut, N, d, p, quoi, g] = rng.pick(SUITES), X = anyone(rng, { hero: false }), n = rng.int(8, 30), r = d + (n - 1) * p, une = g === 'f' ? 'une seule table' : 'un seul enclos', y = N === O.place;
+    return { scene: quoi + '-' + d + p, unit: N, numbers: [d, d + p, d + 2 * p, n], consts: [p], answer: r,
+      ops: [{ a: n, op: '−', b: 1, r: n - 1 }, { a: n - 1, op: '×', b: p, r: (n - 1) * p }, { a: (n - 1) * p, op: '+', b: d, r }],
+      inter: [{ v: (n - 1) * p, txt: `c’est tout ce qu’on ajoute après ${g === 'f' ? 'la première table' : 'le premier enclos'}` }],
+      alt: [{ v: n * d, why: 'inverse' }, { v: n * p, why: 'etape' }, { v: (n - 1) * p, why: 'etape' }],
+      sentences: [debut(X), `${y ? 'Il y a' : 'Il faut'} ${qn(d, N)} pour ${une}, ${f(d + p)} pour deux ${quoi} et ${f(d + 2 * p)} pour trois ${quoi}.`],
+      question: y ? `Combien de places y a-t-il autour de ${f(n)}${NB}${quoi} ?` : `Combien de barrières faut-il pour ${f(n)}${NB}${quoi} ?`,
+      reponse: `${y ? 'Il y a' : 'Il faut'} ${qn(r, N)}.`,
+      hint: `Compare ${f(d)}, ${f(d + p)} et ${f(d + 2 * p)} : combien ajoute-t-on à chaque fois ?`,
+      cherche: `On cherche le nombre de ${N.pl} pour ${f(n)}${NB}${quoi}.`,
+      modele: `${g === 'f' ? 'La première table a' : 'Le premier enclos demande'} ${qn(d, N)}. Ensuite, on en ajoute ${f(p)} à chaque fois, et cela ${f(n - 1)} fois.`,
+      schema: { rows: [row('', [sg(d, undefined, { sub: '1' }), sg(p, undefined, { sub: '2', tone: 'b' }), sg(p, undefined, { sub: '3', tone: 'b' }), { v: p, t: '…', dots: true }], tot(r, true))] } };
+  }
+});
+
+/* ================= DONNÉE INUTILE (CE2-P2 et après) =================
+   Elle parle de l'histoire (le même objet, le même personnage, un prix en vitrine) : l'enfant doit trier, pas seulement sauter la
+   phrase sur le chat. Jamais dans l'unité que l'énoncé emploie déjà, sauf un prix : personne n'achète ce qui est en vitrine. */
+const DETAILS = [                                    /* [objet de l'énoncé, unité absente de l'énoncé, phrase, min, max, pas] */
+  ['pomme', /\bk?g\b/, x => `Une pomme pèse environ ${x}${NB}g.`, 120, 200, 10], ['carotte', /\bk?g\b/, x => `Une carotte pèse environ ${x}${NB}g.`, 60, 120, 10],
+  ['œuf', /\bk?g\b/, x => `Un œuf pèse environ ${x}${NB}g.`, 50, 70, 5], ['ruban', /\bc?m\b/, x => `Un ruban mesure ${x}${NB}cm.`, 20, 60, 5],
+  ['foin', /\bkg\b|kilo/, x => `Une botte de foin pèse ${x}${NB}kg.`, 10, 20, 1], ['de grain', /\bkg\b|kilo/, x => `Un sac de grain pèse ${x}${NB}kg.`, 20, 30, 1],
+  ['seau', /litre/, x => `Un seau contient ${x} litres.`, 8, 12, 1], ['poney', /litre|\bjour/, x => `Un poney boit ${x} litres d’eau par jour.`, 15, 25, 1],
+  ['cheva', /litre|\bjour/, x => `Un cheval boit ${x} litres d’eau par jour.`, 30, 50, 5], ['piquet', /\bc?m\b/, x => `Un piquet mesure ${x}${NB}cm.`, 120, 180, 10],
+  ['visiteur', /heure/, x => `La fête commence à ${x} heures.`, 10, 15, 1], ['invité', /heure/, x => `Le dîner commence à ${x} heures.`, 18, 20, 1], ['lait', /vache/, x => `La ferme a ${x} vaches.`, 20, 60, 1]
+];
+const VITRINE = [['selle', 'une selle', 85, 240], ['couverture', 'une couverture', 25, 60], ['casque', 'un casque', 30, 70], ['brouette', 'une brouette', 45, 90], ['bottes', 'une paire de bottes', 20, 45]];
+const AU_RANCH = [[2, 9, x => `Au ranch, il y a ${qn(x, O.chien)}.`], [12, 28, x => `Aujourd’hui, il fait ${qn(x, O.degre)}.`], [8, 40, x => `Devant le ranch, il y a ${qn(x, O.banc)}.`],
+  [8, 40, x => `Le ranch a ouvert il y a ${qn(x, O.an)}.`], [8, 40, x => `Le ranch est à ${f(x)}${NB}km de la ville.`]];
+function useless(rng, spec) {
+  const texte = [...spec.sentences, spec.question].join(' '), used = [...spec.numbers, spec.answer], de2 = [];
+  for (const [mot, evite, dire, lo, hi, pas] of DETAILS) if (texte.includes(mot) && !evite.test(texte)) de2.push(() => [dire, lo, hi, pas]);
+  if (texte.includes('€')) for (const [mot, un, lo, hi] of VITRINE) if (!texte.includes(mot)) de2.push(() => [x => `En vitrine, ${un} coûte ${eur(x)}.`, lo, hi, 5]);
+  const noms = [...NAMES, 'Le fermier', 'La fermière'].filter(n => texte.includes(n)), nom = noms[0];
+  if (nom && !/\bans?\b|année/.test(texte)) for (let i = 0; i < 2; i++) de2.push(() => [x => `${nom} a ${qn(x, O.an)}.`, ...(/^L/.test(nom) ? [31, 59] : [3, 12]), 1, noms.length === 1]);      /* le personnage du problème : la phrase va juste avant la question */
+  for (let i = 0; i < 8; i++) {
+    const [dire, lo, hi, pas, fin] = de2.length && rng.chance(0.85) ? rng.pick(de2)() : (([a, b, d]) => [d, a, b, 1])(rng.pick(AU_RANCH));
+    const x = lo + pas * rng.int(0, Math.floor((hi - lo) / pas));
+    if (!used.some(u => Math.abs(u - x) < 1e-9)) return { v: x, s: dire(x), fin };
   }
   return null;
 }
 
 /* ================= CHOIX (format Repères : 6 propositions) ================= */
-function makeChoices(ans, alt, rng, { dec = 0, useless: u = null, numbers = [] } = {}) {
+/* erreurs de calcul courantes : retenue oubliée (16 + 39 → 45) ; le petit chiffre ôté du grand (52 − 34 → 22) ; un groupe de trop ou de moins */
+function slips({ a, op, b, r }) {
+  if (!Number.isInteger(a) || !Number.isInteger(b)) return [];
+  const u = b % 10 - a % 10;
+  return op === '+' ? (a % 10 + b % 10 >= 10 ? [r - 10] : [r + 10]) : op === '−' ? (u > 0 ? [r + 2 * u, r + 10] : [r - 10]) : op === '×' ? [r + b, r - b] : [];
+}
+function makeChoices(ans, alt, rng, { dec = 0, useless: u = null, numbers = [], ops = [] } = {}) {
   const ok = v => Number.isFinite(v) && v > 0 && Math.abs(v - ans) > 1e-9 && (dec ? Math.abs(cents(v) - v * 100) < 1e-6 : Number.isInteger(v));
   const out = [];
   const add = (v, why) => { v = dec ? r2(v) : Math.round(v); if (ok(v) && !out.some(o => Math.abs(o.v - v) < 1e-9)) out.push({ v, why }); };
   for (const a of alt) add(a.v, a.why);
   const typiques = out.sort((a, b) => (a.why === 'proche') - (b.why === 'proche')).slice();   /* la vraie erreur d'abord */
+  for (const v of slips(ops.at(-1))) add(v, 'proche');
   if (u !== null) { add(ans + u, 'inutile'); add(Math.abs(ans - u), 'inutile'); }
   for (const n of numbers) add(n, 'donnee');
   /* voisins de la réponse, d'un seul côté à chaque écart, ET voisins des erreurs typiques : sinon la bonne réponse est
      presque toujours celle du milieu (84 % au CP-CE1 avant la v2.19), et on la devine sans lire l'énoncé */
-  for (const d of dec ? [1, 0.1, 0.5, 10] : ans >= 100 ? [10, 100, 1, 1000] : [1, 2, 10, 3]) for (const { v } of rng.shuffle([{ v: ans }, ...typiques.slice(0, 2)])) add(v + (rng.chance(0.5) ? d : -d), 'proche');
-  for (let i = 1; i < 40; i++) { add(ans + (dec ? i / 10 : i), 'proche'); if (i > 3) add(ans - (dec ? i / 10 : i), 'proche'); }
+  for (const d of dec ? [1, 0.1, 0.5, 10] : ans >= 100 ? [10, 100, 1, 1000] : [1, 10, 2, 5]) for (const { v } of rng.shuffle([{ v: ans }, ...typiques.slice(0, 2)])) add(v + (rng.chance(0.5) ? d : -d), 'proche');
+  /* pour finir, des voisins espacés : quatre nombres qui se suivent montreraient la réponse, au bord de la suite */
+  for (const i of [4, 6, 9, 12, 15, 7, ...Array.from({ length: 39 }, (_, k) => k + 1)]) { add(ans + (dec ? i / 10 : i), 'proche'); if (i > 3) add(ans - (dec ? i / 10 : i), 'proche'); }
   /* rang de la réponse tiré au sort, en gardant l'erreur la plus typique ; de chaque côté, les plus utiles d'abord */
   const moins = out.filter(o => o.v < ans), plus = out.filter(o => o.v > ans), t = typiques[0];
   const avant = Math.min(moins.length, Math.max(5 - plus.length, t && t.v < ans ? 1 : 0, Math.min(rng.int(0, 5), t && t.v > ans ? 4 : 5)));
@@ -2003,10 +2717,33 @@ function makeChoices(ans, alt, rng, { dec = 0, useless: u = null, numbers = [] }
 /* ================= ASSEMBLAGE ================= */
 const OPS_TXT = { '+': '+', '−': '−', '×': '×', '÷': '÷' };
 const fmtOpNum = (n, money) => (money ? eur(n) : f(n));
-function opLine(o, unit) {
-  const money = unit === '€' && (!Number.isInteger(o.a) || !Number.isInteger(o.r) || !Number.isInteger(o.b));
-  if (o.time) return `De ${o.time[0]} à ${o.time[1]} : ${f(o.r)} minutes`;
-  const line = `${fmtOpNum(o.a, money)} ${OPS_TXT[o.op]} ${fmtOpNum(o.b, money && o.op !== '×' && o.op !== '÷')} = ${fmtOpNum(o.r, money)}`;
+/* une durée qui passe l'heure pile : un morceau par ligne, puis leur somme */
+function timeLines(o) {
+  const at = m => hm(Math.floor(m / 60), m % 60), h1 = Math.ceil(o.b / 60) * 60, h2 = Math.floor(o.a / 60) * 60;
+  const cuts = h1 <= h2 ? [...new Set([o.b, h1, h2, o.a])] : [o.b, o.a];
+  const parts = cuts.slice(1).map((m, i) => m - cuts[i]);
+  if (parts.length === 1 && o.b % 60 && o.a % 60) return [`${f(o.a % 60)} − ${f(o.b % 60)} = ${f(o.r)}`];
+  return parts.map((d, i) => `De ${at(cuts[i])} à ${at(cuts[i + 1])} : ${f(d)} minutes`).concat(parts.length > 1 ? `${parts.map(f).join(' + ')} = ${f(o.r)}` : []);
+}
+/* programme du cycle 2 : au CP on écrit « 6 + 6 + 6 = 18 » ; le signe × arrive au CE1, le signe ÷ au CE2 */
+function youngLine(o, A, share) {
+  const [n, k] = o.op === '×' ? [o.a, o.b] : share ? [o.b, o.r] : [o.r, o.b];
+  const line = A < 1 ? `${Array(n).fill(f(k)).join(' + ')} = ${f(n * k)}${o.op === '÷' && !share ? ` : ${f(n)} fois ${f(k)}` : ''}` : `${f(n)} × ${f(k)} = ${f(n * k)}`;
+  return o.rest ? `${line}, et il reste ${f(o.rest)}` : line;
+}
+/* CP : 14 − 6, c'est 14 − 4 puis 10 − 2 ; 52 − 34 se compte en avançant de 34 à 40, puis de 40 à 52 */
+function youngMinus({ a, b, r }) {
+  const u = a % 10, d = Math.ceil(b / 10) * 10;
+  return b < 10 ? [`${f(a)} − ${f(u)} = ${f(a - u)}`, `${f(a - u)} − ${f(b - u)} = ${f(r)}`] : [`De ${f(b)} à ${f(d)} : ${f(d - b)}`, `De ${f(d)} à ${f(a)} : ${f(a - d)}`, `${f(d - b)} + ${f(a - d)} = ${f(r)}`];
+}
+/* 19,20 € ÷ 4 : les euros, puis ce qui reste avec les centimes (ou les mètres, puis les dixièmes) */
+function decimalLines(o, unit) {
+  const k = unit === '€' ? 100 : 10, mot = unit === '€' ? 'centimes' : 'dixièmes', E = Math.floor(o.a), q = Math.floor(E / o.b), rest = E - q * o.b, bas = Math.round(o.a * k) - (E - rest) * k;
+  return [`${f(E)} ÷ ${f(o.b)} = ${f(q)}${rest ? `, et il reste ${f(rest)}${NB}${rest === 1 ? unit.replace(/s$/, '') : unit}` : ''}`, `${f(bas)} ${mot} ÷ ${f(o.b)} = ${f(bas / o.b)} ${mot}`, opLine(o, unit)];
+}
+function opLine(o, unit, euros = false) {
+  const money = unit === '€' && ((euros && !o.lab) || !Number.isInteger(o.a) || !Number.isInteger(o.r) || !Number.isInteger(o.b));
+  const line = `${o.lab ? o.lab + ' : ' : ''}${fmtOpNum(o.a, money)} ${OPS_TXT[o.op]} ${fmtOpNum(o.b, money && o.op !== '×' && o.op !== '÷')} = ${fmtOpNum(o.r, money)}`;
   return o.rest ? `${line}, et il reste ${f(o.rest)}` : line;
 }
 function unitText(unit, n) {
@@ -2018,27 +2755,28 @@ function unitText(unit, n) {
 function build(K, spec, A, rng, opts) {
   const sentences = spec.sentences.slice();
   let use = null;
-  if (A >= 2.2 && !spec.noUseless && rng.chance(A >= 4 ? 0.33 : 0.2)) {
-    use = useless(rng, spec.numbers.concat([spec.answer]));
+  if (A >= 2.2 && !K.noUseless && !spec.noUseless && rng.chance(A >= 4 ? 0.33 : 0.2)) {
+    use = useless(rng, spec);
     /* en tête, ou juste avant la question si aucun pronom ne risque de changer de sens */
-    if (use) { if (rng.chance(0.5) || /\blui\b/.test(spec.question)) sentences.unshift(use.s); else sentences.push(use.s); }
+    if (use) { if (!use.fin && (rng.chance(0.5) || /\blui\b/.test(spec.question))) sentences.unshift(use.s); else sentences.push(use.s); }
   }
   const numbers = spec.numbers.slice();
   const nsteps = spec.ops.length;
   const dec = spec.dec || 0;
-  const { choices, distractors } = makeChoices(spec.answer, spec.alt || [], rng, { dec, useless: use ? use.v : null, numbers });
+  const { choices, distractors } = makeChoices(spec.answer, spec.alt || [], rng, { dec, useless: use ? use.v : null, numbers, ops: spec.ops });
   const mode = choiceMode(A, nsteps, dec);
   const unit = unitText(spec.unit, spec.answer);
+  const lines = spec.ops.flatMap(o => (o.time ? timeLines(o) : A < 1 && o.op === '−' && o.a % 10 < o.b % 10 ? youngMinus(o) : nsteps === 1 && o.op === '÷' && !Number.isInteger(o.a) ? decimalLines(o, spec.unit) : (A < 1 && o.op === '×') || (A < 2 && o.op === '÷') ? youngLine(o, A, K.id === 'partition') : opLine(o, spec.unit, spec.euros)));
   const steps = {
     comprendre: T(spec.cherche),
     modeliser: T(spec.modele),
-    calculer: spec.ops.map(o => T(opLine(o, spec.unit))),
+    calculer: lines.map(T),
     repondre: T(spec.reponse)
   };
   const S = sentences.map(T), Q = T(spec.question);
   const inter = (spec.inter || []).filter(x => Math.abs(x.v - spec.answer) > 1e-9).map(x => ({ v: x.v, txt: T(x.txt) }));
   /* niveau réel : arrivée de la notion, champ numérique, décimaux et donnée inutile (CE2-P2) */
-  const lvl = Math.max(K.lo, Math.min(A, numLevel(Math.max(...numbers, spec.answer)) + 1), dec || use ? 2.2 : 0);
+  const lvl = Math.max(K.lo, spec.lo || 0, Math.min(A, numLevel(Math.max(...numbers, spec.answer)) + 1), dec || use ? 2.2 : 0);
   const keyNums = numbers.map(n => String(r2(n))).join('-');
   const slug = String(spec.scene).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').toLowerCase().replace(/[^a-z0-9-]/g, '-');
   const item = {
@@ -2049,12 +2787,12 @@ function build(K, spec, A, rng, opts) {
     answer: spec.answer,
     unit,
     hint: T(spec.hint),
-    explain: T(`Comprendre : ${spec.cherche} Modéliser : ${spec.modele} Calculer : ${spec.ops.map(o => opLine(o, spec.unit)).join(' ; ')}. Répondre : ${spec.reponse}`),
+    explain: T(`Comprendre : ${spec.cherche} Modéliser : ${spec.modele} Calculer : ${lines.join(' ; ')}. Répondre : ${spec.reponse}`),
     leitner: false,
     data: {
       sentences: S, question: Q, numbers, useless: use ? use.v : null, uselessText: use ? T(use.s) : null,
-      inter, ops: spec.ops.map(o => ({ ...o })), nsteps, trap: !!spec.trap, mode, decimals: dec,
-      choices: choices.map(c => ({ label: dec ? fmtNum(c.v, 2) : f(c.v), value: c.v })),
+      inter, ops: spec.ops.map(o => ({ ...o })), least: !!spec.least, nsteps, trap: !!spec.trap, mode, decimals: dec,
+      choices: choices.map(c => ({ label: dec && spec.unit === '€' ? fmtNum(c.v, 2) : f(c.v), value: c.v })),
       distractors, schema: spec.schema || null, steps, answerText: T(spec.reponse), scene: spec.scene,
       consts: (spec.consts || []).slice(),         /* nombres dits en mots (« le quart » : 4) */
       fracTxt: spec.fracTxt || null
@@ -2083,7 +2821,8 @@ function pickKind(A, rng, locked) {
   const weight = k => {
     let w = k.w;
     if (A - k.lo < 0.6) w *= 1.7;                       /* notion qui vient d'arriver */
-    else if (A - k.lo > 2.2) w *= 0.45;                  /* notion ancienne : de temps en temps */
+    else if (A - k.lo > 2.2) w *= A < 3 ? 0.45 : 0.12;   /* notion ancienne : de temps en temps (au cours moyen, pour mémoire) */
+    else if (A >= 3 && A - k.lo > 1.2) w *= 0.6;
     if (k.lo === top) w *= 1.2;
     return w;
   };
@@ -2136,10 +2875,11 @@ function valid(s) {
   if (nums.some(n => !Number.isFinite(n) || n < (s.dec ? 0.05 : 2))) return false;
   if (new Set(nums.map(n => r2(n))).size !== nums.length) return false;
   if (nums.some(n => Math.abs(n - ans) < 1e-9)) return false;
-  const last = s.ops[s.ops.length - 1];
-  if (Math.abs(last.r - ans) > 1e-9) return false;
+  /* « au maximum » (least) : la réponse est le plus petit des résultats ; sinon, celui de la dernière étape */
+  const fin = s.least ? Math.min(...s.ops.map(o => o.r)) : s.ops[s.ops.length - 1].r;
+  if (Math.abs(fin - ans) > 1e-9) return false;
   for (const o of s.ops) {
-    const v = o.op === '+' ? o.a + o.b : o.op === '−' ? o.a - o.b : o.op === '×' ? o.a * o.b : Math.floor(o.a / o.b + 1e-9);
+    const v = o.op === '+' ? o.a + o.b : o.op === '−' ? o.a - o.b : o.op === '×' ? o.a * o.b : o.rest ? Math.floor(o.a / o.b + 1e-9) : o.a / o.b;
     if (Math.abs(r2(v) - r2(o.r)) > 1e-9) return false;
     if (o.op === '÷' && !o.rest && Math.abs(o.a / o.b - o.r) > 1e-9) return false;
     if (o.r <= 0) return false;

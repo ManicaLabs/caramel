@@ -101,6 +101,7 @@ const K = (u, v) => UNITES[u][1] / UNITES[v][1];
 const relation = (u, v) => `${dit([1, u])}, c’est ${dit([K(u, v), v])}`;
 const idu = u => u.toLowerCase().replace('²', '2');
 const plus = l => l.map(n => fmtNum(n)).join(' plus ');
+const rang = (c, pas) => `${c} ${pas === 100 ? 'centième' : 'dixième'}${c > 1 ? 's' : ''}`;      /* 45 centièmes */
 const pas10 = n => Math.round(n * 1e4) / 1e4;                    /* 2,3 × 3 = 6,9 et pas 6,8999… */
 
 /* ================= COMPARER ================= */
@@ -180,10 +181,17 @@ const etiquettes = notion => ({ A, rng }) => {
   /* la plus petite unité écrite, ou celle où tout devient entier */
   const ecrites = [...new Set(liste.flatMap(x => x.us.split(',')))].sort((x, y) => K(x, y) - 1);
   const petite = liste.every(x => x.v % UNITES[ecrites[0]][1] === 0) ? ecrites[0] : u, haute = ecrites[ecrites.length - 1];
+  /* au-delà des nombres de la classe (100 au CP, 1 000 au CE1), on ne convertit pas : plus ou moins d'un mètre ? puis kilogrammes, puis grammes */
+  const en = x => x.v / UNITES[petite][1], K1 = K(haute, petite), gros = liste.map(x => Math.floor(en(x) / K1)), pareils = liste.filter((x, i) => gros[i] === gros[bon]);
+  const trop = A < 2 && Math.max(...liste.map(en)) > (A < 1 ? 100 : 1000), rival = liste.find((x, i) => i !== bon && !gros[i] === !gros[bon]);
+  const compare = !trop ? `. En ${noms(petite)}, on compare ${frList(liste.map(x => fmtNum(en(x))))}.`
+    : A >= 1 ? `. On compare les ${noms(haute)} : ${frList(gros)}${pareils.length > 1 ? `, puis les ${noms(petite)} : ${frList(pareils.map(x => en(x) % K1))}` : ''}.`
+    : gros[bon] ? ` : ${rival ? `c’est plus que ${rival.dit}, et `.replace(/que 1\s/, 'qu’un ') : ''}${liste.filter((x, i) => !gros[i]).map(en).join(' ou ')} centimètres, c’est moins d’un mètre.`
+    : ` : c’est moins d’un mètre${rival ? `, et moins que ${rival.dit}` : ''}.`;
   return { id: `${liste.map(x => x.v / k).join('-')}:${idu(u)}-${grand ? 'max' : 'min'}`, ui: 'phrase', prompt: grand ? qMax : qMin,
     say: `${grand ? qMax : qMin} ${liste.map((x, i) => (i === n - 1 ? 'ou ' : '') + x.dit).join(', ')} ?`, answer: bon,
-    hint: `Mets tout en ${noms(petite)}. ${relation(haute, petite)}.`,
-    explain: `C’est ${liste[bon].dit}. En ${noms(petite)}, on compare ${frList(liste.map(x => fmtNum(x.v / UNITES[petite][1])))}.`,
+    hint: !trop ? `Mets tout en ${noms(petite)}. ${relation(haute, petite)}.` : `${relation(haute, petite)}. ${A < 1 ? 'Quels rubans font moins d’un mètre ?' : `Compare d’abord les ${noms(haute)}, puis les ${noms(petite)}.`}`,
+    explain: `C’est ${liste[bon].dit}${compare}`,
     data: { forme: 'etiquettes', objet, sens: grand ? 'max' : 'min', liste: liste.map(({ texte, dit: d, v }) => ({ texte, dit: d, v })) } };
 };
 
@@ -193,7 +201,10 @@ export const CHOSES = {
   crayon: ['le crayon', 'il'], carotte: ['la carotte', 'elle'], plume: ['la plume', 'elle'], clou: ['le clou', 'il'], ruban: ['le ruban', 'il'],
   sac: ['le sac', 'il'], citrouille: ['la citrouille', 'elle'], fromage: ['le fromage', 'il'], miel: ['le pot de miel', 'il']
 };
-const LONGS = ['crayon', 'carotte', 'plume', 'clou'], LOURDS = ['sac', 'citrouille', 'fromage', 'miel'];
+const LONGS = ['crayon', 'carotte', 'plume', 'clou'];
+/* masses plausibles, en grammes : la masse est tirée d'abord, puis un objet qui peut la peser */
+const LOURDS = { sac: [0, Infinity], citrouille: [1000, 10000], fromage: [100, 2000], miel: [250, 1000] };
+const lourd = (rng, g) => rng.pick(Object.keys(LOURDS).filter(o => g >= LOURDS[o][0] && g <= LOURDS[o][1]));
 const majuscule = s => s[0].toUpperCase() + s.slice(1);
 /* un objet posé sur une règle : u = 'cm' ou 'mm' ; decale : il ne part pas du zéro */
 const regle = (u, decale) => ({ rng }) => {
@@ -237,7 +248,7 @@ function pisteTraits({ pas, grand, div = 1, gradue, unite = gradue }, v) {
     : { hint: 'Lis le nombre qui est écrit juste en face.', explain: `C’est juste en face du ${f(v)} : ${dit([v, unite])}.` };
 }
 const cadran = notion => ({ rng }) => {
-  const g = rng.pick(GRADUES[notion]), v = vise(rng, g), objet = rng.pick(LOURDS), unite = g.unite || g.gradue;
+  const g = rng.pick(GRADUES[notion]), v = vise(rng, g), unite = g.unite || g.gradue, objet = lourd(rng, v * K(unite, 'g'));
   return { id: `${objet}${v}:${idu(g.gradue)}${g.max}`, ui: 'pave', prompt: `Combien pèse ${CHOSES[objet][0]} ?`, say: `Combien ${de(unite)} pèse ${CHOSES[objet][0]} ?`, answer: v, ...pisteTraits(g, v),
     data: { forme: 'cadran', objet, valeur: v, div: 1, ...g, unite, ...(g.pas < 1 ? { decimal: true } : {}) } };
 };
@@ -248,9 +259,9 @@ const verre = notion => ({ rng }) => {
 };
 /* balance en équilibre : ajouter les masses posées (en grammes) */
 const masses = (jeu, unite) => ({ rng }) => {
-  const objet = rng.pick(LOURDS), m = rng.sample(jeu, rng.int(2, unite === 'kg' ? 3 : 4)).sort((x, y) => y - x);
+  const m = rng.sample(jeu, rng.int(2, unite === 'kg' ? 3 : 4)).sort((x, y) => y - x);
   if (unite === 'g' && jeu[0] >= 1000 && m[0] < 1000) m[0] = 1000;
-  const k = unite === 'kg' ? 1000 : 1, n = m.reduce((s, x) => s + x, 0) / k;
+  const k = K(unite, 'g'), n = m.reduce((s, x) => s + x, 0) / k, objet = lourd(rng, n * k);
   return { id: `${objet}${n}:${m.join('-')}`, ui: 'pave', prompt: `Combien pèse ${CHOSES[objet][0]} ?`, say: `La balance est droite. Combien ${de(unite)} pèse ${CHOSES[objet][0]} ?`, answer: n,
     hint: m[0] >= 1000 && k === 1 ? `Ajoute toutes les masses. ${relation('kg', 'g')}.` : 'Les plateaux sont à la même hauteur : ajoute toutes les masses.',
     explain: `${plus(m.map(x => x / k))}, cela fait ${dit([n, unite])}.`, data: { forme: 'masses', objet, masses: m, unite } };
@@ -260,7 +271,7 @@ const masses = (jeu, unite) => ({ rng }) => {
 const copie = ({ A, rng }) => {
   const objet = rng.pick(LONGS), n = rng.int(3, 11), d = rng.chance(A < 0.2 ? 0.4 : 0.8) ? rng.int(1, CARREAUX - n) : 0, nom = CHOSES[objet][0];
   return { id: `${objet}${n}:de${d}`, ui: 'geste', prompt: `Tire le ruban : aussi long que ${nom}.`, answer: n,
-    hint: `Compte les carreaux sous ${nom}. Il en faut autant pour le ruban.`, explain: `${majuscule(nom)} et le ruban sont aussi longs : ${n} carreaux.`,
+    hint: `Compte les carreaux sous ${nom}. Il en faut autant pour le ruban.`, explain: `${majuscule(nom)} et le ruban ont la même longueur : ${n} carreaux.`,
     data: { forme: 'copie', objet, modele: { de: d, n }, max: CARREAUX } };
 };
 const etire = (u, decale) => ({ rng }) => {
@@ -292,8 +303,8 @@ const verser = notion => ({ rng }) => {
 /* ================= PESER : équilibrer la balance ================= */
 /* la plus petite collection de masses qui fait n (prises dans l'ordre décroissant, 5 - 2 - 1 : prendre toujours la plus grosse) */
 export const minimale = (n, prises) => prises.flatMap(p => { const k = Math.floor(n / p); n -= k * p; return Array(k).fill(p); });
-/* « 2 fois 1 kilogramme, 200 grammes et 50 grammes » */
-const direMasses = m => frList([...new Set(m)].map(g => { const n = m.filter(x => x === g).length; return (n > 1 ? n + ' fois ' : '') + dit(g >= 1000 ? [g / 1000, 'kg'] : [g, 'g']); }));
+/* « 2 fois 1 kilogramme, puis 50 grammes » : avec « et », on lirait 2 fois 1 kg 50 g */
+const direMasses = m => [...new Set(m)].map(g => { const n = m.filter(x => x === g).length; return (n > 1 ? n + ' fois ' : '') + dit(g >= 1000 ? [g / 1000, 'kg'] : [g, 'g']); }).join(', ').replace(/, ([^,]*)$/, ', puis $1');
 const KG = [5000, 2000, 1000], G = [500, 200, 100, 50], KGG = [1000, 500, 200, 100, 50];
 /* tirage → [masse en g, prises, écriture] */
 const PESEES = {
@@ -307,11 +318,13 @@ const PESEES = {
 const peser = notion => ({ A, rng }) => {
   let n, prises, forme;
   do [n, prises, forme] = PESEES[notion](rng, A); while (minimale(n, prises).length < 2 || minimale(n, prises).length > 7);
-  const objet = rng.pick(LOURDS), nom = CHOSES[objet][0], m = forme(n), min = minimale(n, prises), kg = notion === 'kg';
+  const objet = lourd(rng, n), nom = CHOSES[objet][0], m = forme(n), min = minimale(n, prises), kg = notion === 'kg', e = Math.floor(n / 1000), pas = n % 100 ? 100 : 10;
   return { id: `${objet}${n}:${notion.replace(/\./g, '')}`, ui: 'geste', prompt: 'Équilibre la balance.', say: `${majuscule(nom)} pèse ${dit(...m)}. Équilibre la balance.`, answer: n,
     hint: notion === 'virgule1' ? `Un dixième de kilogramme, c’est 100 grammes.` : notion === 'virgule2' ? `Un centième de kilogramme, c’est 10 grammes.`
       : notion === 'mille' ? `${relation('kg', 'g')}. Pose d’abord les kilogrammes.` : 'Pose d’abord une grosse masse, sans dépasser. Puis complète.',
-    explain: kg ? `${plus(min.map(x => x / 1000))}, cela fait ${dit(...m)}.` : `${majuscule(direMasses(min))} : cela fait ${dit(...m)}.`,
+    explain: kg ? `${plus(min.map(x => x / 1000))}, cela fait ${dit(...m)}.`
+      : /^virgule/.test(notion) && n % 1000 ? `${dit(...m)}, c’est ${e ? dit([e, 'kg']) + ' et ' : ''}${rang(n % 1000 * pas / 1000, pas)}, donc ${dit([n, 'g'])} : ${plus(min)}.`
+      : `${majuscule(direMasses(min))} : cela fait ${dit(...m)}.`,
     data: { objet, n, texte: ecrit(...m), prises } };
 };
 
@@ -337,13 +350,15 @@ const taille = ({ rng }) => {
     hint: 'Un doigt est large de 1 centimètre. Un très grand pas mesure 1 mètre.', data: { dessin } };
 };
 const REPERES = {
-  km: '1 centimètre : un doigt. 1 mètre : un grand pas. 1 kilomètre : un quart d’heure à pied.',
+  km: '1 centimètre : la largeur d’un doigt. 1 mètre : un grand pas. 1 kilomètre : un quart d’heure à pied.',
   g: '1 gramme : un trombone. 1 kilogramme : une brique de lait.',
   mm: '10 millimètres, c’est 1 centimètre : la largeur d’un doigt. 1 mètre : un grand pas.',
   litre: '1 centilitre : deux petites cuillères. 1 litre : une carafe d’eau.',
   tonne: '1 gramme : un trombone. 1 kilogramme : une brique de lait. 1 tonne : une petite voiture.',
-  mL: '1 millilitre : 20 gouttes. 1 litre : une carafe d’eau. 1 hectolitre : 100 litres.',
-  mg: '1 gramme : un trombone. Il faut 1 000 milligrammes pour faire 1 gramme.',
+  goutte: '1 millilitre : 20 gouttes. 1 centilitre : deux petites cuillères. 1 litre : une carafe d’eau.',
+  mL: '1 litre, c’est une carafe d’eau. C’est aussi 100 centilitres, ou 1\u202f000 millilitres.',
+  hL: '1 centilitre : deux petites cuillères. 1 litre : une carafe d’eau. 1 hectolitre : 100 litres.',
+  mg: '1 gramme : un trombone, ou 1\u202f000 milligrammes. 1 kilogramme : une brique de lait.',
   aire: '1 centimètre carré : un ongle. 1 décimètre carré : une main. 1 mètre carré : une petite table.'
 };
 /* notion → [dessin, début de phrase, nombre, unité, autres unités, repère, fin de l'explication] ; une seule unité est raisonnable */
@@ -382,9 +397,9 @@ const PHRASES = {
     ['@horse', 'Un cheval pèse environ', 500, 'kg', 'g t', 'tonne', 'c’est la moitié d’une tonne'],
     ['pomme', 'Une pomme pèse environ', 150, 'g', 'kg t', 'tonne', 'c’est bien moins qu’un kilogramme']],
   'unites.cm1': [
-    ['cuillere', 'Une petite cuillère contient environ', 5, 'mL', 'cL L', 'mL', 'environ 100 gouttes'],
+    ['cuillere', 'Une petite cuillère contient environ', 5, 'mL', 'cL L', 'goutte', 'environ 100 gouttes'],
     ['verre', 'Un verre contient environ', 200, 'mL', 'cL L', 'mL', 'il en faut 5 pour faire un litre'],
-    ['baignoire', 'Une baignoire contient environ', 2, 'hL', 'cL L', 'mL', 'c’est 200 litres'],
+    ['baignoire', 'Une baignoire contient environ', 2, 'hL', 'cL L', 'hL', 'c’est 200 litres'],
     ['fourmi', 'Une fourmi pèse environ', 3, 'mg', 'g kg', 'mg', 'il en faut plus de 300 pour faire un gramme'],
     ['oeuf', 'Un œuf pèse environ', 60, 'g', 'mg kg', 'mg', 'il est léger dans la main']],
   'aire.conv': [
@@ -451,11 +466,11 @@ const convertir = notion => ({ A, rng }) => {
       const pas = forme === 'centiemes' || (forme === 'virgule' && k >= 100 && rng.chance(0.4)) ? 100 : 10;
       let c;
       do c = rng.int(1, pas - 1); while (pas === 100 && c % 10 === 0);
-      const x = (a * pas + c) / pas, y = (a * pas + c) * k / pas, part = pas === 100 ? 'centième' : 'dixième', r = c * k / pas;
-      if (forme !== 'virgule') return Q(String(x).replace('.', 'v'), `${ecrit([x, u])} =`, v, `${dit([x, u])}, c’est combien ${de(v)} ?`, y, `${rel}. Un ${part} de ${un}, c’est ${dit([k / pas, v])}.`,
-        a ? `${dit([a, u])}, c’est ${dit([a * k, v])}. ${c} ${part}${c > 1 ? 's' : ''} de ${un}, c’est ${dit([r, v])}. En tout : ${fmtNum(y)}.` : `${c} ${part}${c > 1 ? 's' : ''} de ${un}, c’est ${c} fois ${dit([k / pas, v])} : ${dit([y, v])}.`);
+      const x = (a * pas + c) / pas, y = (a * pas + c) * k / pas, r = c * k / pas, dixieme = `un ${pas === 100 ? 'centième' : 'dixième'} de ${un}, c’est ${dit([k / pas, v])}`;
+      if (forme !== 'virgule') return Q(String(x).replace('.', 'v'), `${ecrit([x, u])} =`, v, `${dit([x, u])}, c’est combien ${de(v)} ?`, y, `${rel}. ${majuscule(dixieme)}.`,
+        a ? `${dit([a, u])}, c’est ${dit([a * k, v])}, et ${rang(c, pas)}, c’est ${c > 1 && k > pas ? `${c} fois ${dit([k / pas, v])}, donc ` : ''}${dit([r, v])} : en tout, ${dit([y, v])}.` : `${rang(c, pas)} de ${un}, c’est ${c} fois ${dit([k / pas, v])} : ${dit([y, v])}.`);
       return Q(y, `${ecrit([y, v])} =`, u, `${dit([y, v])}, c’est combien ${de(u)} ?`, x, `${rel}. ${a ? `Cherche d’abord les ${noms(u)} entiers.` : 'Il y en a moins : commence par zéro virgule.'}`,
-        a ? `${dit([a * k, v])}, c’est ${dit([a, u])}. Il reste ${dit([r, v])}, donc ${c} ${part}${c > 1 ? 's' : ''} : ${dit([x, u])}.` : `${dit([y, v])}, c’est ${c} ${part}${c > 1 ? 's' : ''} de ${un} : ${dit([x, u])}.`, { decimal: true });
+        `${dit([x, u])} : ${a ? `${dit([a * k, v])}, c’est ${dit([a, u])}, et ` : ''}${dit([r, v])}, c’est ${rang(c, pas)}${c > 1 ? `, car ${dixieme}` : ` de ${un}`}.`, { decimal: true });
     }
     default: return Q(a, `${ecrit([a, u])} =`, v, `${dit([a, u])}, c’est combien ${de(v)} ?`, a * k, `${rel}.`, `${dit([a, u])}, c’est ${a} fois ${dit([k, v])} : ${dit([a * k, v])}.`);
   }
@@ -526,7 +541,7 @@ const coteManquant = ({ rng }) => {
 
 const aireCarreaux = ({ rng }) => {
   const plan = enclave(rng, rng.int(3, 7), rng.int(2, 4)), r = pleins(plan), n = somme(r), egal = r.every(x => x === r[0]);
-  return { id: idp(plan), ui: 'pave', prompt: 'Combien de carreaux a le potager ?', answer: n, hint: 'Compte rangée par rangée, puis ajoute. Compte bien l’intérieur, pas le bord.',
+  return { id: idp(plan), ui: 'pave', prompt: 'Combien de carreaux a le potager ?', answer: n, hint: 'Compte tous les carreaux, rangée par rangée, même ceux du bord. Puis ajoute.',
     explain: egal ? `${r.length} rangées de ${r[0]} carreaux : ${r.length} fois ${r[0]}, cela fait ${n} carreaux.` : `${plus(r)}, cela fait ${n} carreaux.`, data: { forme: 'carreaux', plan, unite: 'carreaux' } };
 };
 const MIROIR = { A: 'B', B: 'A', C: 'D', D: 'C' }, BASCULE = { A: 'D', D: 'A', B: 'C', C: 'B' };

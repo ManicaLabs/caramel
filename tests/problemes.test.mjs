@@ -74,7 +74,7 @@ test('réponses justes : le calcul refait étape par étape donne la réponse', 
     const ops = it.data.ops;
     assert.ok(ops.length >= 1 && ops.length === it.data.nsteps, it.key);
     for (const o of ops) {
-      const v = o.op === '+' ? o.a + o.b : o.op === '−' ? o.a - o.b : o.op === '×' ? o.a * o.b : Math.floor(o.a / o.b + 1e-9);
+      const v = o.op === '+' ? o.a + o.b : o.op === '−' ? o.a - o.b : o.op === '×' ? o.a * o.b : o.rest ? Math.floor(o.a / o.b + 1e-9) : o.a / o.b;
       assert.ok(Math.abs(Math.round(v * 100) - Math.round(o.r * 100)) < 1, it.key + ' : ' + JSON.stringify(o));
       if (o.op === '÷') {
         if (o.rest) assert.equal(o.a - o.r * o.b, o.rest, it.key);
@@ -82,7 +82,8 @@ test('réponses justes : le calcul refait étape par étape donne la réponse', 
       }
       assert.ok(o.r > 0);
     }
-    assert.ok(Math.abs(ops[ops.length - 1].r - it.answer) < 1e-9, it.key);
+    /* « au maximum » : la réponse est le plus petit des résultats ; sinon, celui de la dernière étape */
+    assert.ok(Math.abs((it.data.least ? Math.min(...ops.map(o => o.r)) : ops[ops.length - 1].r) - it.answer) < 1e-9, it.key);
     /* chaque opérande vient de l'énoncé, d'une étape d'avant, ou d'une constante connue (60 min, moitié, un de plus) */
     const known = new Set([...it.data.numbers, ...it.data.consts, ...ops.map(o => o.r), 60, 2, 1].map(x => Math.round(x * 100)));
     for (const o of ops) if (!o.time) for (const x of [o.a, o.b]) assert.ok(known.has(Math.round(x * 100)), it.key + ' : opérande ' + x);
@@ -157,6 +158,11 @@ for (const [sg, pl, g] of [['pomme', 'pommes', 'f'], ['carotte', 'carottes', 'f'
   ['selle', 'selles', 'f'], ['chapeau', 'chapeaux', 'm'], ['tenue', 'tenues', 'f'], ['brosse', 'brosses', 'f'],
   ['pile', 'piles', 'f'], ['gâteau', 'gâteaux', 'm'], ['fruit', 'fruits', 'm'], ['légume', 'légumes', 'm'], ['goûter', 'goûters', 'm'],
   ['chien', 'chiens', 'm'], ['chat', 'chats', 'm'], ['banc', 'bancs', 'm'], ['arbre', 'arbres', 'm'], ['degré', 'degrés', 'm'], ['ferme', 'fermes', 'f'],
+  ['planche', 'planches', 'f'], ['vis', 'vis', 'f'], ['clou', 'clous', 'm'], ['charnière', 'charnières', 'f'], ['équerre', 'équerres', 'f'],
+  ['perle', 'perles', 'f'], ['grelot', 'grelots', 'm'], ['pot', 'pots', 'm'], ['nichoir', 'nichoirs', 'm'], ['mangeoire', 'mangeoires', 'f'],
+  ['collier', 'colliers', 'm'], ['panier', 'paniers', 'm'], ['licol', 'licols', 'm'], ['corde', 'cordes', 'f'], ['casque', 'casques', 'm'],
+  ['bidon', 'bidons', 'm'], ['heure', 'heures', 'f'], ['jour', 'jours', 'm'], ['équipe', 'équipes', 'f'], ['course', 'courses', 'f'],
+  ['match', 'matchs', 'm'], ['ficelle', 'ficelles', 'f'], ['poire', 'poires', 'f'], ['prune', 'prunes', 'f'], ['part', 'parts', 'f'],
   ['râtelier', 'râteliers', 'm'], ['sachet', 'sachets', 'm'], ['kilo', 'kilos', 'm'], ['année', 'années', 'f'], ['centimètre', 'centimètres', 'm']]) {
   SG_ONLY.add(sg); PL_ONLY.add(pl); nounGender[sg] = g; nounGender[pl] = g;
 }
@@ -243,7 +249,9 @@ test('personnages : aucun prénom réel — animaux du ranch inventés, rôles, 
       /* tout mot à majuscule après le début de phrase est un nom connu, un jeton ou un mot d'interface */
       for (const m of t.matchAll(/[^.!?\s]\s+([A-ZÉ][a-zéèêëàâîïôûç]+)/gu)) {
         const w = m[1];
-        assert.ok(NAMES.includes(w) || ['Comprendre', 'Modéliser', 'Calculer', 'Répondre', 'Étape', 'Étapes', 'De', 'Il', 'Elle', 'Attention', 'Chaque', 'Puis', 'Après', 'Avant', 'Maintenant', 'Partage', 'Compte', 'Fais', 'Le', 'La', 'Les', 'Une', 'Un', 'On', 'Si', 'Deux', 'Au', 'Ce', 'Cette', 'En', 'Dans', 'Samedi', 'Dimanche', 'Lundi', 'Jeudi', 'Janvier', 'Pour', 'Aujourd', 'Saules', 'Moulin', 'Sans', 'Dans'].includes(w),
+        assert.ok(NAMES.includes(w) || ['Comprendre', 'Modéliser', 'Calculer', 'Répondre', 'Étape', 'Étapes', 'De', 'Il', 'Elle', 'Attention', 'Chaque', 'Puis', 'Après', 'Avant', 'Maintenant', 'Partage', 'Compte', 'Fais', 'Le', 'La', 'Les', 'Une', 'Un', 'On', 'Si', 'Deux', 'Au', 'Ce', 'Cette', 'En', 'Dans', 'Samedi', 'Dimanche', 'Lundi', 'Jeudi', 'Janvier', 'Pour', 'Aujourd', 'Saules', 'Moulin', 'Sans', 'Dans',
+          /* calculs étiquetés (« Planches : 32 ÷ 5 = 6 ») */
+          'Parts', 'Planches', 'Vis', 'Clous', 'Charnières', 'Équerres', 'Perles', 'Grelots', 'Rubans', 'Pommes', 'Carottes', 'Pots'].includes(w),
           'nom inconnu « ' + w + ' » : ' + t);
       }
     }
@@ -355,6 +363,38 @@ test('calendrier : notions datées, familles, CALENDAR au format de js/content/c
   for (let i = 0; i < 100; i++) assert.equal(gen(2.5, makeRng('lk-' + i), { locked }).notion, 'ma.problemes:pt');
   const all = new Set(Object.keys(NOTIONS));
   assert.ok(gen(2.5, makeRng('lk-all'), { locked: all }).key);
+});
+
+test('cours moyen : chaque objectif officiel du CM2 sort, et les vieux problèmes du CE ne prennent plus toute la place', () => {
+  /* programme du cycle 3 (BO d'avril 2025) : plusieurs étapes, comparaison multiplicative, dénombrement, optimisation, algèbre, proportionnalité en deux pas */
+  const attendus = { CM1: [3.5, ['foistout', 'trajet', 'rangement', 'refdeux']],
+    CM2: [4.7, ['rendu3', 'depart', 'propor3', 'fracreste', 'heures', 'foispart', 'unprix', 'partdec', 'cloture', 'ecartlots', 'rencontres', 'troisparts', 'maxi', 'moulin', 'morceaux', 'motifs']] };
+  for (const [classe, [A, kinds]] of Object.entries(attendus)) {
+    const rng = makeRng('cm-' + classe), vus = {}, n = 2500;
+    let niveau = 0, une = 0;
+    for (let i = 0; i < n; i++) { const it = gen(A, rng); vus[it.kind] = (vus[it.kind] || 0) + 1; niveau += it.A; une += it.data.ops.length === 1 ? 1 : 0; }
+    for (const k of kinds) assert.ok(vus[k] >= n * 0.01, `${classe} : « ${k} » trop rare (${vus[k] || 0} sur ${n})`);
+    assert.ok(A - niveau / n < 1, `${classe} : niveau moyen ${(niveau / n).toFixed(2)} pour ${A}`);
+    if (classe === 'CM2') assert.ok(une < n * 0.2, `${classe} : ${une} problèmes en une seule étape sur ${n}`);
+  }
+});
+
+test('diviseur : 10 au plus, comme au programme (sauf les 60 minutes d’une heure)', () => {
+  /* BO d'avril 2025 : division posée par un nombre à un chiffre au CM2 ; deux chiffres en 6e */
+  for (const it of ITEMS) for (const o of it.data.ops) if (o.op === '÷') assert.ok(o.b <= 10 || o.b === 60, `${it.key} : ÷ ${o.b}`);
+});
+
+test('choix du CP et du CE1 : peu de suites de nombres, la réponse ne se devine pas à sa place', () => {
+  for (const [nom, lo] of [['CP', 0], ['CE1', 1]]) {
+    const rang = [0, 0, 0, 0, 0, 0], n = 1500; let suite = 0;
+    for (let i = 0; i < n; i++) {
+      const it = gen(lo + i / n, makeRng('suite-' + nom + i)), v = it.data.choices.map(c => c.value);
+      rang[v.indexOf(it.answer)]++;
+      if (v.some((x, j) => j < 3 && [1, 2, 3].every(k => v[j + k] === x + k))) suite++;
+    }
+    assert.ok(suite < n * 0.08, `${nom} : ${suite} suites de quatre nombres sur ${n}`);
+    assert.ok(Math.max(...rang) < n * 0.4, `${nom} : rang de la réponse ${rang}`);
+  }
 });
 
 test('variété : au moins 200 énoncés différents par palier ; avoid respecté', () => {

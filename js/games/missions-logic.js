@@ -27,7 +27,7 @@ const same = (a, b) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - 
 
 /* ---------- énoncé ---------- */
 /* nombre écrit à la française, suivi éventuellement de son unité collée (« 12 € », « 14 h 05 », « 163 cm ») */
-const NUM_RE = /(\d+(?:\u202F\d{3})*(?:,\d+)?(?:\u00A0h\u00A0\d{2})?(?:\u00A0(?:€|kg|cm|h))?)/gu;
+const NUM_RE = /(\d+(?:\u202F\d{3})*(?:,\d+)?(?:\u00A0h\u00A0\d{2})?(?:\u00A0(?:€|m²|(?:k[gm]|cm|m|h)(?!\p{L})))?)/gu;
 /* une phrase → morceaux { k: 'txt' | 'num', t } (les nombres sont mis en valeur à l'écran) */
 export function chunks(text) {
   const s = String(text || '');
@@ -68,7 +68,7 @@ export function answerInfo(item) {
   const value = Number(item && item.answer);
   const decimals = item && item.data && item.data.decimals ? 2 : 0;
   const decimal = decimals > 0 || !Number.isInteger(value);
-  const text = decimal ? fmtNum(value, 2) : fmtNum(value);
+  const text = decimal && String(item.unit) === '€' ? fmtNum(value, 2) : fmtNum(value);          /* « 4,80 € », mais « 4,8 km » */
   const raw = text.replace(/[\s\u00A0\u202F]/g, '');
   return { value, decimal, decimals: decimal ? 2 : 0, text, raw, unit: String(item && item.unit || ''), maxLen: Math.max(MAX_LEN, raw.length + 1) };
 }
@@ -93,7 +93,7 @@ export function checkChoice(value, item) {
 /* « Bien ! 18, c’est le nombre de poules après l’arrivée. Et maintenant ? » */
 export function stepMessage(item, step) {
   if (!step) return '';
-  const n = item && item.data && item.data.decimals ? fmtNum(Number(step.v), 2) : fmtNum(Number(step.v));
+  const v = Number(step.v), n = String(item.unit) === '€' && !Number.isInteger(v) ? fmtNum(v, 2) : fmtNum(v);
   return 'Bien ! ' + n + ', ' + step.txt + '. Et maintenant ?';
 }
 /* ligne d'aide au repos, au-dessus de la réponse */
@@ -151,6 +151,12 @@ export function solvedSchema(schema, item) {
 export const SCHEMA_FONT = 16;
 const CH = 0.56;                                /* largeur moyenne d'un caractère (Fredoka) en fraction du corps */
 const textW = (t, fs = SCHEMA_FONT) => String(t || '').length * fs * CH;
+/* un texte trop long pour sa place rapetisse un peu (10 px au moins) ; il n'est coupé qu'ensuite */
+export function fitText(t, w, fs) {
+  t = String(t || '');
+  const size = Math.max(10, Math.min(fs, Math.floor(w / (Math.max(1, t.length) * CH) * 2) / 2)), max = Math.max(2, Math.floor(w / (size * CH) + 1e-6));
+  return { t: t.length > max ? t.slice(0, max - 1) + '…' : t, size, cut: t.length > max };
+}
 export function schemaLayout(schema, W, { font = SCHEMA_FONT } = {}) {
   W = Math.max(200, Math.round(+W || 0));
   const items = [];
@@ -179,22 +185,35 @@ export function schemaLayout(schema, W, { font = SCHEMA_FONT } = {}) {
       y += braceH;
     }
     /* largeurs : proportionnelles, avec un minimum lisible ; une barre trop longue est resserrée */
-    let ws = r.segs.map(g => (g.dots ? dotW : Math.max(minSeg, Math.max(textW(g.t, font) + 10, g.v * scale))));
-    const tot = ws.reduce((a, b) => a + b, 0);
-    if (tot > bw) ws = ws.map(w => w * bw / tot);
+    let segs = r.segs, ws = segs.map(g => (g.dots ? dotW : Math.max(minSeg, Math.max(textW(g.t, font) + 10, g.v * scale))));
+    const sum = l => l.reduce((a, b) => a + b, 0), tot = sum(ws);
+    if (tot > bw) {
+      /* on resserre d'abord la place vide, puis on retire le « € » des cases (il reste sur le total) : un prix ne doit pas finir en « 7… » */
+      const need = l => l.map(g => (g.dots ? dotW : g.t ? textW(g.t, font) + 10 : 14));
+      if (sum(need(segs)) > bw) segs = segs.map(g => ({ ...g, t: g.t && g.t.replace(/\u00A0€$/, '') }));
+      const min = need(segs), n = sum(min);
+      ws = n < bw ? ws.map((w, k) => min[k] + (w - min[k]) * (bw - n) / (tot - n)) : min.map(w => w * bw / n);
+    }
+    /* parts égales trop étroites pour leur nombre : il s'écrit une seule fois, sous la première */
+    const thin = segs.findIndex((g, k) => g.t && !g.dots && fitText(g.t, Math.round(ws[k]) - 6, font).cut);
+    if (thin >= 0) { const t = segs[thin].t; segs = segs.map((g, k) => (g.t === t ? { ...g, t: '', sub: k === thin ? g.sub || t : '' } : g)); }
     let x = x0;
-    r.segs.forEach((g, k) => {
+    segs.forEach((g, k) => {
       items.push({ type: 'seg', x: Math.round(x), y, w: Math.round(ws[k]), h: barH, t: g.t, q: !!g.q, found: !!g.found,
         tone: g.tone || 'a', same: !!g.same, diff: !!g.diff, dots: !!g.dots, soft: !!g.soft });
       /* légende sous la case : elle peut déborder un peu d'une case étroite (« par terre ») */
-      if (g.sub) items.push({ type: 'sub', x: Math.round(x + ws[k] / 2), y: y + barH + subH - 3, t: g.sub, w: Math.round(Math.max(ws[k], Math.min(80, ws[k] * 2))) });
+      if (g.sub) {
+        const half = Math.min(80, textW(g.sub, 11.5)) / 2 + 1;
+        items.push({ type: 'sub', x: Math.round(Math.max(half, Math.min(W - half, x + ws[k] / 2))), y: y + barH + subH - 3, t: g.sub, w: Math.round(Math.max(ws[k], Math.min(80, ws[k] * 2.4))) });
+      }
       x += ws[k];
     });
     const rowEnd = x;
     if (labels[i]) items.push({ type: 'label', x: pad, y: y + barH / 2, t: labels[i], w: labelW - 8, q: !!(r.n && r.n.q), found: !!(r.n && r.n.found) });
     if (r.total && !vb) items.push({ type: 'brace', x1: x0, x2: Math.round(rowEnd), y: y - 4, t: r.total.t, q: !!r.total.q, found: !!r.total.found, soft: !!r.total.soft });
     yRows.push([y, y + barH]);
-    y += barH + (r.segs.some(g => g.sub) ? subH : 0) + gap;
+    const sub = segs.some(g => g.sub);
+    y += barH + (sub ? subH : 0) + gap + (rows[i + 1] && rows[i + 1].total && !vb ? 6 : 0);   /* le nombre de l'accolade d'en dessous ne touche ni la légende, ni la barre */
   });
   if (vb) items.push({ type: 'vbrace', x: W - rightW + 4, y1: yRows[0][0], y2: yRows[yRows.length - 1][1], t: vb.t, q: !!vb.q, found: !!vb.found });
   return { w: W, h: Math.round(y - gap + pad), items };
@@ -203,8 +222,9 @@ function gridLayout(g, W, font) {
   const items = [];
   const n = Math.min(g.n, 6), m = Math.min(g.m, 6);
   const head = Math.round(font * 1.4);
-  const cell = Math.max(18, Math.min(34, Math.floor((W - 90) / m)));
-  const x0 = Math.round((W - m * cell) / 2), y0 = head + 6;
+  const side = Math.ceil(textW(fmtNum(g.n) + ' ' + g.rows, font * 0.85)) + 14;
+  const cell = Math.max(18, Math.min(34, Math.floor((W - side - 6) / m)));
+  const x0 = Math.max(side, Math.round((W - m * cell) / 2)), y0 = head + 6;
   for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) items.push({ type: 'cell', x: x0 + j * cell, y: y0 + i * cell, w: cell - 4, h: cell - 4 });
   items.push({ type: 'label', x: x0, y: head / 2 + 2, t: fmtNum(g.m) + ' ' + g.cols, w: W - x0 - 4, top: true });
   items.push({ type: 'label', x: 4, y: y0 + (n * cell) / 2, t: fmtNum(g.n) + ' ' + g.rows, w: x0 - 10, vertical: true });

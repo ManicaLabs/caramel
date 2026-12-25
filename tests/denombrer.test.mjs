@@ -112,6 +112,7 @@ test('comparer : la bonne réponse recalculée ; souvent, le plus grand nombre a
     assert.deepEqual(it.choices.map(c => c.value).sort(), [a.nom, b.nom, 'autant'].sort());
     assert.ok(dessins(a) < 20 && dessins(b) < 20, it.key);
     assert.ok(it.prompt.includes(' le ' + sens + ' '));
+    if (/^Compare/.test(it.hint)) assert.match(it.hint, /^Compare d’abord les .+\. Si c’est pareil, compare les .+ seule?s\.$/);
     if (x === y) autant++;
     else if (a.dizaines || b.dizaines) { dizaines++; if ((x - y) * (dessins(a) - dessins(b)) < 0) pieges++; }
   }

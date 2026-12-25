@@ -3,7 +3,7 @@
    fluide ; la voix enregistrée choisit ses clips « une » avec la même liste FEM_WORDS. Prénoms fictifs uniquement. */
 import { test, assert } from './_t.mjs';
 import { readFileSync } from 'node:fs';
-import { agree, bigNumbers, fluidText, speakable, FEM_WORDS, MASC_VOWEL } from '../js/content/voice-lines.js';
+import { agree, bienLu, bigNumbers, fluidText, speakable, synthText, FEM_WORDS, LINES, MASC_VOWEL } from '../js/content/voice-lines.js';
 import { frTypo } from '../js/core/util.js';
 import { makeRng } from '../js/core/rng.js';
 
@@ -37,6 +37,16 @@ test('« une pomme », « un‿œuf », « neuf‿ans » : accords et liaisons p
   assert.ok(!MASC_VOWEL.has('hibou') && !MASC_VOWEL.has('haricot') && !MASC_VOWEL.has('hamburger'), 'h aspiré : pas de liaison');
 });
 
+test('mots que Piper lit mal : réécrits pour la voix fluide et les clips, jamais pour la voix du téléphone', () => {
+  const cas = [['Au ranch, il a mal au dos.', 'Au ranche, il a mal au dau.'], ['Les quatre roues et les joues rouges', 'Les quatre roue et les joue rouges'], ['Ils jouent dehors.', 'Ils joue dehors.'],
+    ['Où sort-il ? Que contient-elle ? Répond-on ?', 'Où sor-t-il ? Que contien-t-elle ? Répon-t-on ?'], ['Vend-il ? Fait-elle ? A-t-il ?', 'Vend-il ? Fait-elle ? A-t-il ?'], ['Mets-y la main.', 'Met-zi la main.'],
+    ['la marche avec son fils', 'la marche avec son fisse'], ['les fils de laine, son petit-fils', 'les fils de laine, son petit-fisse'], ['Les rues, la roue, un dossier, des bottes', 'Les rues, la roue, un dossier, des bottes'],
+    ['Assieds-toi : le Viking arrive.', 'assié-toi : le vikinng arrive.']];
+  for (const [t, veut] of cas) { assert.equal(bienLu(t), veut); assert.ok(phone(t) === bigNumbers(agree(speakable(frTypo(t)))), t); }
+  assert.equal(fluidText('Il y a 1 000 poneys au ranch.'), 'Il y a mille poneys au ranche.');
+  for (const e of LINES) assert.doesNotMatch(synthText(e), /(?<![\p{L}-])(ranch|dos|bruns|viking)(?!\p{L})|\p{L}ou(es|ent)(?!\p{L})/iu, e.id);
+});
+
 test('branché : voix du téléphone (agree puis bigNumbers) et voix fluide (agree dans fluidText)', () => {
   assert.match(SRC('js/ui/voice.js'), /tts\.speakResult\(bigNumbers\(agree\(t\)\)(?:, opts)?\)/);
   assert.match(SRC('js/content/voice-lines.js'), /t = agree\(t\);/);
@@ -45,7 +55,7 @@ test('branché : voix du téléphone (agree puis bigNumbers) et voix fluide (agr
 /* mots relevés après un nombre dans les exercices (07/10/2026) qui ne sont ni féminins ni masculins à voyelle : noms
    masculins à consonne (rien à changer) et mots qui ne sont pas des noms. Un mot NOUVEAU fait échouer le test : le
    ranger dans FEM_WORDS, MASC_VOWEL ou ici. */
-const OTHER = new Set(('bonds doigt doigts remplis-tu et petits fois en pour litres kg est le piquets jusqu’à sachets monte à dixièmes devient sous écrit sur ' +
+const OTHER = new Set(('verres bonds doigt doigts remplis-tu et petits fois en pour litres kg est le piquets jusqu’à sachets monte à dixièmes devient sous écrit sur ' +
   'chiffres plus chevaux petit rubans sacs au centièmes poneys milliers moutons moins visiteurs aux h seaux cm de vaut gâteaux ' +
   'millier degrés bancs kilos ne chiens chats la fers dixième sont groupes autres font partagé vient paquets lapins puis millièmes apportés ' +
   'pas devant tours mardi mercredi tapis avec centième dans intervalles qui chiffre sachet blancs légumes goûters noirs piquet ' +
@@ -53,15 +63,15 @@ const OTHER = new Set(('bonds doigt doigts remplis-tu et petits fois en pour lit
   'carreaux centimètres m mètre mètres centimètre lits kilogrammes kilomètre km grammes g kilogramme gramme décimètre décimètres millimètres litre ' +
   'centilitres dm mm traits millilitres décamètre décamètres millimètre dl décilitres décilitre t centilitre ml l côtés cl milligrammes kilomètres ' +
   'millilitre hl hm mg dam petites ' +
-  'sommets clous losanges triangles carrés cubes trapèzes disques rayons rectangles pentagones quadrilatères leurs ses grands seulement ' +
-  'centime centimes prix ballons savons cahiers crayons croissants fromages pots lots fait y ' +
-  'janvier février mars avril mai juin juillet août septembre octobre novembre décembre jours jour depuis ce les mois min s siècles quarts trimestres').split(' '));
+  'sommets coins clous losanges triangles carrés cubes trapèzes disques rayons rectangles pentagones quadrilatères leurs ses grands seulement ' +
+  'centime centimes prix tournesols frères citrons cochons canards ballons savons cahiers crayons croissants fromages pots lots fait y nombres ' +
+  'repartent il grelots colliers morceaux casques matchs nichoirs licols rangs paniers bidons janvier février mars avril mai juin juillet août septembre octobre novembre décembre jours jour depuis ce les mois min s siècles quarts trimestres').split(' '));
 
 test('chaque nom qui suit un nombre dans les exercices est classé (féminin, masculin à voyelle, ou sans enjeu)', async () => {
   const files = { 'ma.ligne': 'maths/ligne.js', 'ma.faits': 'maths/faits.js', 'ma.procedures': 'maths/procedures.js',
     'ma.operations': 'maths/operations.js', 'ma.problemes': 'maths/problemes.js', 'fr.conjug': 'fr/conjug.js',
     'ma.nombres': 'maths/nombres.js', 'ma.denombrer': 'maths/denombrer.js', 'ma.repres': 'maths/repres.js',
-    'ma.temps': 'maths/temps.js', 'ma.mesures': 'maths/mesures.js', 'ma.geo': 'maths/geo.js', 'ma.monnaie': 'maths/monnaie.js' };
+    'ma.temps': 'maths/temps.js', 'ma.mesures': 'maths/mesures.js', 'ma.geo': 'maths/geo.js', 'ma.monnaie': 'maths/monnaie.js', 'ma.donnees': 'maths/donnees.js' };
   const seen = new Map();
   const add = (txt, ax) => {
     for (const m of String(txt).matchAll(/(?<![\p{L}\d,])\d+(?:[\s  ]\d{3})*[\s  ]+(?:de |d’)?(\p{L}[\p{L}’'-]*)/gu)) {

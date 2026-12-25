@@ -247,13 +247,16 @@ function pisteChiffres(n) {
     if (r % 10 === 0) return 'Il n’y a pas d’unité toute seule : garde sa place avec un zéro.';
     return 'Écris les centaines, les dizaines, puis les unités.';
   }
-  if (n >= 1e6) return 'Après les millions, il faut deux groupes de trois chiffres. Des zéros gardent les places vides.';
+  if (n >= 1e6) {
+    const vides = String(n).slice(-6).split('0').length - 1;
+    return `Après les millions, il faut deux groupes de trois chiffres.${vides > 1 ? ' Des zéros gardent les places vides.' : vides ? ' Un zéro garde la place vide.' : ''}`;
+  }
   if (s === 0) return 'Il n’y a rien après mille : il faut quand même trois zéros.';
-  if (s < 100) return 'Après mille, il faut toujours trois chiffres : un zéro garde la place des centaines.';
+  if (s < 100) return `Après mille, il faut toujours trois chiffres : ${s < 10 ? 'des zéros gardent les places vides' : 'un zéro garde la place des centaines'}.`;
   if (r === 0) return `Écris les milliers, puis ${spell(s)} : ce nombre a déjà ses trois chiffres.`;
   if (r < 10 || s % 10 === 0) return 'Après mille, il faut toujours trois chiffres : un zéro garde la place vide.';
   if (r >= 70) return 'Écris les milliers, puis trois chiffres. ' + morceaux(r);
-  return 'Écris les milliers, laisse un espace, puis écris trois chiffres.';
+  return 'Écris les milliers, puis trois chiffres : l’espace se met tout seul.';
 }
 /* « C’est 72 : 60 plus 12, c’est 7 dizaines et 2 unités. » */
 function pourquoiChiffres(n) {
@@ -265,9 +268,12 @@ function pourquoiChiffres(n) {
   return `C’est ${f} : ${n >= 70 && n < 100 && n !== 80 ? `${base} plus ${n - base}, c’est ` : ''}${dire(chiffres(n))}.`;
 }
 /* des chiffres vers le nom */
+const dixDe = n => nb(10, n > 100 ? 'centaine' : 'dizaine');
 function pisteMots(n) {
   const r = n % 100;
   if (n <= 20) return 'Compte dans ta tête jusqu’à ce nombre.';
+  if (n === 100 || n === 1000) return `Un 1 et ${n > 100 ? 'trois' : 'deux'} zéros : c’est ${dixDe(n)}. Quel mot veut dire ${dixDe(n)} ?`;
+  if (n < 1e6 && n % 1000 === 0) return 'Lis ce qui est avant l’espace, puis dis mille. Les trois zéros ne se disent pas.';
   if (n >= 1e4 && String(n).slice(1).includes('0')) return n < 1e6 ? 'Lis le nombre avant l’espace, puis dis mille. Lis ensuite la fin : un zéro ne se dit pas.'
     : 'Lis les millions, puis les milliers, puis la fin. Un groupe de trois zéros ne se dit pas.';
   if (n > 100 && String(n).slice(1).includes('0') && n % 1000) return 'Un zéro ne se dit pas : il garde une place. Lis les rangs un par un.';
@@ -278,12 +284,12 @@ function pisteMots(n) {
   if (n < 100) return n % 10 ? `Lis d’abord les dizaines : ${nb(Math.floor(n / 10), 'dizaine')}, c’est ${spell(n - n % 10)}.`
     : 'Compte de dix en dix jusqu’à ce nombre.';
   if (n < 1000) return 'Lis les centaines, les dizaines, puis les unités.';
-  if (n < 1e6) return 'Lis ce qui est avant l’espace. Dis mille, puis lis la suite.';
+  if (n < 1e6) return `${n < 2000 ? 'Avant l’espace, il y a 1 : dis mille, sans dire un' : 'Lis ce qui est avant l’espace, puis dis mille'}. Lis ensuite la fin.`;
   return 'Avant le premier espace, ce sont les millions. Avant le deuxième, ce sont les milliers.';
 }
 function pourquoiMots(n) {
   const base = n < 80 ? 60 : 80;
-  return `${fmtNum(n)} s’écrit ${spell(n)} : ${n > 60 && n < 100 && n !== 80 ? `${base} plus ${n - base}`
+  return `${fmtNum(n)} s’écrit ${spell(n)} : ${n === 100 || n === 1000 ? `c’est ${dixDe(n)}` : n > 60 && n < 100 && n !== 80 ? `${base} plus ${n - base}`
     : dire(n < 1000 ? chiffres(n).filter(c => c.n) : tranches(n))}.`;
 }
 
@@ -339,9 +345,10 @@ const decomp = palier => ({ A, rng }) => {
   const n = parts.reduce((s, p) => s + p.n * p.rang, 0);
   const forme = parts.length > 1 && parts.every(p => p.n < 10) && rng.chance(0.35) ? 'somme' : 'rangs';
   if (rng.chance(A < 0.2 ? 0.3 : 0.5)) parts = rng.shuffle(parts);
-  const vides = chiffres(n).filter(c => !c.n), groupes = parts.some(p => p.n > 9);
+  const vides = chiffres(n).filter(c => !c.n), groupes = parts.some(p => p.n > 9), petit = parts.reduce((a, b) => (b.rang < a.rang ? b : a));
   const hint = groupes ? (n < 1e6 ? 'Après les milliers, il faut toujours trois chiffres.' : 'Après les millions, il faut deux groupes de trois chiffres.')
-    : forme === 'somme' ? `Commence par ${fmtNum(Math.max(...parts.map(p => p.n * p.rang)))}, puis ajoute le reste : chaque chiffre a sa place.`
+    : forme === 'somme' ? (parts.length > 2 ? 'N’écris pas les nombres à la suite : commence par le plus grand et mets chaque chiffre à sa place.'
+      : `N’écris pas ${parts.map(p => fmtNum(p.n * p.rang)).join(', puis ')} à la suite : ${petit.n} est le chiffre des ${RANG.get(petit.rang)[1]}.`)
       : max <= 100 ? (range(parts) ? 'Écris' : 'Attention à l’ordre : écris') + ' d’abord les dizaines, puis les unités.'
         : vides.length ? (range(parts) ? '' : 'Remets les rangs dans l’ordre. ') + (vides.length > 1 ? 'Il manque des rangs : des zéros gardent leur place.'
           : `Il manque les ${RANG.get(vides[0].rang)[1]} : un zéro garde leur place.`)
@@ -392,13 +399,18 @@ const nombreDe = palier => ({ rng }) => {
   const rang = rng.pick(max <= 10000 ? [10, 100, 100] : max < 1e6 ? [10, 100, 1000] : [1000, 1e5]);
   let n;
   do { n = PALIERS[palier].tire(rng); } while (n < rang * 11 || n === max);
-  const bon = Math.floor(n / rang), reste = n % rang, pl = RANG.get(rang)[1];
+  const bon = Math.floor(n / rang), pl = RANG.get(rang)[1];
   let gros = rang * 10;                                         /* un rang que ce nombre possède : 600 600 n'a pas de dizaine de milliers */
   while (Math.floor(n / gros) % 10 === 0) gros *= 10;
   if (gros / rang === bon) gros = rang * 10;                    /* 1 008 : « 1 millier contient 100 dizaines » donnerait la réponse */
+  /* 4 710 : « 4 milliers, c'est 40 centaines. Il y en a encore 7 : cela fait 47 centaines en tout. » ; un grand nombre se lit par groupes :
+     304 456, « 304 milliers, c'est 3 040 centaines » */
+  const hauts = (n >= 1e4 && (rang < 1e3 || n >= 1e6) ? tranches(n) : chiffres(n)).filter(p => p.n && p.rang > rang);
+  const encore = hauts.reduce((r, p) => r - p.n * p.rang / rang, bon), tout = `cela fait ${dire([{ n: bon, rang }])} en tout.`;
   return { id: `${n}:t${rang}`, ui: 'pave', prompt: `Combien de ${pl} y a-t-il en tout ?`, say: `Dans ${fmtNum(n)}, combien de ${pl} y a-t-il en tout ?`,
     answer: bon, hint: `Un seul chiffre ne suffit pas : 1 ${RANG.get(gros)[0]} contient déjà ${fmtNum(gros / rang)} ${pl}.`,
-    explain: `Il y en a ${fmtNum(bon)} : dans ${fmtNum(n)}, il y a ${dire([{ n: bon, rang }])}${reste ? ` et ${nb(reste, 'unité')}` : ''}.`,
+    explain: [...hauts.map(p => `${dire([p])}, c’est ${dire([{ n: p.n * p.rang / rang, rang }])}.`),
+      encore ? `Il y en a encore ${fmtNum(encore)} : ${tout}` : hauts[1] ? capFirst(tout) : ''].join(' ').trim(),
     data: { n, texte: fmtNum(n), rang, question: 'nombre' } };
 };
 

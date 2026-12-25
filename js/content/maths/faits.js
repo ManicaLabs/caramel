@@ -58,7 +58,7 @@
    Un produit appartient à la première table où il s'apprend (7 × 8 : table de 7 ; à égalité, le plus grand facteur
    autre que 1 et 10 : 2 × 5 → table de 5). */
 
-import { fmtNum, frTypo } from '../../core/util.js';
+import { firstFit, fmtNum, frList, frTypo, HINT_MAX } from '../../core/util.js';
 
 export const axis = 'ma.faits';
 export const KINDS = ['add', 'c10', 'double', 'moitie', 'mul', 'facteur', 'div', 'p10'];
@@ -177,7 +177,7 @@ const countUp = (from, to) => { const out = []; for (let v = from + 1; v <= to; 
 function mulStrategy(x, y) {
   if (x === 0) return { t: 0, n: y };
   if (y > 10 && y !== 25 && x > 2) return { t: y, n: x };           /* 3 × 20, 4 × 15, 5 × 12 : décomposer */
-  if (y === 25) return { t: 25, n: x };
+  if (y === 25 && x > 1) return { t: 25, n: x };
   const order = [1, 10, 2, 5, 9, 4, 3, 8, 6, 7];
   for (const t of order) if (x === t || y === t) return { t, n: x === t ? y : x };
   return { t: y, n: x };
@@ -221,17 +221,26 @@ function mulExplain(a, b) {
       + (p === 56 ? ' Astuce : 5, 6, 7, 8 → 56 = 7 × 8.' : '');
     case 6: return `${eq} : ${n} × 5 = ${5 * n}, puis ${5 * n} + ${n} = ${f(p)}.`;
     case 7: return `${eq} : 7 × 5 = 35 et 7 × 2 = 14, puis 35 + 14 = 49.`;
-    case 25: return n === 1 ? `${eq} : une fois 25, c’est 25.` : `${eq} : ${countBy(25, p)}. ${n} fois 25, c’est ${f(p)}.`;
+    case 25: return `${eq} : ${countBy(25, p)}. ${n} fois 25, c’est ${f(p)}.`;
     case 20: case 30: case 60: return `${eq} : ${n} × ${t / 10} = ${n * t / 10}, et ${n * t / 10} dizaines font ${f(p)}.`;
     default: return `${eq} : ${n} × 10 = ${10 * n} et ${n} × ${t - 10} = ${n * (t - 10)}, puis ${10 * n} + ${n * (t - 10)} = ${f(p)}.`;
   }
 }
+/* au-delà des tables (50 en 2, 60 en 4, 60 en 5…) : [l'aide, le même chemin dans l'explication] */
+function partage(k, p, ans) {
+  if (k === 2) return [`Cherche la moitié de ${p}.`, `La moitié de ${p} est ${ans}, car ${ans} + ${ans} = ${p}.`];
+  if (k === 4) return [`Prends la moitié de ${p}, puis encore la moitié.`, `La moitié de ${p} est ${p / 2}, et la moitié de ${p / 2} est ${ans}.`];
+  const u = ans % 10 || 10, t = ans - u;
+  return [`Commence par ${k} × ${t} = ${k * t}. Combien reste-t-il pour aller jusqu’à ${p} ?`,
+    `${k} × ${t} = ${k * t}. Il reste ${k * u}, et ${k} × ${u} = ${k * u}. ${t} + ${u} = ${ans}.`];
+}
+const compteDe = (k, p, ans) => `Compte de ${k} en ${k} : ${countBy(k, p)}. Cela fait ${ans} nombres : ${ans} fois ${k}.`;
 /* facteur manquant : le facteur connu k, le produit p */
 function facteurHint(k, p, ans) {
   if (k === 1) return 'Multiplier par 1 ne change pas le nombre.';
   if (k === 10) return `Combien de dizaines y a-t-il dans ${f(p)} ?`;
   if (ans === 1) return `Combien de fois ${k} faut-il pour faire ${f(p)} ?`;
-  if (ans > 10) return `Partage ${f(p)} en ${k} parts égales : combien dans chaque part ?`;
+  if (ans > 10) return partage(k, p, ans)[0];
   if (k > 10) return `Compte de ${k} en ${k} jusqu’à ${f(p)}.`;
   return `Combien de fois ${k} pour faire ${f(p)} ? Récite la table de ${k} jusqu’à ${f(p)}.`;
 }
@@ -240,9 +249,9 @@ function facteurExplain(eqText, k, p, ans) {
   if (k === 1) return `${head} Multiplier par 1 ne change pas le nombre.`;
   if (k === 10) return `${head} ${f(p)}, c’est ${ans} ${ans > 1 ? 'dizaines' : 'dizaine'}.`;
   if (ans === 1) return `${head} Une fois ${k}, c’est ${k}.`;
-  if (ans > 10) return `${head} ${k} fois ${ans} : ${countBy(ans, p)}.`;
+  if (ans > 10) return `${head} ${partage(k, p, ans)[1]}`;
   const tip = p === 56 ? ' Astuce : 5, 6, 7, 8 → 56 = 7 × 8.' : '';
-  return `${head} Compte de ${k} en ${k} : ${countBy(k, p)}.${tip}`;
+  return `${head} ${compteDe(k, p, ans)}${tip}`;
 }
 /* additions */
 function addHintSum(a, b) {
@@ -275,6 +284,7 @@ function addHintHole(k, c) {
   if (m === 10 && k === 10) return '20, c’est 2 dizaines : il y en a déjà une dans 10.';
   if (m === 10) return `Regarde les unités de ${k} et de ${c} : ce sont les mêmes. Il manque donc des dizaines : combien ?`;
   if (k === 10) return `Dans ${c}, il y a une dizaine et combien d’unités ?`;
+  if (m === k) return `Cherche dans tes doubles : lequel fait ${c} ?`;
   if (c > 10) return `Pars de ${k} : va jusqu’à 10, puis de 10 jusqu’à ${c}.`;
   return `Pars de ${k} et compte jusqu’à ${c} : combien de pas fais-tu ?`;
 }
@@ -282,10 +292,11 @@ function addExplainHole(eqText, k, c, m) {
   const head = `${eqText}, donc le nombre qui manque est ${m}.`;
   const unites = n => `${n} ${n > 1 ? 'unités' : 'unité'}`;
   if (m === 0 || k === 0) return `${head} Ajouter 0 ne change rien.`;
-  if (c === 10) return head;
+  if (c === 10) return `${head} Lève ${k} ${k > 1 ? 'doigts' : 'doigt'}. ${m} ${m > 1 ? 'doigts restent baissés' : 'doigt reste baissé'}.`;
   if (m === 10 && k === 10) return `${head} 20, c’est 2 dizaines.`;
   if (m === 10) return `${head} ${c}, c’est une dizaine et ${unites(k)}.`;
   if (k === 10) return `${head} ${c}, c’est une dizaine et ${unites(m)}.`;
+  if (m === k) return `${head} Le double de ${k} est ${c}.`;
   if (c > 10) return `${head} De ${k} à 10 : ${10 - k}. De 10 à ${c} : ${c - 10}. Et ${10 - k} + ${c - 10} = ${m}.`;
   return `${head} Depuis ${k}, on compte ${countUp(k, c)} : ${m} pas.`;
 }
@@ -353,7 +364,6 @@ const rankWord = (d, r) => `${d} ${RANKS[r][d > 1 ? 1 : 0]}`;
 const numOf = (I, e) => (e >= 0 ? I * 10 ** e : I / 10 ** -e);
 const decimalsOf = (I, e) => Math.max(0, -e);
 const JW = ['', 'd’un rang', 'de deux rangs', 'de trois rangs'];
-const MULT_RANK = { 1: 'dizaines', 2: 'centaines', 3: 'milliers' };
 /* un rang que ce nombre possède vraiment : les unités, sinon son dernier chiffre non nul (71 500 : les centaines) ou, sous 1, son premier
    (0,04 : « les centièmes deviennent des dixièmes ») */
 const rangVu = (I, e) => { if (e > 0) return e; const s = String(I), top = e + s.length - 1; return top >= 0 && e <= 0 && s[top] !== '0' ? 0 : top; };
@@ -362,23 +372,13 @@ function p10Texts(I, e, j, op) {
   const x = numOf(I, e), m = 10 ** j;
   const res = op === '×' ? numOf(I, e + j) : numOf(I, e - j);
   const eq = `${f(x)} ${op} ${f(m)} = ${f(res)}`, vu = rangVu(I, e);
-  const hint = op === '×'
-    ? `× ${f(m)} : chaque chiffre glisse ${JW[j]} vers la gauche (les ${RANKS[vu][1]} deviennent des ${RANKS[vu + j][1]}).`
-    : `÷ ${f(m)} : chaque chiffre glisse ${JW[j]} vers la droite (les ${RANKS[vu][1]} deviennent des ${RANKS[vu - j][1]}).`;
-  let explain;
-  if (op === '×' && e >= 0) explain = `${eq} : ${f(x)} ${x > 1 ? 'unités deviennent' : 'unité devient'} ${f(x)} ${x > 1 ? MULT_RANK[j] : MULT_RANK[j].slice(0, -1)}.`;
-  else if (op === '÷' && e - j >= 0) explain = `${eq} : ${f(x)}, c’est ${f(res)} ${res > 1 ? MULT_RANK[j] : MULT_RANK[j].slice(0, -1)}.`;
-  else {
-    /* chiffre par chiffre : « 3 unités deviennent 3 centaines et 5 dixièmes deviennent 5 dizaines » */
-    const digits = String(I).split('').map(Number), top = e + digits.length - 1;
-    const parts = [];
-    digits.forEach((d, i) => {
-      if (!d) return;
-      const r = top - i, r2 = op === '×' ? r + j : r - j;
-      parts.push(`${rankWord(d, r)} ${d > 1 ? 'deviennent' : 'devient'} ${rankWord(d, r2)}`);
-    });
-    explain = `${eq} : ${parts.length > 1 ? parts.slice(0, -1).join(', ') + ' et ' + parts[parts.length - 1] : parts[0]}.`;
-  }
+  const glisse = `${op} ${f(m)} : chaque chiffre glisse ${JW[j]} vers la ${op === '×' ? 'gauche' : 'droite'}`;
+  const hint = firstFit(HINT_MAX, `${glisse} (les ${RANKS[vu][1]} deviennent des ${RANKS[op === '×' ? vu + j : vu - j][1]}).`, `${glisse}.`);
+  /* entiers : d'un bloc, au rang cité par l'aide (« 2 dizaines deviennent 2 centaines », « 42 unités deviennent 42 dizaines ») ;
+     avec une virgule, chiffre par chiffre : « 3 unités deviennent 3 centaines et 5 dixièmes deviennent 5 dizaines » */
+  const digits = String(I).split('').map(Number), top = e + digits.length - 1;
+  const parts = Math.min(e, op === '×' ? e + j : e - j) >= 0 ? [[I, e]] : digits.map((d, i) => [d, top - i]).filter(([d]) => d);
+  const explain = `${eq} : ${frList(parts.map(([d, r]) => `${rankWord(d, r)} ${d > 1 ? 'deviennent' : 'devient'} ${rankWord(d, op === '×' ? r + j : r - j)}`))}.`;
   return { hint, explain, x, m, res };
 }
 /* tirage d'un calcul ×/÷ 10^j au niveau A (null si la combinaison sort du programme) */
@@ -494,9 +494,9 @@ function mulItem(x, y, form, A, rng) {
   if (form === 'div') {
     /* p ÷ b = a */
     const eqText = `${f(p)} ÷ ${b} = ${a}`;
+    const [aide, chemin] = b > 1 && a > 10 ? partage(b, p, a) : [`Diviser, c’est chercher le facteur qui manque : ${b} × ${HOLE} = ${f(p)}.`, b > 1 && a > 1 && a < 10 ? compteDe(b, p, a) : ''];
     return finish({ kind: 'div', key, A: Ai, op: '÷', a: p, b, c: a, hole: 'c', notions, prompt: eqPrompt(p, '÷', b, a, 'c'), answer: a,
-      hint: `Diviser, c’est chercher le facteur qui manque : ${b} × ${HOLE} = ${f(p)}.`,
-      explain: `${eqText}, car ${b} × ${a} = ${f(p)}.` + (b > 1 && b <= 10 && a > 1 && a < 10 ? ` Compte de ${b} en ${b} : ${countBy(b, p)}.` : '') });
+      hint: aide, explain: `${eqText}, car ${b} × ${a} = ${f(p)}. ${chemin}`.trim() });
   }
   const sub = rng.weighted(['b', 'a', 'left'], [0.5, 0.3, 0.2]);
   const hole = sub === 'a' ? 'a' : 'b', reversed = sub === 'left';

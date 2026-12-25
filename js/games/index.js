@@ -90,7 +90,11 @@ export const GAMES = [
     primary: 'ma.geo', minGrade: 0, tint: '#dbeafe', manche: { 10: 8, 15: 10, 20: 12 } },
   { id: 'epicerie', title: 'La Petite Épicerie', short: 'L’épicerie', icon: '🛒',
     blurb: 'Compte les pièces, paie le juste prix et rends la monnaie.', axes: ['ma.monnaie'],
-    primary: 'ma.monnaie', minGrade: 0, tint: '#dcfce7', manche: { 10: 8, 15: 10, 20: 12 } }
+    primary: 'ma.monnaie', minGrade: 0, tint: '#dcfce7', manche: { 10: 8, 15: 10, 20: 12 } },
+  /* v2.22 : organiser et lire des données, du premier diagramme du CP aux « 3 chances sur 8 » du CM2 */
+  { id: 'carnet', title: 'Le Carnet du ranch', short: 'Le carnet', icon: '📊',
+    blurb: 'Lis des tableaux, monte des barres et suis des courbes.', axes: ['ma.donnees'],
+    primary: 'ma.donnees', minGrade: 0, tint: '#e0e7ff', manche: { 10: 8, 15: 10, 20: 12 } }
 ];
 /* compétences travaillées par un jeu dans une classe, la principale d'abord ; sans classe : toutes */
 export function axesOf(g, classe) {
@@ -175,7 +179,8 @@ const LOADERS = {
   mesures: () => import('./mesures.js'),
   envolees: () => import('./envolees.js'),
   cerfs: () => import('./cerfs.js'),
-  epicerie: () => import('./epicerie.js')
+  epicerie: () => import('./epicerie.js'),
+  carnet: () => import('./carnet.js')
 };
 /* charge le module du jeu → son export default { id, title, axes, css?, mount, unmount } */
 export async function loadGame(id) {

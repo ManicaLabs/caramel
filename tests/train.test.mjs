@@ -42,6 +42,8 @@ test('questions : contrat, réponse présente une seule fois, textes courts, dé
     assert.ok(it && it.axis === G.axis && it.kind === kind && it.key.startsWith(G.axis + ':' + kind + ':'), id);
     assert.ok(it.prompt.length <= 42 && it.hint.length <= 60 && it.explain.length <= 70, id + ' : trop long');
     assert.ok(it.leitner === false && it.A >= 0 && it.A <= 1.6, id);
+    assert.ok(!/…$/.test(it.hint), id + ' : une aide coupée ne se comprend pas sans la voix');
+    if (kind === 'lire') assert.equal(/syllabe/.test(it.hint), it.data.mot.syl.length > 1, id);
     for (const k of ['say', 'hintSay', 'explainSay', 'rightSay']) assert.ok(it[k].length, id + ' ' + k);
     if (it.ui === 'choix') {
       const v = it.choices.map(c => c.value);
@@ -58,6 +60,15 @@ test('questions : contrat, réponse présente une seule fois, textes courts, dé
   for (const G of GENS) assert.deepEqual(G.gen(0.7, makeRng('x')), G.gen(0.7, makeRng('x')));
 });
 
+test('jamais ensemble deux images que le même mot peut nommer : un nounours est aussi un ours', () => {
+  const PAIRES = ['ours nounours', 'ours panda', 'poule coq', 'vache taureau', 'salade chou', 'fleur rose', 'voiture taxi', 'poisson requin', 'montagne volcan', 'robe kimono', 'train wagon', ...'canard hibou perroquet poule coq poussin flamant pingouin'.split(' ').map(w => 'oiseau ' + w)].map(p => p.split(' '));
+  assert.ok(PAIRES.flat().every(w => MOT[w]));
+  for (const { it } of tirages(150)) {
+    const vus = new Set([it.data.mot && it.data.mot.w, ...(it.choices || []).map(c => c.value)]);
+    for (const [a, b] of PAIRES) assert.ok(!(vus.has(a) && vus.has(b)), it.key + ' : ' + a + ' et ' + b);
+  }
+});
+
 test('à l’oreille : une seule bonne réponse possible (début, fin, premier son, syllabe à situer)', () => {
   const first = m => sonsDe(m.son[0])[0], lastSyl = m => m.son[m.son.length - 1], lastSon = m => sonsDe(lastSyl(m)).pop();
   for (const { kind, it } of tirages(150)) {
@@ -69,6 +80,9 @@ test('à l’oreille : une seule bonne réponse possible (début, fin, premier s
     if (kind === 'debut') assert.equal(bon.son[0], m.son[0], it.key);
     if (kind === 'fin') assert.equal(lastSyl(bon), lastSyl(m), it.key);
     if (kind === 'son') { assert.equal(first(bon), first(m), it.key); assert.notEqual(bon.son[0], m.son[0], it.key); }
+    /* l'explication nomme ce qu'on entend pareil */
+    const bout = /«\s*(.+?)\s*»/.exec(it.explain)[1];
+    for (const x of [m, bon]) assert.ok(kind === 'debut' ? [x.son[0], x.syl[0]].includes(bout.replace('oi', 'wa')) : bout === (kind === 'fin' ? lastSyl(x) : first(x)), it.explain);
     for (const x of faux) assert.ok(kind === 'fin' ? lastSon(x) !== lastSon(m) : first(x) !== first(m), it.key + ' : ' + x.w + ' irait aussi');
   }
 });

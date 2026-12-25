@@ -118,7 +118,11 @@ const ART = {
   /* une étiquette de prix, et les pièces qui font le compte */
   epicerie: ground(48, 40) + p('M9,24H87V32H9Z', '#fff') + p('M12,6H84L90,25C90,33 77,33 77,25C77,33 63,33 63,25C63,33 48,33 48,25C48,33 33,33 33,25C33,33 19,33 19,25C19,33 6,33 6,25Z', '#fff')
     + p('M12,6H24L19,25C19,33 6,33 6,25ZM36,6H48V25C48,33 33,33 33,25ZM60,6H72L77,25C77,33 63,33 63,25Z', RED, flat) + p('M12,6H84L90,25C90,33 77,33 77,25C77,33 63,33 63,25C63,33 48,33 48,25C48,33 33,33 33,25C33,33 19,33 19,25C19,33 6,33 6,25Z', 'none')
-    + p('M8,58H88V66H8Z', WOOD) + p('M14,38H42L49,47L42,56H14Z', PAPER) + c(42.4, 47, 1.7, NS_INK, flat) + t(26.4, 52, 14, '5\u00a0€') + c(63, 48.6, 9.4, GOLD) + t(63, 53.4, 13, '2') + c(79.6, 50.6, 7.4, WOOD_D) + t(79.6, 54.6, 11, '1')
+    + p('M8,58H88V66H8Z', WOOD) + p('M14,38H42L49,47L42,56H14Z', PAPER) + c(42.4, 47, 1.7, NS_INK, flat) + t(26.4, 52, 14, '5\u00a0€') + c(63, 48.6, 9.4, GOLD) + t(63, 53.4, 13, '2') + c(79.6, 50.6, 7.4, WOOD_D) + t(79.6, 54.6, 11, '1'),
+  /* un carnet à spirale : trois barres et la courbe qui passe au-dessus */
+  carnet: ground(48, 34) + p('M16,10H80V66H16Z', PAPER) + dark('M73,10H80V66H73Z') + l('M24,17V57H73', NS_INK, 2.4) + l('M25,47H71M25,37H71M25,27H71', LINES, 1.8)
+    + p('M29,57V42H38V57Z', RED) + p('M43,57V34H52V57Z', PEN) + p('M57,57V26H66V57Z', LEAF) + l('M33,35L47,28L61,20', NS_INK, 2) + c(33, 35, 2.6, GOLD) + c(47, 28, 2.6, GOLD) + c(61, 20, 2.6, GOLD)
+    + l('M24,5V13M34,5V13M44,5V13M54,5V13M64,5V13M73,5V13', NS_INK, 3)
 };
 
 /* id du jeu → dessin (chaîne SVG) */

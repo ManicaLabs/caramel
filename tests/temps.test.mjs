@@ -227,6 +227,30 @@ test('textes : longueurs, typographie, accords ; tout ce que la voix lit se dit 
   }
 });
 
+test('aides et explications suivent le tirage : l’heure qui change ou non, le calcul des minutes, les deux aiguilles', () => {
+  const heure = t => Math.floor(t / 60);
+  let calculs = 0;
+  for (const it of ITEMS) {
+    const d = it.data, [de, a] = d.forme === 'avancer' ? [d.depart, d.but] : d.forme === 'debut' ? [d.a, d.de] : [d.de, d.a];
+    if (d.forme === 'avancer' && !/heure/.test(it.prompt)) {
+      assert.equal(/l’heure change\./.test(it.hint), heure(de) !== heure(a), it.key + ' ' + it.hint);
+      assert.equal(/petit trait/.test(it.hint), d.pas === 1, it.key + ' ' + it.hint);
+    }
+    const c = / : (\d+) (plus|moins) (\d+), cela fait (\d+)/.exec(net(it.explain));
+    if (c) {
+      calculs++; assert.equal(+c[1] + (c[2] === 'plus' ? 1 : -1) * c[3], +c[4], it.explain); assert.equal(c[4] % 60, it.answer % 60, it.explain);
+      assert.equal(/l’heure ne change pas/.test(it.explain), heure(de) === heure(a), it.key + ' ' + it.explain);
+    }
+    if (it.kind === 'lire' && d.s == null && d.t % 60) {
+      assert.match(it.explain, /petite aiguille .*grande/, it.key);
+      if (/ 45$/.test(net(d.texte || bonne(it).label))) assert.ok(!/moins|manque/.test(it.hint + it.explain), '6 h 45 se lit sans « moins » : ' + it.explain);
+    }
+    if (d.forme === 'moment' && d.t === 180) assert.ok(!/matin/.test(it.hint), 'à 3 heures, on dort : ' + it.hint);
+    if (it.kind === 'unites' && it.ui === 'pave') assert.ok(!new RegExp(`(?<!\\p{L})${spell(it.answer)}(?!\\p{L})`, 'iu').test(it.hint), `l’indice donne la réponse : ${it.hint}`);
+  }
+  assert.ok(calculs > 40, `${calculs} calculs de minutes`);
+});
+
 test('variété : 12 questions sans redite, au moins 40 questions par demi-année', () => {
   for (let i = 0; i <= 11; i++) {
     const A = i / 2;

@@ -102,6 +102,9 @@ test('chiffre des / nombre de : réponses recalculées ; les deux questions ne s
       assert.equal(it.answer, Math.floor(n / rang), it.key);
       assert.match(it.prompt, /^Combien de .* en tout\u202F\?$/);
       assert.ok(it.A >= 2);
+      /* l'explication fait le compte : « 4 milliers, c'est 40 centaines. Il y en a encore 7 » */
+      const comptes = [...it.explain.matchAll(/(?:c’est|encore) ([\d\u202F]+)/g)].map(m => entier(m[1]));
+      assert.equal(comptes.reduce((a, b) => a + b, 0), it.answer, it.explain);
     }
     assert.ok(it.say.startsWith(`Dans ${texte}`));
   }
@@ -155,6 +158,24 @@ test('textes : longueurs, typographie, accords ; tout ce que la voix lit se dit'
     const chiffres = it.hint.match(/\d[\d\u202F]*/g) || [];
     if (it.ui === 'pave') assert.ok(!chiffres.map(entier).includes(it.answer), `l’indice donne la réponse : ${it.key} ${it.hint}`);
   }
+});
+
+test('aides : autant de zéros que la phrase en annonce, le bon rang, rien à lire après trois zéros', () => {
+  for (const it of ITEMS) {
+    const { n } = it.data, ctx = `${n} : ${it.hint}`;
+    if (/dictee|lettres/.test(it.kind) && n >= 1000) {
+      const fin = String(n).slice(n < 1e6 ? -3 : -6), vides = fin.split('0').length - 1;
+      if (/des zéros gardent/i.test(it.hint)) assert.ok(vides > 1, ctx);
+      if (/un zéro garde la place vide/i.test(it.hint)) assert.equal(vides, 1, ctx);
+      if (/un zéro garde la place des centaines/.test(it.hint)) assert.match(fin, /^0[1-9]/, ctx);
+      assert.ok(!/laisse un espace/.test(it.hint), ctx);          /* le pavé n'a pas de touche espace */
+    }
+    const rang = it.kind === 'decomp' && it.hint.match(/(\d) est le chiffre des (.+)\.$/);
+    if (rang) assert.equal(Math.floor(n / VALEUR[rang[2].replace('s', '')]) % 10, Number(rang[1]), ctx);
+    if (it.kind === 'mots' && n >= 1000 && n < 1e6) assert.ok(n % 1000 ? n > 2000 || !/avant l’espace, puis/.test(it.hint) : !/la fin|la suite/.test(it.hint), ctx);
+  }
+  const mille = Array.from({ length: 600 }, (_, s) => gen(1.5, makeRng('mille' + s), { kind: 'mots' })).find(it => it.data.n === 1000);
+  assert.match(mille.hint, /trois zéros\u202F: c’est 10\u00A0centaines/);
 });
 
 test('variété : 12 questions sans redite, au moins 40 questions par demi-année', () => {

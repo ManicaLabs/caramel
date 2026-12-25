@@ -172,8 +172,8 @@ export const libre = P => P.every(([x, y, l, h], i) => P.every(([X, Y, W, H], j)
 /* classe → un, tous ; oui : les formes qui en sont ; non : celles qui n'en sont pas, la confusion la plus fréquente d'abord */
 export const CLASSES = {
   disque: { un: 'le disque', tous: 'les disques', oui: ['disque'], non: ['hexareg', 'carre', 'triscal', 'rectangle'], indice: 'Le disque est rond : il n’a ni côté ni sommet.', car: 'il est rond, sans côté ni sommet', ils: 'ils sont ronds, sans côté' },
-  carre: { un: 'le carré', tous: 'les carrés', oui: ['carre'], non: ['rectangle', 'triequi', 'disque', 'triscal'], indice: 'Un carré a 4 côtés de la même longueur, même quand il est penché.', car: 'ses 4 côtés ont la même longueur', ils: 'leurs 4 côtés ont la même longueur' },
-  rectangle: { un: 'le rectangle', tous: 'les rectangles', oui: ['rectangle'], non: ['trapeze', 'triscal', 'disque', 'pentareg'], indice: 'Un rectangle a 2 grands côtés et 2 petits côtés.', car: 'il a 2 grands côtés et 2 petits', ils: 'ils ont 2 grands côtés et 2 petits' },
+  carre: { un: 'le carré', tous: 'les carrés', oui: ['carre'], non: ['rectangle', 'triequi', 'disque', 'triscal'], indice: 'Un carré a 4 côtés de la même longueur, même quand il est penché.', car: 'ses 4 côtés ont la même longueur, et ses 4 coins sont bien droits', ils: 'leurs 4 côtés ont la même longueur, et leurs 4 coins sont bien droits' },
+  rectangle: { un: 'le rectangle', tous: 'les rectangles', oui: ['rectangle'], non: ['trapeze', 'triscal', 'disque', 'pentareg'], indice: 'Un rectangle a 4 côtés et 4 coins bien droits, comme une feuille de cahier.', car: 'il a 4 coins bien droits, comme une feuille de cahier', ils: 'leurs 4 coins sont bien droits, comme ceux d’une feuille de cahier' },
   triangle: { un: 'le triangle', tous: 'les triangles', oui: ['triscal', 'trirect', 'triiso', 'triequi'], non: ['carre', 'rectangle', 'disque', 'losange', 'pentareg'], indice: 'Un triangle a 3 côtés, même quand il est penché ou très pointu.', car: 'il a 3 côtés', ils: 'ils ont 3 côtés' },
   /* mêmes figures, à côté de celles qui leur ressemblent : ce sont les angles droits qui tranchent (CE1) */
   carreD: { un: 'le carré', oui: ['carre'], non: ['losange', 'rectangle', 'cerfvolant', 'trirect'], indice: 'Un carré a 4 côtés égaux, et aussi 4 angles droits.', car: '4 côtés égaux et 4 angles droits' },
@@ -192,7 +192,8 @@ export const CLASSES = {
   losangeI: { un: 'le losange', tous: 'les losanges', oui: ['carre', 'losange'], non: ['rectangle', 'parallelogramme', 'cerfvolant', 'trapeze'], indice: 'Un losange a 4 côtés égaux. Vérifie chaque figure.', aussi: 'Un carré est aussi un losange : ses 4 côtés sont égaux.' }
 };
 export const NOMS = { carre: 'un carré', rectangle: 'un rectangle', losange: 'un losange', trirect: 'un triangle rectangle', triiso: 'un triangle isocèle', triequi: 'un triangle', triscal: 'un triangle' };
-const nomme = f => (NOMS[f] ? ` : c’est ${NOMS[f]}` : '');
+/* une autre phrase, pas « : c’est… » : 4 angles droits ne suffisent pas à faire un carré */
+const nomme = f => (NOMS[f] ? `. C’est ${NOMS[f]}` : '');
 /* par ce qu'elle a : la question, les formes qui l'ont, celles qui ne l'ont pas, l'indice, pourquoi */
 export const TRAITS = {
   droits4: ['la figure qui a 4 angles droits', ['carre', 'rectangle'], ['losange', 'parallelogramme', 'trapezeRect', 'trirect', 'hexareg'], 'Un angle droit, c’est comme le coin d’une feuille.', f => 'Elle a 4 angles droits' + nomme(f)],
@@ -200,42 +201,42 @@ export const TRAITS = {
   droits0: ['la figure qui n’a aucun angle droit', ['losange', 'parallelogramme', 'triequi', 'triscal'], ['carre', 'rectangle', 'trirect', 'trapezeRect'], 'Écarte les figures qui ont un coin comme celui d’une feuille.', () => 'Elle n’a aucun angle droit : les autres en ont'],
   egaux4: ['la figure qui a 4 côtés égaux', ['losange', 'carre'], ['parallelogramme', 'rectangle', 'cerfvolant', 'trapeze'], 'Compare les 4 côtés : ils ont tous la même longueur.', f => 'Ses 4 côtés sont égaux' + nomme(f)],
   egaux2: ['le triangle qui a exactement 2 côtés égaux', ['triiso'], ['triequi', 'trirecq', 'triscal'], 'Compare les 3 côtés : 2 sont égaux, le dernier est différent.', () => 'Il a exactement 2 côtés égaux : c’est un triangle isocèle'],
-  para1: ['la figure qui n’a que 2 côtés parallèles', ['trapeze', 'trapezeq', 'trapezeRect'], ['parallelogramme', 'quadri', 'rectangle', 'cerfvolant'], 'Des côtés parallèles gardent toujours le même écart.', () => 'Elle n’a que 2 côtés parallèles : c’est un trapèze'],
-  droits2: ['la figure qui a exactement 2 angles droits', ['trapezeRect'], ['rectangle', 'trirect', 'trapeze', 'parallelogramme'], 'Cherche les angles droits, et compte-les.', () => 'Elle a exactement 2 angles droits : c’est un trapèze rectangle']
+  para1: ['la figure qui n’a que 2 côtés parallèles', ['trapeze', 'trapezeq', 'trapezeRect'], ['parallelogramme', 'quadri', 'rectangle', 'cerfvolant'], 'Des côtés parallèles gardent toujours le même écart.', () => 'Elle a 4 côtés, et 2 seulement sont parallèles : c’est un trapèze'],
+  droits2: ['la figure qui a exactement 2 angles droits', ['trapezeRect'], ['rectangle', 'trirect', 'trapeze', 'parallelogramme'], 'Cherche les angles droits, et compte-les.', () => 'Elle a exactement 2 angles droits, et 2 de ses 4 côtés sont parallèles : c’est un trapèze rectangle']
 };
-/* [bonne réponse, autres choix, portrait, traits (pour le test), explication, dessin montré à la fin] ; un autre choix ne convient JAMAIS au
+/* [bonne réponse, autres choix, portrait, traits (pour le test), explication (pourquoi pas le voisin), dessin montré à la fin] ; un autre choix ne convient JAMAIS au
    portrait ; les pièges : la figure pour le solide (« carré » pour le cube), une seule des deux conditions lue, le voisin d'un côté */
 export const PORTRAITS = {
-  cotes: [['triangle', ['carré', 'rectangle', 'disque'], 'J’ai 3 côtés et 3 sommets.', { cotes: 3 }, 'C’est le triangle : 3 côtés et 3 sommets.', 'triscal'],
-    ['disque', ['carré', 'triangle', 'rectangle'], 'Je suis rond. Je n’ai ni côté ni sommet.', { cotes: 0 }, 'C’est le disque : il est tout rond.', 'disque'],
-    ['rectangle', ['carré', 'triangle', 'disque'], 'J’ai 4 côtés : 2 grands et 2 petits.', { cotes: 4, deux: 1 }, 'C’est le rectangle : 2 grands côtés et 2 petits.', 'rectangle'],
-    ['carré', ['cube', 'triangle', 'disque'], 'J’ai 4 côtés, tous de la même longueur.', { cotes: 4, egaux: 4 }, 'C’est le carré : ses 4 côtés ont la même longueur.', 'carre']],
-  faces: [['cube', ['carré', 'boule', 'cylindre'], 'J’ai 6 faces, toutes carrées.', { F: 6, carrees: 6 }, 'C’est le cube : ses 6 faces sont des carrés.', 'cube'],
-    ['pavé', ['cube', 'rectangle', 'cylindre'], 'J’ai 6 faces, mais elles ne sont pas toutes carrées.', { F: 6, pasCarrees: 1 }, 'C’est le pavé : ses 6 faces ne sont pas toutes carrées.', 'pave'],
-    ['boule', ['cylindre', 'cône', 'cube'], 'Je roule dans tous les sens.', { rond: 1 }, 'C’est la boule : elle est ronde de partout.', 'boule'],
-    ['cylindre', ['boule', 'cône', 'cube'], 'J’ai un disque en haut et un disque en bas.', { disques: 2 }, 'C’est le cylindre : il a 2 disques pareils.', 'cylindre'],
-    ['cône', ['cylindre', 'boule', 'cube'], 'J’ai une pointe et un seul disque.', { disques: 1 }, 'C’est le cône : une pointe et un seul disque.', 'cone']],
-  pyramide: [['pyramide', ['cône', 'cube', 'cylindre'], 'J’ai une pointe, et un carré en dessous.', { pointe: 1, carrees: 1 }, 'C’est la pyramide : un carré en dessous, et des triangles jusqu’à la pointe.', 'pyramide'],
-    ['cône', ['pyramide', 'cylindre', 'boule'], 'J’ai une pointe, et un disque en dessous.', { pointe: 1, disques: 1 }, 'C’est le cône : une pointe, et un disque en dessous.', 'cone'],
-    ['cylindre', ['cône', 'pyramide', 'pavé'], 'Je roule, et je tiens debout sur un disque. Je n’ai pas de pointe.', { disques: 2 }, 'C’est le cylindre : 2 disques pareils, et pas de pointe.', 'cylindre']],
-  trirect: [['triangle rectangle', ['rectangle', 'carré', 'disque'], 'J’ai 3 côtés et un angle droit.', { cotes: 3, droits: 1 }, 'C’est le triangle rectangle : un triangle qui a un angle droit.', 'trirect'],
+  cotes: [['triangle', ['carré', 'rectangle', 'disque'], 'J’ai 3 côtés et 3 sommets.', { cotes: 3 }, 'C’est le triangle : 3 côtés. Le carré et le rectangle en ont 4, et le disque n’en a pas.', 'triscal'],
+    ['disque', ['carré', 'triangle', 'rectangle'], 'Je suis rond. Je n’ai ni côté ni sommet.', { cotes: 0 }, 'C’est le disque : il est tout rond. Les trois autres ont des côtés et des sommets.', 'disque'],
+    ['rectangle', ['carré', 'triangle', 'disque'], 'J’ai 4 côtés : 2 grands et 2 petits.', { cotes: 4, deux: 1 }, 'C’est le rectangle. Le carré a aussi 4 côtés, mais ils ont tous la même longueur.', 'rectangle'],
+    ['carré', ['cube', 'triangle', 'disque'], 'J’ai 4 côtés, tous de la même longueur.', { cotes: 4, egaux: 4 }, 'C’est le carré. Le cube n’est pas plat : ce sont ses faces qui sont des carrés.', 'carre']],
+  faces: [['cube', ['carré', 'boule', 'cylindre'], 'J’ai 6 faces, toutes carrées.', { F: 6, carrees: 6 }, 'C’est le cube. Un carré est tout plat : il en faut 6 pour faire un cube.', 'cube'],
+    ['pavé', ['cube', 'rectangle', 'cylindre'], 'J’ai 6 faces, mais elles ne sont pas toutes carrées.', { F: 6, pasCarrees: 1 }, 'C’est le pavé. Le cube a aussi 6 faces, mais elles sont toutes carrées.', 'pave'],
+    ['boule', ['cylindre', 'cône', 'cube'], 'Je roule dans tous les sens.', { rond: 1 }, 'C’est la boule : elle est ronde de partout. Le cylindre et le cône ne roulent que couchés.', 'boule'],
+    ['cylindre', ['boule', 'cône', 'cube'], 'J’ai un disque en haut et un disque en bas.', { disques: 2 }, 'C’est le cylindre : il a 2 disques pareils. Le cône n’en a qu’un, et la boule n’en a pas.', 'cylindre'],
+    ['cône', ['cylindre', 'boule', 'cube'], 'J’ai une pointe et un seul disque.', { disques: 1 }, 'C’est le cône. Le cylindre a 2 disques, et il n’a pas de pointe.', 'cone']],
+  pyramide: [['pyramide', ['cône', 'cube', 'cylindre'], 'J’ai une pointe, et un carré en dessous.', { pointe: 1, carrees: 1 }, 'C’est la pyramide. Le cône a aussi une pointe, mais en dessous, c’est un disque.', 'pyramide'],
+    ['cône', ['pyramide', 'cylindre', 'boule'], 'J’ai une pointe, et un disque en dessous.', { pointe: 1, disques: 1 }, 'C’est le cône. La pyramide a aussi une pointe, mais sa base n’est pas un disque.', 'cone'],
+    ['cylindre', ['cône', 'pyramide', 'pavé'], 'Je roule, et je tiens debout sur un disque. Je n’ai pas de pointe.', { disques: 2 }, 'C’est le cylindre. Le cône aussi roule et tient debout sur un disque, mais il a une pointe.', 'cylindre']],
+  trirect: [['triangle rectangle', ['rectangle', 'carré', 'disque'], 'J’ai 3 côtés et un angle droit.', { cotes: 3, droits: 1 }, 'C’est le triangle rectangle. Le rectangle a aussi des angles droits, mais il a 4 côtés.', 'trirect'],
     ['rectangle', ['carré', 'triangle rectangle', 'disque'], 'J’ai 4 angles droits, mais mes 4 côtés ne sont pas tous égaux.', { cotes: 4, droits: 4, pasEgaux: 1 }, 'C’est le rectangle : avec 4 côtés égaux, ce serait un carré.', 'rectangle'],
-    ['carré', ['triangle rectangle', 'cube', 'triangle'], 'J’ai 4 angles droits et 4 côtés égaux.', { cotes: 4, droits: 4, egaux: 4 }, 'C’est le carré : 4 angles droits et 4 côtés égaux.', 'carre']],
-  aretes: [['cube', ['pyramide', 'cylindre', 'carré'], 'J’ai 8 sommets, et mes 12 arêtes sont égales.', { S: 8, A: 12, memes: 1 }, 'C’est le cube : 8 sommets, et 12 arêtes égales.', 'cube'],
-    ['pyramide', ['cube', 'pavé', 'cône'], 'J’ai 5 faces et 5 sommets.', { F: 5, S: 5 }, 'C’est la pyramide : 4 triangles et une base carrée.', 'pyramide'],
-    ['pavé', ['cube', 'pyramide', 'cylindre'], 'J’ai 12 arêtes, mais elles ne sont pas toutes égales.', { A: 12, S: 8, pasMemes: 1 }, 'C’est le pavé : ses 12 arêtes ne sont pas toutes égales.', 'pave']],
+    ['carré', ['triangle rectangle', 'cube', 'triangle'], 'J’ai 4 angles droits et 4 côtés égaux.', { cotes: 4, droits: 4, egaux: 4 }, 'C’est le carré. Le triangle rectangle n’a qu’un angle droit, et le cube n’est pas plat.', 'carre']],
+  aretes: [['cube', ['pyramide', 'cylindre', 'carré'], 'J’ai 8 sommets, et mes 12 arêtes sont égales.', { S: 8, A: 12, memes: 1 }, 'C’est le cube. Le carré a aussi des côtés égaux, mais il n’a que 4 sommets.', 'cube'],
+    ['pyramide', ['cube', 'pavé', 'cône'], 'J’ai 5 faces et 5 sommets.', { F: 5, S: 5 }, 'C’est la pyramide : 4 triangles et une base carrée. Le cube et le pavé ont 6 faces.', 'pyramide'],
+    ['pavé', ['cube', 'pyramide', 'cylindre'], 'J’ai 12 arêtes, mais elles ne sont pas toutes égales.', { A: 12, S: 8, pasMemes: 1 }, 'C’est le pavé. Le cube a aussi 12 arêtes, mais elles sont toutes égales.', 'pave']],
   losange: [['losange', ['carré', 'rectangle', 'triangle rectangle'], 'J’ai 4 côtés égaux, mais aucun angle droit.', { cotes: 4, egaux: 4, droits: 0 }, 'C’est le losange : avec 4 angles droits, ce serait un carré.', 'losange']],
-  polygones: [['pentagone', ['hexagone', 'quadrilatère', 'triangle'], 'J’ai 5 côtés et 5 sommets.', { cotes: 5 }, 'C’est le pentagone : il a 5 côtés.', 'pentareg'],
-    ['hexagone', ['pentagone', 'quadrilatère', 'losange'], 'J’ai 6 côtés et 6 sommets.', { cotes: 6 }, 'C’est l’hexagone : il a 6 côtés.', 'hexareg'],
-    ['quadrilatère', ['triangle', 'pentagone', 'hexagone'], 'J’ai 4 côtés et 4 sommets.', { cotes: 4 }, 'C’est un quadrilatère : une figure à 4 côtés.', 'quadri']],
-  perspective: [['pyramide', ['pavé', 'cube', 'cylindre'], 'Mes faces sont des triangles, sauf ma base, qui est un carré.', { F: 5, triangles: 4, carrees: 1 }, 'C’est la pyramide : 4 triangles et une base carrée.', 'pyramide'],
-    ['pyramide', ['cube', 'pavé', 'cône'], 'J’ai 4 faces : ce sont toutes des triangles.', { F: 4, triangles: 4 }, 'C’est une pyramide : même sa base est un triangle.', 'pyramide3']],
-  triangles: [['triangle équilatéral', ['triangle rectangle', 'losange', 'carré'], 'J’ai 3 côtés, tous égaux.', { cotes: 3, egaux: 3 }, 'C’est le triangle équilatéral : ses 3 côtés sont égaux.', 'triequi'],
-    ['triangle isocèle', ['triangle équilatéral', 'losange', 'rectangle'], 'J’ai 3 côtés, dont 2 seulement sont égaux.', { cotes: 3, egaux: 2 }, 'C’est le triangle isocèle : 2 de ses côtés sont égaux.', 'triiso']],
-  prisme: [['prisme droit', ['pyramide', 'pavé', 'cylindre'], 'J’ai 5 faces : 2 triangles et 3 rectangles.', { F: 5, triangles: 2, rectangles: 3 }, 'C’est un prisme droit : ses 2 bases sont des triangles.', 'tente'],
-    ['prisme droit', ['pyramide', 'cube', 'cône'], 'J’ai 2 bases en forme de triangle, et 6 sommets.', { S: 6, triangles: 2 }, 'C’est un prisme droit : il a 2 bases pareilles.', 'debout']],
-  trapeze: [['trapèze', ['rectangle', 'losange', 'carré'], 'J’ai 4 côtés, dont 2 seulement sont parallèles.', { cotes: 4, paires: 1 }, 'C’est le trapèze : 2 de ses côtés seulement sont parallèles.', 'trapeze'],
-    ['trapèze rectangle', ['rectangle', 'losange', 'triangle rectangle'], 'J’ai 4 côtés, et exactement 2 angles droits.', { cotes: 4, droits: 2, paires: 1 }, 'C’est le trapèze rectangle : 2 côtés parallèles et 2 angles droits.', 'trapezeRect']]
+  polygones: [['pentagone', ['hexagone', 'quadrilatère', 'triangle'], 'J’ai 5 côtés et 5 sommets.', { cotes: 5 }, 'C’est le pentagone : « penta » veut dire cinq. L’hexagone a 6 côtés.', 'pentareg'],
+    ['hexagone', ['pentagone', 'quadrilatère', 'losange'], 'J’ai 6 côtés et 6 sommets.', { cotes: 6 }, 'C’est l’hexagone : « hexa » veut dire six. Le pentagone a 5 côtés.', 'hexareg'],
+    ['quadrilatère', ['triangle', 'pentagone', 'hexagone'], 'J’ai 4 côtés et 4 sommets.', { cotes: 4 }, 'C’est le quadrilatère : « quadri » veut dire quatre. Le triangle a 3 côtés.', 'quadri']],
+  perspective: [['pyramide', ['pavé', 'cube', 'cylindre'], 'Mes faces sont des triangles, sauf ma base, qui est un carré.', { F: 5, triangles: 4, carrees: 1 }, 'C’est la pyramide. Le cube a aussi une base carrée, mais toutes ses faces sont des carrés.', 'pyramide'],
+    ['pyramide', ['cube', 'pavé', 'cône'], 'J’ai 4 faces : ce sont toutes des triangles.', { F: 4, triangles: 4 }, 'C’est une pyramide : même sa base est un triangle. Le cube et le pavé ont 6 faces.', 'pyramide3']],
+  triangles: [['triangle équilatéral', ['triangle rectangle', 'losange', 'carré'], 'J’ai 3 côtés, tous égaux.', { cotes: 3, egaux: 3 }, 'C’est le triangle équilatéral. Le losange et le carré ont aussi des côtés égaux, mais ils en ont 4.', 'triequi'],
+    ['triangle isocèle', ['triangle équilatéral', 'losange', 'rectangle'], 'J’ai 3 côtés, dont 2 seulement sont égaux.', { cotes: 3, egaux: 2 }, 'C’est le triangle isocèle. Le triangle équilatéral a aussi 3 côtés, mais ils sont tous égaux.', 'triiso']],
+  prisme: [['prisme droit', ['pyramide', 'pavé', 'cylindre'], 'J’ai 5 faces : 2 triangles et 3 rectangles.', { F: 5, triangles: 2, rectangles: 3 }, 'C’est un prisme droit : ses 2 bases sont des triangles. La pyramide n’a qu’une base.', 'tente'],
+    ['prisme droit', ['pyramide', 'cube', 'cône'], 'J’ai 2 bases en forme de triangle, et 6 sommets.', { S: 6, triangles: 2 }, 'C’est un prisme droit. La pyramide n’a qu’une base, et les bases du cube sont des carrés.', 'debout']],
+  trapeze: [['trapèze', ['rectangle', 'losange', 'carré'], 'J’ai 4 côtés, dont 2 seulement sont parallèles.', { cotes: 4, paires: 1 }, 'C’est le trapèze. Dans les trois autres figures, les côtés sont parallèles deux à deux.', 'trapeze'],
+    ['trapèze rectangle', ['rectangle', 'losange', 'triangle rectangle'], 'J’ai 4 côtés, et exactement 2 angles droits.', { cotes: 4, droits: 2, paires: 1 }, 'C’est le trapèze rectangle. Le rectangle a 4 angles droits, et le triangle rectangle un seul.', 'trapezeRect']]
 };
 /* ce qui est toujours vrai, et la même phrase à l'envers */
 export const VRAI = ['Un carré est toujours un rectangle.', 'Un carré est toujours un losange.', 'Un cube est toujours un pavé.'];

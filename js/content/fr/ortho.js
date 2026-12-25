@@ -142,6 +142,10 @@ function melange(rng, { mot, plus }) {
   return t;
 }
 const serre = t => t.replace(/(?<=[^\p{L}]\p{L}), (?=\p{L}(?!\p{L}))/gu, ',\u00a0');      /* « a, i » ne se coupe pas en fin de ligne */
+/* une note qui contient tout le mot (« pour » et « quoi », « bon » et « té ») attend l'explication */
+const aideMot = ({ mot, note }) => (!note ? `Il commence par « ${mot[0]} » et finit par « ${mot.at(-1)} ».`
+  : [...note.matchAll(/« (.+?) »/g)].map(x => x[1]).join('') !== mot ? capFirst(serre(note)) + '.'
+    : /^il vient/.test(note) ? 'Il vient d’un mot que tu sais déjà écrire. Lequel entends-tu au début ?' : 'Ce sont deux petits mots collés. Dis-les l’un après l’autre.');
 const RETIENS = 'Retiens bien le mot, puis remets ses lettres.', ECOUTE = 'Écoute bien, puis écris le mot avec les lettres.';
 const ecrire = (g, dicte) => ({
   kind: dicte ? 'dicte' : 'envol', notions: ['mots.' + g], ...(dicte ? { oral: true, w: 0.7 } : {}),
@@ -149,8 +153,7 @@ const ecrire = (g, dicte) => ({
     const m = rng.pick(MOTS_LUS[g]), M = capFirst(m.mot), prompt = dicte ? ECOUTE : RETIENS;
     return {
       id: `${cle(m.mot)}:${g}`, ui: 'tuiles', prompt, say: [prompt, dit(M + '.'), dit(complete(m.phrase, m.mot))], answer: [...m.mot],
-      hint: m.note ? capFirst(serre(m.note)) + '.' : `Il commence par « ${m.mot[0]} » et finit par « ${m.mot.at(-1)} ».`,
-      explain: serre(`${M} : ${m.note || [...m.mot].join(', ')}.`),
+      hint: aideMot(m), explain: serre(`${M} : ${m.note ? m.note + '. On écrit ' : ''}${[...m.mot].join(', ')}.`),
       data: { mot: m.mot, tuiles: melange(rng, m), fort: m.fort, phrase: phraseDe(m.phrase), ...(m.img ? { img: m.img } : {}) }
     };
   }
@@ -176,13 +179,19 @@ const REGLES = {
     é: 'l’accent aigu fait le son « é »', è: 'l’accent grave fait le son « è »', ê: 'c’est un mot à chapeau, il faut le retenir', e: 'sans accent, comme dans « petit »' })[x.bon]],
   mbp:      [() => 'Regarde la lettre qui suit le trou : est-ce un « b », un « m » ou un « p » ?', x => `devant « ${x.suite} », on écrit « m », pas « n »`],
   s:        [x => (/s/.test(x.bon) ? 'Entre deux voyelles, un seul « s » fait le son « z ».' : 'Regarde la lettre qui suit : devant « a » et « o », « c » fait le son « k ».'), x => ESSE[x.bon]],
-  c:        [x => (x.bon === 'k' ? 'Ce mot prend une lettre rare en français.' : x.mot === 'quatre' ? 'Pense aux nombres « quinze » et « quarante ».' : 'Devant « e » et « i », la lettre « c » fait le son « s ».'), x => (x.bon === 'qu' ? `devant « ${x.suite} », « c » ferait le son « s »` : 'le son « k » s’écrit le plus souvent « c »')],
-  g:        [() => 'Devant « e » et « i », la lettre « g » toute seule fait le son « j ».', x => ({
+  c:        [x => (x.bon === 'k' ? 'Ce mot prend une lettre rare en français.' : x.mot === 'quatre' ? 'Pense aux nombres « quinze » et « quarante ».'
+    : x.bon === 'qu' ? 'Devant « e » et « i », la lettre « c » fait le son « s ». Et la lettre « k » est rare en français.'
+      : 'Regarde la lettre qui suit le trou. C’est seulement devant « e » et « i » que « c » fait le son « s ».'), x => (x.bon === 'qu' ? `devant « ${x.suite} », « c » ferait le son « s »` : 'le son « k » s’écrit le plus souvent « c »')],
+  g:        [x => (x.bon === 'ge' ? 'Devant « a » et « o », « g » tout seul fait le son de « gare ». Que faut-il ajouter pour entendre « j » ?'
+    : x.bon === 'j' ? 'Au début d’un mot, devant « a » et « o », quelle lettre fait le son « j » ?'
+      : /[eiêé]/.test(x.suite) ? 'Devant « e » et « i », la lettre « g » toute seule fait le son « j ».'
+        : 'Regarde la lettre qui suit le trou. C’est seulement devant « e » et « i » que « g » fait le son « j ».'), x => ({
     gu: `devant « ${x.suite} », le « u » garde le son de « gare »`, ge: `devant « ${x.suite} », le « e » donne à « g » le son « j »`,
     g: `devant « ${x.suite} », « g » fait déjà le son de « gare »`, j: 'au début d’un mot, on écrit « j » devant « a » et « o »' })[x.bon]],
   il:       [() => GENRE, nom],
   doubles:  [() => 'Pense à un mot de la même famille, ou qui commence pareil.'],
-  tion:     [x => ({ t: 'Le plus souvent, cette fin s’écrit comme dans « addition ».', ss: 'Cette fin s’écrit comme dans « émission ».' })[x.bon] || 'Dis la fin du mot : entends-tu le son « z », ou le son « s » ?',
+  tion:     [x => ({ t: 'Le plus souvent, cette fin s’écrit comme dans « addition ».', ss: 'Cette fin s’écrit comme dans « émission ».' })[x.bon]
+    || (x.autres.includes('z') ? 'Tu entends le son « z ». Entre deux voyelles, quelle lettre fait très souvent ce son ?' : 'Après le « r », pas de lettre double. Et pense à « verser », ou à « course ».'),
     x => (x.bon === 't' ? 'c’est la façon la plus fréquente d’écrire cette fin' : 'entre deux voyelles, un seul « s » fait le son « z »')],
   finales:  [x => (/ti?$/.test(x.mot.slice(0, x.trou[0])) ? 'La fin « ée » est fréquente au féminin, mais rare après « t » et « ti ».' : GENRE), x => (x.bon === 'é' ? 'presque jamais de « e » après « té » et « tié », même au féminin' : 'c’est un nom féminin, et il ne finit pas par « té »')],
   oir:      [x => (x.raison ? 'Ce nom masculin fait partie des exceptions.' : GENRE), nom]
@@ -219,10 +228,10 @@ const TRUCS = {
   leur: ['Regarde le mot qui suit : un verbe, un nom au singulier ou un nom au pluriel ?', {
     leurs: [x => `prend un « s », car « ${x.nom} » est au pluriel`], leur: [x => `n’a pas de « s », car « ${x.nom} » est au singulier`], 'leur*': ['ne prend jamais de « s » avec un verbe : il veut dire « à eux » ou « à elles »'] }],
   peu: ['Essaie de dire « pouvait » ou « pouvais » à la place.', {
-    peut: ['convient : on peut dire « pouvait »', 'pouvait'], peux: ['finit par « x » avec « je » et « tu » : on peut dire « pouvais »', 'pouvais'], peu: ['veut dire « pas beaucoup »'] }],
+    peut: ['convient : on peut dire « pouvait »', 'pouvait'], peux: ['finit par « x » avec « je » et « tu » : on peut dire « pouvais »', 'pouvais'], peu: [x => (/un ~/.test(x.phrase) ? 'convient : « un peu », c’est une petite quantité, ou un petit moment' : 'veut dire « pas beaucoup »')] }],
   sans: ['Cherche le sens : le contraire d’« avec », le verbe « sentir », ou le nombre 100 ?', {
     sans: ['est le contraire d’« avec »'], 's’en': ['convient : avec « je », on dirait « je m’en »'], sent: ['vient du verbe « sentir » : on peut dire « sentait »', 'sentait'], cent: ['est le nombre 100'] }],
-  quel: ['Essaie de dire « qu’il » à la place. Sinon, cherche le nom qui suit.', {
+  quel: ['Essaie de dire « qu’il » ou « qu’ils » à la place. Sinon, cherche le nom qui suit.', {
     quel: accord('quel'), quelle: accord('quelle'), quels: accord('quels'), quelles: accord('quelles'),
     'qu’elle': ['convient : on peut dire « qu’il »', 'qu’il'], 'qu’elles': ['convient : on peut dire « qu’ils »', 'qu’ils'] }]
 };

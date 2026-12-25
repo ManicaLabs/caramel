@@ -97,7 +97,7 @@ export const lettres = v => {
   return !r ? E : !e ? C : r < 10 ? E + ' et ' + C : E + ' ' + toWords(r);
 };
 const colle = t => t.replace(/(\d) (?=€|centime)/g, '$1' + NB);
-const voix = t => colle(t).replace(/(\d+)(?:,(\d\d))?\u00A0€/g, (m, e, r) => lettres(100 * e + Number(r || 0))).replace(/\d+/g, n => toWords(+n))
+const voix = t => colle(t).replace(/(\d+)(?:,(\d\d))?\u00A0€/g, (m, e, r) => lettres(100 * e + Number(r || 0))).replace(/\d+/g, n => (/^0\d/.test(n) ? 'zéro ' : '') + toWords(+n))
   .replace(/\b(d|qu)e (?=une?\b)/g, '$1’').replace(/(^|[.!?…]\s+)(\p{Ll})/gu, (m, a, b) => a + b.toUpperCase()).replace(/\u00A0/g, ' ');
 /* [2000, 500, 200, 50, 20] → « 20, 5 et 2 €, puis 50 et 20 centimes » ; deux morceaux seulement : « 5 € et 5 € » */
 export const direPieces = l => {
@@ -156,10 +156,10 @@ const compter = (forme, prises, n1, n2, min, max) => ({ A, rng }) => {
     /* erreurs visées : ajouter euros et centimes ensemble, les échanger, oublier une pièce */
     const c = v => ({ label: clair(v), value: v }), tout = somme(argent.map(x => (x < 100 ? x : x / 100)));
     return { ...q, ui: 'choix', answer: s, choices: qcm(rng, c(s), erreurs(rng, [100 * tout], [s - argent[argent.length - 1], tout, s + 100, s + 10]).map(c), 4, x => x.value, duo(c, s)),
-      hint: 'Compte d’abord les euros. Compte ensuite les centimes, à part.', explain: C >= 100 ? echange(clair) : `Il y a ${clair(s)} : les euros d’un côté, les centimes de l’autre.` };
+      hint: 'Compte d’abord les euros. Compte ensuite les centimes, à part.', explain: C >= 100 ? echange(clair) : `Il y a ${clair(s)} : ${direPieces(argent)}.` };
   }
   return { ...q, hint: 'Compte les euros, puis les centimes. 100 centimes font 1 €.', data: { ...q.data, unite: '€', decimal: true },
-    explain: C >= 100 ? echange(prix) : `Il y a ${prix(s)} : ${r ? `${e}${NB}€ devant la virgule, ${cts(r)} après` : 'des euros, et aucun centime'}.` };
+    explain: C >= 100 ? echange(prix) : `Il y a ${prix(s)} : ${r ? `${e}${NB}€ devant la virgule, ${cts(r)} après` : direPieces(argent)}.` };
 };
 
 /* ================= COMPARER ================= */
@@ -182,10 +182,14 @@ const etiquettes = ({ A, rng }) => {
   const n = A < 2 ? 3 : 4, cher = rng.chance(0.4);
   const vs = jusqua(() => { const e = 100 * rng.int(1, 4), d = rng.int(1, 9); return rng.sample([...new Set([e + d, e + 10 * d, e - 5, e - 100 + 5 * rng.int(11, 19), e + 5 * rng.int(3, 19), 100 + e + 5])], n); },
     l => l.length === n && l.every(v => v >= 45) && l.some(v => (cher ? v % 100 > Math.max(...l) % 100 : v % 100 < Math.min(...l) % 100)));
-  const articles = rayon(rng, vs).map(a => (a.v < 100 && rng.chance(0.6) ? { ...a, texte: cts(a.v) } : a)), bon = vs.indexOf((cher ? Math.max : Math.min)(...vs));
-  return { id: sujet(articles) + (cher ? ':plus' : ':moins'), ui: 'phrase', prompt: `Touche l’article le ${cher ? 'plus' : 'moins'} cher.`, answer: bon,
+  const articles = rayon(rng, vs).map(a => (a.v < 100 && rng.chance(0.6) ? { ...a, texte: cts(a.v) } : a)), borne = cher ? Math.max : Math.min, bon = vs.indexOf(borne(...vs)), mot = cher ? 'plus' : 'moins';
+  /* comme l'aide : les euros contre les plus proches, puis les centimes de ceux qui ont autant d'euros (jamais tous : regarder les seuls centimes suffirait) */
+  const [e, r] = part(vs[bon]), autres = vs.filter((v, i) => i !== bon).map(part), loin = autres.filter(p => p[0] !== e).map(p => p[0]), pareils = autres.filter(p => p[0] === e).map(p => p[1]);
+  const raison = !e ? `${cts(r)}, c’est moins que 1 €${pareils.length ? ` et que ${cts(borne(...pareils))}` : ''}`
+    : `${e} €, c’est ${mot} que ${borne(...loin)} €${pareils.length ? `, et ${cts(r)}, ${mot} que ${borne(...pareils)}` : '. Les euros suffisent'}`;
+  return { id: sujet(articles) + (cher ? ':plus' : ':moins'), ui: 'phrase', prompt: `Touche l’article le ${mot} cher.`, answer: bon,
     hint: 'Regarde d’abord les euros, devant la virgule. Regarde ensuite les centimes.',
-    explain: `C’est ${nom(articles[bon].id)} : ${articles[bon].texte}, c’est ${cher ? 'plus' : 'moins'} que ${frList(articles.filter((a, i) => i !== bon).map(a => a.texte))}.`, data: { articles, sens: cher ? 'plus' : 'moins' } };
+    explain: `C’est ${nom(articles[bon].id)} : ${raison}.`, data: { articles, sens: mot } };
 };
 
 /* ================= PAYER ================= */
@@ -197,22 +201,23 @@ const payer = (haut, bas, tire, ecrit = prix) => ({ A, rng }) => {
     explain: `${a.texte}, c’est par exemple ${direPieces(minimale(v, prises))}.`, data: { articles: [a], tiroir: prises } };
 };
 const moins = (haut, bas, tire) => ({ rng }) => {
-  const prises = tiroir(haut, bas), v = jusqua(() => tire(rng), x => tient(x, prises) && minimale(x, prises).length > 2 && possibles(x).length > 0), a = article(rng, v), m = minimale(v, prises);
-  return { id: sujet([a]), ui: 'geste', prompt: 'Paie avec le moins de pièces et de billets.', say: `${coute([a])} Paie avec le moins de pièces et de billets possible.`, answer: m.join('-'),
-    hint: 'Prends la plus grosse valeur qui ne dépasse pas, puis recommence.', explain: `Il en faut ${m.length} : ${direPieces(m)}, les plus grosses valeurs d’abord.`, data: { articles: [a], tiroir: prises } };
+  const prises = tiroir(haut, bas), v = jusqua(() => tire(rng), x => tient(x, prises) && minimale(x, prises).length > 2 && possibles(x).length > 0), a = article(rng, v), m = minimale(v, prises), quoi = 'Paie avec le moins de pièces et de billets possible.';
+  return { id: sujet([a]), ui: 'geste', prompt: quoi, say: `${coute([a])} ${quoi}`, answer: m.join('-'),
+    hint: 'Prends la plus grosse valeur, sans dépasser le prix. Recommence avec ce qui reste à payer.', explain: `Il en faut ${m.length} : ${direPieces(m)}, les plus grosses valeurs d’abord.`, data: { articles: [a], tiroir: prises } };
 };
 /* plusieurs articles : il faut d'abord calculer */
-const somme2 = l => `${prix(l[0].v)} plus ${prix(l[1].v)}`;
+/* « 5 fois 3 font 15 €, et 5 fois 50 font 250 centimes, donc 2,50 € » */
+const fois = (n, v) => { const [e, r] = part(v), C = n * r; return `${n} fois ${e} font ${n * e} €, et ${n} fois ${r} font ${C} centimes${C < 100 ? '' : `, donc ${prix(C)}`}`; };
 const CM = tiroir(2000, 10);
 const payerDeux = ({ rng }) => {
   const l = jusqua(() => rayon(rng, [10 * rng.int(11, 90), 10 * rng.int(11, 90)]), ([a, b]) => a.v % 100 && b.v % 100 && a.v !== b.v && tient(a.v + b.v, CM)), v = l[0].v + l[1].v;
   return { id: sujet(l), ui: 'geste', prompt: 'Pose le prix des 2 articles sur le comptoir.', say: `${coute(l)} Pose le prix des 2 articles sur le comptoir.`, answer: v,
-    hint: 'Ajoute d’abord les 2 prix. 100 centimes font 1 €.', explain: `Il faut ${prix(v)} : ${somme2(l)}.`, data: { articles: l, tiroir: CM } };
+    hint: 'Ajoute d’abord les 2 prix. 100 centimes font 1 €.', explain: `Il faut ${prix(v)} : ${ajoute(l)}.`, data: { articles: l, tiroir: CM } };
 };
 const payerFois = ({ rng }) => {
   const [v, n] = jusqua(() => [10 * rng.int(11, 48), rng.int(3, 6)], ([v, n]) => v % 100 && tient(n * v, CM)), a = { ...article(rng, v), n }, quoi = `Pose le prix de ${n} ${pluriel(a.id)}.`;
   return { id: sujet([a]), ui: 'geste', prompt: quoi, say: `${coute([a])} ${quoi}`, answer: n * v, hint: `Compte ${n} fois les euros, puis ${n} fois les centimes.`,
-    explain: `Il faut ${prix(n * v)} : ${n} fois ${prix(v)}.`, data: { articles: [a], tiroir: CM } };
+    explain: `Il faut ${prix(n * v)} : ${fois(n, v)}.`, data: { articles: [a], tiroir: CM } };
 };
 
 /* ================= RENDRE, RESTE : avancer du prix jusqu'à la somme donnée ================= */
@@ -220,8 +225,11 @@ const payerFois = ({ rng }) => {
 export const dis = v => (v < 100 ? cts(v) : prix(v));
 const chemin = (v, d) => { const u = v % 100 ? 100 : d - v > 1000 ? 1000 : 1, relais = Math.ceil(v / u) * u; return relais > v && relais < d ? [v, relais, d] : [v, d]; };
 const avance = s => (s.length < 3 ? `Pars de ${prix(s[0])} et avance jusqu’à ${prix(s[1])}.` : `Pars de ${prix(s[0])}. Avance jusqu’à ${prix(s[1])}, puis jusqu’à ${prix(s[2])}.`);
-/* « de 13 à 20, il y a 7 » */
-const sauts = s => (s.length < 3 ? `de ${dis(s[0])} à ${prix(s[1])}, il y a ${dis(s[1] - s[0])}` : `${dis(s[1] - s[0])} pour aller à ${prix(s[1])}, puis ${prix(s[2] - s[1])} pour aller à ${prix(s[2])}`);
+/* « de 13 à 20, il y a 7 » ; 9,27 → 10 en une fois : on passe par 9,30 */
+const sauts = s => {
+  const dix = Math.ceil(s[0] / 10) * 10, [v, m, d] = s.length < 3 && dix > s[0] && dix < s[1] ? [s[0], dix, s[1]] : s;
+  return d ? `${dis(m - v)} pour aller à ${m < 100 ? m : prix(m)}, puis ${dis(d - m)} pour aller à ${prix(d)}` : `de ${dis(v)} à ${prix(m)}, il y a ${dis(m - v)}`;
+};
 const DONNE = [500, 1000, 2000, 5000, 10000];
 const rendre = (tire, choix) => ({ A, rng }) => {
   const [v, d, bas] = jusqua(() => tire(rng, A), ([v, d]) => possibles(v).length > 0 && d > v), r = d - v, saut = chemin(v, d), a = article(rng, v), c = x => ({ label: prix(x), value: x }), [e, k] = part(v), D = d / 100;
@@ -241,12 +249,12 @@ const rendrePanier = plusieurs => ({ rng }) => {
   const a = l[0], saut = chemin(v, d), quoi = plusieurs ? `${a.n} ${pluriel(a.id)}` : 'les 2 articles';
   return { id: sujet(l) + ':' + d / 100, ui: 'geste', prompt: `Le client prend ${quoi}. Rends la monnaie.`, say: `${coute(l)} Le client prend ${quoi} et donne ${prix(d)}. Rends la monnaie.`, answer: d - v,
     hint: `Calcule d’abord ce que ${plusieurs ? 'coûte le tout' : 'coûtent les 2 articles'}. Avance ensuite jusqu’à ${prix(d)}.`,
-    explain: `On rend ${prix(d - v)} : le tout coûte ${prix(v)}. ${capFirst(sauts(saut))}.`, data: { articles: l, argent: [d], tiroir: tiroir(d - 1, 10), saut } };
+    explain: `On rend ${prix(d - v)} : ${plusieurs ? `${a.n} fois ${prix(a.v)}` : l.map(x => prix(x.v)).join(' plus ')}, cela fait ${prix(v)}. ${capFirst(sauts(saut))}.`, data: { articles: l, argent: [d], tiroir: tiroir(d - 1, 10), saut } };
 };
 const reste = (tire, decimal) => ({ A, rng }) => {
   const [v, d] = jusqua(() => tire(rng, A), ([v, d]) => possibles(v).length > 0 && d > v), a = article(rng, v), saut = chemin(v, d);
   return { id: sujet([a]) + ':' + d / 100, ui: 'pave', prompt: 'Combien te restera-t-il après cet achat ?', say: `Tu as ${prix(d)}. ${coute([a])} Combien te restera-t-il après cet achat ?`, answer: (d - v) / 100,
-    hint: avance(saut), explain: `Il te restera ${dis(d - v)} : ${sauts(saut)}.`, data: { articles: [a], argent: [d], saut, unite: '€', decimal } };
+    hint: avance(saut), explain: `Il te restera ${prix(d - v)} : ${sauts(saut)}.`, data: { articles: [a], argent: [d], saut, unite: '€', decimal } };
 };
 /* prix quelconque et somme ronde juste au-dessus (ou un cran plus loin) */
 const surBillet = (rng, v, billets = DONNE) => [v, rng.pick(billets.filter(d => d > v).slice(0, 2))];
@@ -278,7 +286,7 @@ const cent = ({ rng }) => {
   return rng.pick([
     () => { const n = rng.int(2, 9); return ecrire(`${n}00:c`, cts(100 * n), 1, prix(100 * n), [prix(1000 * n), prix(10000 * n), cts(n)], H, `${100 * n} centimes, c’est ${prix(100 * n)} : ${n} fois 100 centimes.`); },
     () => { const n = rng.int(1, 9); return ecrire(`${n}00:e`, prix(100 * n), 1, cts(100 * n), [cts(10 * n), cts(n), n > 1 && cts(100 + n)], H, `${prix(100 * n)}, c’est ${cts(100 * n)} : dans 1 €, il y en a 100.`); },
-    () => ecrire(`${v}:ec`, cts(v), 1, clair(v), [prix(100 * v), clair(100 * e + (r < 10 ? 10 * r : r % 10 ? r - r % 10 : r / 10)), prix(10 * v - (10 * v) % 100)], H, `${v} centimes, c’est ${clair(v)} : 100 centimes font 1 €.`),
+    () => ecrire(`${v}:ec`, cts(v), 1, clair(v), [prix(100 * v), clair(100 * e + (r < 10 ? 10 * r : r % 10 ? r - r % 10 : r / 10)), prix(10 * v - (10 * v) % 100)], H, `${v} centimes, c’est ${clair(v)} : ${100 * e} centimes font ${e} €, et il reste ${cts(r)}.`),
     () => ecrire(`${v}:tc`, clair(v), 1, cts(v), [cts(e + r), r < 10 ? cts(100 * e + 10 * r) : cts(100 + r + e), cts(10 * e + r)], H, `${clair(v)}, c’est ${cts(v)} : ${100 * e} et encore ${r}.`)
   ])()(rng);
 };
@@ -287,12 +295,13 @@ const ecrireVirgule = ({ A, rng }) => {
   const e = rng.int(1, 9), r = rng.weighted([rng.int(1, 9), 10 * rng.int(1, 9), rng.int(11, 99)], [5, 3, 3]), v = 100 * e + r;
   const zero = 100 * e + (r < 10 ? 10 * r : r % 10 ? 10 * (r % 10) + Math.floor(r / 10) : r / 10), colle = 100 * Number(`${e}${r}`), decale = 10 * v, echange = 100 * r + e;
   const H = 'Les euros sont devant la virgule. Après la virgule, il y a toujours 2 chiffres.';
-  const deux = r < 10 ? 'il faut 2 chiffres après la virgule' : 'les centimes sont après la virgule';
+  /* 04 et 40 ont tous deux 2 chiffres : la raison doit écarter ce piège-là */
+  const sens = r < 10 ? `0${r}, c’est ${cts(r)}. Avec ${prix(zero)}, ce serait ${cts(10 * r)}` : r % 10 ? `${e} € devant la virgule, ${cts(r)} après` : `${r} est après la virgule. Avec ${prix(zero)}, ce serait ${cts(r / 10)}`;
   return rng.weighted([
-    () => ecrire(`${v}:mots`, mots(v), 1, prix(v), [zero, echange, colle, decale].map(x => prix(x)), H, `On écrit ${prix(v)} : ${deux}.`),
-    () => ecrire(`${v}:lire`, prix(v), 0, mots(v), [zero, echange, decale].map(mots), H, `C’est ${mots(v)} : les centimes sont après la virgule.`),
-    () => ecrire(`${v}:c`, cts(v), 1, prix(v), [prix(100 * v), prix(decale), prix(zero)], 'Dans 1 €, il y a 100 centimes. Après la virgule, il y a toujours 2 chiffres.', `${v} centimes, c’est ${prix(v)} : ${100 * e} centimes font ${e} €.`),
-    () => { const p = rng.chance(0.4) ? rng.int(2, 9) : 5 * rng.int(3, 19); return ecrire(`${p}:zero`, cts(p), 1, prix(p), [prix(100 * p), prix(10 * p), p % 10 && prix(100 + p)], 'Est-ce plus que 1 €, ou moins ? Après la virgule, il y a toujours 2 chiffres.', `${cts(p)}, c’est ${prix(p)} : cela ne fait pas 1 €, on écrit 0 devant la virgule.`); },
+    () => ecrire(`${v}:mots`, mots(v), 1, prix(v), [zero, echange, colle, decale].map(x => prix(x)), H, `On écrit ${prix(v)} : ${sens}.`),
+    () => ecrire(`${v}:lire`, prix(v), 0, mots(v), [zero, echange, decale].map(mots), H, `C’est ${mots(v)} : ${sens}.`),
+    () => ecrire(`${v}:c`, cts(v), 1, prix(v), [prix(100 * v), prix(decale), prix(zero)], 'Dans 1 €, il y a 100 centimes. Après la virgule, il y a toujours 2 chiffres.', `${v} centimes, c’est ${prix(v)} : ${100 * e} centimes font ${e} €, ${r < 10 ? `et pour ${cts(r)}, on écrit 0${r}` : `et il reste ${cts(r)}`}.`),
+    () => { const p = rng.chance(0.4) ? rng.int(2, 9) : 5 * rng.int(3, 19); return ecrire(`${p}:zero`, cts(p), 1, prix(p), [prix(100 * p), prix(10 * p), p % 10 && prix(100 + p)], 'Est-ce plus que 1 €, ou moins ? Après la virgule, il y a toujours 2 chiffres.', `${cts(p)}, c’est ${prix(p)} : ${p < 10 ? `aucun euro, puis 0${p}. Avec ${prix(10 * p)}, ce serait ${cts(10 * p)}` : 'cela ne fait pas 1 €, on écrit 0 devant la virgule'}.`); },
     () => { const n = rng.int(3, 29); return ecrire(`${n}00:plein`, prix(100 * n), 1, prix(100 * n, 1), [prix(10 * n, 1), prix(n), prix(1000 * n, 1)], H, `On écrit aussi ${prix(100 * n, 1)} : il y a ${n} euros et 0 centime.`); },
     () => { const x = 100 + 5 * rng.int(1, 19); return ecrire(`${e}00-${x}:plus`, `${prix(100 * e)} et ${cts(x)}`, 1, prix(100 * e + x), [prix(100 * e + x - 100), prix(100 * (e + x)), prix(Number(`${e}${x}`))], 'Combien d’euros y a-t-il dans les centimes ? 100 centimes font 1 €.', `C’est ${prix(100 * e + x)} : ${x} centimes, c’est ${clair(x)}.`); }
   ], [5, 4, 3, 2, 1, A < 1.8 ? 0 : 2])()(rng);
@@ -302,7 +311,11 @@ const ecrireVirgule = ({ A, rng }) => {
 /* « 3 et 1 font 4 €, 50 et 80 font 130 centimes » */
 const ajoute = l => {
   const p = l.map(a => part(a.v)), e = p.map(x => x[0]).filter(Boolean), r = p.map(x => x[1]).filter(Boolean), R = somme(r);
-  if (!R) return l.map(a => prix(a.v)).join(' plus ');
+  /* la démarche de l'aide : 59 et 15, « 59 plus 10 font 69, plus 5 font 74 » ; 8 et 6, « 8 plus 2 font 10, plus 4 font 14 » */
+  if (!R) {
+    const [a, b] = e.sort((x, y) => y - x), k = b < 10 ? (a % 10 + b > 10 ? 10 - a % 10 : b) : b - b % 10;
+    return k < b ? `${a} plus ${k} font ${a + k}, plus ${b - k} font ${a + b}` : `${a} € plus ${b} €`;
+  }
   const E = e.length > 1 && `${frList(e)} font ${somme(e)}${NB}€`, C = r.length > 1 ? `${frList(r)} font ${R} centimes` : `il reste ${R} centimes`;
   return [E, C].filter(Boolean).join(', et ') + (R >= 100 ? `, donc ${Math.floor(R / 100)}${NB}€ de plus` : '');
 };
@@ -312,22 +325,27 @@ const total = (n, tire, decimal) => ({ A, rng }) => {
     hint: decimal ? 'Ajoute les euros, puis les centimes. 100 centimes font 1 €.' : 'Pars du plus grand prix, puis avance.', explain: `Cela fait ${prix(v)} : ${ajoute(l)}.`, data: { articles: l, unite: '€', decimal } };
 };
 const plusieurs = (tire, decimal) => ({ A, rng }) => {
-  const [n, v] = jusqua(() => tire(rng, A), ([, v]) => possibles(v).length > 0), a = { ...article(rng, v), n }, [e, r] = part(v), T = n * v;
+  const [n, v] = jusqua(() => tire(rng, A), ([, v]) => possibles(v).length > 0), a = { ...article(rng, v), n }, r = v % 100, T = n * v;
   return { id: sujet([a]), ui: 'pave', prompt: `Combien coûtent ${n} ${pluriel(a.id)} ?`, say: `${coute([a])} Combien coûtent ${n} ${pluriel(a.id)} ?`, answer: T / 100,
     hint: r ? `Compte ${n} fois les euros, puis ${n} fois les centimes.` : `C’est ${n} fois le même prix.`,
-    explain: `Cela fait ${prix(T)} : ` + (r ? `${n} fois ${e} font ${n * e}${NB}€, ${n} fois ${r} font ${n * r} centimes.` : `${n} fois ${prix(v)}.`), data: { articles: [a], unite: '€', decimal } };
+    explain: `Cela fait ${prix(T)} : ${r ? fois(n, v) : `${n} fois ${prix(v)}`}.`, data: { articles: [a], unite: '€', decimal } };
+};
+/* « la moitié de 12 €, c’est 6 €, et la moitié de 1,40 €, c’est 70 centimes » ; 46 € : 40 €, puis 6 € */
+const moities = v => {
+  const [e, r] = part(v), gros = r || e % 2 ? 100 * (e - e % 2) : e > 20 ? 1000 * Math.floor(e / 10) : 0, l = [gros, v - gros].filter(Boolean);
+  return l.length < 2 ? `la moitié de ${prix(v)}` : l.map(x => `la moitié de ${dis(x)}, c’est ${dis(x / 2)}`).join(', et ');
 };
 const moitie = (tire, geste) => ({ rng }) => {
-  const v = jusqua(() => tire(rng), x => possibles(x).length > 0 && (!geste || (x % 20 === 0 && tient(x / 2, CM)))), a = article(rng, v), [e] = part(v), gros = 100 * (e - e % 2), petit = v - gros, m = v / 2;
+  const v = jusqua(() => tire(rng), x => possibles(x).length > 0 && (!geste || (x % 20 === 0 && tient(x / 2, CM)))), a = article(rng, v), m = v / 2;
   const quoi = geste ? 'Pose la somme à payer.' : 'Combien faut-il payer ?';
   return { id: sujet([a]) + (geste ? ':pose' : ''), ui: geste ? 'geste' : 'pave', prompt: `Moitié prix ! ${quoi}`, say: `${coute([a])} Aujourd’hui, ${elle(a.id) ? 'elle' : 'il'} est à moitié prix. ${quoi}`, answer: geste ? m : m / 100,
-    hint: petit ? 'Partage les euros en 2, puis partage ce qui reste en 2.' : 'La moitié, c’est la somme partagée en 2.',
-    explain: `Il faut payer ${dis(m)} : la moitié de ${prix(gros)}${petit ? `, plus la moitié de ${dis(petit)}` : ''}.`, data: { articles: [{ ...a, moitie: true }], ...(geste ? { tiroir: CM } : { unite: '€', decimal: v % 200 > 0 }) } };
+    hint: v % 200 ? 'Partage les euros en 2, puis partage ce qui reste en 2.' : 'La moitié, c’est la somme partagée en 2.',
+    explain: `Il faut payer ${prix(m)} : ${moities(v)}.`, data: { articles: [{ ...a, moitie: true }], ...(geste ? { tiroir: CM } : { unite: '€', decimal: v % 200 > 0 }) } };
 };
 const partage = ({ rng }) => {
   const [n, v] = jusqua(() => { const n = rng.int(3, 6), c = 5 * rng.int(30, 180); return [n, n * c]; }, ([n, v]) => (v / n) % 100 && possibles(v).length > 0 && v % 50 === 0), a = article(rng, v), c = v / n, q = Math.floor(c / 100), k = v - 100 * n * q;
   return { id: sujet([a]) + ':' + n, ui: 'pave', prompt: `${n} amis paient ensemble. Combien paie chacun ?`, say: `${coute([a])} ${n} amis paient ensemble, et chacun paie pareil. Combien paie chacun ?`, answer: c / 100,
-    hint: 'Partage d’abord les euros. Change ce qui reste en centimes, et partage encore.', explain: `Chacun paie ${prix(c)} : ${n} fois ${prix(100 * q)} font ${prix(100 * n * q)}, et ${prix(k)} ${k < 200 ? `partagé en ${n} fait` : `partagés en ${n} font`} ${cts(c % 100)}.`,
+    hint: 'Partage d’abord les euros. Change ce qui reste en centimes, et partage encore.', explain: `Chacun paie ${prix(c)} : ${n} fois ${prix(100 * q)} font ${prix(100 * n * q)}, et ${dis(k)} ${k > 99 && k < 200 ? `partagé en ${n} fait` : `partagés en ${n} font`} ${cts(c % 100)}.`,
     data: { articles: [a], amis: n, unite: '€', decimal: true } };
 };
 
@@ -349,14 +367,14 @@ const prop = (parUn, geste) => ({ rng }) => {
   const P = pluriel(id), [mot] = P.split(' '), v = n * u, w = m * u, k = m > n ? m / n : n / m, quoi = geste ? `Pose le prix de ${m} ${P}.` : `Combien coûtent ${m} ${P} ?`;
   return { id: `${id}${n}-${v}:${m}${geste ? '-pose' : ''}`, ui: geste ? 'geste' : 'pave', prompt: quoi, say: `${n} ${P} coûtent ${prix(v)}. ${quoi}`, answer: geste ? w : w / 100,
     hint: parUn ? 'Cherche d’abord le prix d’un seul article.' : m > n ? `Combien de fois ${n} y a-t-il dans ${m} ?` : `Combien de fois ${m} y a-t-il dans ${n} ?`,
-    explain: `${m} ${P} coûtent ${prix(w)} : ` + (parUn ? `${elle(id) ? 'une seule' : 'un seul'} coûte ${prix(u)}.` : m > n ? `c’est ${k} fois le prix de ${n}.` : `c’est le prix de ${n}, partagé en ${k}.`),
+    explain: `${m} ${P} coûtent ${prix(w)} : ` + (parUn ? `${prix(v)} pour ${n}, donc ${prix(u)} pour ${elle(id) ? 'une seule' : 'un seul'}, et ${m} fois ${prix(u)}.` : m > n ? `c’est ${k} fois le prix de ${n}.` : `c’est le prix de ${n}, partagé en ${k}.`),
     data: { articles: [{ id, v, texte: prix(v), n }], lignes: [`${n} ${mot} : ${prix(v)}`, `${m} ${mot} : ☐`], ...(geste ? { tiroir: CM } : { unite: '€', decimal: true }) } };
 };
 /* au poids : [de…, prix le plus bas et le plus haut d'un kilogramme] */
 const VRAC = { pomme: ['de pommes', 220, 380], carotte: ['de carottes', 140, 260], citrouille: ['de citrouille', 180, 320], fromage: ['de fromage', 1200, 2400] };
 const POIDS = [
-  ['500 grammes', 0.5, 'c’est la moitié d’un kilogramme', p => `la moitié de ${prix(p)}`], ['2 kilogrammes', 2, 'c’est 2 fois 1 kilogramme', p => `2 fois ${prix(p)}`],
-  ['3 kilogrammes', 3, 'c’est 3 fois 1 kilogramme', p => `3 fois ${prix(p)}`], ['250 grammes', 0.25, 'c’est le quart d’un kilogramme', p => `le quart de ${prix(p)}`],
+  ['500 grammes', 0.5, 'c’est la moitié d’un kilogramme', moities], ['2 kilogrammes', 2, 'c’est 2 fois 1 kilogramme', p => fois(2, p)],
+  ['3 kilogrammes', 3, 'c’est 3 fois 1 kilogramme', p => fois(3, p)], ['250 grammes', 0.25, 'c’est le quart d’un kilogramme', p => `la moitié de ${prix(p)}, c’est ${dis(p / 2)}, et encore la moitié, c’est ${dis(p / 4)}`],
   ['1 kilogramme et demi', 1.5, 'c’est 1 kilogramme et encore la moitié', p => `${prix(p)} plus la moitié, ${prix(p / 2)}`]
 ];
 const kilo = ({ A, rng }) => {
@@ -433,6 +451,8 @@ const GABARITS = [
 const tire = moteur(axis, NOTIONS, GABARITS);
 export function gen(A, rng, opts) {
   const it = tire(A, rng, opts), { classe, muet } = opts || {};
+  /* la case attend des euros : qui a trouvé 30 centimes et tape 30 doit savoir pourquoi c'est 0,30 */
+  if (it.data.unite === '€' && it.answer < 1) { it.hint += ' Réponds en euros.'; it.explain += ' Cela ne fait pas 1 €, on écrit 0 devant la virgule.'; }
   for (const k of ['prompt', 'hint', 'explain']) it[k] = colle(it[k]);
   it.say = voix(it.say || it.prompt); it.hintSay = voix(it.hint); it.explainSay = voix(it.explain);
   if (!muet && (classe === 'CP' || classe === 'CE1')) it.rightSay = [it.explainSay];      /* les petits entendent la phrase de la réussite : sans cela, elle serait lue en chiffres */

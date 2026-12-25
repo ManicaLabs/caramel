@@ -4,7 +4,7 @@
    Contenu : js/content/maths/temps.js ; déroulé : js/games/exercice.js. */
 
 import { h, clear } from '../core/util.js';
-import { defineGame } from './exercice.js';
+import { defineGame, sansElan } from './exercice.js';
 import { JOURS_DU_MOIS, LISTES, affiche, chiffres, court, minS, ouGrande, ouPetite, positions } from '../content/maths/temps.js';
 
 const TRAIT = '#4a2c1a', ROUGE = '#e2492f', BLEU = '#2f7de8', VERT = '#1b8a4a';
@@ -132,7 +132,7 @@ const scene = api => {
       if (!tenue.parti) { tenue.parti = true; place.classList.add('is-tenue'); }
       if (p.r > 9) tourne(suivre(total, tenue.nom, p.a, pas));
     },
-    pointerup: lache, pointercancel: lache,
+    pointerup: lache, pointercancel: lache, touchmove: sansElan,
     keydown(e) {
       const g = e.target.closest('[data-main]'), sens = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 5, PageDown: -5 }[e.key];
       if (!g || !sens) return;

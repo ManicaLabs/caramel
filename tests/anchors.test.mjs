@@ -55,8 +55,8 @@ test('gabarits radar', () => {
   assert.ok(!ce2.official && ce2.axes.length >= 8);
 });
 test('registre des jeux', () => {
-  assert.equal(GAMES.length, 22);                     /* v2.15 : + le Train des sons (CP-CE1) ; v2.16 : + sept jeux ; v2.19 : + trois ; v2.20 : + trois */
-  assert.deepEqual(['CP', 'CE1', 'CE2', 'CM2'].map(c => gamesFor(c).length), [16, 22, 21, 21]);
+  assert.equal(GAMES.length, 23);                     /* v2.15 : + le Train des sons (CP-CE1) ; v2.16 : + sept jeux ; v2.19 : + trois ; v2.20 : + trois ; v2.22 : + le Carnet */
+  assert.deepEqual(['CP', 'CE1', 'CE2', 'CM2'].map(c => gamesFor(c).length), [17, 23, 22, 22]);
   assert.equal(mancheSize('tables', 20), 12);
 });
 import { ficheTemplate, ficheToAxes, fullTemplate, CLASS_AXES, OFF_RADAR, axesFor } from '../js/core/axes.js';

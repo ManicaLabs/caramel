@@ -34,6 +34,7 @@ const LOADERS = {
   'ma.mesures': () => import('./maths/mesures.js'),
   /* v2.20 */
   'ma.monnaie': () => import('./maths/monnaie.js'),
+  'ma.donnees': () => import('./maths/donnees.js'),
   'ma.geo': () => import('./maths/geo.js')
 };
 

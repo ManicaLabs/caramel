@@ -154,20 +154,21 @@ function createMissions(root, ctx) {
     const S = svg('svg', { class: 'mi-svg' + (reduced() ? '' : ' is-drawing'), viewBox: `0 0 ${lay.w} ${lay.h}`, width: String(lay.w), height: String(lay.h),
       role: 'img', 'aria-label': solved ? 'Le dessin du problème, complété' : 'Le dessin du problème : le point d’interrogation, c’est ce qu’on cherche' });
     let k = 0;
-    const clip = (t, w, fs) => { t = F(t); const max = Math.max(2, Math.floor(w / (fs * 0.55))); return t.length > max ? t.slice(0, max - 1) + '…' : t; };
+    const pace = Math.min(90, 700 / lay.items.length);   /* un dessin de quinze cases arrive aussi vite qu'un petit */
+    const txt = (attrs, t, w, fs) => { const f = L.fitText(F(t), w, fs); return svg('text', f.size < fs ? { ...attrs, style: `font-size:${f.size}px` } : attrs, f.t); };
     for (const it of lay.items) {
       if (it.type === 'seg') {
         const cls = ['mi-seg', 'tone-' + it.tone, it.q && 'is-q', it.found && 'is-found', it.same && 'is-same', it.dots && 'is-dots', it.soft && 'is-soft', it.diff && 'is-diff'].filter(Boolean).join(' ');
-        const g = svg('g', { class: cls, style: `--mi-d:${(k++) * 90}ms` },
+        const g = svg('g', { class: cls, style: `--mi-d:${Math.round((k++) * pace)}ms` },
           svg('rect', { x: it.x + 1.5, y: it.y, width: Math.max(4, it.w - 3), height: it.h, rx: 8 }),
-          it.t ? svg('text', { x: it.x + it.w / 2, y: it.y + it.h / 2 + 1, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, clip(it.t, it.w - 6, font)) : null);
+          it.t ? txt({ x: it.x + it.w / 2, y: it.y + it.h / 2 + 1, 'text-anchor': 'middle', 'dominant-baseline': 'central' }, it.t, it.w - 6, font) : null);
         S.appendChild(g);
       } else if (it.type === 'sub') {
-        S.appendChild(svg('text', { class: 'mi-sub', x: it.x, y: it.y, 'text-anchor': 'middle' }, clip(it.t, it.w - 2, 11)));
+        S.appendChild(txt({ class: 'mi-sub', x: it.x, y: it.y, 'text-anchor': 'middle' }, it.t, it.w - 2, 11.5));
       } else if (it.type === 'label') {
         const fs = font * 0.85;
-        S.appendChild(svg('text', { class: 'mi-lab' + (it.q ? ' is-q' : '') + (it.found ? ' is-found' : '') + (it.vertical ? ' is-vert' : ''), x: it.x, y: it.y,
-          'dominant-baseline': 'central' }, clip(it.t, it.w, fs)));
+        S.appendChild(txt({ class: 'mi-lab' + (it.q ? ' is-q' : '') + (it.found ? ' is-found' : '') + (it.vertical ? ' is-vert' : ''), x: it.x, y: it.y,
+          'dominant-baseline': 'central' }, it.t, it.w, fs));
       } else if (it.type === 'brace') {
         const { x1, x2, y } = it, m = (x1 + x2) / 2, top = y - 7;
         const d = `M ${x1 + 2} ${y} q 0 -7 7 -7 H ${m - 7} q 5 0 7 -6 q 2 6 7 6 H ${x2 - 9} q 7 0 7 7`;

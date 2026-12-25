@@ -27,7 +27,7 @@
    Périodes : programme de cycle 2 (BO n°41 du 31/10/2024) — conscience phonologique et correspondances graphème-phonème au CP,
    « l'essentiel des graphèmes enseigné avant la fin du CP » ; révision et graphies rares au CE1. */
 
-import { frTypo } from '../../core/util.js';
+import { frList, frTypo } from '../../core/util.js';
 
 /* ---------- banque ---------- */
 export const MOTS = Object.freeze(`
@@ -199,18 +199,18 @@ export const PHRASES = Object.freeze({
   compte: 'Combien de syllabes entends-tu ?', compteAide: 'Dis le mot en frappant dans tes mains.',
   n1: 'Une syllabe !', n2: 'Deux syllabes !', n3: 'Trois syllabes !', n4: 'Quatre syllabes !',
   place: 'Touche le wagon où tu entends…', placeAide: 'Écoute chaque morceau du mot.',
-  debut: 'Quel mot commence pareil ?', debutAide: 'Écoute le début du mot.', debutOui: 'Ils commencent pareil !',
+  debut: 'Quel mot commence pareil ?', debutAide: 'Dis le mot, et écoute bien le tout début.', debutOui: 'Ils commencent pareil !',
   fin: 'Quel mot finit pareil ?', finAide: 'Écoute la fin du mot.', finOui: 'Ils finissent pareil !',
-  son: 'Quel mot commence par le même son ?', sonAide: 'Dis le mot en faisant durer le début.', sonOui: 'Ils commencent par le même son !',
+  son: 'Quel mot commence par le même son ?', sonAide: 'Dis le début de chaque mot : ta bouche fait-elle pareil ?', sonOui: 'Ils commencent par le même son !',
   fusion: 'Recolle les morceaux : quel est le mot ?', fusionAide: 'Dis les morceaux sans t’arrêter.',
   nom: 'Touche la lettre que tu entends.', nomAide: 'Écoute encore le nom de la lettre.', forme: 'Regarde bien sa forme.',
-  casse: 'Touche la même lettre, en petit.', casseAide: 'Regarde bien la forme de la lettre.',
-  initiale: 'Par quelle lettre commence ce mot ?', initialeAide: 'Écoute le tout début du mot.',
-  trou: 'Quelles lettres manquent ?', trouUne: 'Quelle lettre manque ?', trouAide: 'Écoute le mot, tout doucement.', lettres: 'Regarde bien les lettres.',
-  syllabe: 'Écris le début du mot.', syllabeAide: 'Écoute bien chaque son.',
-  lire: 'Lis le mot, puis touche son image.', lireAide: 'Lis chaque syllabe, puis recolle-les.',
+  casse: 'Touche la même lettre, en petit.', casseAide: 'Dis son nom : quelle petite lettre a le même nom ?',
+  initiale: 'Par quelle lettre commence ce mot ?',
+  trou: 'Quelles lettres manquent ?', trouUne: 'Quelle lettre manque ?', trouAide: 'Dis le mot tout doucement, et écoute chaque son.', lettres: 'Regarde bien les lettres.',
+  syllabe: 'Écris le début du mot.', syllabeAide: 'Dis le début du mot, et écoute chaque son.',
+  lire: 'Lis le mot, puis touche son image.', lireAide: 'Lis chaque syllabe, puis recolle-les.', lireAideUne: 'Lis les sons un par un, puis dis-les d’un seul coup.',
   trouver: 'Touche le bon mot.', trouverAide: 'Regarde bien le début et la fin du mot.',
-  ordre: 'Remets les syllabes dans l’ordre.', ordreAide: 'Le mot commence par…'
+  ordre: 'Remets les syllabes dans l’ordre.', ordreAide: 'Dis le mot : quelle syllabe vient en premier ?'
 });
 const P = PHRASES;
 export const SYLLABES = Object.freeze([...new Set(MOTS.flatMap(m => m.son))].sort());
@@ -229,12 +229,15 @@ const lisibles = (A, filtre) => {
 };
 const base = (axis, kind, notion, A, key, o) => ({ axis, kind, notion: axis + ':' + notion, notions: [axis + ':' + notion], key: axis + ':' + kind + ':' + key, A: Math.round(A * 100) / 100, leitner: false, ...o });
 const images = (rng, list) => rng.shuffle(list).map(m => ({ label: m.w, value: m.w, mot: m }));
+/* un nounours est aussi un ours, et l'image du chou ressemble à une salade : jamais ensemble deux images que le même mot peut nommer */
+const AUSSI = { ours: 'nounours panda', oiseau: 'canard hibou perroquet poule coq poussin flamant pingouin', poule: 'coq', vache: 'taureau', salade: 'chou', poisson: 'requin', fleur: 'rose', voiture: 'taxi', train: 'wagon', montagne: 'volcan', robe: 'kimono' };
+const memeNom = (a, b) => a === b || [[a, b], [b, a]].some(([x, y]) => (AUSSI[x.w] || '').split(' ').includes(y.w));
 /* k mots tirés dans la liste, tous différents et d'accord entre eux deux à deux */
 function autres(rng, list, k, ok, pris = []) {
   const out = [];
   for (const m of rng.shuffle(list)) {
     if (out.length === k) break;
-    if (![...pris, ...out].includes(m) && ok(m, out)) out.push(m);
+    if (![...pris, ...out].some(x => memeNom(x, m)) && ok(m, out)) out.push(m);
   }
   return out;
 }
@@ -268,9 +271,11 @@ const PHONO_KINDS = {
   fin: { lo: 0.2, poids: 2, notion: 'rime' },
   son: { lo: 0.25, poids: 2, notion: 'son' }
 };
-const comparer = (kind, ref, bon, faux, rng, A, o) => base('fr.phono', kind, PHONO_KINDS[kind].notion, A, ref.w + '-' + bon.w, {
+/* bout : ce qu'on entend pareil, tel qu'on l'écrit ; dits : les syllabes où on l'entend (une consonne ne se dit pas seule) */
+const comparer = (kind, ref, bon, faux, rng, A, bout, ...dits) => base('fr.phono', kind, PHONO_KINDS[kind].notion, A, ref.w + '-' + bon.w, {
   ui: 'choix', prompt: P[kind], say: [mot(ref), P[kind]], answer: bon.w, choices: images(rng, [bon, ...faux]), nommer: true,
-  hint: P[kind + 'Aide'], hintSay: [P[kind + 'Aide'], ...(o.aide || [mot(ref)])], explain: T(o.explain), explainSay: [mot(ref), mot(bon), P[kind + 'Oui']],
+  hint: P[kind + 'Aide'], hintSay: [P[kind + 'Aide'], kind === 'son' ? mot(ref) : dits[0]],
+  explain: T(cap(ref.w) + ', ' + bon.w + ' : on entend « ' + bout + ' » ' + (kind === 'fin' ? 'à la fin' : 'au début') + ' des deux.'), explainSay: [mot(ref), mot(bon), P[kind + 'Oui'], ...dits],
   rightSay: [mot(ref), mot(bon)], data: { mot: ref, look: 'image' }
 });
 const PHONO_GEN = {
@@ -287,18 +292,19 @@ const PHONO_GEN = {
   },
   fusion(A, rng) {
     const m = rng.pick(ORAL.filter(x => x.syl.length === (A < 0.3 || rng.chance(0.5) ? 2 : 3)));
-    const pres = ORAL.filter(x => x !== m && (x.son[0] === m.son[0] || finDe(x) === finDe(m)));
-    const faux = [...autres(rng, pres, 1, () => true, [m]), ...autres(rng, ORAL.filter(x => x.syl.length > 1), 3, () => true, [m])];
+    const pres = autres(rng, ORAL.filter(x => x.son[0] === m.son[0] || finDe(x) === finDe(m)), 1, () => true, [m]);
+    const faux = [...pres, ...autres(rng, ORAL.filter(x => x.syl.length > 1), 2, () => true, [m, ...pres])];
     return base('fr.phono', 'fusion', 'recoller', m.syl.length === 2 ? 0.05 : 0.25, m.w, {
-      ui: 'choix', prompt: 'Quel mot as-tu entendu ?', say: [P.fusion, ...morceaux(m)], answer: m.w, choices: images(rng, [m, ...new Set(faux)].slice(0, 3)),
+      ui: 'choix', prompt: 'Quel mot as-tu entendu ?', say: [P.fusion, ...morceaux(m)], answer: m.w, choices: images(rng, [m, ...faux].slice(0, 3)),
       hint: P.fusionAide, hintSay: [P.fusionAide, ...morceaux(m)],
       explain: T(coupe(m) + ' : ' + m.w + ' !'), explainSay: [...morceaux(m), mot(m)], rightSay: [mot(m)], data: { mot: m, look: 'oreille' } });
   },
   debut(A, rng) {
     const ref = rng.pick(MOTS.filter(m => m.syl.length > 1 && MOTS.some(x => x !== m && x.syl.length > 1 && x.son[0] === m.son[0])));
     const bon = rng.pick(MOTS.filter(x => x !== ref && x.syl.length > 1 && x.son[0] === ref.son[0]));
-    const faux = autres(rng, MOTS, 2, x => debutDe(x) !== debutDe(ref) && finDe(x) !== finDe(ref));
-    return comparer('debut', ref, bon, faux, rng, 0.1, { aide: [syl(ref.son[0])], explain: cap(ref.w) + ' et ' + bon.w + ' commencent pareil.' });
+    const faux = autres(rng, MOTS, 2, x => debutDe(x) !== debutDe(ref) && finDe(x) !== finDe(ref), [ref, bon]);
+    /* cadeau, canard : « ca » ; poisson, poire : « poi » ; cochon, koala : « ko » */
+    return comparer('debut', ref, bon, faux, rng, 0.1, ref.syl[0] === bon.syl[0] ? ref.syl[0] : ref.son[0].replace('wa', 'oi'), syl(ref.son[0]));
   },
   place(A, rng) {
     /* une syllabe qu'on n'entend que là : pas le « a » de a-vo-cat, qu'on entend aussi dans « ca » */
@@ -315,16 +321,16 @@ const PHONO_GEN = {
     const long = ORAL.filter(m => m.syl.length > 1), last = m => m.son[m.son.length - 1];
     const ref = rng.pick(long.filter(m => long.some(x => x !== m && last(x) === last(m))));
     const bon = rng.pick(long.filter(x => x !== ref && last(x) === last(ref)));
-    const faux = autres(rng, ORAL, 2, x => finDe(x) !== finDe(ref));
-    return comparer('fin', ref, bon, faux, rng, 0.25, { aide: [syl(last(ref))], explain: cap(ref.w) + ' et ' + bon.w + ' finissent pareil.' });
+    const faux = autres(rng, ORAL, 2, x => finDe(x) !== finDe(ref), [ref, bon]);
+    return comparer('fin', ref, bon, faux, rng, 0.25, last(ref), syl(last(ref)));
   },
   son(A, rng) {
     /* même premier son, mais pas la même syllabe : chat et chou */
     const pair = (x, m) => x !== m && debutDe(x) === debutDe(m) && x.son[0] !== m.son[0];
     const ref = rng.pick(MOTS.filter(m => /^(ch|[bdfgjklmnprstvz])/.test(m.son[0]) && MOTS.some(x => pair(x, m))));
     const bon = rng.pick(MOTS.filter(x => pair(x, ref)));
-    const faux = autres(rng, MOTS, 2, x => debutDe(x) !== debutDe(ref) && finDe(x) !== finDe(ref));
-    return comparer('son', ref, bon, faux, rng, 0.35, { explain: cap(ref.w) + ' et ' + bon.w + ' commencent par le même son.' });
+    const faux = autres(rng, MOTS, 2, x => debutDe(x) !== debutDe(ref) && finDe(x) !== finDe(ref), [ref, bon]);
+    return comparer('son', ref, bon, faux, rng, 0.35, debutDe(ref), syl(ref.son[0]), syl(bon.son[0]));
   }
 };
 
@@ -354,7 +360,7 @@ const LETTRES_GEN = {
     const l = rng.pick(LETTRES_DITES.filter(x => A >= 0.3 || !RARES.includes(x)));
     return base('fr.lettres', 'casse', 'casse', RARES.includes(l) ? 0.3 : 0.1, l, {
       ui: 'choix', prompt: P.casse, say: [P.casse], answer: l, choices: quatre(rng, l, l === 'i' ? 'l' : ''),      /* « I » et « l » se ressemblent trop */
-      hint: P.casseAide, hintSay: [P.casseAide], explain: T('La petite lettre de « ' + l.toUpperCase() + ' », c’est « ' + l + ' ».'), explainSay: [lettre(l), P.forme], rightSay: [lettre(l)],
+      hint: P.casseAide, hintSay: [P.casseAide, lettre(l)], explain: T('Grand « ' + l.toUpperCase() + ' », petit « ' + l + ' » : c’est la même lettre, avec le même nom.'), explainSay: [lettre(l), P.forme], rightSay: [lettre(l)],
       data: { look: 'lettre', texte: l.toUpperCase() } });
   },
   initiale(A, rng) {
@@ -363,7 +369,7 @@ const LETTRES_GEN = {
     const l = m.w[0];
     return base('fr.lettres', 'initiale', 'initiale', 0.15, m.w, {
       ui: 'choix', prompt: P.initiale, say: [mot(m), P.initiale], answer: l, choices: quatre(rng, l, { k: 'cq', s: 'c', j: 'g', z: 's' }[l]),
-      hint: P.initialeAide, hintSay: [P.initialeAide, mot(m)], explain: T(cap(m.w) + ' commence par la lettre « ' + l + ' ».'), explainSay: [mot(m), lettre(l)], rightSay: [mot(m)], data: { mot: m, look: 'image' } });
+      hint: P.debutAide, hintSay: [P.debutAide, mot(m)], explain: T(cap(m.w) + ' commence par la lettre « ' + l + ' ».'), explainSay: [mot(m), lettre(l)], rightSay: [mot(m)], data: { mot: m, look: 'image' } });
   },
   trou(A, rng) {
     const palier = A >= 0.9 && rng.chance(0.6) ? 2 : A >= 0.4 && rng.chance(0.75) ? 1 : 0;
@@ -375,9 +381,11 @@ const LETTRES_GEN = {
     const tout = m.syl.flatMap(graphiesDe), i = tout.indexOf(g), vus = new Set([sonne]);
     const faux = rng.shuffle([...GRAPHS[palier], ...(palier === 2 ? GRAPHS[1] : [])]).filter(x => { const s = SON_DE[x] || x; if (vus.has(s)) return false; vus.add(s); return true; }).slice(0, 3);
     const q = g.length > 1 ? P.trou : P.trouUne;
+    const lien = SON_DE[g] ? 'ici, ce son s’écrit « ' + g + ' »' : g.length > 1 ? '« ' + g[0] + ' » et « ' + g[1] + ' » ensemble' : 'c’est la lettre « ' + g + ' »';
     return base('fr.lettres', 'trou', palier === 2 ? 'graphies.rares' : 'graphies', [0.25, 0.5, 1][palier], m.w + '-' + g, {
       ui: 'choix', prompt: q, say: [mot(m), q], answer: g, choices: rng.shuffle([g, ...faux]).map(x => ({ label: x, value: x })),
-      hint: P.trouAide, hintSay: [P.trouAide, ...morceaux(m)], explain: T('On écrit « ' + m.w + ' » avec « ' + g + ' ».'), explainSay: [mot(m), P.lettres], rightSay: [mot(m)],
+      hint: P.trouAide, hintSay: [P.trouAide, ...morceaux(m)], explain: T('Dans « ' + m.w + ' », on entend « ' + sonne + ' » : ' + lien + '.'),
+      explainSay: [mot(m), syl(m.son[m.syl.findIndex(s => graphiesDe(s).includes(g))]), P.lettres], rightSay: [mot(m)],
       data: { mot: m, look: 'image', trou: [tout.slice(0, i).join(''), g, tout.slice(i + 1).join('')] } });
   }
 };
@@ -400,7 +408,7 @@ const SYLL_GEN = {
       ...rng.shuffle([...(PROCHES[con[0]] || 'smt')].filter(x => /[bdfjlmnprstv]/.test(x) && !bon.includes(x))).slice(0, 1)];
     return base('fr.ecrire_syll', 'syllabe', ['simple', 'sons', 'consonnes'][palier], [0.25, 0.6, 1.05][palier], m.w, {
       ui: 'tuiles', prompt: 'Écris le début du mot.', say: [mot(m), P.syllabe, syl(m.son[0])], answer: bon,
-      hint: P.syllabeAide, hintSay: [P.syllabeAide, syl(m.son[0])], explain: T('On écrit « ' + s + ' », comme dans « ' + m.w + ' ».'), explainSay: [syl(m.son[0]), P.lettres], rightSay: [syl(m.son[0]), mot(m)],
+      hint: P.syllabeAide, hintSay: [P.syllabeAide, syl(m.son[0])], explain: T(frList(bon.map(x => '« ' + x + ' »')) + ' font « ' + s + ' », le début de « ' + m.w + ' ».'), explainSay: [syl(m.son[0]), P.lettres], rightSay: [syl(m.son[0]), mot(m)],
       data: { mot: m, look: 'image', tuiles: rng.shuffle([...bon, ...faux]), reste: m.syl.slice(1).join('') } });
   }
 };
@@ -411,8 +419,9 @@ const commun = (a, b) => { let n = 0; while (n < Math.min(a.length, b.length) &&
 const envers = s => [...s].reverse().join('');
 const pareil = (a, b) => commun(a.w, b.w) * 1.2 + commun(envers(a.w), envers(b.w)) + (a.syl.length === b.syl.length ? 1 : 0) - Math.abs(a.w.length - b.w.length) * 0.3;
 const voisins = (rng, m, list, k) => {
-  const tri = list.filter(x => x !== m).map(x => ({ x, s: pareil(m, x) + rng.next() * 0.8 })).sort((a, b) => b.s - a.s);
-  return tri.slice(0, k).map(o => o.x);
+  const tri = list.filter(x => x !== m).map(x => ({ x, s: pareil(m, x) + rng.next() * 0.8 })).sort((a, b) => b.s - a.s), out = [m];
+  for (const { x } of tri) if (out.length <= k && !out.some(y => memeNom(x, y))) out.push(x);
+  return out.slice(1);
 };
 const DECO_KINDS = {
   lire: { lo: 0, poids: 3, notion: 'simple', muet: true },
@@ -420,20 +429,23 @@ const DECO_KINDS = {
   ordre: { lo: 0, poids: 3, notion: 'simple', muet: true }
 };
 const NOTION_LIRE = ['simple', 'simple', 'sons', 'complexe', 'rare'];
+/* comment se lit le mot, syllabe par syllabe s'il en a plusieurs */
+const seLit = m => (m.syl.length > 1 ? { explain: T(coupe(m) + ' : c’est écrit « ' + m.w + ' ».'), explainSay: [...morceaux(m), mot(m)] }
+  : { explain: T('C’est écrit « ' + m.w + ' ».'), explainSay: [mot(m), P.lettres] });
 const DECO_GEN = {
   lire(A, rng) {
     const { ok, neufs } = lisibles(A, () => true);
-    const m = rng.pick(rng.chance(0.75) ? neufs : ok);
+    const m = rng.pick(rng.chance(0.75) ? neufs : ok), aide = m.syl.length > 1 ? P.lireAide : P.lireAideUne;
     return base('fr.decodage', 'lire', NOTION_LIRE[m.n], NIV[m.n] + 0.05, m.w, {
       ui: 'choix', prompt: P.lire, say: [P.lire], answer: m.w, choices: images(rng, [m, ...voisins(rng, m, MOTS, 3)]),
-      hint: P.lireAide, hintSay: [P.lireAide], explain: T('C’est écrit : ' + m.w + '.'), explainSay: [...m.son.map(syl), mot(m)], rightSay: [mot(m)], data: { mot: m, look: 'mot' } });
+      hint: aide, hintSay: [aide], ...seLit(m), rightSay: [mot(m)], data: { mot: m, look: 'mot' } });
   },
   trouver(A, rng) {
     const { ok, neufs } = lisibles(A, () => true);
     const m = rng.pick(rng.chance(0.75) ? neufs : ok);
     return base('fr.decodage', 'trouver', NOTION_LIRE[m.n], NIV[m.n] + 0.1, m.w, {
       ui: 'choix', prompt: P.trouver, say: [mot(m), P.trouver], answer: m.w, choices: rng.shuffle([m, ...voisins(rng, m, MOTS, 3)]).map(x => ({ label: x.w, value: x.w })),
-      hint: P.trouverAide, hintSay: [P.trouverAide, ...m.son.map(syl)], explain: T('« ' + cap(m.w) + ' » s’écrit comme ça.'), explainSay: [mot(m), P.lettres], rightSay: [mot(m)], data: { mot: m, look: 'image' } });
+      hint: P.trouverAide, hintSay: [P.trouverAide, ...m.son.map(syl)], ...seLit(m), rightSay: [mot(m)], data: { mot: m, look: 'image' } });
   },
   ordre(A, rng) {
     /* pas de consonne double (bal-lon : on ne la coupe pas pareil partout), des syllabes toutes différentes */

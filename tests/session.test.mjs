@@ -8,8 +8,8 @@ import { addDays } from '../js/core/util.js';
 import { CLASSES } from '../js/core/axes.js';
 
 const D = '2026-10-02';
-/* v2.16, v2.19, v2.20 : les compétences des jeux ajoutés ; pratiquées hier, elles laissent la place à ce que le test regarde */
-const V216 = ['ma.nombres', 'ma.repres', 'fr.classes', 'fr.constituants', 'fr.accord_gn', 'fr.vocab', 'fr.comp_oral', 'fr.comp_ecrit', 'ma.temps', 'ma.mesures', 'fr.ortho', 'ma.geo', 'ma.monnaie'];
+/* v2.16, v2.19, v2.20, v2.22 : les compétences des jeux ajoutés ; pratiquées hier, elles laissent la place à ce que le test regarde */
+const V216 = ['ma.nombres', 'ma.repres', 'fr.classes', 'fr.constituants', 'fr.accord_gn', 'fr.vocab', 'fr.comp_oral', 'fr.comp_ecrit', 'ma.temps', 'ma.mesures', 'fr.ortho', 'ma.geo', 'ma.monnaie', 'ma.donnees'];
 const HIER = Object.fromEntries(V216.map(ax => [ax, 1]));
 const near = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) <= eps, `${a} ≉ ${b}`);
 
@@ -53,28 +53,28 @@ test('deux jeux pour une compétence : la balade prend le moins récemment joué
 test('axes éligibles : jeux accessibles à la classe', () => {
   /* v2.5 : les Missions du ranch (ma.problemes) dès le CP */
   assert.deepEqual(eligibleAxes(prof({ classe: 'CP' })), ['fr.fluence', 'ma.ligne', 'ma.faits', 'ma.procedures', 'ma.problemes', 'fr.phono', 'fr.lettres',
-    'ma.denombrer', 'ma.nombres', 'ma.repres', 'fr.vocab', 'fr.comp_oral', 'ma.temps', 'ma.mesures', 'fr.ortho', 'ma.geo', 'ma.monnaie']);
+    'ma.denombrer', 'ma.nombres', 'ma.repres', 'fr.vocab', 'fr.comp_oral', 'ma.temps', 'ma.mesures', 'fr.ortho', 'ma.geo', 'ma.monnaie', 'ma.donnees']);
   /* v2.15 : le Train des sons travaille deux compétences par classe, au CP et au CE1 seulement */
   assert.deepEqual(eligibleAxes(prof({ classe: 'CE1' })).slice(7, 9), ['fr.decodage', 'fr.ecrire_syll']);
-  assert.deepEqual(eligibleAxes(prof({ classe: 'CE1' })).length, 23);
+  assert.deepEqual(eligibleAxes(prof({ classe: 'CE1' })).length, 24);
   assert.deepEqual(eligibleAxes(prof({ classe: 'CM2' })),
     ['fr.fluence', 'ma.ligne', 'ma.faits', 'ma.procedures', 'fr.conjug', 'ma.operations', 'ma.problemes', ...V216]);
-  assert.equal(eligibleAxes(prof({ classe: null })).length, 21);       /* classe pas encore choisie */
+  assert.equal(eligibleAxes(prof({ classe: null })).length, 22);       /* classe pas encore choisie */
 });
 
 test('poids : (3 − θ)^1,5 × importance × fraîcheur', () => {
   const p = prof({ skills: { 'ma.ligne': 0.7, 'fr.fluence': 1 }, played: { 'ma.procedures': 0, 'fr.conjug': 3, 'ma.operations': 7 } });
-  near(axisWeight(p, 'ma.ligne', D), Math.pow(2.3, 1.5) * 2);                 /* jamais pratiqué → 2 */
-  near(axisWeight(p, 'fr.fluence', D), Math.pow(2, 1.5) * IMPORTANCE['fr.fluence'] * 2);
-  near(axisWeight(p, 'ma.faits', D), Math.pow(1.5, 1.5) * 1.3 * 2);           /* θ par défaut 1,5 */
+  near(axisWeight(p, 'ma.ligne', D), Math.pow(2.3, 1.5) * 3);                 /* jamais pratiqué, ou 14 jours et plus → 3 */
+  near(axisWeight(p, 'fr.fluence', D), Math.pow(2, 1.5) * IMPORTANCE['fr.fluence'] * 3);
+  near(axisWeight(p, 'ma.faits', D), Math.pow(1.5, 1.5) * 1.3 * 3);           /* θ par défaut 1,5 */
   near(axisWeight(p, 'ma.procedures', D), Math.pow(1.5, 1.5) * 0.5);          /* pratiqué aujourd'hui */
   near(axisWeight(p, 'fr.conjug', D), Math.pow(1.5, 1.5) * (1 + 3 / 7));
-  near(axisWeight(p, 'ma.operations', D), Math.pow(1.5, 1.5) * 2);            /* ≥ 7 j */
+  near(axisWeight(p, 'ma.operations', D), Math.pow(1.5, 1.5) * 2);            /* 7 jours */
   p.skills['ma.faits'] = { t: 3, n: 9, last: '', trend: 0, src: 'eval' };
   assert.equal(axisWeight(p, 'ma.faits', D), 0);
   /* un import d'évaluation (skill.last = aujourd'hui) n'est pas une pratique */
   p.skills['ma.ligne'].last = D;
-  near(axisWeight(p, 'ma.ligne', D), Math.pow(2.3, 1.5) * 2);
+  near(axisWeight(p, 'ma.ligne', D), Math.pow(2.3, 1.5) * 3);
 });
 
 test('CM2 avec ligne graduée 0,7 et fluence 1,0 : la priorité cible un axe faible', () => {
@@ -127,8 +127,10 @@ test('révision hebdomadaire : l’axe non pratiqué depuis ≥ 6 jours revient'
   assert.equal(planDay(prof({ skills, played: { ...played, 'ma.operations': 6 } }), D).blocks[2].axis, 'ma.operations');
   assert.equal(planDay(prof({ skills, played: { ...played, 'ma.operations': 5 } }), D).blocks[2].axis, 'ma.ligne');
   /* le plus longtemps délaissé d'abord */
-  const p3 = planDay(prof({ skills, played: { ...played, 'ma.operations': 8, 'fr.conjug': 12 } }), D);
+  const p3 = planDay(prof({ skills, played: { ...played, 'ma.operations': 8, 'fr.conjug': 9 } }), D);
   assert.equal(p3.blocks[2].axis, 'fr.conjug');
+  /* v2.22 : au bout de deux semaines, il passe même avant la lecture, plus fragile mais vue la veille */
+  assert.equal(planDay(prof({ skills, played: { ...played, 'fr.conjug': 14 } }), D).blocks[1].axis, 'fr.conjug');
 });
 
 test('révision espacée : ≥ 4 clés Leitner dues (faits, conjugaison)', () => {
@@ -286,7 +288,7 @@ test('finishDay : +10 🍎 une seule fois, seulement si tout est fait', () => {
   assert.equal(p.wallet.apples, 10);
 });
 
-test('rotation sur 28 jours (profil de CM2 sous les attendus) : échauffement varié, aucune compétence oubliée plus de dix-huit jours', () => {
+test('rotation sur 28 jours (profil de CM2 sous les attendus) : échauffement varié, aucune compétence oubliée plus de treize jours', () => {
   const skills = { 'fr.fluence': 1.3, 'ma.ligne': 0.7, 'ma.faits': 1.2, 'ma.procedures': 1.5, 'fr.conjug': 1.5, 'ma.operations': 1.5 };
   const p = prof({ skills });
   const warm = [], levelDays = {};
@@ -304,12 +306,12 @@ test('rotation sur 28 jours (profil de CM2 sous les attendus) : échauffement va
   }
   /* jamais le même échauffement que l'un des deux jours précédents (au moins 3 candidats) */
   for (let i = 2; i < warm.length; i++) assert.ok(warm[i] !== warm[i - 1] && warm[i] !== warm[i - 2], warm.join(' → '));
-  /* chaque axe éligible est travaillé à son niveau (hors échauffement) dans toute fenêtre de 18 jours : au CM2, 20 compétences
-     en v2.20 pour deux blocs au niveau par jour, dont un presque toujours pris par les plus fragiles (7 compétences avant la
-     2.16 : une fenêtre de 7 jours ; 14 ensuite : 12 jours ; 17 en v2.19 : 16 jours) */
+  /* chaque axe éligible est travaillé à son niveau (hors échauffement) dans toute fenêtre de 13 jours : 21 compétences au CM2
+     pour deux blocs au niveau par jour. De la 2.16 à la 2.21, les plus fragiles prenaient presque toujours l'un des deux
+     (12, puis 16, puis 18 jours) ; depuis la v2.22, une compétence pèse de plus en plus jusqu'à deux semaines d'absence */
   for (const ax of eligibleAxes(p)) {
     const days = levelDays[ax] || [];
-    for (let start = 0; start + 18 <= 28; start++) assert.ok(days.some(x => x >= start && x < start + 18), ax + ' jours ' + days.join(','));
+    for (let start = 0; start + 13 <= 28; start++) assert.ok(days.some(x => x >= start && x < start + 13), ax + ' jours ' + days.join(','));
   }
 });
 

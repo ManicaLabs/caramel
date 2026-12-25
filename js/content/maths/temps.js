@@ -1,15 +1,12 @@
-/* ============ L'HEURE ET LES DURÉES — axe 'ma.temps' · jeu « L'Horloge du village » (v2.19, CDC v2 §4.1) ============
-   Module pur (aucun DOM). gen(A, rng, opts) → item, déterministe pour (A, graine), pour tout A ∈ [0 ; 5,6] ; le tirage est
-   celui de nombres.js (`moteur`) ; opts : avoid, kind, notion, locked.
+/* ============ L'HEURE ET LES DURÉES — axe 'ma.temps' · jeu « L'Horloge du village » (v2.19, CDC v2 §4.1)
+   Module pur (aucun DOM). gen(A, rng, opts) → item, déterministe pour (A, graine), A ∈ [0 ; 5,6] ; tirage et opts : `moteur` (nombres.js).
 
-   ---------- SOURCES (relues le 24/12/2026) ----------
+   ---- SOURCES (relues le 24/12/2026)
    Mathématiques, cycle 2 (BO n°41 du 31/10/2024, annexe 4) et cycle 3 (BO n°16 du 17/04/2025, annexe 2), « Le repérage dans le temps
-   et les durées » : l'ANNÉE est fixée, pas la période (src 'annee'). CP : heures entières, 12 au plus, moments de la journée. CE1 :
-   heures au-delà de 12, demi-heures, quarts d'heure, 14:15, 1 h = 60 min, durées (15 h 45 → 16 h 15). CE2 : à la minute, 15 h 40 → 16 h 05,
-   2 h 20 en minutes, heure de début, de fin. CM1 : heures et minutes, deux étapes. CM2 : les secondes. Jours, mois, saisons : Éduscol,
-   « Identifier les rythmes cycliques du temps » (CP et CE1, src 'courant').
+   et les durées » : l'ANNÉE est fixée, pas la période (src 'annee' ; le détail est dans NOTIONS ; 15 h 45 → 16 h 15 au CE1,
+   15 h 40 → 16 h 05 au CE2). Jours, mois, saisons : Éduscol, « Identifier les rythmes cycliques du temps » (CP et CE1, src 'courant').
 
-   ---------- ITEM : { …contrat commun, data } ; un instant = des minutes depuis minuit ; sur un cadran, 12 h = 0 (modulo 720) ----------
+   ---- ITEM : { …contrat commun, data } ; un instant = des minutes depuis minuit ; sur un cadran, 12 h = 0 (modulo 720)
    lire       (choix) : { forme: 'cadran', t, s?, legende } → le cadran (s : la trotteuse) ; choix = heures (value : minutes modulo 720).
       { forme: 'horloges', texte, t } → texte à montrer ; chaque choix est un cadran (choices[].t ; label = où sont les
       aiguilles, pour le lecteur d'écran seulement).
@@ -86,7 +83,7 @@ export const FAMILIES = Object.freeze({
 export const CALENDAR = Object.freeze({ notions: NOTIONS, families: FAMILIES });
 
 /* ===== DIRE L'HEURE ===== */
-const NB = '\u00A0';
+const NB = '\u00A0', de_ = x => (/^[aeého]/.test(x) ? 'd’' : 'de ') + x;      /* d'années, de jours */
 const fem = n => spell(n).replace(/un$/, 'une');      /* une heure, vingt-et-une heures, trois heures une */
 const H = t => Math.floor(t / 60), M = t => t % 60, deux = n => String(n).padStart(2, '0');
 const h12 = h => (h + 11) % 12 + 1;      /* 13 → 1, 0 → 12 */
@@ -134,24 +131,23 @@ function confondues(rng, t, p, mots) {
     default: return [apres, ...rng.shuffle([cad(h, m + (m % 5 < 3 ? 5 : -5)), cad(h, m % 5 < 3 ? m - 2 * (m % 5) : m + 2 * (5 - m % 5)), echange]), cad(h, m + 10), avant];
   }
 }
-const GARDE = 'Garde le nombre que la petite aiguille vient de passer. La grande a fait ', CINQ = 'Pour la grande aiguille, chaque nombre vaut 5 minutes';
+const PASSE = 'L’heure, c’est le nombre que la petite aiguille vient de passer. ', CINQ = 'Pour la grande aiguille : 5 minutes d’un nombre au suivant';
 const PISTES = {
   heure: 'La petite aiguille montre les heures. Quel nombre montre-t-elle ?',
-  demie: GARDE + 'la moitié du tour.',
-  quart: GARDE + 'un quart du tour.',
-  moins: 'La petite aiguille arrive bientôt au nombre suivant. Il manque un quart de tour à la grande.',
-  cinq: 'L’heure, c’est le nombre que la petite aiguille vient de passer. Pour la grande, compte de 5 en 5.',
+  demie: PASSE + 'La grande a fait la moitié du tour.',
+  quart: PASSE + 'La grande a fait un quart du tour.',
+  moins: 'L’heure, c’est le nombre où la petite aiguille arrive bientôt. Il manque un quart de tour à la grande.',
+  cinq: PASSE + 'Pour la grande, compte de 5 en 5.',
   cinqMoins: 'La petite aiguille va vers l’heure suivante. Compte de 5 en 5 ce qui manque à la grande pour arriver au 12.',
   minute: 'Lis d’abord les heures. Puis compte de 5 en 5 depuis le 12, et ajoute les petits traits.'
 };
-function pourquoiLire(t, p) {
-  const h = H(t), dit = `Il est ${familier(t)}, ou ${lue(t)}`;
-  if (p === 'heure') return h === 12 ? 'Il est midi : les deux aiguilles sont sur le 12.' : `Il est ${lue(t)} : la petite aiguille est sur le ${h}, la grande sur le 12.`;
-  if (p === 'demie') return `${dit} : la petite aiguille est ${ouPetite(t)}.`;
-  if (p === 'quart') return `${dit} : la grande aiguille est sur le 3.`;
-  if (p === 'moins') return `${dit} : la petite aiguille arrive vers le ${h12(h + 1)}.`;
-  if (p === 'cinq') return `${M(t) > 30 ? dit : `Il est ${lue(t)}`} : la grande aiguille est ${ouGrande(M(t))}, donc ${M(t)} minutes.`;
-  return `Il est ${lue(t)} : la petite aiguille a passé le ${h}, la grande est ${ouGrande(M(t))}.`;
+/* lire un cadran ou choisir une horloge ; 6 h 45, en chiffres, se lit sans « moins » : on garde le 6 */
+const pisteLire = (t, p, mots) => PISTES[!mots && p === 'moins' ? 'cinq' : mots && p === 'cinq' && M(t) > 30 ? 'cinqMoins' : p];
+function pourquoiLire(t, mots) {
+  const h = H(t), m = M(t), dit = familier(t), apres = h12(h + 1), tard = m > 30;
+  if (!m) return h === 12 ? 'Il est midi : les deux aiguilles sont sur le 12.' : `Il est ${dit} : la petite aiguille est sur le ${h}, la grande sur le 12.`;
+  return `Il est ${dit === lue(t) || (tard && !mots) ? '' : dit + ', ou '}${lue(t)} : la petite aiguille ${tard && mots ? `va vers le ${apres}, et il manque ${minutes(60 - m)} à la grande pour arriver au 12`
+    : `a passé le ${h}${tard ? `, mais pas encore le ${apres}` : ''}, et la grande est ${ouGrande(m)}, donc ${minutes(m)}`}.`;
 }
 /* « 3 heures et demie » ou « 3 h 30 », selon le tirage ; jamais « 11 heures vingt-cinq » : « 11 h 25 » ou tout en lettres */
 const EN_MOTS = { heure: 1, demie: 0.65, quart: 0.65, moins: 0.7, cinq: 0.3, minute: 0 };
@@ -166,7 +162,7 @@ const lire = p => ({ A, rng }) => {
   const t = tire(rng, p), { mots, ecrit } = ecriture(rng, p);
   return { id: `${cle(t)}:${mots ? 'm' : 'c'}`, prompt: 'Quelle heure est-il ?', answer: t % 720,
     choices: qcm(rng, choixH(ecrit, t), confondues(rng, t, p, mots).map(x => choixH(ecrit, x)), 4, c => c.value, duo60(x => choixH(ecrit, surCadran(x)))),
-    hint: PISTES[p === 'cinq' && mots && M(t) > 30 ? 'cinqMoins' : p], explain: pourquoiLire(t, p), data: { forme: 'cadran', t, legende: A < 2.2 } };
+    hint: pisteLire(t, p, mots), explain: pourquoiLire(t, mots), data: { forme: 'cadran', t, legende: A < 2.2 } };
 };
 /* l'inverse : quatre petits cadrans (trois au CP) */
 const cadrans = (rng, t, faux, n) => { const c = x => ({ label: positions(x), value: x % 720, t: x, mot: true }); return qcm(rng, c(t), faux.map(c), n, x => x.value, duo60(x => c(surCadran(x)))); };
@@ -174,7 +170,7 @@ const horloges = p => ({ rng }) => {
   const t = tire(rng, p), { mots, ecrit, oral } = ecriture(rng, p);
   return { id: `${cle(t)}:h${mots ? 'm' : 'c'}`, prompt: `Quelle horloge montre ${ecrit(t)} ?`, say: `Quelle horloge montre ${oral(t)} ?`,
     answer: t % 720, choices: cadrans(rng, t, confondues(rng, t, p, mots), p === 'heure' ? 3 : 4),
-    hint: pisteRegler(t, p, mots), explain: pourquoiLire(t, p), data: { forme: 'horloges', texte: ecrit(t), t } };
+    hint: pisteLire(t, p, mots), explain: pourquoiLire(t, mots), data: { forme: 'horloges', texte: ecrit(t), t } };
 };
 
 const PISTES_REGLER = {
@@ -184,7 +180,7 @@ const PISTES_REGLER = {
   moins: 'Moins le quart : il manque un quart de tour à la grande aiguille pour arriver au 12.',
   cinq: CINQ + '.',
   cinqMoins: 'Moins : pars du 12 et compte de 5 en 5, à l’envers.',
-  minute: CINQ + ' et chaque petit trait vaut 1 minute.'
+  minute: CINQ + ', 1 minute d’un petit trait au suivant.'
 };
 const pisteRegler = (t, p, mots) => (mots || M(t) % 15 || !M(t) ? PISTES_REGLER[p === 'cinq' && mots && M(t) > 30 ? 'cinqMoins' : p] : `Un tour de la grande aiguille, c’est 60 minutes. Où est-elle après ${M(t)} minutes ?`);
 const pourquoiRegler = (t, dit) => (t % 720 === 0 ? 'À midi, les deux aiguilles sont sur le 12.'
@@ -213,18 +209,20 @@ const regler24 = p => ({ rng }) => {
 const pile = t => Math.ceil((t + 1) / 60) * 60;      /* l'heure juste qui suit */
 const minutes = n => nb(n, 'minute');
 const enHeures = d => (d < 60 ? `de ${minutes(d)}` : `${H(d) === 1 ? 'd’une heure' : `de ${nb(H(d), 'heure')}`}${M(d) ? ` et ${minutes(M(d))}` : ''}`);
-/* par l'heure juste, ou les heures puis les minutes ; en une phrase : après une bonne réponse, on ne lit que la première */
-const enDeux = (sens, d1, relais, d2, fin) => { const q = sens > 0 ? 'plus tard' : 'plus tôt'; return `${capFirst(d1)} ${q}, il est ${lue(relais)}, et ${minutes(d2)} encore ${q}, il est ${lue(fin)}.`; };
+/* en une phrase : après une bonne réponse, on ne lit que la première */
+const enDeux = (sens, d1, relais, d2, fin) => { const q = sens > 0 ? 'plus tard' : 'plus tôt'; return `${capFirst(d1)} ${q}, il est ${lue(relais)}, et encore ${minutes(d2)} ${q}, il est ${lue(fin)}.`; };
+/* les minutes seules ; d'une heure juste, on recule depuis 60 */
+const memeHeure = (sens, t0, d, fin) => { const m = M(t0) || 60, r = m + sens * d; return `Il est ${lue(fin)} : ${m} ${sens > 0 ? 'plus' : 'moins'} ${d}, cela fait ${r}, ${r === 60 ? 'un tour entier' : m === 60 ? 'et on passe à l’heure d’avant' : 'et l’heure ne change pas'}.`; };
 const deplacer = (sens, pas, tirage) => ({ rng }) => {
   let t0, d;
   do [t0, d] = tirage(rng); while (ecart(t0) < 40);
-  const x = surCadran(t0), t = surCadran(x + sens * d + 1440), verbe = sens > 0 ? 'Avance' : 'Recule', apres = sens > 0 ? 'plus tard' : 'plus tôt';
+  const x = surCadran(t0), t = surCadran(x + sens * d + 1440), ordre = `${sens > 0 ? 'Avance' : 'Recule'} l’horloge ${enHeures(d)}.`;
   const h = H(d), heures = h === 1 ? 'une heure' : nb(h, 'heure'), relais = surCadran(x + sens * 60 * h + 1440), coupe = sens > 0 ? pile(x) - x : M(x);
-  return { id: `${cle(x)}:${sens > 0 ? 'plus' : 'moins'}-${d}`, ui: 'geste', prompt: `${verbe} l’horloge ${enHeures(d)}.`, say: `Il est ${lue(x)}. ${verbe} l’horloge ${enHeures(d)}.`, answer: t % 720,
+  return { id: `${cle(x)}:${sens > 0 ? 'plus' : 'moins'}-${d}`, ui: 'geste', prompt: ordre, say: `Il est ${lue(x)}. ${ordre}`, answer: t % 720,
     hint: h && M(d) ? `D’abord la petite aiguille, pour ${h > 1 ? 'les heures' : 'l’heure'}. Puis la grande.` : h ? 'La petite aiguille change de nombre à chaque heure.'
-      : `D’un nombre à l’autre : 5 minutes. ${sens > 0 ? 'Après' : 'Avant'} le 12, l’heure change.`,
-    explain: h && M(d) ? enDeux(sens, heures, relais, M(d), t) : !h && coupe && coupe < d ? enDeux(sens, minutes(coupe), surCadran(x + sens * coupe), d - coupe, t)
-      : `${capFirst(h ? heures : minutes(d))} ${apres}, il est ${lue(t)}.`,
+      : `D’un nombre à l’autre : 5 minutes.${pas < 5 ? ' D’un petit trait à l’autre : 1 minute.' : ''}${H(t) === H(x) ? '' : ` ${sens > 0 ? 'Après' : 'Avant'} le 12, l’heure change.`}`,
+    explain: h && M(d) ? enDeux(sens, heures, relais, M(d), t) : h ? `${capFirst(heures)} ${sens > 0 ? 'plus tard' : 'plus tôt'}, il est ${lue(t)}.`
+      : coupe && coupe < d ? enDeux(sens, minutes(coupe), surCadran(x + sens * coupe), d - coupe, t) : memeHeure(sens, x, d, t),
     data: { forme: 'avancer', but: t % 720, depart: x % 720, pas, sens, texte: chiffres(x) } };
 };
 const uneHeure = rng => [cad(rng.int(1, 12), 0), 60], desHeures = rng => [cad(rng.int(1, 12), 0), 60 * rng.int(2, 5)];
@@ -240,8 +238,8 @@ const trotteuse = ({ rng }) => {
   const faux = rng.shuffle([c(t, s / 5), c(cad(H(t), s), g % 60), c(cad(H(t) + 1, g), s)]);
   return { id: `${cle(t)}.${s}`, prompt: 'Quelle heure est-il, à la seconde près ?', answer: (t % 720) * 60 + s,
     choices: qcm(rng, c(t, s), [...faux, c(t, (s + 5) % 60), c(cad(H(t), g + 1), s)], 4, x => x.value, duo60(v => c(surCadran(H(v)), M(v)))),
-    hint: 'L’aiguille fine montre les secondes : chaque nombre vaut 5.',
-    explain: `Il est ${lue(t)} et ${s} secondes : l’aiguille des secondes est sur le ${s / 5}.`, data: { forme: 'cadran', t, s, legende: true } };
+    hint: 'L’aiguille fine montre les secondes. Pars du 12 et compte de 5 en 5, d’un nombre au suivant.',
+    explain: `Il est ${lue(t)} et ${s} secondes : l’aiguille fine est sur le ${s / 5}, et 5 fois ${s / 5} font ${s}.`, data: { forme: 'cadran', t, s, legende: true } };
 };
 
 /* ===== LA JOURNÉE ===== */
@@ -249,7 +247,7 @@ const trotteuse = ({ rng }) => {
 const JOURNEE = [
   [7, 'Je me réveille.', 'te réveilles-tu pour aller à l’école', 'on se réveille'], [8, 'Je pars à l’école.', 'pars-tu à l’école', 'on part à l’école'],
   [12, 'Je mange à la cantine.', 'manges-tu à la cantine', 'on mange à la cantine'], [16, 'Je prends mon goûter.', 'prends-tu ton goûter', 'on prend son goûter'],
-  [21, 'Je vais au lit.', 'vas-tu au lit', 'on va au lit'], [3, 'Je dors.', '', 'on dort']
+  [21, 'Je vais au lit.', 'vas-tu au lit', 'on va au lit'], [3, 'Je dors.', '', 'il fait encore nuit : on dort']
 ];
 const heureDuJour = (h, n) => (h === 12 ? 'midi' : `${nomH(h12(h), n)} ${quand(h * 60)}`);
 const loin = (rng, h) => rng.shuffle(JOURNEE.filter(([x]) => x !== 3 && Math.abs(x - h) >= 4 && !(h === 3 && (x === 7 || x === 21))));      /* « Je dors » n'est jamais une mauvaise réponse */
@@ -257,7 +255,7 @@ const moment = ({ rng }) => {
   const [h, , , on] = rng.pick(JOURNEE);
   return { id: String(h), prompt: `Il est ${heureDuJour(h, String)}. Que fais-tu ?`, say: `Il est ${heureDuJour(h, fem)}. Que fais-tu ?`, answer: h,
     choices: parmi(rng, x => JOURNEE.find(j => j[0] === x)[1], h, loin(rng, h).map(j => j[0])),
-    hint: 'Pense à ta journée d’école : le matin, midi, l’après-midi, le soir, puis la nuit.', explain: `À ${heureDuJour(h, fem)}, ${on}.`, data: { forme: 'moment', t: h * 60 } };
+    hint: h === 3 ? 'Le soleil n’est pas encore levé. Que fait-on à ce moment-là ?' : 'Pense à ta journée d’école : le matin, midi, l’après-midi, le soir, puis la nuit.', explain: `À ${heureDuJour(h, fem)}, ${on}.`, data: { forme: 'moment', t: h * 60 } };
 };
 const aQuelleHeure = ({ rng }) => {
   const [h, , question, on] = rng.pick(JOURNEE.filter(([x]) => x !== 3));
@@ -284,7 +282,7 @@ const partie = ({ rng }) => {
   const [v, nom, heures] = rng.pick(PARTIES), h = rng.pick(heures);
   return { id: h + ':p', prompt: `${h} heures, c’est à quel moment ?`, say: `${capFirst(lue(h * 60))}, c’est à quel moment de la journée ?`, answer: v,
     choices: PARTIES.map(([value, label]) => ({ label, value })), hint: 'Midi, c’est 12 heures. Est-ce avant midi, juste après, ou quand la nuit arrive ?',
-    explain: v === 'matin' ? `${capFirst(lue(h * 60))}, c’est ${nom} : c’est avant midi.` : `${capFirst(lue(h * 60))}, c’est ${nom} : ${heureDuJour(h, fem)}.`, data: { forme: 'aussi', t: h * 60, texte: `${deux(h)}:00` } };
+    explain: `${capFirst(lue(h * 60))}, c’est ${nom} : ${v === 'matin' ? 'c’est avant midi' : heureDuJour(h, fem)}.`, data: { forme: 'aussi', t: h * 60, texte: `${deux(h)}:00` } };
 };
 /* le cadran et « c'est l'après-midi » → 15:40 ; jamais 3 h 40 parmi les réponses : elle serait juste aussi */
 const affichage = p => ({ rng }) => {
@@ -330,11 +328,10 @@ function bout(rng, nom, f, { de, a, dure, bonds, sens, faux, hint, explain, id }
     answer: t, choices: parmi60(rng, chiffres, t, faux.filter(x => x > 0 && x < 1440)), hint, explain, data: { forme: sens > 0 ? 'fin' : 'debut', de, a, dure, bonds } };
 }
 const boutHeures = ({ rng }) => {
-  const [nom, f] = rng.pick(LONGUES), d = rng.int(2, 6), h = rng.int(8, 14), de = h * 60, a = de + d * 60, sens = rng.chance(0.65) ? 1 : -1, t = sens > 0 ? a : de;
-  return bout(rng, nom, f, { de, a, dure: d * 60, bonds: bondsDe(de, a, 60), sens, id: `${h}+${d}`.replace('+', '-') + (sens > 0 ? ':fin' : ':debut'),
-    faux: [t + sens * 60, t - sens * 60, sens > 0 ? de - d * 60 : a + d * 60, t + sens * 120, t - 120],
-    hint: sens > 0 ? `Pars de ${lue(de)} et avance de ${nb(d, 'heure')}, une par une.` : `Pars de ${lue(a)} et recule de ${nb(d, 'heure')}, une par une.`,
-    explain: sens > 0 ? `${capFirst(nb(d, 'heure'))} après ${lue(de)}, il est ${lue(a)}.` : `${capFirst(nb(d, 'heure'))} avant ${lue(a)}, il est ${lue(de)}.` });
+  const [nom, f] = rng.pick(LONGUES), d = rng.int(2, 6), h = rng.int(8, 14), de = h * 60, a = de + d * 60, sens = rng.chance(0.65) ? 1 : -1, [t0, t] = sens > 0 ? [de, a] : [a, de];
+  return bout(rng, nom, f, { de, a, dure: d * 60, bonds: bondsDe(de, a, 60), sens, id: `${h}-${d}:${sens > 0 ? 'fin' : 'debut'}`,
+    faux: [t + sens * 60, t - sens * 60, t0 - sens * d * 60, t + sens * 120, t - 120],
+    hint: `Pars de ${lue(t0)} et ${sens > 0 ? 'avance' : 'recule'} de ${nb(d, 'heure')}, une par une.`, explain: `${nb(d, 'heure')} ${sens > 0 ? 'après' : 'avant'} ${lue(t0)}, il est ${lue(t)}.` });
 };
 const QUARTS = [[15, 'un quart d’heure'], [30, 'une demi-heure'], [45, 'trois quarts d’heure'], [60, 'une heure']];
 const dureeQuarts = ({ rng }) => {
@@ -348,18 +345,16 @@ const dureeMinutes = passe => ({ rng }) => {
   const d = 5 * (passe ? rng.int(Math.ceil((65 - m) / 5), 11) : rng.int(3, Math.min(10, (60 - m) / 5 - 1))), de = h * 60 + m, a = de + d, p = pile(de);
   return { id: `${cle(de)}-${d}`, ui: 'pave', prompt: `Combien de minutes dure ${nom} ?`, say: oralD(nom, f, de, a, 'Combien de minutes'), answer: d,
     hint: passe ? `Va d’abord jusqu’à ${lue(p)}, puis continue.` : `Pars de ${lue(de)}, puis avance de 10 en 10 ou de 5 en 5.`,
-    explain: passe ? `${capFirst(minutes(p - de))} jusqu’à ${lue(p)}, puis ${minutes(a - p)} : cela fait ${minutes(d)}.` : `De ${lue(de)} à ${lue(a)}, il y a ${minutes(d)}.`,
+    explain: passe ? `${minutes(p - de)} jusqu’à ${lue(p)}, puis ${minutes(a - p)} : cela fait ${minutes(d)}.` : `De ${lue(de)} à ${lue(a)}, il y a ${minutes(d)}${m ? ` : ${m + d} moins ${m}` : ''}.`,
     data: { forme: 'duree', de, a, dure: d, bonds: bondsDe(de, a, passe ? 0 : d % 10 ? 5 * Math.ceil(d / 25) : 10), unite: 'minutes' } };
 };
 /* 14 h 45 + 30 min : 14 h 15 (l'heure n'a pas changé) ; jamais 14 h 75, qui serait le bon compte mal écrit */
 const boutMinutes = ({ rng }) => {
   const [nom, f] = rng.pick(COURTES), sens = rng.chance(0.55) ? 1 : -1, d = 5 * rng.int(3, 10), de = 60 * rng.int(8, 17) + 5 * rng.int(1, 11), a = de + d, passe = H(a) > H(de) && M(a) > 0, p = passe ? H(a) * 60 : 0;
-  const t = sens > 0 ? a : de, faux = sens > 0 ? [passe ? t - 60 : t + 60, t + 10, t - 10, t + 5, de - d] : [...(passe ? [t + 60, H(a) * 60 + d - M(a)] : [t - 60]), a + d, t - 10, t + 10, t + 5];
+  const [t0, t] = sens > 0 ? [de, a] : [a, de], ajoute = sens > 0 ? 'ajoute' : 'enlève', faux = sens > 0 ? [passe ? t - 60 : t + 60, t + 10, t - 10, t + 5, de - d] : [...(passe ? [t + 60, H(a) * 60 + d - M(a)] : [t - 60]), a + d, t - 10, t + 10, t + 5];
   return bout(rng, nom, f, { de, a, dure: d, bonds: passe ? [de, p, a] : [de, a], sens, faux, id: `${cle(de)}-${d}:${sens > 0 ? 'fin' : 'debut'}`,
-    hint: sens > 0 ? (passe ? `Avance d’abord jusqu’à ${lue(p)}, puis ajoute ce qui reste.` : `Pars de ${lue(de)} et ajoute les minutes : l’heure change-t-elle ?`)
-      : passe ? `Recule d’abord jusqu’à ${lue(p)}, puis enlève ce qui reste.` : `Pars de ${lue(a)} et enlève les minutes : l’heure change-t-elle ?`,
-    explain: !passe ? (sens > 0 ? `${capFirst(minutes(d))} après ${lue(de)}, il est ${lue(a)}.` : `${capFirst(minutes(d))} avant ${lue(a)}, il est ${lue(de)}.`)
-      : sens > 0 ? enDeux(1, minutes(p - de), p, a - p, a) : enDeux(-1, minutes(a - p), p, p - de, de) });
+    hint: passe ? `${sens > 0 ? 'Avance' : 'Recule'} d’abord jusqu’à ${lue(p)}, puis ${ajoute} ce qui reste.` : `Pars de ${lue(t0)} et ${ajoute} les minutes : l’heure change-t-elle ?`,
+    explain: passe ? enDeux(sens, minutes(sens * (p - t0)), p, sens * (t - p), t) : memeHeure(sens, t0, d, t) });
 };
 /* 9 h 40 → 11 h 15 : 1 h 75 (calcul comme avec une virgule), 2 h 35 (11 moins 9) ; exact : à la minute près (CM2) */
 const dureeLongue = exact => ({ rng }) => {
@@ -369,7 +364,7 @@ const dureeLongue = exact => ({ rng }) => {
   const a = de + d, p = pile(de), h = H(d), faux = [d + 60, `${h}${NB}h${NB}${100 - M(de) + M(a)}`, 60 * (h + 1) + M(de) - M(a), d + 10, d - 10, d - 60];
   return { id: `${cle(de)}-${d}`, prompt: `Combien de temps dure ${nom} ?`, say: oralD(nom, f, de, a, 'Combien de temps'), answer: d,
     choices: parmi60(rng, court, d, faux.filter(x => typeof x === 'string' || x > 0)), hint: `Va d’abord jusqu’à ${lue(p)}. Compte ensuite les heures, puis les minutes.`,
-    explain: `${capFirst(minutes(p - de))} jusqu’à ${lue(p)}, ${H(a - p) ? `${nb(H(a - p), 'heure')} jusqu’à ${lue(H(a) * 60)}, ` : ''}puis ${minutes(M(a))} : cela fait ${long(d)}.`,
+    explain: `${minutes(p - de)} jusqu’à ${lue(p)}, ${H(a - p) ? `${nb(H(a - p), 'heure')} jusqu’à ${lue(H(a) * 60)}, ` : ''}puis ${minutes(M(a))} : cela fait ${long(d)}.`,
     data: { forme: 'duree', de, a, dure: d, bonds: bondsDe(de, a, 0) } };
 };
 const TRANSPORTS = [['le train', 'il', 'la première gare', 'la deuxième gare'], ['le car', 'il', 'la rivière', 'la montagne'], ['la péniche', 'elle', 'l’écluse', 'le port'], ['le bateau', 'il', 'la première île', 'la deuxième île']];
@@ -395,7 +390,7 @@ const dureeSecondes = ({ rng }) => {
   const a = de + d, p = Math.ceil(de / 60) * 60, m = Math.floor(d / 60);
   return { id: `${de}-${d}:s`, prompt: `Combien de temps dure ${nom} ?`, say: 'Dans la vidéo, ' + oralD(nom, f, de, a, 'Combien de temps', longS).replace(/^./, x => x.toLowerCase()), answer: d,
     choices: parmi60(rng, minS, d, [`${m}${NB}min${NB}${100 - de % 60 + a % 60}${NB}s`, d + 60, 60 * (m + 1) + de % 60 - a % 60, d + 10, d - 10]),
-    hint: `Va d’abord jusqu’à ${longS(p)} tout rond, puis continue.`, explain: `${capFirst(longS(p - de))} jusqu’à ${longS(p)}, puis ${longS(a - p)} : cela fait ${longS(d)}.`,
+    hint: `Va d’abord jusqu’à ${longS(p)} tout rond, puis continue.`, explain: `${longS(p - de)} jusqu’à ${longS(p)}, puis ${longS(a - p)} : cela fait ${longS(d)}.`,
     data: { forme: 'duree', sec: true, de, a, dure: d, bonds: [de, p, a] } };
 };
 const sommeSecondes = ({ rng }) => {
@@ -404,15 +399,15 @@ const sommeSecondes = ({ rng }) => {
   const d = x + y, s = x % 60 + y % 60;
   return { id: `${x}-${y}:somme`, prompt: 'Combien de temps pour les deux tours ?', say: `Premier tour : ${longS(x)}. Deuxième tour : ${longS(y)}. Combien de temps pour les deux tours ?`, answer: d,
     choices: parmi60(rng, minS, d, [d - 60, ...rng.shuffle([d + 10, d + 60, d - 10])]), hint: 'Ajoute les secondes entre elles. Dès qu’il y en a 60, cela fait une minute de plus.',
-    explain: `${s} secondes, c’est ${longS(s)} : en tout, cela fait ${longS(d)}.`, data: { forme: 'somme', sec: true, etapes: [x, y], dure: d } };
+    explain: `${x % 60} et ${y % 60} font ${s} secondes, soit ${longS(s)} : avec les autres minutes, cela fait ${longS(d)}.`, data: { forme: 'somme', sec: true, etapes: [x, y], dure: d } };
 };
 
 /* ===== LES UNITÉS ===== */
-/* [id, gauche, droite, réponse, indice, fin de l'explication, mauvaises réponses (choix)] ; « Combien de jours dans une semaine ? » et « Dans une
-   semaine, il y a 7 jours… » se fabriquent */
+/* [id, gauche, droite, réponse, indice, fin de l'explication, mauvaises réponses (choix)] */
+const arc = (d, n) => `En ${d}, la grande aiguille va du 12 au ${n}. Combien de fois pour faire tout le tour ?`;
 const fait = (liste, choix) => ({ rng }) => {
   const [id, gauche, droite, r, hint, fin, faux] = rng.pick(liste);
-  return { id, ui: choix ? 'choix' : 'pave', prompt: `Combien ${/^[aeéh]/.test(droite) ? 'd’' : 'de '}${droite} dans ${gauche} ?`, answer: r,
+  return { id, ui: choix ? 'choix' : 'pave', prompt: `Combien ${de_(droite)} dans ${gauche} ?`, answer: r,
     ...(choix ? { choices: parmi(rng, String, r, faux) } : {}), hint, explain: `Dans ${gauche}, il y a ${fmtNum(r)} ${droite}${fin}`, data: { gauche: capFirst(gauche), droite } };
 };
 const CAL = [
@@ -427,8 +422,8 @@ const HEURES = [
   ['demie', 'une demi-heure', 'minutes', 30, 'Une demi-heure, c’est la moitié d’une heure de 60 minutes.', ' : c’est la moitié de 60.'],
   ['quart', 'un quart d’heure', 'minutes', 15, 'Une heure de 60 minutes se partage en 4 quarts d’heure.', ' : 4 fois 15, c’est 60.'],
   ['troisquarts', 'trois quarts d’heure', 'minutes', 45, 'Un quart d’heure, c’est 15 minutes. Il y en a trois.', ' : 15 plus 15 plus 15.'],
-  ['quarts', 'une heure', 'quarts d’heure', 4, 'Coupe le cadran en parts d’un quart. Combien de parts ?', ' : 4 fois 15 minutes.'],
-  ['demies', 'une heure', 'demi-heures', 2, 'Coupe le cadran en deux moitiés.', ' : 30 minutes et 30 minutes.'],
+  ['quarts', 'une heure', 'quarts d’heure', 4, arc('un quart d’heure', 3), ' : du 12 au 3, puis au 6, au 9 et au 12.'],
+  ['demies', 'une heure', 'demi-heures', 2, arc('une demi-heure', 6), ' : du 12 au 6, puis du 6 au 12.'],
   ['quartsdemie', 'une demi-heure', 'quarts d’heure', 2, 'Une demi-heure, c’est 30 minutes. Un quart d’heure, c’est 15 minutes.', ' : 15 et 15, c’est 30.'],
   ['jour', 'un jour entier', 'heures', 24, 'La petite aiguille fait deux fois le tour du cadran en un jour.', ' : deux tours de 12 heures.'],
   ['demijour', 'une demi-journée', 'heures', 12, 'Un jour entier, c’est 24 heures. Prends la moitié.', ' : c’est la moitié de 24.']
@@ -437,9 +432,9 @@ const GRANDES = [
   ['trimestre', 'un trimestre', 'mois', 3, 'Une année de 12 mois se partage en 4 trimestres.', ' : 4 fois 3, c’est 12.'],
   ['trimestres', 'une année', 'trimestres', 4, 'Un trimestre, c’est 3 mois. Une année, c’est 12 mois.', ' : 4 fois 3 mois, c’est 12 mois.'],
   ['semestre', 'un semestre', 'mois', 6, 'Un semestre, c’est la moitié d’une année.', ' : c’est la moitié de 12.'],
-  ['jours', 'une année ordinaire', 'jours', 365, 'Un peu plus de 360 : c’est 52 semaines et 1 jour.', '.'],
+  ['jours', 'une année ordinaire', 'jours', 365, 'Un peu plus de 360 : c’est 52 semaines et 1 jour.', ' : 52 semaines et 1 jour.'],
   ['bissextile', 'une année bissextile', 'jours', 366, 'Une année ordinaire a 365 jours. L’année bissextile a un 29 février en plus.', ' : le 29 février en plus.'],
-  ['siecle', 'un siècle', 'années', 100, 'Un siècle, c’est 10 fois 10 années.', '.'],
+  ['siecle', 'un siècle', 'années', 100, 'Un siècle, c’est 10 fois 10 années.', ' : 10 fois 10.'],
   ['millenaire', 'un millénaire', 'années', 1000, 'C’est 10 siècles de suite, et un siècle dure 100 ans.', ' : 10 fois 100.'],
   ['siecles', 'un millénaire', 'siècles', 10, 'Un millénaire, c’est 1\u202F000 ans. Un siècle, c’est 100 ans.', ' : 10 fois 100, c’est 1\u202F000.']
 ];
@@ -466,7 +461,7 @@ const plusLong = (tirage, unite) => ({ rng }) => {
     explain: `Le plus long, c’est ${dit(tri[0])}. Ensuite, il y a ${dit(tri[1])}.`, data: { ordre: tri.map(c => c.label) } };
 };
 const longCE1 = rng => [...rng.sample([[nb(1, 'heure'), 60], ['une demi-heure', 30], ['un quart d’heure', 15], ['trois quarts d’heure', 45]], 2), ...rng.sample([10, 20, 25, 35, 40, 50, 70, 80], 2).map(v => [minutes(v), v])];
-/* autour d'un nombre rond d'heures (de minutes) : 2 heures, 130 minutes, 1 heure et 45 minutes, 100 minutes */
+/* autour d'un nombre rond d'heures (de minutes) */
 const autour = (dire, unite) => rng => {
   const h = rng.int(2, 3), [a, b, c] = rng.sample([-25, -20, -15, -10, 10, 15, 20, 25, 30, 40], 3).map(o => 60 * h + o);
   return [[dire(60 * h), 60 * h], [nb(a, unite), a], [nb(b, unite), b], [dire(c), c]];
@@ -491,7 +486,7 @@ const enGrand = (ecrit, dire, grande, petite) => ({ rng }) => {
 const FOIS = [['semaines', 7, 'jours', 'Une semaine, c’est 7 jours.', 5], ['jours', 24, 'heures', 'Un jour entier, c’est 24 heures.', 3], ['années', 12, 'mois', 'Une année, c’est 12 mois.', 4]];
 const fois = liste => ({ rng }) => {
   const [g, k, p, hint, max] = rng.pick(liste), n = rng.int(2, max);
-  return { id: `fois-${k}-${n}`, ui: 'pave', prompt: `Combien ${/^[ah]/.test(p) ? 'd’' : 'de '}${p} dans ${n} ${g} ?`, answer: n * k, hint, explain: `Dans ${n} ${g}, il y a ${n * k} ${p} : ${n} fois ${k}.`, data: { gauche: `${n} ${g}`, droite: p } };
+  return { id: `fois-${k}-${n}`, ui: 'pave', prompt: `Combien ${de_(p)} dans ${n} ${g} ?`, answer: n * k, hint, explain: `Dans ${n} ${g}, il y a ${n * k} ${p} : ${n} fois ${k}.`, data: { gauche: `${n} ${g}`, droite: p } };
 };
 const SECONDES = [
   ['minute', 'une minute', 'secondes', 60, 'En une minute, l’aiguille la plus fine fait tout le tour. Compte de 5 en 5.', ' : un tour entier de l’aiguille fine.'],
@@ -508,19 +503,20 @@ export const LISTES = Object.freeze({
 });
 const EN_SAISON = ['au printemps', 'en été', 'en automne', 'en hiver'];
 const LISTE = {
-  jours: { quel: 'Quel jour', dit: x => x, hint: 'Récite les jours de la semaine dans ta tête, en partant de lundi.', tour: ['Après la fin de la semaine, une nouvelle semaine commence.', 'Juste avant une semaine, c’est la fin de celle d’avant.'], ordre: 'la semaine' },
-  mois: { quel: 'Quel mois', dit: x => x, hint: 'Récite les mois de l’année dans ta tête, en partant de janvier.', tour: ['Après la fin de l’année, une nouvelle année commence.', 'Juste avant une année, c’est la fin de celle d’avant.'], ordre: 'l’année' },
-  saisons: { quel: 'Quelle saison', dit: x => (x === 'printemps' ? 'le ' : 'l’') + x, hint: 'D’abord les fleurs, puis le grand soleil, puis les feuilles qui tombent, puis la neige.' }
+  jours: { quel: 'Quel jour', hint: 'Récite les jours de la semaine dans ta tête, en partant de lundi.', tour: ['Après la fin de la semaine, une nouvelle semaine commence.', 'Juste avant une semaine, c’est la fin de celle d’avant.'], ordre: 'la semaine' },
+  mois: { quel: 'Quel mois', hint: 'Récite les mois de l’année dans ta tête, en partant de janvier.', tour: ['Après la fin de l’année, une nouvelle année commence.', 'Juste avant une année, c’est la fin de celle d’avant.'], ordre: 'l’année' },
+  saisons: { quel: 'Quelle saison', dit: x => (x === 'printemps' ? 'le ' : 'l’') + x, hint: 'D’abord les fleurs, puis le grand soleil, puis les feuilles qui tombent, puis la neige.', tour: ['Quand la neige a fondu, tout recommence : qu’est-ce qui pousse en premier ?', 'Juste avant les fleurs, il fait froid et la neige tombe.'] }
 };
 const modulo = (i, n) => ((i % n) + n) % n;
 const choixDe = (rng, L, bon, faux) => parmi(rng, i => L[i], bon, faux.map(i => modulo(i, L.length))).map(({ label }) => ({ label, value: label }));      /* rangs → mots */
 const suite = liste => ({ rng }) => {
-  const L = LISTES[liste], { quel, dit, hint, tour } = LISTE[liste], n = L.length, de = rng.int(0, n - 1), sens = rng.chance(0.6) ? 1 : -1, a = modulo(de + sens, n);
-  const jour = liste === 'jours' && rng.chance(0.5), bord = tour && de + sens !== a;
+  const L = LISTES[liste], { quel, dit = x => x, hint, tour } = LISTE[liste], n = L.length, de = rng.int(0, n - 1), sens = rng.chance(0.6) ? 1 : -1, a = modulo(de + sens, n);
+  const jour = liste === 'jours' && rng.chance(0.5), bord = de + sens !== a, ou = sens > 0 ? 'après' : 'avant';
   return { id: `${liste}-${de}:${sens > 0 ? 'apres' : 'avant'}${jour ? '-j' : ''}`, answer: L[a],
-    prompt: jour ? `Aujourd’hui, c’est ${L[de]}. Et ${sens > 0 ? 'demain' : 'hier'} ?` : `${quel} vient juste ${sens > 0 ? 'après' : 'avant'} ${dit(L[de])} ?`,
+    prompt: jour ? `Aujourd’hui, c’est ${L[de]}. Et ${sens > 0 ? 'demain' : 'hier'} ?` : `${quel} vient juste ${ou} ${dit(L[de])} ?`,
     choices: choixDe(rng, L, a, [de - sens, ...rng.shuffle([2, 3, 4].map(k => de + sens * k)), de]), hint: bord ? tour[sens > 0 ? 0 : 1] : hint,
-    explain: jour ? `Aujourd’hui, c’est ${L[de]} : ${sens > 0 ? 'demain, ce sera' : 'hier, c’était'} ${L[a]}.` : `Juste ${sens > 0 ? 'après' : 'avant'} ${dit(L[de])}, c’est ${dit(L[a])}.`, data: { forme: 'suite', liste, de, a } };
+    explain: jour ? `${sens > 0 ? 'Demain' : 'Hier'}, c’est le jour juste ${ou} aujourd’hui : ${ou} ${L[de]}, il y a ${L[a]}.`
+      : `${capFirst([-1, 0, 1].map(k => dit(L[modulo(de + k, n)])).join(', '))} : juste ${ou} ${dit(L[de])}, c’est ${dit(L[a])}.`, data: { forme: 'suite', liste, de, a } };
 };
 /* [id, question, saison, réponse] : jamais un mois où la saison change (mars, juin, septembre, décembre) */
 const FAITS_SAISON = [
@@ -530,7 +526,7 @@ const FAITS_SAISON = [
   ['fleurs', 'les arbres se couvrent-ils de fleurs', 0, 'Les arbres se couvrent de fleurs'], ['hirondelles', 'les hirondelles reviennent-elles', 0, 'Les hirondelles reviennent'],
   ...[[0, 3], [1, 3], [3, 0], [4, 0], [6, 1], [7, 1], [9, 2], [10, 2]].map(([m, s]) => ['mois' + (m + 1), `est le mois ${deMois(m)}`, s, `Le mois ${deMois(m)} est`])
 ];
-function deMois(m) { const x = LISTES.mois[m]; return (/^[ao]/.test(x) ? 'd’' : 'de ') + x; }
+function deMois(m) { return de_(LISTES.mois[m]); }
 const saison = ({ rng }) => {
   const [id, question, s, phrase] = rng.pick(FAITS_SAISON);
   return { id, prompt: `En quelle saison ${question} ?`, answer: LISTES.saisons[s], choices: rng.shuffle(LISTES.saisons).map(v => ({ label: v, value: v })),
@@ -555,7 +551,7 @@ export const JOURS_DU_MOIS = Object.freeze([31, 28, 31, 30, 31, 30, 31, 31, 30, 
 const joursDuMois = ({ rng }) => {
   const m = rng.int(0, 11), n = JOURS_DU_MOIS[m];
   return { id: 'mois' + (m + 1), prompt: `Combien de jours a le mois ${deMois(m)} ?`, answer: n, choices: [[28, '28 ou 29'], [30, '30'], [31, '31']].map(([value, label]) => ({ label, value })),
-    hint: 'Récite les mois sur ton poing fermé : une bosse, c’est 31 jours, un creux, c’est moins.', explain: m === 1 ? 'Le mois de février a 28 jours, et 29 les années bissextiles.' : `Le mois ${deMois(m)} a ${n} jours.`, data: { forme: 'mois', mois: m } };
+    hint: 'Récite les mois sur ton poing fermé : une bosse, c’est 31 jours, un creux, c’est moins.', explain: m === 1 ? 'Février est le mois le plus court : il a 28 jours, et 29 les années bissextiles.' : `${capFirst(LISTES.mois[m])} tombe sur ${n > 30 ? 'une bosse' : 'un creux'} du poing : il a ${n} jours.`, data: { forme: 'mois', mois: m } };
 };
 const dansCombien = ({ rng }) => {
   const mois = rng.int(0, 11), d = rng.int(3, 14), de = rng.int(2, JOURS_DU_MOIS[mois] - d), a = de + d, premier = rng.int(0, 6), M1 = LISTES.mois[mois];
@@ -574,11 +570,11 @@ const memeJour = ({ rng }) => {
     hint: 'Une semaine, c’est 7 jours. Tous les 7 jours, le même jour revient.',
     explain: `${k > 1 ? 'Deux semaines' : 'Une semaine'} plus tard, le ${de + 7 * k} est aussi un ${L[j]}${r ? `, et ${nb(r, 'jour')} après, le ${a} est un ${fin}` : ''}.`, data: { forme: 'page', mois, premier: modulo(j - de + 1, 7), de, a, cache: true } };
 };
-const ROMAINS = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX', 'XXI', 'XXII'];
+const romain = n => 'X'.repeat(n / 10) + ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][n % 10];
 const ordinal = n => spell(n).replace(/f$/, 'v').replace(/e$/, '') + 'ième';
 const siecleDe = ({ rng }) => {
   const s = rng.int(9, 21), an = 100 * (s - 1) + rng.int(1, s === 21 ? 26 : 99);
-  return { id: 'an-' + an, prompt: `Dans quel siècle est l’année ${an} ?`, answer: s, choices: parmi(rng, n => ROMAINS[n] + 'e siècle', s, [s - 1, s + 1, s - 2]),
+  return { id: 'an-' + an, prompt: `Dans quel siècle est l’année ${an} ?`, answer: s, choices: parmi(rng, n => romain(n) + 'e siècle', s, [s - 1, s + 1, s - 2]),
     hint: 'L’année 101 est déjà dans le deuxième siècle. Regarde les centaines, puis ajoute 1.', explain: `C’est le ${ordinal(s)} siècle : de l’année ${100 * (s - 1) + 1} à l’année ${100 * s}.`, data: { forme: 'siecle', an } };
 };
 

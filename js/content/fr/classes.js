@@ -31,8 +31,8 @@
      data = { tokens: [{ t, p? }], nature: 'nom', nb: 3 }.
    Pose des jetons : joindre() de phrases.js (rien après une apostrophe ou un trait d'union). */
 
-import { frList, frTypo, slug } from '../../core/util.js';
-import { PHRASES, NATURES, auTemps, cite, nu, sansMajuscule, homographe, niveau, registre, item, tirer } from './phrases.js';
+import { capFirst, frList, frTypo, slug } from '../../core/util.js';
+import { PHRASES, NATURES, TROIS_TEMPS, IL_CHANGE, auTemps, cite, nu, sansMajuscule, homographe, niveau, registre, item, tirer } from './phrases.js';
 
 export const axis = 'fr.classes';
 const ID = nom => axis + ':' + nom;
@@ -67,18 +67,20 @@ const { specs, ajoute, at } = registre(axis, NOTIONS);
    panier : le texte, ou une fonction du mot quand l'indice proposerait ce mot à sa propre place (« petit » pour « petit ») */
 const NAT = {
   nom: { codes: 'np', touche: 'le nom', confus: ['verbe', 'adjectif'],
-    panier: 'Essaie de dire « un », « une » ou « des » juste devant ce mot.',
-    trouve: 'Cherche le mot qui nomme une personne, un animal ou une chose.' },
+    panier: (t, n) => (n === 'p' ? 'Essaie de dire « Léa » ou « Médor » à la place de ce mot : la phrase reste-t-elle correcte ?' : 'Essaie de dire « un », « une » ou « des » juste devant ce mot.'),
+    trouve: 'Cherche ce qui nomme une personne, un animal, un lieu, une chose, un moment ou une idée.' },
   verbe: { codes: 'v', touche: 'le verbe', confus: ['nom', 'adjectif'],
-    panier: 'Mets la phrase à hier ou à demain : ce mot change-t-il ?' },      /* trouve : auTemps() */
+    panier: TROIS_TEMPS + ' : ce mot change-t-il ?' },      /* trouve : auTemps() */
   determinant: { codes: 'd', touche: 'le déterminant', confus: ['pronom', 'nom'],
-    panier: t => `Regarde ce qui suit ce mot. Peux-tu dire ${/^(une?|des|mes)$/i.test(t) ? '« le », « la » ou « ces »' : '« un », « une », « des » ou « mes »'} à sa place ?`,
+    panier: t => `Regarde ce qui suit ce mot. Peux-tu dire ${/^(une?|des|mes)$/i.test(t) ? '« ton », « ta » ou « tes »' : '« un », « une », « des » ou « mes »'} à sa place ?`,
     trouve: 'Trouve d’abord le nom, puis le petit mot qui commence son groupe.' },
   adjectif: { codes: 'a', touche: 'l’adjectif', confus: ['nom', 'verbe'],
     panier: t => `Essaie de dire ${/^(petit|grand|joli)/i.test(t) ? '« rouge », « belle » ou « gentils »' : '« petit », « grande » ou « jolis »'} à la place de ce mot.`,
     trouve: 'Quel mot dit comment est la personne, l’animal ou la chose ?' },
   pronom: { codes: 'so', touche: 'le pronom', confus: ['determinant', 'nom'],
-    panier: 'Ce mot va-t-il avec un nom ou avec un verbe ?',
+    /* « leur montre », « les compte », « le lis » : le mot d'après est aussi un nom */
+    panier: (t, n) => (t === 'leur' ? 'Essaie de dire « lui » à la place de ce mot : la phrase reste-t-elle correcte ?'
+      : n === 'o' ? 'Regarde le mot juste après : est-ce un nom, ou un verbe qui dit ce que fait quelqu’un ?' : 'Ce mot va-t-il avec un nom ou avec un verbe ?'),
     trouve: 'Cherche un petit mot tout près du verbe : il dit de qui ou de quoi on parle.' },
   adverbe: { codes: 'b', touche: 'l’adverbe', confus: ['adjectif', 'preposition'],
     panier: 'Mets la phrase au singulier ou au pluriel : ce mot change-t-il ? Dit-il comment, quand, où, à quel point ?',
@@ -101,14 +103,12 @@ function pourquoi(ph, m) {
   const i = ph.mots.indexOf(m), gr = ph.groupes[m.g], j = gr.mots.indexOf(m), id = natDe(m.n);
   const mot = cite(i ? m.t : sansMajuscule(m.t, m.n));
   const debut = (homographe(nu(m.t)) || m.n === 'o' ? 'Ici, ' : '') + mot + ' est ' + unDe(id);
-  if (m.n === 'p') return debut + '. C’est un nom propre : il commence par une majuscule.';
+  if (m.n === 'p') return debut + ' propre, comme « Léa » ou « Médor ». Il garde sa majuscule, même au milieu d’une phrase.';
   if (id === 'nom') { const d = determinantDe(gr, j); return debut + (d ? ' : il va avec le déterminant ' + cite(sansMajuscule(d.t)) : '') + '.'; }
-  if (id === 'verbe') return debut + ' : c’est le verbe ' + cite((i && ph.mots[i - 1].t === 'se' ? 'se ' : '') + m.inf) + '. Il change quand on passe à hier ou à demain.';
+  if (id === 'verbe') return debut + ' : c’est le verbe ' + cite((i && ph.mots[i - 1].t === 'se' ? 'se ' : '') + m.inf) + '. ' + IL_CHANGE;
   if (id === 'determinant') return debut + ' : il va avec le nom ' + cite(gr.mots.slice(j).find(x => x.n === 'n').t) + '.';
   if (id === 'adjectif') {
-    const noms = gr.mots.filter(x => x.n === 'n' && gr.mots.indexOf(x) < j), suit = gr.mots[j + 1];
-    const nom = suit && suit.n === 'n' ? suit : noms.at(-1);
-    const sujet = ph.groupes.find(g => g.f === 'S');
+    const nom = nomPrecise(ph, m), sujet = ph.groupes.find(g => g.f === 'S');
     return debut + (nom ? '. Il précise le nom ' + cite(nom.t) + '.' : ` : il dit comment ${sujet.gn[1] === 'p' ? 'sont' : 'est'} ` + cite(sansMajuscule(sujet.t)) + '.');
   }
   if (m.n === 's' || m.n === 'o') {
@@ -120,6 +120,24 @@ function pourquoi(ph, m) {
   if (id === 'preposition') return debut + '. C’est un mot invariable : il commence le groupe '
     + cite(sansMajuscule(gr.mots.slice(j).map(x => x.t).join(' ').replaceAll('’ ', '’'))) + '.';
   return debut + ' : elle relie deux mots ou deux morceaux de la phrase.';
+}
+/* nom précisé par un adjectif : celui qui suit, sinon le dernier avant lui dans son groupe ; aucun pour un attribut (« calme ») */
+function nomPrecise(ph, m) {
+  const l = ph.groupes[m.g].mots, j = l.indexOf(m);
+  return l[j + 1] && l[j + 1].n === 'n' ? l[j + 1] : l.slice(0, j).findLast(x => x.n === 'n');
+}
+/* « Touche tous les… » : après le compte, pourquoi ces mots-là */
+function pourquoiTous(ph, id, l) {
+  const dit = m => cite(ph.mots.indexOf(m) ? m.t : sansMajuscule(m.t, m.n)), liste = frList(l.map(dit)), propre = l.find(m => m.n === 'p');
+  if (id === 'determinant') return '. ' + frList(l.map((m, k) => { const g = ph.groupes[m.g].mots; return `${k ? dit(m) : cite(capFirst(m.t))} ${k ? '' : 'va '}avec ${cite(g.slice(g.indexOf(m)).find(x => x.n === 'n').t)}`; })) + '.';
+  if (id === 'adjectif') {
+    const noms = [...new Set(l.map(m => nomPrecise(ph, m)))];
+    if (noms.every(Boolean)) return ' : ' + frList(noms.map(n => { const a = l.filter(m => nomPrecise(ph, m) === n); return `${frList(a.map(dit))} ${a.length > 1 ? 'précisent' : 'précise'} ${cite(n.t)}`; })) + '.';
+  }
+  if (id === 'pronom') { const o = l.find(m => m.n === 'o'); if (o) return ` : ${liste}. Ici, ${pourquoi(ph, o).split(' : ')[1].replace(/^il/, dit(o))}`; }
+  return ` : ${liste}. ` + { nom: propre ? `${dit(propre)} est un nom propre.` : 'On peut dire « un », « une » ou « des » devant chacun.', verbe: IL_CHANGE.replace('Il change', 'Ils changent'),
+    adjectif: 'Ils disent comment est une personne, un animal ou une chose.', pronom: 'Chacun est tout près d’un verbe.', adverbe: 'Ils ne changent jamais.',
+    conjonction: 'Chacune relie deux mots ou deux morceaux de la phrase.', preposition: 'Chacune commence un groupe et ne change jamais.' }[id];
 }
 /* déterminant d'un nom : le « d » placé devant lui dans son groupe, sans autre nom entre les deux */
 function determinantDe(gr, j) {
@@ -156,8 +174,8 @@ function pourTous(ph, id) {
   return l.some(m => m.t === 'se' || (m.t.endsWith('’') && (id !== 'determinant' || ph.A < 2))) ? null : l;
 }
 const CHAQUE = {
-  nom: 'chaque mot qui nomme une personne, un animal, un lieu ou une chose',
-  verbe: 'chaque mot qui change quand on passe à hier ou à demain',
+  nom: 'ce qui nomme une personne, un animal, un lieu, une chose, un moment ou une idée',
+  verbe: 'chaque mot qui change si on dit « hier », « maintenant » ou « demain »',
   determinant: 'chaque petit mot qui commence le groupe d’un nom',
   adjectif: 'chaque mot qui dit comment est une personne, un animal ou une chose',
   pronom: 'chaque petit mot tout près d’un verbe qui dit de qui ou de quoi on parle',
@@ -225,7 +243,7 @@ const FAIRE = {
       say: frTypo(`Dans quel panier va le mot ${cite(m.t)} ? ${ph.texte}`),
       answer: nomDe(id),
       choices: rng.shuffle([id, ...autres]).map(x => ({ label: nomDe(x), value: nomDe(x) })),
-      hint: frTypo(typeof NAT[id].panier === 'function' ? NAT[id].panier(m.t) : NAT[id].panier), explain: frTypo(pourquoi(ph, m)),
+      hint: frTypo(typeof NAT[id].panier === 'function' ? NAT[id].panier(m.t, m.n) : NAT[id].panier), explain: frTypo(pourquoi(ph, m)),
       data: { tokens: ph.mots.map(x => ({ t: x.t, ...(x.p ? { p: x.p } : {}), ...(x === m ? { on: true } : {}) })) }
     });
   },
@@ -241,7 +259,7 @@ const FAIRE = {
     const { ph, id, l } = s, noms = pluriel(nomDe(id)), prompt = `Touche ${/^une/.test(unDe(id)) ? 'toutes' : 'tous'} les ${noms}.`;
     return item(s, {
       ui: 'geste', prompt, say: prompt + ' ' + ph.texte, answer: l.map(m => ph.mots.indexOf(m)).join(),
-      hint: frTypo(`Il y en a ${l.length}. Cherche ${CHAQUE[id]}.`), explain: frTypo(`Il y a ${l.length} ${noms} : ${frList(l.map(m => cite(ph.mots.indexOf(m) ? m.t : sansMajuscule(m.t, m.n))))}.`),
+      hint: frTypo(`Il y en a ${l.length}. Cherche ${CHAQUE[id]}.`), explain: frTypo(`Il y a ${l.length} ${noms}${pourquoiTous(ph, id, l)}`),
       data: { tokens: ph.mots.map(x => ({ t: x.t, ...(x.p ? { p: x.p } : {}) })), nature: nomDe(id), nb: l.length }
     });
   },

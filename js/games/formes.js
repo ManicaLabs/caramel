@@ -4,7 +4,7 @@
    Contenu : js/content/maths/repres.js ; déroulé : js/games/exercice.js. */
 
 import { h, clear, fmtNum } from '../core/util.js';
-import { defineGame } from './exercice.js';
+import { defineGame, sansElan } from './exercice.js';
 import { auvent, fraction, riche } from './scene.js';
 
 const TRAIT = '#4a2c1a', FRUIT = '#ff6b6b', CREME = '#fff6df';
@@ -56,7 +56,7 @@ const scene = api => {
   }
   const sous = e => { const n = document.elementFromPoint(e.clientX, e.clientY), p = n && n.closest('.fo-part'); return p && mur.contains(p) ? p : null; };
   const GESTES = {
-    pointerdown(e) { trace = { part: sous(e), oui: null }; },
+    pointerdown(e) { trace = { part: sous(e), oui: null }; }, touchmove: sansElan,
     pointermove(e) {
       const p = trace && e.buttons & 1 && sous(e);
       if (!p || (trace.oui === null && p === trace.part)) return;

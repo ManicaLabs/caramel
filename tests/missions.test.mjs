@@ -2,12 +2,12 @@
 import { test, assert } from './_t.mjs';
 import { readFileSync } from 'node:fs';
 import { makeRng } from '../js/core/rng.js';
-import { gen } from '../js/content/maths/problemes.js';
+import { gen, KIND_IDS } from '../js/content/maths/problemes.js';
 import { GAME_BY_ID, AXIS_GAME, gamesFor, mancheSize } from '../js/games/index.js';
 import { hasGenerator } from '../js/content/index.js';
 import {
   INTRO, SCHEMA_SAY, STEP_TITLES, chunks, readLines, fullText, answerMode, choicesOf, answerInfo, stepOf, checkTyped,
-  checkChoice, stepMessage, idleText, voicePlan, voiceVerdict, schemaAllowed, solvedSchema, schemaLayout, explainSteps,
+  checkChoice, stepMessage, idleText, voicePlan, voiceVerdict, schemaAllowed, solvedSchema, schemaLayout, fitText, explainSteps,
   explainSpeech
 } from '../js/games/missions-logic.js';
 
@@ -127,6 +127,20 @@ test('schéma en barres : dès le CE1, géométrie dans le cadre, inconnue marqu
     const solved = solvedSchema(it.data.schema, it);
     const lay = schemaLayout(solved, 360);
     assert.ok(!lay.items.some(x => x.q), 'plus de « ? » une fois complété : ' + it.key);
+  }
+});
+
+test('schéma en barres : aucun nombre ni aucune légende coupés, même sur un téléphone étroit', () => {
+  assert.deepEqual(fitText('7,95 €', 200, 14), { t: '7,95 €', size: 14, cut: false });
+  assert.ok(fitText('l’an dernier', 72, 12).size < 12 && !fitText('l’an dernier', 72, 12).cut, 'rapetisse avant de couper');
+  assert.equal(fitText('charnières', 20, 14).cut, true);
+  const lus = [...ITEMS, ...KIND_IDS.flatMap(kind => [1, 2, 3, 4, 5, 6].map(i => gen(4.9, makeRng(kind + i), { kind })))];
+  for (const it of lus) for (const [W, font] of [[284, 14], [360, 15]]) for (const sc of [it.data.schema, solvedSchema(it.data.schema, it)]) {
+    if (!sc) continue;
+    for (const x of schemaLayout(sc, W, { font }).items) {
+      const [w, fs] = x.type === 'seg' ? [x.w - 6, font] : x.type === 'sub' ? [x.w - 2, 11.5] : x.type === 'label' ? [x.w, font * 0.85] : [];
+      if (w) assert.equal(fitText(x.t, w, fs).cut, false, `${it.key} (${W} px) : « ${x.t} » coupé`);
+    }
   }
 });
 

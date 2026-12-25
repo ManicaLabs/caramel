@@ -78,7 +78,7 @@
    item.notion (calendrier, js/content/calendar.js, v2.5) : 'ma.procedures:<kind>.<classe>', la procédure et l'année
             de son niveau réel (« + 19, + 29 » : 'ma.procedures:plus9.ce1'), jamais avant l'année d'arrivée. */
 
-import { fmtNum, frTypo } from '../../core/util.js';
+import { EXPLAIN_MAX, firstFit, fmtNum, frList, frTypo } from '../../core/util.js';
 import { makeRng } from '../../core/rng.js';
 import { procNotion } from '../calendar.js';
 
@@ -547,22 +547,19 @@ def('moinsPassage', {
   }
 });
 
-/* ----- × 10, × 100, × 1 000 d'un entier : chaque chiffre prend une valeur 10 (100, 1 000) fois plus grande ----- */
-/* « 7 dizaines deviennent 7 centaines et 2 unités deviennent 2 dizaines » : x × 10^p (p < 0 : x ÷ 10^−p).
-   Au-delà de trois chiffres non nuls, on décrit les deux chiffres autour des unités, « et de même pour les autres ». */
-function shiftPhrase(x, p) {
+/* ----- × 10, × 100, × 1 000 : chaque chiffre prend une valeur 10 (100, 1 000) fois plus grande ----- */
+/* nombre à virgule, x × 10^p (p < 0 : x ÷ 10^−p), chiffre par chiffre : « 7 dizaines deviennent 7 centaines et 2 unités deviennent
+   2 dizaines ». Au-delà de trois chiffres non nuls, ou si c'est trop long : ceux qui entourent la virgule, « et de même pour les autres ». */
+function shiftExplain(x, p, egalite) {
   const d = ndec(x), s = String(sc(x, d)), parts = [];
   for (let i = 0; i < s.length; i++) {
     const g = Number(s[i]), r = s.length - 1 - i - d;
     if (g) parts.push({ r, t: `${g} ${rk(r, g)} ${accord(g, 'devient', 'deviennent')} ${g} ${rk(r + p, g)}` });
   }
-  if (parts.length <= 3) {
-    const t = parts.map(q => q.t);
-    return t.length > 1 ? `${t.slice(0, -1).join(', ')} et ${t[t.length - 1]}` : t[0];
-  }
-  let i = parts.findIndex(q => q.r < 0);                        /* premier chiffre après la virgule */
-  i = i < 0 ? parts.length - 2 : Math.max(0, i - 1);
-  return `${parts[i].t}, ${parts[i + 1].t}, et de même pour les autres chiffres`;
+  const t = parts.map(q => q.t), i = Math.max(0, parts.filter(q => q.r >= 0).length - 1);            /* le dernier chiffre avant la virgule */
+  const dit = (...v) => `Chaque chiffre vaut ${f(POW[Math.abs(p)])} fois ${p > 0 ? 'plus' : 'moins'} : ${v.join(', ')}. Donc ${egalite}.`;
+  const autres = 'et de même pour les autres chiffres';
+  return firstFit(EXPLAIN_MAX, t.length > 3 ? dit(...t.slice(Math.min(i, t.length - 2)).slice(0, 2), autres) : dit(frList(t)), dit(t[i], autres));
 }
 function timesPowSample(A, rng, P, small) {
   const max = Math.floor(maxInt(A) / P);
@@ -574,12 +571,12 @@ function timesPowBuild(ops, P) {
   const q = prod(ops); if (!q) return null;
   const n = q.x === P ? q.y : q.y === P ? q.x : null;
   if (n === null || !isInt(n) || n < 2) return null;
-  const p = Math.round(Math.log10(P)), r = n * P;
+  const r = n * P;
   const lo = P === 10 ? (n < 100 ? 1.15 : 2) : P === 100 ? 2.1 : 3.2;
   const name = P === 10 ? 'dizaines' : P === 100 ? 'centaines' : 'milliers';
   return { prompt: `${q.expr} = ${HOLE}`, answer: r, lo, nums: [n, r],
     hint: `Chaque chiffre prend une valeur ${f(P)} fois plus grande : les unités deviennent des ${name}.`,
-    explain: `Chaque chiffre vaut ${f(P)} fois plus : ${shiftPhrase(n, p)}. Donc ${q.expr} = ${f(r)}.` };
+    explain: `${f(n)} unités deviennent ${f(n)} ${name} : chaque chiffre vaut ${f(P)} fois plus. Donc ${q.expr} = ${f(r)}.` };
 }
 def('fois10', { from: 1.15, to: 3.6, w: 0.7, news: [1.15, 2], sample: (A, rng) => timesPowSample(A, rng, 10, A < 2 ? 99 : 99999), build: ops => timesPowBuild(ops, 10) });
 def('fois100', { from: 2.1, to: 3.6, w: 0.6, sample: (A, rng) => timesPowSample(A, rng, 100, A < 3.4 ? 99 : 9999), build: ops => timesPowBuild(ops, 100) });
@@ -798,15 +795,15 @@ function decAddBuild(ops, mode) {
   if (mode === 'ret' && (dg + k < 10 || digitAt(x, r + 1) === 9)) return null;
   const sgn = mode === 'moins' ? '−' : '+';
   const head = `${nbR(dg, r)} ${sgn} ${nbR(k, r)} = ${nbR(mode === 'moins' ? dg - k : dg + k, r)}`;
-  const u = digitAt(x, r + 1), long = fmtNum(res, ndec(x));
-  const body = (mode !== 'ret' ? head
+  const u = digitAt(x, r + 1), long = fmtNum(res, ndec(x)), donc = `Donc ${f(x)} ${sgn} ${f(y)} =`;
+  const body = mode !== 'ret' ? head
     : (dg + k === 10 ? `${head}, c’est 1 ${rk(r + 1, 1)}` : `${head}, c’est 1 ${rk(r + 1, 1)} et ${nbR(dg + k - 10, r)}`)
-      + (r < 0 ? `. ${nbR(u, r + 1)} + 1 ${rk(r + 1, 1)} = ${nbR(u + 1, r + 1)}` : '. Après la virgule, rien ne change'))
-    + (long === f(res) ? '' : `. On trouve ${long}, et ${long} = ${f(res)}`);                       /* 5,21 − 0,01 : 5,20, donc 5,2 */
+      + (r < 0 ? `. ${nbR(u, r + 1)} + 1 ${rk(r + 1, 1)} = ${nbR(u + 1, r + 1)}` : '. Après la virgule, rien ne change');
   return { prompt: `${f(x)} ${sgn} ${f(y)} = ${HOLE}`, answer: res, lo: mode === 'plus' ? 3.3 : mode === 'moins' ? 3.35 : 4.2,
     nums: [x, y, res], slow: true,
     hint: mode === 'ret' ? `Ajoute les ${rk(r)} : 10 ${rk(r)} font 1 ${rk(r + 1, 1)}.` : `Repère le chiffre des ${rk(r)} : c’est le seul qui change.`,
-    explain: `${body}. Donc ${f(x)} ${sgn} ${f(y)} = ${f(res)}.` };
+    explain: long === f(res) ? `${body}. ${donc} ${long}.`                                          /* 5,21 − 0,01 : 5,20, donc 5,2 */
+      : firstFit(EXPLAIN_MAX, `${body}. On trouve ${long}, et ${long} = ${f(res)}. ${donc} ${f(res)}.`, `${body}. ${donc} ${long} = ${f(res)}.`) };
 }
 def('decPlus', { from: 3.3, to: 5.6, w: 0.8, sample: (A, rng) => decAddSample(A, rng, 'plus'), build: ops => decAddBuild(ops, 'plus') });
 def('decMoins', { from: 3.35, to: 5.6, w: 0.7, sample: (A, rng) => decAddSample(A, rng, 'moins'), build: ops => decAddBuild(ops, 'moins') });
@@ -829,7 +826,7 @@ def('decFois', {
     const r = mulD(x, P);
     return { prompt: `${q.expr} = ${HOLE}`, answer: r, lo: P === 10 ? 3.3 : 4, nums: [x, r], slow: true,
       hint: `Multiplier par ${f(P)} : chaque chiffre prend une valeur ${f(P)} fois plus grande.`,
-      explain: `Chaque chiffre vaut ${f(P)} fois plus : ${shiftPhrase(x, Math.round(Math.log10(P)))}. Donc ${q.expr} = ${f(r)}.` };
+      explain: shiftExplain(x, Math.round(Math.log10(P)), `${q.expr} = ${f(r)}`) };
   }
 });
 def('decDiv', {
@@ -850,7 +847,7 @@ def('decDiv', {
     const r = dv(sc(x, dx), dr);
     return { prompt: `${f(x)} ÷ ${f(P)} = ${HOLE}`, answer: r, lo: P === 10 && dx <= 1 ? 3.4 : 4.1, nums: [x, r], slow: true,
       hint: `Diviser par ${f(P)} : chaque chiffre prend une valeur ${f(P)} fois plus petite.`,
-      explain: `Chaque chiffre vaut ${f(P)} fois moins : ${shiftPhrase(x, -Math.round(Math.log10(P)))}. Donc ${f(x)} ÷ ${f(P)} = ${f(r)}.` };
+      explain: shiftExplain(x, -Math.round(Math.log10(P)), `${f(x)} ÷ ${f(P)} = ${f(r)}`) };
   }
 });
 

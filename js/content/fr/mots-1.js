@@ -44,7 +44,7 @@ avi[on] | L’~ vole dans les nuages. | la fin s’écrit i, o, n, comme « cami
 citr[on] | Le ~ est acide. | la fin s’écrit o, n, comme « melon »
 drag[on] | Le ~ crache du feu. | la fin s’écrit o, n, comme « wagon »
 ét[oi]le | Une ~ brille dans le ciel. | au milieu, « oi » s’écrit o, i
-v[oi]ture | La ~ roule doucement. | au début, « oi » s’écrit o, i
+v[oi]ture | La ~ roule doucement. | juste après le « v », « oi » s’écrit o, i
 va[ch]e | La ~ broute. | le son « ch » s’écrit c, h
 p[an]da | Le ~ mange du bambou. | le son « an » s’écrit a, n
 volc[an] | Le ~ fume. | la fin s’écrit a, n
@@ -183,10 +183,10 @@ pa[tt]e | Le héron dort sur une ~. | il y a deux « t »
 le[tt]re | J’écris une ~ à papi. | il y a deux « t »
 caro[tt]e | Le lapin cache sa ~. | un seul « r », mais deux « t »
 a[ss]ie[tt]e | Ma purée fume dans l’~. | deux « s », et deux « t »
-poi[ss]on | Le ~ fait des bulles. | entre deux voyelles, il faut deux « s »
-pou[ss]in | Le ~ sort de l’œuf. | entre deux voyelles, il faut deux « s »
-ta[ss]e | La ~ est pleine de lait. | entre deux voyelles, il faut deux « s »
-cla[ss]e | Le hamster de la ~ dort. | entre deux voyelles, il faut deux « s »
+poi[ss]on | Le ~ fait des bulles. | entre deux voyelles, il faut deux « s » pour le son « s »
+pou[ss]in | Le ~ sort de l’œuf. | entre deux voyelles, il faut deux « s » pour le son « s »
+ta[ss]e | La ~ est pleine de lait. | entre deux voyelles, il faut deux « s » pour le son « s »
+cla[ss]e | Le hamster de la ~ dort. | entre deux voyelles, il faut deux « s » pour le son « s »
 ba[ll]on | Je gonfle un ~. | il y a deux « l »
 couro[nn]e | Le roi a perdu sa ~. | un seul « r », mais deux « n »
 te[rr]e | Le ver creuse la ~. | il y a deux « r »
@@ -233,7 +233,7 @@ magi[ci]en | Le ~ sort une colombe de son chapeau. | il vient de « magie », et
 gardi[en] | Le ~ du zoo nourrit les loutres. | la fin s’écrit i, e, n | a`,
   irreg: `
 f[e][mm]e | Cette ~ pilote un avion. | on entend « a », mais on écrit « e », avec deux « m » | a
-m[on]sieu[r] | Bonjour ~, avez-vous vu mon chat ? | on écrit « mon », puis « sieur », et le « r » se tait | c
+m[on]sieu[r] | Bonjour ~, avez-vous vu mon chat ? | on entend « me », mais on écrit « mon », et le « r » se tait | c
 [au]to[m]ne | En ~, les feuilles deviennent rousses. | le début s’écrit a, u, et un « m » se tait avant le « n » | o
 se[p]t | Cette coccinelle a ~ points noirs. | un « p » se tait avant le « t » | è
 t[em][ps] | Nous avons encore le ~ de jouer. | on écrit e, m, et la fin « ps » se tait | a n
@@ -255,7 +255,7 @@ p[oê]le | Les crêpes sautent dans la ~. | on entend « oi », mais on écrit �
   invar2: `
 b[eau]cou[p] | Les fourmis travaillent ~. | deux petits mots collés, « beau » et « coup » | t
 m[ain]ten[ant] | Il faut partir ~. | on écrit « main », et la fin s’écrit a, n, t | e d
-p[en]d[ant] | Le loir dort ~ tout l’hiver. | d’abord e, n, puis a, n, t | s
+p[en]d[ant] | Le loir dort ~ tout l’hiver. | le premier son « an » s’écrit e, n, le deuxième a, n, et le « t » se tait | s
 longt[emps] | Les tortues vivent très ~. | deux petits mots collés, « long » et « temps » | a
 parf[ois] | Il neige ~ au mois d’avril. | la fin s’écrit comme « fois » | t
 de[h]or[s] | Le chien veut aller ~. | il y a un « h » au milieu et un « s » à la fin | t
@@ -282,7 +282,7 @@ l[ai]tier | Le ~ remplit ses bouteilles. | il vient de « lait » | è é
 fermi[er] | Le ~ rentre ses vaches le soir. | il vient de « ferme », et la fin s’écrit i, e, r | é
 é[c]oli[er] | Cet ~ a oublié son cartable. | il vient de « école », et la fin s’écrit i, e, r | k
 poli[c]ier | Le ~ arrête les voitures devant l’école. | il vient de « police », et le « c » reste | s é
-sor[c]i[è]re | La ~ prépare une soupe au potiron. | un « c » pour le son « s », et un accent grave | s é
+sor[c]i[è]re | La ~ prépare une soupe au potiron. | le son « s » s’écrit d’abord « s », puis « c », et un « e » porte un accent grave | s é
 ber[g][è]re | La ~ compte ses moutons. | il vient de « berger », avec un accent grave | j é
 lon[gu]eur | Mesure la ~ de la table avec ta règle. | il vient de « long », et un « u » garde le son du « g » | a
 [h][au]teur | Cette girafe mesure cinq mètres de ~. | il vient de « haut » | o
@@ -423,7 +423,7 @@ te[rr]it[oire] | Le rouge-gorge défend son ~. | deux « r », et il finit par �
 coul[oir] | Les patins à roulettes sont interdits dans le ~. | au masculin, la fin s’écrit o, i, r | e
 mir[oir] | La perruche se regarde dans le ~. | au masculin, la fin s’écrit o, i, r | e
 ré[s]erv[oir] | Le ~ d’eau du village est plein. | un seul « s » pour le son « z », et la fin s’écrit o, i, r | z e
-a[cc][ueil] | Les panneaux mènent à l’~ du parc. | après le « c », on écrit u, e, i, l | k y
+a[cc][ueil] | Les panneaux mènent à l’~ du parc. | il y a deux « c », puis on écrit u, e, i, l | k y
 or[gueil] | Le paon gonfle ses plumes avec ~. | après le « g », on écrit u, e, i, l | y
 [cueill]ir | Nous allons ~ des mûres. | après le « c », on écrit u, e, i, l, l | k y`,
   savants: `

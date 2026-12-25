@@ -40,6 +40,7 @@
    Clé : 'ma.geo:<kind>:<sujet>[:<sceau>]'. */
 
 import { hashSeed } from '../../core/rng.js';
+import { EXPLAIN_MAX, firstFit } from '../../core/util.js';
 import { spell } from '../../core/numbers-fr.js';
 import { moteur, qcm } from './nombres.js';
 import { axes, carres, centre, CLASSES, cubes, distance, enTraits, FAUX, FORMES, LETTRES, libre, OBJETS, patronPave, PATRONS, PORTRAITS, pose, POURQUOI, regarde, sePlie, SOLIDES,
@@ -145,12 +146,17 @@ const tous = quois => ({ A, rng }) => {
 };
 
 /* compter les côtés, les sommets, les angles droits d'une figure ; l'erreur : en sauter un, ou compter deux fois le premier */
-const DROITS = { rectangle: 4, carre: 4, trirect: 1, maison: 2, trapezeRect: 2, losange: 0, triequi: 0, parallelogramme: 0 };
+const TOUT_DROIT = [4, 'Elle a 4 angles droits : tous ses coins sont comme celui d’une feuille.'], PENCHEE = [0, 'Elle n’a aucun angle droit : 2 coins sont plus ouverts que celui d’une feuille, et 2 plus fermés.'];
+const DROITS = {
+  rectangle: TOUT_DROIT, carre: TOUT_DROIT, losange: PENCHEE, parallelogramme: PENCHEE,
+  trirect: [1, 'Elle a un seul angle droit. Les 2 autres coins sont plus fermés que celui d’une feuille.'], triequi: [0, 'Elle n’a aucun angle droit : ses 3 coins sont plus fermés que celui d’une feuille.'],
+  maison: [2, 'Elle a 2 angles droits. Les 3 autres coins sont plus ouverts que celui d’une feuille.'], trapezeRect: [2, 'Elle a 2 angles droits. Des 2 autres coins, l’un est plus ouvert que celui d’une feuille, et l’autre plus fermé.']
+};
 const compte = (quoi, formes) => ({ rng }) => {
-  const f = rng.pick(formes), pts = pose(FORMES[f](rng), tour(rng, f, 1), 1), n = quoi === 'droits' ? DROITS[f] : pts.length, q = quoi === 'cotes' && rng.chance(0.5) ? 'sommets' : quoi, bas = Math.max(2, n - rng.int(0, 3));
+  const f = rng.pick(formes), pts = pose(FORMES[f](rng), tour(rng, f, 1), 1), [n, dit] = quoi === 'droits' ? DROITS[f] : [pts.length], q = quoi === 'cotes' && rng.chance(0.5) ? 'sommets' : quoi, bas = Math.max(2, n - rng.int(0, 3));
   const T = { cotes: ['Combien de côtés a cette figure ?', 'Suis le bord avec ton doigt : compte chaque côté une seule fois.', `Elle a ${n} côtés, et aussi ${n} sommets.`],
     sommets: ['Combien de sommets a cette figure ?', 'Un sommet, c’est un coin. Fais le tour avec ton doigt.', `Elle a ${n} sommets, et aussi ${n} côtés.`],
-    droits: ['Combien d’angles droits a cette figure ?', 'Un angle droit, c’est comme le coin d’une feuille.', n > 1 ? `Elle a ${n} angles droits.` : n ? 'Elle a un seul angle droit.' : 'Elle n’a aucun angle droit.'] }[q];
+    droits: ['Combien d’angles droits a cette figure ?', 'Un angle droit, c’est comme le coin d’une feuille.', dit] }[q];
   return { id: `${f}:${q}-${sceau(pts)}`, ui: 'choix', prompt: T[0], answer: n, hint: T[1], explain: T[2], data: { pts, quoi: q },
     choices: nombres(rng, n, q === 'droits' ? rng.shuffle([0, 1, 2, 3, 4]) : [0, 1, 2, 3].map(i => i + bas)) };
 };
@@ -195,7 +201,7 @@ const nature = sujets => ({ A, rng }) => {
   const [s, dims, prompt, bon, faux, hint, explain] = {
     cube: ['cube', [1, 1, 1], 'Quelle forme ont les faces de ce cube ?', 'des carrés', ['des triangles', 'des disques'], 'Regarde la face de devant : combien de côtés a-t-elle ?', 'Ce sont des carrés : les 6 faces d’un cube sont pareilles.'],
     pave: ['pave', rng.pick([[2, 1.4, 0.8], [1.9, 1.3, 0.6]]), 'Quelle forme ont les faces de ce pavé ?', 'des rectangles', ['des carrés', 'des triangles', 'des disques'], 'Regarde la face de devant : ses 4 côtés sont-ils tous pareils ?', 'Ce sont des rectangles : ils sont pareils 2 par 2.'],
-    paveCarre: ['pave', rng.pick([[1, 2.4, 1], [1.1, 2.8, 1.1]]), 'Combien de faces carrées a ce pavé ?', 2, [1, 4, 6], 'Il y a une face carrée devant. Et tout derrière ?', 'Il en a 2 : celle de devant, et la même derrière.'],
+    paveCarre: ['pave', rng.pick([[1, 2.4, 1], [1.1, 2.8, 1.1]]), 'Combien de faces carrées a ce pavé ?', 2, [1, 4, 6], 'Un pavé a 6 faces : pense à celles qu’on ne voit pas. Combien ont 4 côtés pareils ?', 'Il en a 2 : celle de devant, et la même derrière.'],
     pyramide: ['pyramide', tailles(rng, 'pyramide'), 'Quelle forme ont les faces, sauf la base ?', 'des triangles', ['des carrés', 'des rectangles', 'des disques'], 'Ces faces montent toutes jusqu’à la même pointe.', 'Ce sont des triangles : ils se rejoignent tous à la pointe.'],
     pyramideN: ['pyramide', tailles(rng, 'pyramide'), 'Combien de triangles a cette pyramide ?', 4, [2, 3, 5], 'Un triangle part de chaque côté de la base. Compte aussi derrière.', 'Elle a 4 triangles : un pour chaque côté de sa base carrée.'],
     prisme: ['tente', [1.3, 2.2, 1.1], 'Quelle forme ont les faces, sauf les 2 bases ?', 'des rectangles', ['des triangles', 'des losanges', 'des disques'], 'Les 2 bases sont les triangles. Regarde ce qui les relie.', 'Ce sont des rectangles : ils relient les 2 bases.']
@@ -254,7 +260,8 @@ const paves = [[3, 2], [4, 2], [2, 3], [3, 1], [1, 3], [2, 1], [1, 2], [4, 3], [
 const OBLIQUES = { carre: [[[2, 1], [-1, 2]], [[1, 2], [-2, 1]], [[1, 1], [-1, 1]], [[2, -1], [1, 2]]], rectangle: [[[1, 1], [-2, 2]], [[2, 2], [-1, 1]], [[2, -2], [1, 1]], [[1, -1], [2, 2]]] };
 const LOSANGES = [[[2, 1], [2, -1]], [[1, 2], [-1, 2]], [[2, 1], [1, 2]], [[2, -1], [1, -2]], [[3, 1], [3, -1]], [[1, 2], [2, 1]]].filter(([u, v]) => Math.abs(u[0]) + Math.abs(v[0]) < 6);
 const COINS = {
-  rectangle: ['le rectangle', 'Suis les lignes avec ton doigt : les côtés face à face ont la même longueur.', 'C’est un rectangle : ses côtés face à face ont la même longueur.'], carre: ['le carré', 'Les 4 côtés d’un carré ont la même longueur. Compte les carreaux.', 'C’est un carré : ses 4 côtés ont la même longueur.'],
+  rectangle: ['le rectangle', 'Suis les lignes avec ton doigt : les côtés face à face ont la même longueur.', 'C’est un rectangle : ses 4 coins sont bien droits, comme ceux d’une feuille.', 'C’est un rectangle : ses 4 angles sont droits, comme les coins d’une feuille.'],
+  carre: ['le carré', 'Les 4 côtés d’un carré ont la même longueur. Compte les carreaux.', 'C’est un carré : ses 4 côtés ont la même longueur, et ses 4 coins sont bien droits.', 'C’est un carré : ses 4 côtés ont la même longueur, et ses 4 angles sont droits.'],
   losange: ['le losange', 'Un losange a 4 côtés de la même longueur.', 'C’est un losange : ses 4 côtés ont la même longueur.']
 };
 const planche = A => (A < 2 ? [5, 5] : [6, 5]);
@@ -265,8 +272,8 @@ function clouer(rng, A, forme, [L, H], fixes, bons, prompt, hint, explain, plus 
     data: { forme, L, H, fixes, bons: bons.map(point), lignes: A < 2, ...reste } };
 }
 const dernier = (formes, paires) => ({ A, rng }) => {
-  const f = rng.pick(formes), [L, H] = planche(A), [d, ...P] = coins(rng, L, H, paires[f]), [nom, hint, explain] = COINS[f];
-  return clouer(rng, A, f, [L, H], P, [d], `Touche le clou qui termine ${nom}.`, paires === OBLIQUES ? 'Un angle droit, même penché, reste comme le coin d’une feuille.' : hint, explain);
+  const f = rng.pick(formes), [L, H] = planche(A), [d, ...P] = coins(rng, L, H, paires[f]), [nom, hint, explain, penche] = COINS[f];
+  return clouer(rng, A, f, [L, H], P, [d], `Touche le clou qui termine ${nom}.`, ...(paires === OBLIQUES ? ['Un angle droit, même penché, reste comme le coin d’une feuille.', penche] : [hint, explain]));
 };
 /* deux clous donnés, tous ceux qui conviennent (au moins min) */
 function chercher(rng, L, H, ok, min, segment = () => true) {
@@ -295,7 +302,7 @@ const milieu = ({ A, rng }) => {
   for (;;) {
     const a = tire(rng, L, H), b = tire(rng, L, H), u = sous(b, a);
     if (u[0] % 2 || u[1] % 2 || long2(a, b) < 8) continue;
-    return clouer(rng, A, 'milieu', [L, H], [a, b], [[a[0] + u[0] / 2, a[1] + u[1] / 2]], 'Touche le milieu du segment.', 'Le milieu est à la même distance des deux bouts.', 'C’est le milieu : il y a la même longueur de chaque côté.');
+    return clouer(rng, A, 'milieu', [L, H], [a, b], [[a[0] + u[0] / 2, a[1] + u[1] / 2]], 'Touche le milieu du segment.', 'Le milieu est sur le segment, à la même distance des deux bouts.', 'C’est le milieu : il y a la même longueur de chaque côté.');
   }
 };
 /* un cercle qui tient sur la planche ; r2 = le carré de son rayon */
@@ -384,7 +391,7 @@ const quelleLigne = figures => ({ A, rng }) => {
     if (choisies.length < 3) continue;
     const lignes = rng.shuffle(choisies).map(a => Math.round(a * 100) / 100), i = lignes.findIndex(a => loin(a, bon) < 0.1);
     return { id: `ligne-${f}:${sceau(lignes)}`, ui: 'phrase', prompt: 'Quelle ligne est un axe de symétrie ?', answer: i, hint: 'Plie le long de la ligne, dans ta tête : les deux moitiés se recouvrent-elles ?',
-      explain: `C’est la ligne ${'ABCD'[i]} : si on plie, les deux moitiés se recouvrent.${f === 'rectangle' ? ' La diagonale n’en est pas un.' : ''}`, data: { forme: 'lignes', traits, c, lignes } };
+      explain: `C’est la ligne ${'ABCD'[i]} : si on plie, les deux moitiés se recouvrent. Avec les autres lignes, des coins dépassent.`, data: { forme: 'lignes', traits, c, lignes } };
   }
 };
 
@@ -416,7 +423,7 @@ const arrivee = (v1, v2, recule = false) => ({ A, rng }) => {
   let i = 0;
   const bouts = p.ordres.filter(o => o.length > 1).map(o => { const [a, b] = [p.chemin[i], p.chemin[i += +o[1]]], s = PAS.findIndex(d => d[0] === Math.sign(b[0] - a[0]) && d[1] === Math.sign(b[1] - a[1])); return `${o[1] > 1 ? spell(+o[1]) + ' cases' : 'une case'} ${VERS[s]}`; });
   return { id: `va${p.ordres.length}:${p.de.join('')}${p.sens}-${p.ordres.join('').toLowerCase()}`, ui: 'phrase', prompt: 'Où arrive le cerf-volant ?', say: p.ordres.map(o => majuscule(enMots(o)) + '.').join(' ') + ' Où arrive le cerf-volant ?', answer: fin[1] * p.L + fin[0],
-    hint: 'Suis son nez. Quand il tourne, il reste sur sa case.', explain: bouts.length < 4 ? `Il arrive ici : ${bouts.join(', puis ')}.` : 'Il arrive ici : suis le trait, un ordre après l’autre.', data: { forme: 'arrivee', ...p } };
+    hint: `${p.ordres.some(o => o[0] === 'R') ? 'Quand il recule, il va à l’opposé de son nez.' : 'Suis son nez.'} Quand il tourne, il reste sur sa case.`, explain: bouts.length < 4 ? `Il arrive ici : ${bouts.join(', puis ')}.` : 'Il arrive ici : suis le trait, un ordre après l’autre.', data: { forme: 'arrivee', ...p } };
 };
 /* de combien de façons poser ces ordres pour faire ce chemin : il n'en faut qu'une */
 function facons({ de, sens, ordres, chemin, L, H }, pris = [], reste = ordres) {
@@ -430,8 +437,10 @@ const ranger = (v1, v2, recule = false) => ({ A, rng }) => {
   for (;;) {
     const p = parcours(rng, 5, 5, A % 1 < 0.5 ? v1 : rng.int(v1, v2), recule), bon = p.ordres.map(ordre), tuiles = rng.shuffle(bon);
     if (tuiles.join() === bon.join() || facons(p) !== 1) continue;
-    return { id: `range${bon.length}:${p.de.join('')}${p.sens}-${p.ordres.join('').toLowerCase()}`, ui: 'tuiles', prompt: 'Remets les ordres dans l’ordre.', say: 'Le chemin du cerf-volant est tracé. Remets les ordres dans l’ordre.', answer: bon,
-      hint: 'Mets-toi à la place du cerf-volant : son nez montre où il va d’abord.', explain: majuscule(p.ordres.map(enMots).join(', ').replace(/, ([^,]*)$/, ', puis $1')) + '.', data: { forme: 'ordre', ...p, tuiles, dits: Object.fromEntries(p.ordres.map(o => [ordre(o), majuscule(enMots(o))])) } };
+    /* sa gauche n'est pas celle de l'image : chaque pas dit où il va, vu de dessus */
+    const vus = suivre(p.de, p.sens, p.ordres, 5, 5).sens, dit = 'Il ' + p.ordres.map((o, i) => (o.length < 2 ? ordre(o).replace('à', 'à sa') : `${enMots(o)} ${VERS[(vus[i] + (o[0] === 'R' ? 2 : 0)) % 4]}`)).join(', ').replace(/, ([^,]*)$/, ', puis $1');
+    return { id: `range${bon.length}:${p.de.join('')}${p.sens}-${p.ordres.join('').toLowerCase()}`, ui: 'tuiles', prompt: 'Remets les étapes du chemin dans l’ordre.', say: 'Le chemin du cerf-volant est tracé. Remets ses étapes dans l’ordre.', answer: bon,
+      hint: 'Mets-toi à la place du cerf-volant : son nez montre où il va d’abord.', explain: firstFit(EXPLAIN_MAX, dit + ' de l’image.', dit + '.'), data: { forme: 'ordre', ...p, tuiles, dits: Object.fromEntries(p.ordres.map(o => [ordre(o), majuscule(enMots(o))])) } };
   }
 };
 

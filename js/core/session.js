@@ -79,10 +79,11 @@ function daysUnseenAtLevel(profile, axis, today) {
   const d = daysBetween(last, today);
   return Number.isFinite(d) ? d : Infinity;
 }
-/* jamais pratiqué ou ≥ 7 j → 2 ; aujourd'hui → 0,5 ; sinon 1 + jours/7 */
+/* aujourd'hui → 0,5 ; sinon 1 + jours/7, jusqu'à 3 (deux semaines, ou jamais pratiqué) : plus une compétence attend, plus elle pèse
+   (v2.22 : 21 compétences au CM2, 24 au CE1 ; plafonné à une semaine, les deux plus fragiles prenaient toute la place) */
 function freshness(profile, axis, today) {
   const d = daysUnseen(profile, axis, today);
-  if (!(d < 7)) return 2;
+  if (!(d < 14)) return 3;
   if (d <= 0) return 0.5;
   return 1 + d / 7;
 }

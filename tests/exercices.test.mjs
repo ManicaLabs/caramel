@@ -16,7 +16,7 @@ import { choiceGrid } from '../js/ui/kit.js';
 
 /* v2.18 : une notion manquée se redemande (js/core/manche.js) */
 test('exercices : chaque générateur sait poser une notion précise', async () => {
-  for (const id of ['boite', 'formes', 'marche', 'riviere', 'cameleon', 'jardin', 'detective', 'horloge', 'mesures', 'envolees', 'cerfs', 'epicerie']) for (const axis of axesOf(GAMES.find(g => g.id === id))) {
+  for (const id of ['boite', 'formes', 'marche', 'riviere', 'cameleon', 'jardin', 'detective', 'horloge', 'mesures', 'envolees', 'cerfs', 'epicerie', 'carnet']) for (const axis of axesOf(GAMES.find(g => g.id === id))) {
     const G = await loadGenerator(axis), rng = makeRng('notion|' + axis), vues = new Set();
     for (const A of [1, 2, 3, 4, 5]) for (let i = 0; i < 60; i++) vues.add(G.gen(A, rng, {}).notions[0]);
     assert.ok(vues.size >= (axis === 'fr.comp_ecrit' ? 3 : 7), axis + ' ' + vues.size);      /* sans texte en cours : la 1re question d'un texte */
@@ -24,7 +24,7 @@ test('exercices : chaque générateur sait poser une notion précise', async () 
   }
 });
 
-const NOUVEAUX = ['boite', 'formes', 'marche', 'riviere', 'cameleon', 'jardin', 'radio', 'detective', 'horloge', 'mesures', 'envolees', 'cerfs', 'epicerie'];
+const NOUVEAUX = ['boite', 'formes', 'marche', 'riviere', 'cameleon', 'jardin', 'radio', 'detective', 'horloge', 'mesures', 'envolees', 'cerfs', 'epicerie', 'carnet'];
 /* document minimal pour util.h() : ce qui est écrit, dans l'ordre */
 const el = tag => ({ tag, kids: [], className: '', style: {}, dataset: {}, setAttribute(k, v) { if (k === 'class') this.className = v; }, addEventListener() {}, appendChild(k) { this.kids.push(k); return k; }, append(...k) { this.kids.push(...k); } });
 const ecrit = n => (typeof n === 'string' ? n : n.kids ? n.kids.map(ecrit).join('') : n.text ?? n.textContent ?? '');
@@ -71,7 +71,7 @@ test('chaque question a ce que son écran attend', async () => {
   const UI = { boite: ['choix', 'pave', 'tuiles', 'geste'], formes: ['choix', 'pave', 'geste'], marche: ['choix', 'phrase', 'geste'], riviere: ['choix', 'phrase', 'tuiles', 'geste'],
     cameleon: ['choix', 'geste'], jardin: ['choix', 'geste'], radio: ['choix'],
     detective: ['choix', 'tuiles', 'geste'], horloge: ['choix', 'pave', 'tuiles', 'geste'], mesures: ['choix', 'phrase', 'pave', 'geste'],
-    envolees: ['choix', 'tuiles'], cerfs: ['choix', 'phrase', 'tuiles', 'geste'], epicerie: ['choix', 'phrase', 'pave', 'geste'] };
+    envolees: ['choix', 'tuiles'], cerfs: ['choix', 'phrase', 'tuiles', 'geste'], epicerie: ['choix', 'phrase', 'pave', 'geste'], carnet: ['choix', 'wagon', 'pave', 'geste'] };
   for (const id of NOUVEAUX) {
     let n = 0;
     for await (const it of questions(id)) {

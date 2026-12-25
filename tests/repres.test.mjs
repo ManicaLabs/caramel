@@ -69,6 +69,22 @@ test('comparer : le plus grand, le plus petit, le bon signe, recalculés à part
   assert.ok(longs / dec > 0.3, `le plus grand n’est pas le plus long : ${longs}/${dec}`);
 });
 
+test('comparer : l’explication suit le chemin de l’aide', () => {
+  const RANGS = ['unité', 'dixième', 'centième', 'millième'], entier = /^[\d\u202F]+$/;
+  for (const it of de('compare').filter(it => it.data.forme === 'signe')) {
+    const { gauche: g, droite: d } = it.data;
+    if (entier.test(g) && entier.test(d)) {
+      const compte = String(nombre(g)).length !== String(nombre(d)).length && Math.max(nombre(g), nombre(d)) > 99;
+      assert.deepEqual([/Compte d’abord les chiffres/.test(it.hint), /chiffres, c’est/.test(it.explain)], [compte, compte], it.hint + it.explain);
+      assert.ok(compte || /Si elles sont pareilles|chiffre par chiffre/.test(it.hint), it.hint);
+    } else if (/,/.test(g + d)) {
+      const [a, b] = [g, d].map(t => { const [u, r = ''] = t.split(','); return [u, ...r.padEnd(3, '0')].map(nombre); }), i = a.findIndex((c, k) => c !== b[k]);
+      assert.equal(i < 0, /combien de/.test(it.hint), it.hint);
+      if (i >= 0) assert.match(it.explain, new RegExp(` ${a[i]}\u00A0${RANGS[i]}s?, c’est ${a[i] > b[i] ? 'plus' : 'moins'} que ${b[i]}\\.$`), `${g} ? ${d}`);
+    }
+  }
+});
+
 test('dessin et fraction : num parts coloriées sur den ; quatre fractions de valeurs différentes ; dessins dans l’ordre des choix', () => {
   for (const it of [...de('fraction'), ...de('dessin')]) {
     const { num, den } = it.data;
@@ -91,6 +107,7 @@ test('colorier : le nombre de parts vaut la fraction demandée ; ni tout, ni rie
     assert.ok(egal(lu(it.prompt.match(/\d+(?:[/,]\d+)(?!.*\d)/)[0]), num / den), it.prompt);
     const v = fin.split(' = ').map(lu);
     assert.ok(v.every(x => egal(x, num / den)), `${it.key} : ${fin}`);
+    if (parts !== den) { const [, n, k, fois, , font] = /c’est (\d+)\D+(\d+)\D+(?:(\d+) fois (\d+) font (\d+))?\.$/u.exec(it.explain); assert.ok(+n === it.answer && k * num === it.answer && (num === 1 || (+fois === num && +font === it.answer)), it.explain); }
     vus.add(parts === den ? (formes > 1 ? 'plus1' : /,/.test(it.prompt) ? 'dec' : 'simple') : 'egale');
   }
   assert.equal(vus.size, 4, [...vus].join(' '));
@@ -107,6 +124,9 @@ test('fractions égales et écritures : une seule écriture égale à celle de l
   for (const it of de('ecritures')) {
     const v = lu(it.data.texte);
     assert.ok(it.prompt.includes(it.data.texte) && it.data.de !== it.data.vers);
+    if (v < 1 && it.data.vers === 'fraction') assert.ok(!/unité/.test(it.hint), it.hint);
+    const font = [...it.explain.matchAll(/ en f(?:ont|ait) ([\d\u202F]*\d)/g)].map(m => nombre(m[1]));
+    if (font.length) assert.equal(font.reduce((s, n) => s + n, +/encore (\d)\.$/.exec(it.explain)[1]), nombre(/^[\d\u202F]+/.exec(it.explain)[0]), it.explain);
     formes.add(it.data.de + '>' + it.data.vers);
     for (const c of it.choices) assert.equal(egal(lu(c.label), v), c.value === it.answer, `${it.data.texte} et ${c.label}`);
     const forme = c => (c.includes(',') ? 'virgule' : (c.match(/\//g) || []).length > 1 ? 'rangs' : c.includes('+') ? 'somme' : 'fraction');

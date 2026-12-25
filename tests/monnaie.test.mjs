@@ -272,6 +272,35 @@ test('textes : longueurs, typographie ; la 1re phrase de l’explication donne l
   }
 });
 
+test('explications : les calculs écrits sont justes et vont jusqu’au bout ; la case en euros, 04 et 40, les euros puis les centimes', () => {
+  const vus = {}, vu = k => { vus[k] = (vus[k] || 0) + 1; }, M = '(\\d+(?:,\\d\\d)?\u00A0(?:€|centimes?))', tous = (t, re) => [...t.matchAll(new RegExp(re, 'g'))].map(m => m.slice(1));
+  for (const it of ITEMS) {
+    const t = it.explain, r = enCentimes(it);
+    for (const [n, x, p] of tous(t, '(\\d+) fois (\\d+) font (\\d+)')) { vu('fois'); assert.equal(n * x, +p, t); }
+    for (const [c, e] of tous(t, `fois \\d+ font (\\d+)\u00A0centimes(?:, donc ${M})?`)) assert.ok(c < 100 ? !e : lit(e) === +c, 'centimes laissés en route : ' + t);
+    for (const [a, b, s, c, f] of tous(t, '(\\d+) plus (\\d+) font (\\d+), plus (\\d+) font (\\d+)')) { vu('plus'); assert.ok(+a + +b === +s && +s + +c === +f && f * 100 === r, t); }
+    for (const [v, m] of tous(t, `la moitié de ${M}, c’est ${M}`)) { vu('moitié'); assert.equal(lit(v), 2 * lit(m), t); }
+    if (it.data.saut) {
+      const pas = tous(t, `${M} pour aller à`).map(x => lit(x[0])), [v] = it.data.saut;
+      if (pas.length) assert.equal(somme(pas), r, t); else assert.ok(v % 10 === 0 || r < 10 || v % 100 === 0, 'le calcul est redit, pas fait : ' + t);
+      if (v % 10 && pas.length && it.data.saut.length === 2) vu('dizaine');
+    }
+    if (it.ui === 'pave' && it.data.unite === '€' && it.answer < 1) { vu('0,30'); assert.ok(/en euros/.test(it.hint) && t.includes(prix(r)) && /on écrit 0 devant la virgule/.test(t), t); }
+    if (/:(mots|lire|c|zero)$/.test(it.key)) {
+      const v = lit(it.answer), c = v % 100;
+      if (c && c < 10 && it.choices.some(x => lit(x.label) === v + 9 * c)) { vu('04'); assert.match(t, new RegExp(` 0${c}[,.]`), 'rien n’écarte ' + prix(v + 9 * c)); }
+    }
+    if (it.ui === 'phrase') {
+      const v = etiq(it), bon = v[it.answer], mieux = (a, b) => (it.data.sens === 'plus' ? a > b : a < b), euros = x => Math.floor(x / 100);
+      for (const [a, b] of tous(t, `${M}, c’est ${it.data.sens} que ${M}`)) { vu('euros'); assert.ok(mieux(lit(a), lit(b)) && [bon, 100 * euros(bon)].includes(lit(a)), t); }
+      const pareils = v.filter((x, i) => i !== it.answer && euros(x) === euros(bon)), m = / et (?:(\d+)\u00A0centimes?, (?:plus|moins) )?que (\d+)/.exec(t);
+      assert.equal(!!m, pareils.length > 0, t);
+      if (m) { vu('centimes'); assert.ok((!m[1] || +m[1] === bon % 100) && mieux(bon % 100, +m[2]) && pareils.some(x => x % 100 === +m[2]), t); }
+    }
+  }
+  assert.deepEqual(Object.keys(vus).sort(), ['0,30', '04', 'centimes', 'dizaine', 'euros', 'fois', 'moitié', 'plus'], JSON.stringify(vus));
+});
+
 test('voix : tout est dit en toutes lettres, avec les élisions ; les montants se relisent', () => {
   assert.deepEqual([370, 250, 205, 50, 5, 1, 100, 101, 2100, 8000, 120].map(lettres), ['trois euros soixante-dix', 'deux euros cinquante', 'deux euros et cinq centimes', 'cinquante centimes', 'cinq centimes', 'un centime',
     'un euro', 'un euro et un centime', 'vingt-et-un euros', 'quatre-vingts euros', 'un euro vingt']);

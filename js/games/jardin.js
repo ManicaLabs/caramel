@@ -4,7 +4,7 @@
    jardin est plein. Contenu : js/content/fr/vocab.js ; déroulé : js/games/exercice.js. */
 
 import { h, clear } from '../core/util.js';
-import { defineGame } from './exercice.js';
+import { defineGame, sansElan } from './exercice.js';
 import { mots } from './scene.js';
 
 const COULEURS = ['#ff8fb5', '#ffd166', '#b18cf5', '#ff9d6b', '#7cc7f2'];
@@ -69,7 +69,7 @@ const scene = api => {
   const GESTES = {
     click(e) { const b = e.target.closest('.jd-carte'); if (b) touche(...lieu(b)); },
     pointerdown(e) { const b = e.target.closest('.jd-carte:not(:disabled)'); fil = b && api.actif() ? lieu(b) : null; },
-    pointermove(e) { if (fil && e.buttons & 1) relie(e); },
+    pointermove(e) { if (fil && e.buttons & 1) relie(e); }, touchmove(e) { if (fil) sansElan(e); },
     pointerup(e) {
       const sous = fil && document.elementFromPoint(e.clientX, e.clientY), b = sous && sous.closest('.jd-carte:not(:disabled)'), de = fil;
       lache();

@@ -241,11 +241,13 @@ export const PHRASES = Object.freeze(BANQUE.trim().split('\n').map(lire));
 /* ---------- textes ---------- */
 export const nu = t => t.replace(/-$/, '');                               /* « Connais- » → « Connais » */
 export const cite = t => '« ' + nu(t) + ' »';
-/* manipulation du verbe ; dans « Hier, nous… », le mot « Hier » change aussi */
+/* manipulation du verbe : les trois temps, car une phrase déjà à demain ne change pas « à demain » ; dans « Hier, nous… », le mot « Hier » change aussi */
+export const TROIS_TEMPS = 'Dis la phrase avec « hier », puis « maintenant », puis « demain »';
+export const IL_CHANGE = 'Il change si on dit « hier », « maintenant » ou « demain ».';
 export const auTemps = (ph, quoi) => {
   const h = ph.mots[0].t;
   return /^(Hier|Demain)$/.test(h) ? `Remplace ${cite(h)} par ${cite(h === 'Hier' ? 'Demain' : 'Hier')} : quel autre ${quoi} change ?`
-    : `Mets la phrase à hier ou à demain : quel ${quoi} change ?`;
+    : `${TROIS_TEMPS} : quel ${quoi} change ?`;
 };
 /* mot ou groupe pris en début de phrase, écrit au milieu d'une autre : « Le poney » → « le poney », « Noisette » inchangé */
 export const sansMajuscule = (t, nature) => (nature === 'p' ? t : t.charAt(0).toLowerCase() + t.slice(1));

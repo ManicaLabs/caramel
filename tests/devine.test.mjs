@@ -6,7 +6,7 @@ import { test } from './_t.mjs';
 import { makeRng } from '../js/core/rng.js';
 import { loadGenerator } from '../js/content/index.js';
 
-const AXES = ['ma.nombres', 'ma.repres', 'ma.ligne', 'ma.temps', 'ma.monnaie', 'ma.mesures', 'ma.geo', 'ma.denombrer', 'ma.procedures'];
+const AXES = ['ma.nombres', 'ma.repres', 'ma.ligne', 'ma.temps', 'ma.monnaie', 'ma.mesures', 'ma.geo', 'ma.denombrer', 'ma.procedures', 'ma.donnees'];
 const PLAFOND = { 3: 0.62, 4: 0.52, 6: 0.42 };                 /* le hasard donne 0,33, 0,25 et 0,17 */
 /* la question elle-même demande un extrême : « Quel est le plus grand nombre ? » (deux fois sur trois, le plus petit sinon) */
 const NATUREL = new Set(['ma.repres compare/4 le plus grand']);

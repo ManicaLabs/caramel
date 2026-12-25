@@ -137,25 +137,27 @@ Les tulipes du parc.fp arrosé|Le gâteau de mes cousines.ms décoré|Les sacs d
 /* ================= RÈGLES ================= */
 function pluriel(m) {
   if (/[sxz]$/.test(m)) return m;
-  if (/^(bijou|caillou|chou|genou|hibou|joujou|pou)$/.test(m)) return m + 'x';
+  if (/^(bijou|caillou|chou|genou|hibou|joujou|pou)$/.test(m)) return m + 'x';   /* la liste que reglePluriel() récite */
   if (/^(travail|vitrail|corail)$/.test(m)) return m.replace(/ail$/, 'aux');
   if (/al$/.test(m) && !/^(bal|carnaval|festival)$/.test(m)) return m.replace(/al$/, 'aux');
   return m + (/(eau|eu)$/.test(m) && !/^(bleu|pneu)$/.test(m) ? 'x' : 's');
 }
 /* notion du pluriel d'un nom, et pourquoi il s'écrit ainsi */
 function reglePluriel(m) {
-  const p = pluriel(m), des = ' : des ' + p + '.', exception = `${cite(m)} est une exception. On écrit « des ${p} ».`;
-  if (/ou$/.test(m)) return ['irregulier', p.endsWith('x') ? `${cite(m)} est l’un des sept noms en -ou qui prennent un -x${des}` : `Les noms en -ou prennent presque tous un -s${des}`];
-  if (/ail$/.test(m)) return ['irregulier', p.endsWith('x') ? exception : `Les noms en -ail prennent presque tous un -s${des}`];
-  if (/^(bal|carnaval|festival|pneu)$/.test(m)) return ['irregulier', exception];
-  if (/al$/.test(m)) return ['pluriel.x', `Au pluriel, -al devient -aux : un ${m}, des ${p}.`];
+  const p = pluriel(m), des = ' : des ' + p + '.', exception = `${cite(m)} est une exception : on écrit « des ${p} ».`;
+  if (/ou$/.test(m)) return ['irregulier', 'Sept noms en -ou prennent un -x : bijou, caillou, chou, genou, hibou, joujou et pou. '
+    + (p.endsWith('x') ? `On écrit donc « des ${p} ».` : `${cite(m)} n’en fait pas partie${des}`)];
+  if (/ail$/.test(m)) return ['irregulier', 'Les noms en -ail prennent presque tous un -s' + (p.endsWith('x') ? ' : des portails. ' + exception : des)];
+  if (/^(bal|carnaval|festival)$/.test(m)) return ['irregulier', 'Les noms en -al finissent presque tous en -aux : des chevaux. ' + exception];
+  if (m === 'pneu') return ['irregulier', 'Les noms en -eu prennent presque tous un -x : des feux. ' + exception];
+  if (/al$/.test(m)) return ['pluriel.x', `Au pluriel, -al devient presque toujours -aux : un ${m}, des ${p}.`];
   if (/x$/.test(p) && p !== m) return ['pluriel.x', `Les noms en ${/eau$/.test(m) ? '-eau' : '-eu'} prennent un -x au pluriel${des}`];
   return ['pluriel.s', `Au pluriel, on ajoute un -s au nom${des}`];
 }
 /* la règle ou un mot qui fait pareil, jamais la réponse */
 function indicePluriel(m) {
   if (/l$/.test(m)) return 'Dis ce mot avec « un », puis avec « des » : la fin change-t-elle ?';
-  if (/ou$/.test(m)) return 'Presque tous les noms en -ou prennent un -s. Sept seulement prennent un -x.';
+  if (/ou$/.test(m)) return 'Récite la liste des sept noms en -ou qui prennent un -x. Ton mot en fait-il partie ?';
   if (m === 'pneu') return 'Attention, ce mot est une exception : il ne fait pas comme « un feu, des feux ».';
   return `La fin s’entend pareil, mais elle change. Pense à ${/eau$/.test(m) ? '« un seau, des seaux »' : '« un feu, des feux »'}.`;
 }
@@ -163,8 +165,8 @@ function regleFeminin({ m, f }) {
   const une = ` : une ${f}.`;
   if (f === m + 'e') return 'Au féminin, on ajoute un -e' + une;
   if (/ère$/.test(f)) return 'Au féminin, -er devient -ère' + une;
-  if (/trice$/.test(f)) return 'Au féminin, -teur devient -trice' + une;
-  if (/euse$/.test(f)) return 'Au féminin, -eur devient -euse' + une;
+  if (/trice$/.test(f)) return `Beaucoup de noms en -teur ont un féminin en -trice : un ${m}, une ${f}. Mais on dit : un chanteur, une chanteuse.`;
+  if (/euse$/.test(f)) return `Beaucoup de noms en -eur ont un féminin en -euse : un ${m}, une ${f}. Mais on dit : un lecteur, une lectrice.`;
   if (/f$/.test(m)) return 'Au féminin, -f devient -ve' + une;
   if (f === m + m.at(-1) + 'e') return 'Au féminin, on double la dernière lettre et on ajoute un -e' + une;
   return `Le féminin de ${cite(m)} est ${cite(f)} : c’est un mot à retenir.`;
@@ -181,9 +183,9 @@ function va(det, g, n, suite) {
 /* pas de « ma nuit », « mes villages », « mon gros trou » (« mon étoile » et « mon école », cas à apprendre, sont choisis plus bas) */
 const PAS_A_MOI = new Set('nuage montagne lac chemin village étoile île nuit forêt festival trou bal vague tour route arbre'.split(' '));
 /* un déterminant qui va avec le groupe ; k fait varier d'une question à l'autre ; jamais « des petits chats » (avant),
-   ni « ma barque des pêcheurs » (compl) */
+   ni « ma barque des pêcheurs », ni « un bateau des marins » (compl : true pour un nom qu'on n'a pas à soi, ou le complément) */
 function choisirDet(g, n, suite, k, avant, compl) {
-  const l = Object.keys(DET).filter(d => va(d, g, n, suite) && !(avant && d === 'des') && !(compl && d.startsWith('m')));
+  const l = Object.keys(DET).filter(d => va(d, g, n, suite) && !(avant && d === 'des') && !(compl && d.startsWith('m')) && !(compl?.length && d.startsWith('un')));
   return l[k % l.length];
 }
 const NOMBRE = { s: 'singulier', p: 'pluriel' }, GENRE = { m: 'masculin', f: 'féminin' };
@@ -264,6 +266,10 @@ const choix = (rng, l) => rng.shuffle([...new Set(l)]).map(x => ({ label: x, val
 const trou = (before, after = '') => ({ before: frTypo(before), after: frTypo(after) });
 const nomAccorde = (x, n) => `${cite(formeNom(x, n))} est un nom ${GENRE[x.g]}, ici au ${NOMBRE[n]}`;
 const FORMES = ['ms', 'mp', 'fs', 'fp'];
+/* « des chats gris » : l'adjectif qui ne bouge pas au pluriel (jamais deux dans un même groupe) */
+const figes = (adj, f) => { const a = f === 'mp' && adj.find(b => b.ms === b.mp); return a ? `${cite(a.ms)} finit déjà par un -${a.ms.at(-1)} : il ne change pas.` : ''; };
+/* « prend un -s », « prend un -x », « finit en -aux » */
+const marque = (un, des) => (des === un + 's' ? 'prend un -s' : des === un + 'x' ? 'prend un -x' : 'finit en -aux');
 
 const FAIRE = {
   genre(s) {
@@ -276,9 +282,10 @@ const FAIRE = {
   },
   determinant(s, rng) {
     const { x, n, a, det, suite } = s, v = voyelle(suite);
-    const faux = rng.shuffle(Object.keys(DET).filter(d => !va(d, x.g, n, suite) && !(v && ['le', 'la'].includes(d))));
     /* devant une voyelle : ce, cet, cette, ces ou mon, ma, mes ; sinon au moins un déterminant de l'autre genre */
-    const serie = [['ce', 'cet', 'cette', 'ces'], ['mon', 'ma', 'mes']].find(l => v && l.includes(det)) || [];
+    const serie = [['ce', 'cet', 'cette', 'ces'], ['mon', 'ma', 'mes']].find(l => v && l.includes(det)) || [], ce = serie[0] === 'ce';
+    /* « cet » et « cette » se disent pareil : hors de leur série, l'aide « à voix haute » tromperait */
+    const faux = rng.shuffle(Object.keys(DET).filter(d => !va(d, x.g, n, suite) && !(v && (['le', 'la'].includes(d) || (!ce && /^cet/.test(d))))));
     const rang = d => (serie.includes(d) || (!v && n === 's' && DET[d] !== 'p' && d !== 'cet') ? 0 : 1);
     const autres = faux.filter(d => v || d !== 'cet').sort((a, b) => rang(a) - rang(b));
     const pris = v || n === 'p' ? autres.slice(0, 3) : [autres[0], ...autres.filter(d => DET[d] === 'p').slice(0, 2)];
@@ -286,7 +293,8 @@ const FAIRE = {
       : det === 'mon' && x.g === 'f' ? `${cite(x.nom)} est féminin, mais devant une voyelle ou un h muet, on dit « mon ${suite} ».`
       : `${nomAccorde(x, n)} : on dit « ${det} ${suite} ».`;
     return { prompt: `Quel déterminant va avec ce ${a ? 'groupe' : 'nom'} ?`, say: `Quel déterminant va avec « ${suite} » ?`, answer: det, choix: [det, ...pris],
-      hint: v ? 'Dis le groupe à voix haute avec chaque déterminant. Le nom est-il masculin ou féminin ?' : 'Dis le nom avec « petit » ou « petite ». Puis regarde la fin des mots : un seul ou plusieurs ?',
+      hint: ce ? 'À voix haute, lesquels sonnent bien ? Puis demande-toi : « un » ou « une » ? Un seul ou plusieurs ?'
+        : v ? 'Dis-le à voix haute avec chaque déterminant. Puis regarde la fin du nom : un seul ou plusieurs ?' : 'Dis le nom avec « petit » ou « petite ». Puis regarde la fin des mots : un seul ou plusieurs ?',
       explain, data: { sentence: trou('', ' ' + suite), genre: x.g, nombre: n } };
   },
   forme(s) {
@@ -302,22 +310,22 @@ const FAIRE = {
     }
     const { x, n, a, det, compl, avant } = s, nom = formeNom(x, n), bon = a[x.g + n], devant = !avant && AVANT.has(a.ms);
     const sentence = devant ? trou(det + ' ', ' ' + nom) : trou(groupe(det, avant && avant[x.g + n], nom) + ' ', compl ? ' ' + compl : '');
-    return { prompt: `Choisis la bonne forme de ${cite(a.ms)}.`, say: `Choisis la bonne forme de ${cite(a.ms)} : ${sentence.before.trim()}…${sentence.after && sentence.after + '.'}`,
+    return { prompt: `Choisis la bonne forme de l’adjectif ${cite(a.ms)}.`, say: `Choisis la bonne forme de l’adjectif ${cite(a.ms)} : ${sentence.before.trim()}…${sentence.after && sentence.after + '.'}`,
       answer: bon, choix: FORMES.map(f => a[f]),
       hint: avant ? 'Avec quel nom va cet adjectif ? Cherche le nom principal, puis son genre et son nombre.'
-        : 'Cherche le nom. Dis « un » ou « une » devant lui : y en a-t-il un seul ou plusieurs ?',
-      explain: `${nomAccorde(x, n)}. L’adjectif s’accorde avec lui : on écrit ${cite(bon)}.`,
+        : 'Cherche le nom : dit-on « un » ou « une » ? Puis regarde le déterminant : un seul ou plusieurs ?',
+      explain: `${nomAccorde(x, n)}. ${figes([a], x.g + n) || `L’adjectif s’accorde avec lui : on écrit ${cite(bon)}.`}`,
       data: { sentence, mot: a.ms, genre: x.g, nombre: n } };
   },
   pluriel(s) {
-    const { un, det, g, bon, a, nom, fini } = s;
+    const { un, det, g, bon, a, nom, fini } = s, [mot, adj] = un.split(' ');
     if (fini) {
       return { prompt: 'Comment s’écrit ce mot au pluriel ?', say: `${capFirst(det)} ${un}, des… Comment s’écrit ce mot au pluriel ?`, answer: bon, choix: s.choix,
         hint: indicePluriel(un), explain: reglePluriel(un)[1], data: { sentence: trou(`${det} ${un}, des `), fini, genre: g, nombre: 'p' } };
     }
     return { prompt: 'Choisis le bon pluriel.', say: `Choisis le bon pluriel : ${det} ${un}, des…`, answer: bon, choix: s.choix,
       hint: a ? 'Plusieurs, c’est le pluriel : regarde la fin du nom, puis la fin de l’adjectif.' : 'Dis-le à voix haute avec « des ». Puis regarde bien la dernière lettre de chaque mot.',
-      explain: a ? `« des » annonce le pluriel : le nom et l’adjectif en prennent la marque. On écrit « des ${nom} ${a[g + 'p']} ».` : reglePluriel(un)[1],
+      explain: a ? `« des » veut dire plusieurs : ${marque(mot, nom) === marque(adj, a[g + 'p']) ? `le nom ${marque(mot, nom)}, l’adjectif aussi` : `${cite(mot)} ${marque(mot, nom)}, ${cite(adj)} ${marque(adj, a[g + 'p'])}`}. On écrit « des ${nom} ${a[g + 'p']} ».` : reglePluriel(un)[1],
       data: { sentence: trou(`${det} ${un}, des `), genre: g, nombre: 'p' } };
   },
   feminin(s) {
@@ -329,10 +337,10 @@ const FAIRE = {
   },
   accorde(s) {
     const { x, n, det, compl, mots } = s, f = x.g + n, roues = mots.map(m => (m === x ? [x.nom, x.pl] : [...new Set(['ms', 'fs', 'mp', 'fp'].map(k => m[k]))]));
-    const bon = mots.map(m => (m === x ? formeNom(x, n) : m[f])).join(' ');
+    const bon = mots.map(m => (m === x ? formeNom(x, n) : m[f])).join(' '), adj = mots.filter(m => m !== x);
     return { ui: 'geste', prompt: 'Touche les mots pour les accorder.', answer: bon,
       hint: 'Le mot du début en montre un seul, ou plusieurs ? Dis ensuite « un » ou « une » devant le nom.',
-      explain: `${nomAccorde(x, n)}. On écrit « ${groupe(det, bon)} ».`,
+      explain: `${nomAccorde(x, n)}. ${figes(adj, f) || (adj.length > 1 ? 'Les deux adjectifs s’accordent avec lui.' : 'L’adjectif s’accorde avec lui.')} On écrit « ${groupe(det, bon)} ».`,
       data: { det, roues, suite: compl || '', genre: x.g, nombre: n } };
   },
   gn(s, rng) {

@@ -213,11 +213,13 @@ const comparer = (tire, echange) => ({ A, rng }) => {
   if (autant) y = pareil(x, echange);
   const cs = rng.shuffle([x, y]), [a, b] = cs.map(valeur), sens = A >= 0.4 && rng.chance(0.35) ? 'moins' : 'plus';
   const bon = a === b ? 'autant' : noms[(a > b) === (sens === 'plus') ? 0 : 1], rap = rappel(o, x, y), trop = cs.find(c => c[1] > 9);
+  const [gros, ...suite] = rangs(x).map(r => o[r][0] + 's');
   return { id: `${a}-${b}:${objet}:${sens}`, ui: 'choix', answer: bon, prompt: `Qui a le ${sens} ${deNom(o[1][0] + 's')} ?`,
     say: `${noms[0]} et ${noms[1]} ont des ${o[1][0]}s. ${rap && rap + ' '}Qui en a le ${sens} ?`,
     choices: qcm(rng, { label: 'Ils en ont autant', value: 'autant' }, noms.map(v => ({ label: v, value: v }))),
     hint: rangs(x).length === 1 ? `Compte les ${o[1][0]}s de chacun, puis compare.`
-      : trop && echange ? indice(o, { 10: 1, 1: 11 }, {}) : 'Compare d’abord les plus gros paquets.',
+      : trop && echange ? indice(o, { 10: 1, 1: 11 }, {})
+        : `Compare d’abord les ${gros}. Si c’est pareil, compare les ${suite.join(', puis les ')} ${o[1][1] ? 'seules' : 'seuls'}.`,
     explain: `${noms[0]} en a ${fmtNum(a)}, ${noms[1]} en a ${fmtNum(b)} : ${a === b ? 'ils en ont autant' : `c’est ${bon} qui en a le ${sens}`}.`,
     data: { objet, collections: cs.map((c, i) => ({ nom: noms[i], ...collection(o, c, rng) })), sens, rappel: rap } };
 };

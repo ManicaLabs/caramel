@@ -9,7 +9,7 @@
 import { h, clear, fmtNum } from '../core/util.js';
 import { mountSVG } from '../ui/mount-svg.js';
 import { dit, ecrit, minimale } from '../content/maths/mesures.js';
-import { defineGame } from './exercice.js';
+import { defineGame, sansElan } from './exercice.js';
 
 const TRAIT = '#4a2c1a', NB = '\u00A0';
 const n2 = x => String(+x.toFixed(2));
@@ -255,7 +255,7 @@ const scene = api => {
   function glisse(suit) {
     const ici = e => { const m = haut.querySelector('svg').getScreenCTM().inverse(); suit({ x: e.clientX * m.a + m.e, y: e.clientY * m.d + m.f }); }, fin = () => { tire = false; };
     return { pointerdown(e) { if (!api.actif()) return; tire = true; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) { /* pointeur déjà relâché */ } ici(e); },
-      pointermove(e) { if (tire) ici(e); }, pointerup: fin, pointercancel: fin };
+      pointermove(e) { if (tire) ici(e); }, pointerup: fin, pointercancel: fin, touchmove: sansElan };
   }
   function va(v) {
     const [min, max, pas] = bornes(), n = Math.min(max, Math.max(min, min + Math.round((v - min) / pas) * pas));

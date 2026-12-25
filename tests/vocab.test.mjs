@@ -29,7 +29,7 @@ test('contrat de l’item, clés uniques, poids du module', () => {
   }
   for (const k of KINDS) assert.ok(BANK.some(e => e.kind === k), 'type jamais servi : ' + k);
   const poids = statSync(new URL('../js/content/fr/vocab.js', import.meta.url)).size;
-  assert.ok(poids <= 60000, 'module trop lourd : ' + poids);
+  assert.ok(poids <= 62000, 'module trop lourd : ' + poids);
 });
 
 test('une seule bonne réponse, présente une fois ; choix tous différents', () => {
