@@ -127,6 +127,29 @@ test('cartes-chiffres : le plus grand, le plus petit de tous les nombres possibl
   assert.ok(vus.size > 60, String(vus.size));
 });
 
+test('pairs, multiples, diviseurs : un seul nombre convient, recalculé depuis la consigne ; la preuve et l’explication sont justes', () => {
+  const vus = {};
+  for (const it of de('multiple')) {
+    const { texte, preuve, rang } = it.data, p = it.prompt.replace(/[\u202F\u00A0]/g, ' '), n = p.match(/\d+/g)?.map(Number) || [];
+    const convient = /impair \?/.test(p) ? v => v % 2 === 1 : /pair \?/.test(p) ? v => v % 2 === 0 : /multiple/.test(p) ? v => n.every(k => v % k === 0) : /diviseur de .* \?/.test(p) && !/manque/.test(p) ? v => n.every(k => k % v === 0) : null;
+    const type = /juste après/.test(p) ? 'apres' : /manque/.test(p) ? 'manque' : /pair/.test(p) ? 'pair' : (/multiple/.test(p) ? 'multiple' : 'diviseur') + n.length;
+    vus[type] = (vus[type] || 0) + 1;
+    if (type === 'apres') assert.ok(it.answer > n[0] && it.answer - n[0] <= 2 && (it.answer % 2 === 1) === /impair/.test(p) && ![...Array(it.answer - n[0] - 1)].some((_, i) => (n[0] + 1 + i) % 2 === it.answer % 2), p);
+    else if (type === 'manque') {
+      const tous = texte.split(', ').map(x => (x === '…' ? it.answer : Number(x)));
+      assert.deepEqual(tous, Array.from({ length: n[0] }, (_, i) => i + 1).filter(d => n[0] % d === 0), it.key);
+      assert.ok(n[0] <= 30 && it.A >= 4.2);
+    } else for (const c of it.choices) assert.equal(convient(c.value), c.value === it.answer, `${p} ${c.label}`);
+    if (/^diviseur1/.test(type) && it.A < 4) assert.ok(it.answer <= 10 && it.A >= 3.2, it.key);
+    if (type === 'multiple2') assert.ok(n.every(k => k < 15) && it.A >= 4.2, it.key);
+    if (type === 'diviseur2') assert.ok(n.every(k => k <= 30) && it.A >= 4.2, it.key);
+    if (preuve) for (const e of preuve.split(' et ')) { const v = e.split(' = ').map(x => x.split(' × ').map(entier).reduce((a, b) => a * b, 1)); assert.ok(v.every(x => x === v[0]) && (preuve.includes(fmtNum(it.answer))), preuve); }
+    assert.ok(preuve || rang === 1 || it.ui === 'pave', it.key);
+    for (const [, a, k, b] of it.explain.matchAll(/([\d\u202F]+) fois ([\d\u202F]+)(?: font|, c’est) (\d+)/g)) assert.equal(entier(a) * entier(k), Number(b), it.explain);
+  }
+  for (const k of ['pair', 'apres', 'multiple1', 'diviseur1', 'manque', 'multiple2', 'diviseur2']) assert.ok(vus[k] >= 8, `${k} : ${vus[k]}`);
+});
+
 test('taille des nombres : celle du programme, à chaque date', () => {
   const max = A => (A < 0.2 ? 20 : A < 0.4 ? 59 : A < 1 ? 100 : A < 1.2 ? 500 : A < 2 ? 1000 : A < 2.2 ? 5000 : A < 3.4 ? 10000
     : A < 4.4 ? 999999 : 999999999);

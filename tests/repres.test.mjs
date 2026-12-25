@@ -30,7 +30,8 @@ test('contrat : champs, clé, niveau, réponse unique parmi des choix tous diff�
     assert.equal(it.notion, it.notions[0]);
     for (const id of it.notions) assert.ok(NOTIONS[id] && it.A >= atLevel(NOTIONS[id].at) - 1e-9, `${id} avant sa date (${it.A})`);
     assert.ok(it.A >= 0 && it.A <= 5.6);
-    if (it.ui === 'pave') { assert.ok(it.kind === 'egales' && it.data.forme === 'trou' && Number.isInteger(it.answer) && !it.choices, it.key); continue; }
+    if (it.ui === 'pave') { assert.ok(['egales', 'calcul'].includes(it.kind) && it.data.forme === 'trou' && Number.isInteger(it.answer) && it.answer > 0 && !it.choices, it.key); continue; }
+    if (it.ui === 'tuiles') { assert.ok(it.kind === 'ranger' && !it.choices, it.key); continue; }
     if (it.ui === 'geste') { assert.ok(it.kind === 'colorie' && Number.isInteger(it.answer) && !it.choices, it.key); continue; }
     assert.equal(it.ui, 'choix');
     assert.equal(it.choices.length, it.data.forme === 'signe' ? 3 : 4, it.key);
@@ -70,6 +71,24 @@ test('comparer : le plus grand, le plus petit, le bon signe, recalculés à part
   assert.ok(longs / dec > 0.3, `le plus grand n’est pas le plus long : ${longs}/${dec}`);
 });
 
+test('ranger : quatre valeurs différentes, dans l’ordre demandé ; les tuiles n’arrivent jamais déjà rangées', () => {
+  const vus = { croissant: 0, décroissant: 0, petit: 0, grand: 0, virgule: 0, fraction: 0 };
+  for (const it of de('ranger')) {
+    const v = it.answer.map(lu), sens = it.data.forme === 'max' ? -1 : 1, p = it.prompt;
+    assert.ok(v.length === 4 && v.every((x, i) => !i || sens * (x - v[i - 1]) > 1e-9), `${it.key} : ${it.answer}`);
+    assert.deepEqual([...it.data.tuiles].sort(), [...it.answer].sort(), it.key);
+    assert.notDeepEqual(it.data.tuiles, it.answer, it.key);
+    const mot = /ordre (croissant|décroissant)/.exec(p)?.[1], du = mot ? null : / (?:du|de la) plus (petit|grand)/.exec(p)[1];
+    assert.equal(mot ? mot === 'croissant' : du === 'petit', sens > 0, p);
+    if (mot) assert.ok(it.A >= 2 && it.hint.toLowerCase().startsWith(mot), it.hint);
+    assert.equal(it.answer[0].includes('/'), /fractions/.test(p), p);
+    vus[mot || du]++;
+    if (it.answer.some(x => x.includes(','))) vus.virgule++;
+    if (/fractions/.test(p)) vus.fraction++;
+  }
+  assert.ok(Object.values(vus).every(n => n > 15), JSON.stringify(vus));
+});
+
 test('comparer : l’explication suit le chemin de l’aide', () => {
   const RANGS = ['unité', 'dixième', 'centième', 'millième'], entier = /^[\d\u202F]+$/;
   for (const it of de('compare').filter(it => it.data.forme === 'signe')) {
@@ -88,8 +107,8 @@ test('comparer : l’explication suit le chemin de l’aide', () => {
 
 test('dessin et fraction : num parts coloriées sur den ; quatre fractions de valeurs différentes ; dessins dans l’ordre des choix', () => {
   for (const it of [...de('fraction'), ...de('dessin')]) {
-    const { num, den } = it.data;
-    assert.ok(num > 0 && num < den && it.answer === `${num}/${den}`, it.key);
+    const { den, reste } = it.data, num = reste ? den - it.data.num : it.data.num;      /* « Quelle fraction n'est pas coloriée ? » */
+    assert.ok(num > 0 && num < den && it.answer === `${num}/${den}` && /n’est pas/.test(it.prompt) === !!reste, it.key);
     assert.equal(new Set(it.choices.map(c => (c.num / c.den).toFixed(9))).size, 4, it.key);
     for (const c of it.choices) assert.equal(c.label, `${c.num}/${c.den}`);
     if (it.kind === 'dessin') assert.deepEqual(it.data.dessins.map(d => `${d.num}/${d.den}`), it.choices.map(c => c.label));
@@ -136,6 +155,23 @@ test('fractions égales et écritures : une seule écriture égale à celle de l
   assert.ok(formes.size >= 10, [...formes].join(' '));
 });
 
+test('calculer : le résultat recalculé à partir de l’affichage ; aucune autre réponse ne lui est égale ; additionner aussi les dénominateurs est proposé', () => {
+  const signes = {};
+  let piege = 0, plus = 0;
+  for (const it of de('calcul')) {
+    const { texte, den2, a, b } = it.data, [, x, s, y] = /^(\S+) ([+−×]) (\S+)$/.exec(texte), [u, v] = [lu(x), lu(y)], bon = s === '+' ? u + v : s === '−' ? u - v : u * v;
+    signes[s] = (signes[s] || 0) + 1;
+    assert.ok(bon > 0 && egal(lu(it.data.forme === 'trou' ? it.answer + '/' + den2 : it.answer), bon), `${texte} → ${it.answer}`);
+    if (it.choices) for (const c of it.choices) assert.equal(egal(c.num / c.den, bon), c.value === it.answer, `${texte} et ${c.label}`);
+    if (s === '×') assert.ok(it.A >= 4 && !b, it.key); else assert.ok(egal(a.num / a.den, u) && egal(b.num / b.den, v), it.key);
+    if (bon > 1) assert.ok(it.A >= 3.2, 'au-delà de 1 avant le CM1 : ' + it.key);
+    if (s === '+' && it.choices && it.A >= 3.2 && a.den !== b.den) { plus++; if (it.choices.some(c => c.den === a.den + b.den)) piege++; }
+    if (a.den !== b?.den && s !== '×') assert.ok(it.A >= 2.6 && (a.num % a.den === 0 || Math.max(a.den, b.den) % Math.min(a.den, b.den) === 0), it.key);
+  }
+  assert.ok(signes['+'] > 100 && signes['−'] > 100 && signes['×'] > 20, JSON.stringify(signes));
+  assert.ok(piege / plus > 0.15, `1/2 + 1/4 = 2/6 trop rarement proposé : ${piege}/${plus}`);
+});
+
 test('encadrer et arrondir : recalculés ; aucune mauvaise réponse n’encadre le nombre', () => {
   const pas = { unite: 1, dixieme: 0.1, centieme: 0.01 };
   let demis = 0;
@@ -168,7 +204,8 @@ test('bornes du programme : dénominateurs, fractions plus grandes que 1, chiffr
     if (apres) assert.ok(it.A >= 3.2, 'virgule avant le CM1-P2 : ' + it.key);
     if (apres > 2 && it.kind !== 'ecritures') assert.ok(it.A >= 4, 'millièmes avant le CM2 : ' + it.key);
     const entiers = Math.max(0, ...(it.kind === 'compare' ? textes.match(/\d[\d\u202F]*/g) || [] : []).map(nombre));
-    assert.ok(entiers <= (it.A < 0.2 ? 20 : it.A < 0.4 ? 59 : it.A < 1 ? 100 : it.A < 1.2 ? 500 : it.A < 2 ? 1000 : it.A < 2.2 ? 5000 : 10000), `${it.key} : ${entiers}`);
+    assert.ok(entiers <= (it.A < 0.2 ? 20 : it.A < 0.4 ? 59 : it.A < 1 ? 100 : it.A < 1.2 ? 500 : it.A < 2 ? 1000 : it.A < 2.2 ? 5000 : it.A < 3.4 ? 10000 : it.A < 4.4 ? 999999 : 999999999), `${it.key} : ${entiers}`);
+    for (const c of [it.data.gauche, it.data.droite]) assert.ok(!c || c.length <= 25, 'trop long pour l’ardoise : ' + c);
   }
 });
 

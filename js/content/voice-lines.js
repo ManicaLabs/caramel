@@ -333,7 +333,7 @@ const SRC = [
   ]),
   /* pommes (js/games/pommes.js, js/games/pommes-logic.js) */
   ...grp('pommes', [
-    'Calcule dans ta tête, puis tape ta réponse.'
+    'Calcule dans ta tête, puis tape ta réponse.', 'Trouve la règle, puis tape le nombre suivant.'
     /* estimations (« Calcule un ordre de grandeur… », CE2-CM2) et choix du sprint (chronomètre des parents) : voix du téléphone */
   ]),
   /* clôture (js/games/cloture.js, js/content/maths/ligne.js) */
@@ -474,6 +474,9 @@ const SRC = [
     { id: 'a-diviser-par-4-ou-par-8', text: 'Tu n’as pas encore appris à diviser par 4 ou par 8 en classe ?' },
     { id: 'les-ordres-de-grandeur', text: 'Tu n’as pas encore appris les ordres de grandeur en classe ?' },
     { id: 'les-parentheses', text: 'Tu n’as pas encore appris les parenthèses en classe ?' },
+    { id: 'a-trouver-le-nombre-qui-manque', text: 'Tu n’as pas encore appris à trouver le nombre qui manque en classe ?' },
+    { id: 'les-suites-de-nombres', text: 'Tu n’as pas encore appris les suites de nombres en classe ?' },
+    { id: 'les-mots-somme-difference-et-produit', text: 'Tu n’as pas encore appris les mots somme, différence et produit en classe ?' },
     { id: 'les-problemes-de-plus-de-moins', text: 'Tu n’as pas encore appris les problèmes « de plus, de moins » en classe ?', say: 'Tu n’as pas encore appris les problèmes de plusse, de moins, en classe ?' },
     { id: 'les-problemes-en-plusieurs-etapes', text: 'Tu n’as pas encore appris les problèmes en plusieurs étapes en classe ?' },
     { id: 'les-problemes-de-partage', text: 'Tu n’as pas encore appris les problèmes de partage en classe ?' },
@@ -775,7 +778,7 @@ const SRC = [
     'égale combien ?', 'est combien ?', 'combien égale', { text: 'plus combien ?', say: 'plusse combien ?' },
     { text: 'plus combien égale', say: 'plusse combien égale' }, 'fois combien égale', 'fois combien ?',
     { text: 'combien plus', say: 'combien plusse' }, 'combien fois', 'combien moins', 'moins combien égale', 'Combien font',
-    'Le double de', 'La moitié de', 'Double de', 'Moitié de',
+    'Le double de', 'La moitié de', 'Double de', 'Moitié de', 'puis combien ?', 'Somme de', 'Produit de', 'et de', 'Différence entre',
     /* phrases à nombre */
     'Il te manque', 'pommes.', 'pomme.', 'pommes', 'pomme', 'Tu as trouvé', 'réponses du premier coup !', 'J’ai entendu',
     /* v2.6 : bilan de la dictée « Tu as su écrire 5 mots du premier coup ! » */ 'Tu as su écrire', 'mots du premier coup !',
@@ -855,7 +858,7 @@ export const isNamed = e => NAMED.test(e.text);
 const COMMON_FRAG = ['plus', 'moins', 'fois', 'egale', 'egale-combien-f', 'est-combien-f', 'plus-combien-f', 'plus-combien-egale',
   'combien-plus', 'le-double-de', 'la-moitie-de', 'c-est', 'et', 'donc', 'astuce', 'petit-coup-de-pouce', 'petit-coup-de-pouce-f',
   'il-te-manque', 'pommes', 'pommes-f', 'tu-as-trouve', 'reponses-du-premier-coup-f', 'place', 'sur-la-cloture-f'].map(s => 'm.' + s);
-const COMMON_SKIP = /^course\.(micro-ko|bloque|pas-de-micro|internet|ici|demande)|^tables\.(micro|tape-la-reponse-avec)/;
+const COMMON_SKIP = /^course\.(micro-ko|bloque|pas-de-micro|internet|ici|demande)|^pommes\.trouve|^tables\.(micro|tape-la-reponse-avec)/;
 export function commonIds() {
   const order = ['tour.', 'hello.', 'bilan.', 'n', 'm.', 'retry.', 'tables.', 'pommes.', 'cloture.', 'course.'];
   const rank = id => order.findIndex(p => id.startsWith(p));

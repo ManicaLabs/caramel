@@ -705,8 +705,8 @@ function showQuestion(my, pl, round) {
   let item = null;
   try {
     /* jamais la question qu'un autre joueur vient de voir (il connaîtrait la réponse) */
-    item = pl.manche.nextItem(axis, { avoid: my.shown });
-    for (let k = 0; k < REDRAW && item && item.key && my.shown.has(item.key); k++) item = pl.manche.nextItem(axis, { avoid: my.shown, leitner: false });
+    item = pl.manche.nextItem(axis, { avoid: my.shown, vite: true });
+    for (let k = 0; k < REDRAW && item && item.key && my.shown.has(item.key); k++) item = pl.manche.nextItem(axis, { avoid: my.shown, leitner: false, vite: true });
   } catch (e) { try { console.error('défi : question', e); } catch (_) {} item = null; }
   if (item && item.key) my.shown.add(item.key);
   if (!item) {                                    /* aucune question possible : le tour passe, sans pénalité */

@@ -11,6 +11,9 @@
 .fo-nb.is-seul { font-size: 1.5em; }
 .fo-trou { display: inline-block; min-width: 1.6em; padding: 0 .28em; border-radius: 11px; border: 2.4px dashed #b9d8cc; color: #ffe08a; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .fo-trou.is-right { border: 2.4px solid var(--n-outline); background: #dff8d8; color: #1f6b2c; }
+.fo-ardoise.fo-rayon { font-size: 1.15rem; font-size: clamp(1.15rem, 5.4cqw, 1.6rem); }      /* selon la scène, pas l'écran : téléphone couché ; vieux Safari : la première */
+.fo-case { display: inline-grid; grid-auto-flow: column; place-content: center; min-height: 46px; margin: 3px 0; padding: 0 6px; font: inherit; font-variant-numeric: tabular-nums; vertical-align: middle; }
+.fo-case.is-mis { border-style: solid; border-color: var(--n-outline); background: #ffe27a; color: var(--n-outline); }
 .fo-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; gap: 4px; line-height: 1.1; }
 .fo-frac > :last-child { align-self: stretch; padding-top: 3px; border-top: .11em solid currentColor; text-align: center; }
 .fo .kit-answer { min-width: 92px; min-height: 0; margin: 0; padding: 0 10px; border-width: 3px; font-size: 1em; line-height: 1.3; color: var(--n-ink); }
@@ -23,6 +26,8 @@
 .fo-image.is-barre { width: min(310px, 96%); }
 .fo-barres { width: min(300px, 96%); display: grid; gap: 7px; padding: 8px; border-radius: 12px; background: #fffdf6; border: 2.4px solid var(--n-outline); }
 .fo-barres .fo-image { width: 100%; }
+.fo-ajout { fill: #ffc93c; }
+.fo-ote { fill: #ffe3d8; stroke-dasharray: 4 5; }
 /* à colorier : le plus grand possible ; --reste : l'auvent, le comptoir et l'ardoise */
 .fo-feuille { --reste: 176px; width: 100%; display: flex; justify-content: center; align-items: center; gap: 12px; touch-action: none; }
 .fo-feuille .is-tarte { flex: none; width: min(264px, 74cqw, calc(100cqh - var(--reste))); }

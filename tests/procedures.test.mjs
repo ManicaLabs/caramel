@@ -65,11 +65,40 @@ function solve(prompt) {
     const x = qFromDec(m[2]);
     return { form: m[1], lhs: m[2], exact: m[1] === 'double' ? qMul(x, Q(2n)) : qDiv(x, Q(2n)), nums: [m[2]] };
   }
+  if ((m = new RegExp(`^(somme|produit) de (${NUM}) et de (${NUM}) = ${HOLE}$`).exec(prompt) || new RegExp(`^(différence) entre (${NUM}) et (${NUM}) = ${HOLE}$`).exec(prompt))) {
+    const [a, b] = [m[2], m[3]].map(qFromDec), op = { somme: qAdd, produit: qMul, différence: qSub }[m[1]];
+    return { form: 'mots', lhs: `${m[2]} ${{ somme: '+', produit: '×', différence: '−' }[m[1]]} ${m[3]}`, exact: op(a, b), nums: [m[2], m[3]] };
+  }
   if ((m = new RegExp(`^(${NUM}) \\+ ${HOLE} = (${NUM})$`).exec(prompt)))
     return { form: 'trou', lhs: m[1], exact: qSub(qFromDec(m[2]), qFromDec(m[1])), nums: [m[1], m[2]] };
   if ((m = new RegExp(`^(.+) = ${HOLE}$`).exec(prompt))) return { form: 'calcul', lhs: m[1], exact: evalExpr(m[1]), nums: numsIn(m[1]) };
   if ((m = new RegExp(`^(.+) ≈ ${HOLE}$`).exec(prompt))) return { form: 'estimation', lhs: m[1], exact: evalExpr(m[1]), nums: numsIn(m[1]) };
+  /* une égalité où le nombre manque ailleurs : les deux côtés sont calculés avec 0 puis 1 dans la case (calcul du premier degré) */
+  if (prompt.includes(' = ') && prompt.split(HOLE).length === 2) {
+    const ecart = v => { const [g, d] = prompt.replace(HOLE, v).split(' = ').map(evalExpr); return qSub(g, d); };
+    const e0 = ecart('0'), pente = qSub(ecart('1'), e0);
+    return { form: 'egalite', lhs: prompt, exact: qDiv(qSub(Q(0n), e0), pente), nums: numsIn(prompt) };
+  }
+  if (prompt.endsWith(`${NNBSP}; ${HOLE}`)) {
+    const nums = numsIn(prompt), t = nums.map(x => Number(x.replace(/\u202f/g, '')));
+    return { form: 'suite', lhs: prompt, exact: Q(BigInt(suivant(t, prompt))), nums };
+  }
   return null;
+}
+/* le nombre suivant d'une suite, cherché sans le générateur : toutes les règles simples qui marchent doivent donner le même */
+function suivant(t, ctx) {
+  const n = t.length, fin = t[n - 1], e = t.slice(1).map((x, i) => x - t[i]), vus = new Map();
+  const tient = f => t.every((x, i) => !i || f(t[i - 1], i - 1) === x);
+  const regle = (nom, f) => { if (tient(f)) vus.set(nom, f(fin, n - 1)); };
+  regle('+ k', x => x + e[0]);
+  for (let q = 2; q <= 10; q++) for (let c = -20; c <= 20; c++) regle(`× ${q} + ${c}`, x => q * x + c);
+  regle('÷ 2', x => x / 2);
+  regle('écart + d', (x, i) => x + e[0] + i * (e[1] - e[0]));
+  regle('écart × 2', (x, i) => x + e[0] * 2 ** i);
+  regle('chacun son tour', (x, i) => x + e[i % 2]);
+  assert.ok(vus.size, `${ctx} : aucune règle simple`);
+  assert.equal(new Set(vus.values()).size, 1, `${ctx} : plusieurs réponses possibles ${JSON.stringify([...vus])}`);
+  return [...vus.values()][0];
 }
 
 /* ---------- textes ---------- */
@@ -123,13 +152,14 @@ const CLASS_FROM = {
   plusCent: 1, moinsCent: 1, moinsPetit: 1, moinsPassage: 1, fois10: 1, moins9: 1, distri: 1,
   plus8: 2, fois100: 2, foisDiz: 2, fois4: 2, fois8: 2, compl100: 2,
   moins8: 3, foisCent: 3, fois1000: 3, fois5: 3, decPlus: 3, decMoins: 3, decFois: 3, decDiv: 3, estimation: 3, parentheses: 3,
+  suite: 1, mots: 2, trou: 3, balance: 3, inconnu: 3,
   sommeDec: 4, produitRonds: 4, doubleDec: 4, moitieDec: 4, div4: 4, div8: 4, fois50: 4, decRetenue: 4
 };
-const SLOW = new Set(['distri', 'estimation', 'parentheses']);
+const SLOW = new Set(['distri', 'estimation', 'parentheses', 'mots', 'trou']), LONG = new Set(['suite', 'balance', 'inconnu']);
 const opsOfKey = key => key.split(':').slice(2).join(':');
 /* clé ASCII → écriture affichée : '4.45+0.8' → '4,45 + 0,8' ; '(15-7)x(6+3)' → '(15 − 7) × (6 + 3)' */
-const showKey = ops => ops.replace(/\d+(\.\d+)?/g, m => fmtNum(Number(m))).replace(/([+\-x/])/g, ' $1 ')
-  .replace(/ x /g, ' × ').replace(/ \/ /g, ' ÷ ').replace(/ - /g, ' − ');
+const showKey = ops => ops.replace(/\d+(\.\d+)?/g, m => fmtNum(Number(m))).replace(/([+\-x/=])/g, ' $1 ')
+  .replace(/_/, HOLE).replace(/;/g, NNBSP + '; ').replace(/ x /g, ' × ').replace(/ \/ /g, ' ÷ ').replace(/ - /g, ' − ');
 
 /* ---------- vérification d'un item ---------- */
 function checkItem(it, A, ctx) {
@@ -176,15 +206,17 @@ function checkItem(it, A, ctx) {
   /* clé */
   const ops = opsOfKey(it.key);
   assert.equal(it.key, `ma.procedures:${it.kind}:${ops}`, `${ctx} clé`);
-  assert.ok(/^[0-9.+\-x/()]+$/.test(ops), `${ctx} opérandes ASCII ${ops}`);
-  if (s.form === 'calcul' || s.form === 'estimation') assert.equal(showKey(ops), s.lhs, `${ctx} clé ↔ énoncé`);
+  assert.ok(/^[0-9.+\-x/()=_;]+$/.test(ops), `${ctx} opérandes ASCII ${ops}`);
+  if (s.form === 'suite') assert.equal(`${showKey(ops)}${NNBSP}; ${HOLE}`, s.lhs, `${ctx} clé ↔ énoncé`);
+  else if (['calcul', 'estimation', 'egalite', 'mots'].includes(s.form)) assert.equal(showKey(ops), s.lhs, `${ctx} clé ↔ énoncé`);
   else assert.equal(fmtNum(Number(ops)), s.lhs, `${ctx} clé ↔ énoncé`);
   /* data, seuil de vitesse */
   assert.equal(it.data.strategy, it.kind, ctx);
   assert.equal(it.data.decimals, decimalsOf(it.answer), `${ctx} data.decimals`);
   assert.ok(Array.isArray(it.data.ardoise), ctx);
   const anyDec = decimalsOf(it.answer) > 0 || s.nums.some(t => t.includes(','));
-  assert.ok([5000, 7000].includes(it.autoMs), `${ctx} autoMs`);
+  assert.equal(it.autoMs === 12000, LONG.has(it.kind), `${ctx} autoMs`);
+  assert.ok([5000, 7000, 12000].includes(it.autoMs), `${ctx} autoMs`);
   if (anyDec || SLOW.has(it.kind)) assert.equal(it.autoMs, 7000, `${ctx} autoMs 7 s (décimaux, distributivité, estimation, parenthèses)`);
   /* textes : stratégie générale (sans la réponse) ; explication = stratégie appliquée, donne la réponse */
   checkText(it.hint, `${ctx} hint`); checkText(it.explain, `${ctx} explain`);
@@ -291,6 +323,20 @@ function checkStrategy(it, s, ctx) {
     assert.ok(Number.isInteger(it.answer), ctx);
   }
   if (k === 'estimation' && s.lhs.includes(',')) assert.ok(A >= 4, `${ctx} estimation avec un décimal : CM2`);
+  /* algèbre (BO 2025, CM1 l.540-545, CM2 l.782-785) : ce que montrent les exemples officiels de chaque année */
+  if (k === 'trou') { if (it.prompt.startsWith(HOLE)) assert.ok(A >= 4, `${ctx} … − 1 = 3 999 : CM2`); }
+  if (k === 'balance') {
+    const [g, d] = it.prompt.split(' = '), deux = x => /[+−×÷]/.test(x);
+    assert.ok(deux(g) && deux(d), `${ctx} un calcul de chaque côté`);
+    if (/^\d+ − … = /.test(it.prompt)) assert.ok(A >= 4, `${ctx} 178 − … = 6 × 8 : CM2`);
+  }
+  if (k === 'inconnu') { assert.ok(it.prompt.includes('(') && it.answer <= 9, ctx); if (/\(\d+ × …\)/.test(it.prompt)) assert.ok(A >= 4, `${ctx} (2 × …) − 5 = 23 : CM2`); }
+  if (k === 'suite') {
+    const t = ops.split(';').map(Number), e = t.slice(1).map((x, i) => x - t[i]), meme = e.every(x => x === e[0]);
+    assert.ok(t.length >= 4 && t.length <= 6, `${ctx} de quatre à six nombres donnés`);
+    if (A < 2) assert.ok(meme ? [2, 3, 4, 5, 10].includes(e[0]) : e.every((x, i) => x === i + 1) || t.every((x, i) => !i || x === 2 * t[i - 1]), `${ctx} CE1 : + un petit nombre, + 1 + 2 + 3…, le double`);
+    if (!meme && t.some((x, i) => i && x < t[i - 1])) assert.ok(A >= 3, `${ctx} moitié, ou deux règles : CM1`);
+  }
 }
 
 /* ---------- tests ---------- */
@@ -333,10 +379,10 @@ test('procédures : chaque procédure arrive à son palier (exemples officiels)'
   const have = (c, list, name) => { for (const k of list) assert.ok(c[k] > 0, `${name} : ${k} absent`); };
   const cp = kindsIn(0, 1), ce1 = kindsIn(1, 2), ce2 = kindsIn(2, 3), cm1 = kindsIn(3, 4), cm2 = kindsIn(4, 5), adv = kindsIn(5, 5.6);
   have(cp, ['plus1', 'moins1', 'plus2', 'moins2', 'plus10', 'moins10', 'plusPetit', 'complDiz', 'plusDiz', 'moinsDiz', 'plusPassage', 'dizMoins', 'plus9', 'deuxNombres', 'moitie'], 'CP');
-  have(ce1, ['plusCent', 'moinsCent', 'plusDiz', 'fois10', 'plus9', 'moins9', 'moinsPetit', 'moinsPassage', 'moitie', 'distri'], 'CE1');
-  have(ce2, ['fois10', 'fois100', 'plus8', 'plus9', 'moins9', 'fois4', 'fois8', 'foisDiz', 'distri', 'compl100'], 'CE2');
-  have(cm1, ['plus8', 'moins8', 'plus9', 'moins9', 'foisCent', 'fois5', 'distri', 'decPlus', 'decMoins', 'fois1000', 'decFois', 'decDiv', 'estimation', 'parentheses', 'fois4', 'fois8'], 'CM1');
-  have(cm2, ['sommeDec', 'plus9', 'plus8', 'moins9', 'moins8', 'produitRonds', 'distri', 'doubleDec', 'moitieDec', 'div4', 'div8', 'fois5', 'fois50', 'decFois', 'decDiv', 'decRetenue', 'estimation', 'parentheses'], 'CM2');
+  have(ce1, ['plusCent', 'moinsCent', 'plusDiz', 'fois10', 'plus9', 'moins9', 'moinsPetit', 'moinsPassage', 'moitie', 'distri', 'suite'], 'CE1');
+  have(ce2, ['fois10', 'fois100', 'plus8', 'plus9', 'moins9', 'fois4', 'fois8', 'foisDiz', 'distri', 'compl100', 'mots', 'suite'], 'CE2');
+  have(cm1, ['plus8', 'moins8', 'plus9', 'moins9', 'foisCent', 'fois5', 'distri', 'decPlus', 'decMoins', 'fois1000', 'decFois', 'decDiv', 'estimation', 'parentheses', 'fois4', 'fois8', 'trou', 'balance', 'inconnu', 'suite'], 'CM1');
+  have(cm2, ['sommeDec', 'plus9', 'plus8', 'moins9', 'moins8', 'produitRonds', 'distri', 'doubleDec', 'moitieDec', 'div4', 'div8', 'fois5', 'fois50', 'decFois', 'decDiv', 'decRetenue', 'estimation', 'parentheses', 'trou', 'balance', 'inconnu', 'suite', 'mots'], 'CM2');
   assert.ok(!cp.plusCent && !cp.distri && !ce1.fois4 && !ce1.plus8 && !ce2.fois5 && !ce2.estimation && !cm1.sommeDec && !cm1.div4, 'rien avant sa classe');
   assert.ok(!cm2.plus1 && !cm2.complDiz && !cm2.moitie, 'les procédures du CP ne reviennent plus au CM2');
   assert.ok(adv.parentheses / 2500 > cm2.parentheses / 2500, 'au-delà de 5 : parenthèses plus fréquentes');
@@ -351,7 +397,14 @@ test('procédures : chaque procédure arrive à son palier (exemples officiels)'
     ['produitRonds:900x700', 630000, 4.1], ['distri:12x42', 504, 4], ['doubleDec:13.6', 27.2, 4.2], ['moitieDec:13.6', 6.8, 4.3],
     ['moitieDec:1.22', 0.61, 4.3], ['div8:260/8', 32.5, 4.4], ['fois5:5x1.46', 7.3, 4.3], ['fois50:50x12.4', 620, 4.5],
     ['decRetenue:4.45+0.8', 5.25, 4.2], ['decPlus:4.452+0.03', 4.482, 4], ['parentheses:3x(10-6)', 12, 3.6],
-    ['parentheses:(15-7)x(6+3)', 72, 4.5], ['parentheses:37-(3x(14-6))', 13, 4.5], ['estimation:52x37', 2000, 3.5]
+    ['parentheses:(15-7)x(6+3)', 72, 4.5], ['parentheses:37-(3x(14-6))', 13, 4.5], ['estimation:52x37', 2000, 3.5],
+    /* algèbre : exemples officiels du CM1, puis du CM2 (« 24 × 5 = 20 × 5 + … × 5 » est dans les deux) */
+    ['trou:347=20+_', 327, 3], ['trou:5760-_=5360', 400, 3], ['trou:4000-_=3999', 1, 3], ['balance:2x137x5=137x_', 10, 3.2], ['balance:24x5=_x10', 12, 3.3],
+    ['balance:144+7=142+_', 9, 3.2], ['balance:142-14=_-17', 145, 3.2], ['balance:24x5=20x5+_x5', 4, 3.5], ['inconnu:3x(2+_)=27', 7, 3.6],
+    ['trou:_-1=3999', 4000, 4], ['balance:144+237=_+239', 142, 4], ['balance:142-54=_-57', 145, 3.2], ['balance:178-_=6x8', 130, 4.1], ['inconnu:(2x_)-5=23', 14, 4.1],
+    ['suite:1;2;4;7;11;16', 22, 1.6], ['suite:1;2;4;8;16', 32, 1.6], ['suite:3;7;11;15', 19, 1.4], ['suite:4;12;36;108', 324, 3.1], ['suite:1;2;6;7;11;12', 16, 3.3],
+    ['suite:80;85;83;88;86;91', 89, 3.3], ['suite:3;7;12;18', 25, 4], ['suite:7;12;22;42', 82, 4.1], ['suite:7;15;31;63', 127, 4.1],
+    ['mots:12+25', 37, 2.2], ['mots:60-37', 23, 2.2], ['mots:3x25', 75, 2.2]
   ];
   for (const [k, ans, lo] of ex) {
     const it = P.fromKey('ma.procedures:' + k, 5.6, makeRng(k));
@@ -384,6 +437,12 @@ test('procédures : stratégies attendues dans les indices et les explications',
   assert.match(it('decFois:920.4x1000').explain, /2 dizaines deviennent 2 dizaines de milliers, et de même pour les autres chiffres/);
   assert.match(it('estimation:52x37').explain, /52 ≈ 50 et 37 ≈ 40\. 50 × 40 = 2\u202f000/);
   assert.match(it('parentheses:37-(3x(14-6))').hint, /parenthèse la plus à l’intérieur/);
+  assert.match(it('balance:144+7=142+_').explain, /De 144 à 142, on perd 2\. On rend 2 à 7\u202f: 7 \+ 2 = 9\. Donc 144 \+ 7 = 142 \+ 9\./);
+  assert.match(it('balance:24x5=_x10').explain, /10, c’est le double de 5\. On prend la moitié de 24\u202f: 12\. Donc 24 × 5 = 12 × 10\./);
+  assert.match(it('suite:80;85;83;88;86;91').explain, /^On ajoute 5, puis on enlève 2, et on recommence\. Donc 91 − 2 = 89\.$/);
+  assert.match(it('suite:7;15;31;63').explain, /On ajoute 8, puis 16, puis 32\u202f: c’est le double à chaque fois\. Donc 63 \+ 64 = 127/);
+  assert.match(it('inconnu:(2x_)-5=23').explain, /23 \+ 5 = 28, puis 28 ÷ 2 = 14\. Donc \(2 × 14\) − 5 = 23/);
+  assert.match(it('mots:60-37').hint, /La différence, c’est le résultat d’une soustraction/);
 });
 
 test('procédures : fromKey reconstruit le même calcul', () => {
@@ -401,7 +460,8 @@ test('procédures : fromKey reconstruit le même calcul', () => {
   }
   for (const bad of ['', 'ma.procedures:', 'ma.procedures:inconnu:1+1', 'ma.procedures:plus9:47+8', 'ma.procedures:plus1:abc',
     'ma.procedures:moitie:47', 'ma.procedures:distri:20x7', 'ma.procedures:parentheses:3x4', 'ma.procedures:decDiv:45/7', 'ma.procedures:decDiv:4.567/10',
-    'ma.faits:7x8', null, undefined, 42]) assert.equal(P.fromKey(bad, 2, makeRng(1)), null, String(bad));
+    'ma.procedures:suite:1;2;3', 'ma.procedures:suite:1;5;6;20', 'ma.procedures:suite:5;4;3;1', 'ma.procedures:trou:347=80+_', 'ma.procedures:balance:24x5=_x7',
+    'ma.procedures:inconnu:3x(2+_)=28', 'ma.procedures:mots:12/4', 'ma.faits:7x8', null, undefined, 42]) assert.equal(P.fromKey(bad, 2, makeRng(1)), null, String(bad));
 });
 
 test('procédures : opts.avoid respecté, sans boucle infinie', () => {
@@ -427,6 +487,15 @@ test('procédures : opts.kind imposé (premier niveau où la procédure existe)'
   for (const A of [-2, 80, NaN, '3']) checkItem(P.gen(A, makeRng(1)), 0, `A=${A}`);
   checkItem(P.gen(2, makeRng(1), null), 2, 'opts null');
   checkItem(P.gen(2, makeRng(1), { kind: 'inconnu' }), 2, 'kind inconnu');
+});
+
+test('procédures : un sprint ou un défi ne pose pas de question longue à lire (opts.vite)', () => {
+  let longs = 0;
+  for (const A of [1.5, 2.5, 3.3, 3.8, 4.5, 5.6]) for (let s = 0; s < 300; s++) {
+    assert.ok(!LONG.has(P.gen(A, makeRng(`x${A}|${s}`), { vite: true }).kind), `A=${A}`);
+    longs += LONG.has(P.gen(A, makeRng(`x${A}|${s}`)).kind);
+  }
+  assert.ok(longs > 100 && longs < 450, `${longs} questions longues sur 1 800, sans chrono`);
 });
 
 test('procédures : couverture par palier (≥ 200 clés distinctes)', () => {

@@ -69,7 +69,7 @@ test('phrases en jetons : mêmes espaces que la banque ; fractions empilées, mi
 }));
 
 test('chaque question a ce que son écran attend', async () => {
-  const UI = { boite: ['choix', 'pave', 'tuiles', 'geste'], formes: ['choix', 'pave', 'geste'], marche: ['choix', 'phrase', 'geste'], riviere: ['choix', 'phrase', 'tuiles', 'geste'],
+  const UI = { boite: ['choix', 'pave', 'tuiles', 'geste'], formes: ['choix', 'pave', 'tuiles', 'geste'], marche: ['choix', 'phrase', 'geste'], riviere: ['choix', 'phrase', 'tuiles', 'geste'],
     cameleon: ['choix', 'geste'], jardin: ['choix', 'geste'], radio: ['choix'],
     detective: ['choix', 'tuiles', 'geste'], horloge: ['choix', 'pave', 'tuiles', 'geste'], mesures: ['choix', 'phrase', 'pave', 'geste'],
     envolees: ['choix', 'tuiles'], cerfs: ['choix', 'phrase', 'tuiles', 'geste'], epicerie: ['choix', 'phrase', 'pave', 'geste'], carnet: ['choix', 'wagon', 'pave', 'geste'] };
@@ -98,7 +98,7 @@ test('le plus grand, le plus petit : l’ardoise range les réponses dans le bon
   let n = 0, fractions = 0;
   for await (const it of questions('formes', 80)) {
     const sens = { max: 1, min: -1 }[it.data.forme];
-    if (!sens) continue;
+    if (!sens || !it.choices) continue;
     const r = rangees(it.choices, it.data.forme), l = r.map(x => lu(x.label));
     assert.ok(l.every((v, i) => Number.isFinite(v) && (!i || sens * (l[i - 1] - v) > 0)), it.key + ' : ' + l);
     assert.equal(String(r[0].value), String(it.answer), it.key);

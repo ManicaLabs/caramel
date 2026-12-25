@@ -34,11 +34,18 @@ test('énoncé : une seule case, deux lignes coupées au signe = ou ≈, texte i
     const parts = promptParts(it.prompt);
     const holes = parts.lines.flat().filter(t => t.k === 'hole');
     assert.equal(holes.length, 1, it.prompt);
-    assert.equal(parts.lines.length, 2, 'deux lignes : ' + it.prompt);
-    assert.ok(parts.holeLine === 0 || parts.holeLine === 1, it.prompt);
-    assert.equal(parts.lines[1][0].k, 'op');
-    assert.ok(parts.lines[1][0].rel);
-    assert.equal(parts.rel, it.kind === 'estimation' ? '≈' : '=', it.prompt);
+    assert.equal(parts.lines.length, it.kind === 'mots' ? 3 : 2, 'lignes : ' + it.prompt);
+    assert.ok(parts.holeLine >= 0, it.prompt);
+    if (it.kind === 'suite') {                    /* trois nombres, puis les autres et la case */
+      assert.equal(parts.rel, null);
+      assert.equal(parts.lines[0].at(-1).t, ';', it.prompt);
+      assert.equal(parts.lines[0].filter(t => t.k === 'num').length, 3, it.prompt);
+      assert.equal(parts.lines[1].at(-1).k, 'hole', it.prompt);
+    } else {
+      assert.equal(parts.lines.at(-1)[0].k, 'op');
+      assert.ok(parts.lines.at(-1)[0].rel);
+      assert.equal(parts.rel, it.kind === 'estimation' ? '≈' : '=', it.prompt);
+    }
     assert.equal(norm(partsText(parts)), norm(displayPrompt(it.prompt)), it.prompt);
     /* aucun jeton vide, aucun caractère perdu */
     for (const tk of parts.lines.flat()) assert.ok(tk.t && tk.t.length, it.prompt);
@@ -68,9 +75,11 @@ test('lecture à voix haute : opérateurs en mots, « combien » à la place de 
   assert.equal(promptAria('38 + … = 40'), '38 plus combien égale 40 ?');
   assert.equal(promptAria('724 × 68 ≈ …'), '724 fois 68, c’est environ combien ?');
   assert.equal(promptAria('260 ÷ 8 = …'), '260 divisé par 8 égale combien ?');
+  assert.equal(promptAria('24 × 5 = … × 10'), '24 fois 5 égale combien fois 10 ?');
+  assert.equal(promptAria(`4${NNBSP}; 12${NNBSP}; 36${NNBSP}; 1${NNBSP}008${NNBSP}; …`), '4, 12, 36, 1 008, puis combien ?');
   for (const it of ITEMS) {
     const a = promptAria(it.prompt);
-    assert.ok(/combien/.test(a) && !a.includes(HOLE) && !/[−×÷≈]/.test(a), a);
+    assert.ok(/combien/.test(a) && !a.includes(HOLE) && !/[−×÷≈;]/.test(a), a);
   }
 });
 
@@ -126,7 +135,8 @@ test('QCM d’estimation : une seule bonne réponse parmi les 4 choix, étiquett
   }
   assert.ok(n > 20);
   assert.match(idleText(ITEMS.find(x => x.kind === 'estimation')), /plus proche/);
-  assert.match(idleText(ITEMS.find(x => x.kind !== 'estimation')), /tape ta réponse/);
+  assert.match(idleText(ITEMS.find(x => !['estimation', 'suite'].includes(x.kind))), /tape ta réponse/);
+  assert.match(idleText(ITEMS.find(x => x.kind === 'suite')), /Trouve la règle/);
 });
 
 test('explication : une phrase par ligne, rien de perdu, conclusion « Donc … » repérée', () => {

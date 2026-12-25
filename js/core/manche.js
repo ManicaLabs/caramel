@@ -22,6 +22,10 @@
    deux questions plus loin, avec une autre question du même type (item.retour, deux par manche au plus), puis un autre
    jour par les boîtes de Leitner, sous le nom de la notion (« fr.vocab:contraire »). summary.rattrapees : retours réussis
    du premier coup. Jamais en défi (chacun la même série), ni quand les questions vont par lot (une histoire entendue).
+   v2.26 — « le programme du moment » : au niveau attendu (θ = 2), viser 80 % de réussite ne donnait à Noël que 2 questions sur
+   100 sur les notions de l'année. Deux questions par manche au plus (une si elle est courte) portent donc sur une notion de cette
+   année que le tirage habituel n'atteint pas encore, là où l'enfant a environ une chance sur deux (DOSE). Ni au début ni à la fin,
+   ni après une erreur, ni en échauffement, ni dans un défi ou un sprint ; une notion de ce niveau revenue d'elle-même compte.
    v2.6 — item.measure === false (la dictée de la semaine, js/content/fr/dictee.js) : θ de l'axe inchangé et pas de filet
    de sécurité (ni adj ni item aidé imposé) ; Leitner, 🍎, minutes, historique et balade comme pour tout item. */
 
@@ -49,6 +53,7 @@ const P_LEITNER = 0.4, P_LEITNER_REVISION = 0.7;
 /* part des clés dues : grandit avec l'arriéré pour ne pas laisser les révisions s'accumuler (0,4 → 0,8 max) */
 const pLeitner = (dueCount, revision) => Math.min(0.8, (revision ? P_LEITNER_REVISION : P_LEITNER) + dueCount / 50);
 const RETOUR = 2, RETOURS = 2;                         /* v2.18 : questions entre une notion manquée et son retour ; retours par manche */
+const DOSE = 0.12, DOSES = 12;                         /* v2.26, le programme du moment : b = θ + DOSE, soit p ≈ 0,45 ; tirages pour en trouver un */
 const EXEMPLES = 2;                                    /* exemples résolus par manche, au plus (v2.17) */
 const TRIES = 5;                                       /* essais pour éviter une clé déjà vue */
 const TRIES_CAL = 40, LOWER = [0.2, 0.4, 0.7, 1];      /* essais pour éviter une notion verrouillée, puis niveaux plus bas */
@@ -129,6 +134,7 @@ export function createManche({
   const rngCal = makeRng(String(seedV) + '|calendrier');   /* tirage « Déjà vu en classe » : n'altère pas la suite des items */
   const rngExemple = makeRng(String(seedV) + '|exemple');  /* de même */
   const rngRetour = makeRng(String(seedV) + '|retour');
+  const rngMoment = makeRng(String(seedV) + '|moment');
   const rngLeitner = rng.fork('leitner');              /* tirages Leitner indépendants des items */
   const gameRng = rng.fork('jeu');                     /* aléa propre au jeu (ctx.rng) */
   const startedAt = clock();
@@ -145,6 +151,8 @@ export function createManche({
   const suit = ax => !!game && !game.lot && (balade || mode === 'libre') && !LEITNER_AXES.includes(ax);      /* notions suivies (v2.18) */
   const retours = [], reprises = new Set(), rendues = new Set();      /* à reprendre { id, ax, kind, A, at } ; notions manquées ici ; notions dues déjà posées */
   let rattrapees = 0;
+  /* rangs à partir desquels une question du programme du moment peut venir (v2.26) */
+  const moments = !game || game.lot || !(balade || mode === 'libre') || off < 0 || total < 4 ? [] : [rngMoment.int(2, 3), ...(total < 8 ? [] : [Math.ceil(total * 0.6) + rngMoment.int(0, 1)])];
   let exemples = 0, optsVues = {};                     /* exemples montrés ; options du dernier tirage */
   const feedbacks = new WeakMap();                     /* item déjà rapporté → son retour */
   const jokered = new WeakSet();                       /* items sur lesquels un joker a servi */
@@ -215,6 +223,7 @@ export function createManche({
       try { it = G.gen(A, rngCal, genOpts); } catch (_) { it = null; }
       if (it && vuOk(it) && (!it.key || !seen.has(it.key))) item = it;
     }
+    if (!item && moments.length && index >= moments[0] && index < total - 1 && !assistNext && !failRun && reports - nClean < 2 && !o.kind && !o.vite && !UNCAPPED_AXES.includes(ax)) item = duMoment(p, ax, G, Acap, cal, genOpts, lday);
     /* 3) générateur au niveau plafonné, en évitant les clés déjà vues et les notions verrouillées */
     if (!item) {
       let tries = 0, spare = null, meme = null;
@@ -250,9 +259,22 @@ export function createManche({
     const r = item.assist ? -1 : retours.findIndex(x => x.id === notionsOfItem(item)[0]);
     if (r >= 0) { retours.splice(r, 1); item.retour = true; }
     if (item.key) seen.add(item.key);
+    if (nouvelle(item, Acap)) moments.shift();
     index++;
     current = item;
     return item;
+  }
+
+  /* v2.26 : une question sur une notion de cette année, au-dessus du niveau habituel */
+  const nouvelle = (item, A) => { const n = calNotion(notionsOfItem(item)[0]); return !!n && n.level > A + 1e-9 && n; };
+  function duMoment(p, ax, G, Acap, cal, genOpts, lday) {
+    const an = CLASSES.indexOf(p.classe), A = Math.min(cal.cap, absLevel(p.classe, skillOf(p, ax).t + DOSE, lday));
+    for (let i = 0; i < DOSES && A > an - 1e-9 && A > Acap; i++) {
+      const it = G.gen(A, rngMoment, genOpts), n = it && nouvelle(it, Acap);
+      if (n && n.level >= an - 1e-9 && n.level <= A + 1e-9 && !seen.has(it.key) && !isBlocked(cal, it)) return it;
+    }
+    moments.shift();                                   /* rien à sa portée ici */
+    return null;
   }
 
   /* v2.18 : une notion manquée revient avec une autre question : plus tôt dans la manche (item.retour), sinon un autre jour */

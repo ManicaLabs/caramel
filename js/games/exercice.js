@@ -177,7 +177,7 @@ function createExercice(root, ctx, id, createScene) {
       pad.appendChild(grid.el);
       btns = grid.buttons;
     } else if (it.ui === 'tuiles') {
-      btns = c.tiles = it.data.tuiles.map((t, i) => h('button', { type: 'button', class: 'ex-tile', on: { click: () => onTile(c, i) } }, t));
+      btns = c.tiles = it.data.tuiles.map((t, i) => h('button', { type: 'button', class: 'ex-tile', on: { click: () => onTile(c, i) } }, (scene.tuile && scene.tuile(t)) || t));
       pad.appendChild(h('div', { class: ['ex-tiles', it.data.tuiles.some(t => t.length > 8) && 'is-longues'], role: 'group', 'aria-label': 'Tuiles' }, btns));
     } else if (it.ui === 'pave') {
       c.pave = ctx.kit.keypad({ decimal: !!it.data.decimal, maxLen: Math.max(5, String(it.answer).length + 2), onSubmit: v => answer(c, parseNum(v)) });

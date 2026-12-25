@@ -24,19 +24,32 @@
    | arrondi      | CM1-P4  | arrondir à l'unité (3,5 → 4)                                                              |
    | dec3         | CM2-P1  | millièmes                                                                                 |
    | encadre.dix  | CM2-P2  | encadrer au dixième, au centième (17,995)                                                 |
+   | n999999, n1e9 | CM1-P3, CM2-P3 | comparer de grands nombres (708 950 et 780 095)                                    |
+   | frac.add     | CE1-P5  | 2/5 + 1/5 ; 4/5 − 1/5 ; 1 − 3/10 ; la partie qui n'est pas coloriée                        |
+   | frac.add2    | CE2-P4  | 1/2 + 1/4 ; 5/6 − 1/3 : un dénominateur multiple de l'autre, sans dépasser 1               |
+   | frac.add3    | CM1-P2  | 3/2 + 7/4 ; 2 − 3/4 : au-delà de 1, dénominateurs jusqu'à 20, puis 40 au CM2               |
+   | frac.cmp3    | CM1-P2  | comparer 17/12 et 17/8, 7/4 et 19/12, 7/8 et 10/9                                         |
+   | frac.cmp4    | CM2-P2  | comparer 7/4 et 17/10 : un même dénominateur à trouver, 60 au plus                         |
+   | frac.fois    | CM2-P1  | 3 × 5/4                                                                                   |
+   | frac.usuelles | CM2-P1 | 1/4 = 0,25 ; 3/4 = 0,75 ; 3/2 = 1,5                                                       |
    | arrondi.dix  | 5       | arrondir au dixième, au centième : programme de 6e, donc servi seulement après le CM2       |
    Aucune fraction > 1 avant le CM1, même parmi les mauvaises réponses.
 
-   ---------- ITEM : tout est en choix, sauf le numérateur manquant (egales, 'trou' : pavé) et colorie (ui 'geste') ----------
+   ---------- ITEM : tout est en choix, sauf le numérateur manquant (egales, 'trou' : pavé), colorie (ui 'geste') et ranger (tuiles) ----------
    compare   : data { forme: 'max' | 'min' } → 4 nombres ou fractions à comparer (les choix) ;
                data { forme: 'signe', gauche, droite } → afficher « gauche ☐ droite » ; choix <, >, = avec choices[].dit
                (« plus petit que ») à montrer ou à lire sous le signe.
+   ranger    : data { forme: 'max' | 'min', tuiles } → les quatre mêmes, à ranger en commençant par le plus grand (max) ou le plus
+               petit ; answer = les étiquettes dans l'ordre.
    fraction  : data { forme: 'barre' | 'tarte', den, num } → dessin de den parts pareilles, num coloriées.
    dessin    : data { den, num, dessins: [{ forme, den, num }] } → un dessin par choix, dans l'ordre des choix ; choices[].label
                (la fraction) ne doit PAS être affiché : il sert au lecteur d'écran après la réponse.
    colorie   : data { forme, num, den, parts, formes, fin } → colorier num/den de la barre ou de la tarte ; parts : parts pareilles dans
                chaque dessin (un multiple de den : « 1/2 » de 8 parts), formes : 1 ou 2 dessins ; answer = nombre de parts à colorier,
                n'importe lesquelles ; fin : l'égalité à écrire une fois la réponse trouvée (« 1/2 = 4/8 »).
+   calcul    : data { forme: 'choix', texte: '1/2 + 1/4', a, b? } ou { forme: 'trou', texte, den2, a, b? } (« 1/2 + 1/4 = ?/4 »,
+               answer = numérateur) ; a, b : les deux fractions, à montrer en barres si elles ne dépassent pas 1 (3 × 5/4 : b absent).
+               « Quelle fraction n'est pas coloriée ? » est une question 'fraction' avec data.reste = true.
    egales    : data { forme: 'choix', num, den } ou { forme: 'trou', texte: '3/4 = ?/8', num, den, den2 } (answer = numérateur).
    ecritures : data { de, vers, texte } → afficher texte ; formes : 'virgule' 3,45 · 'fraction' 345/100 · 'somme' 3 + 45/100 ·
                'rangs' 3 + 4/10 + 5/100.
@@ -52,7 +65,7 @@ import { fracWords } from './ligne.js';
 import { chiffres, confusions, dire, moteur, nb, PALIERS, qcm, RANG } from './nombres.js';
 
 export const axis = 'ma.repres';
-export const KINDS = Object.freeze(['compare', 'fraction', 'dessin', 'colorie', 'egales', 'ecritures', 'encadre', 'arrondi']);
+export const KINDS = Object.freeze(['compare', 'ranger', 'fraction', 'dessin', 'colorie', 'egales', 'calcul', 'ecritures', 'encadre', 'arrondi']);
 
 const N = (at, fam, src, note) => ({ at, fam: axis + ':' + fam, src, note });
 export const NOTIONS = Object.freeze({
@@ -63,6 +76,8 @@ export const NOTIONS = Object.freeze({
   'ma.repres:n1000': N('CE1-P2', 'entiers', 'bo', 'nombres jusqu’à 1\u202f000'),
   'ma.repres:n5000': N('CE2-P1', 'entiers', 'bo', 'milliers dès la période 1'),
   'ma.repres:n10000': N('CE2-P2', 'entiers', 'bo', 'nombres jusqu’à 10\u202f000'),
+  'ma.repres:n999999': N('CM1-P3', 'entiers', 'bo', 'nombres à 5 et 6 chiffres'),
+  'ma.repres:n1e9': N('CM2-P3', 'entiers', 'bo', 'millions'),
   'ma.repres:signes': N('CP-P2', 'signes', 'annee', 'signes <, > et = (au programme du CP)'),
   'ma.repres:frac.unit': N('CE1-P2', 'fractions', 'bo', 'fractions unitaires d’un tout dès la période 2'),
   'ma.repres:frac': N('CE1-P3', 'fractions', 'annee', 'fractions non unitaires « ensuite »'),
@@ -71,6 +86,13 @@ export const NOTIONS = Object.freeze({
   'ma.repres:frac.cmp2': N('CE2-P3', 'frac.comparer', 'annee', 'même numérateur, dénominateurs multiples'),
   'ma.repres:frac.egales': N('CE2-P1', 'frac.egales', 'bo', 'égalités de fractions « au début du CE2 »'),
   'ma.repres:frac.sup1': N('CM1-P1', 'frac.sup1', 'bo', 'fractions supérieures à 1 dès la période 1'),
+  'ma.repres:frac.add': N('CE1-P5', 'frac.calcul', 'annee', 'additionner et soustraire, même dénominateur'),
+  'ma.repres:frac.add2': N('CE2-P4', 'frac.calcul', 'annee', 'additionner et soustraire, un dénominateur multiple de l’autre'),
+  'ma.repres:frac.add3': N('CM1-P2', 'frac.calcul', 'annee', 'additionner et soustraire au-delà de 1'),
+  'ma.repres:frac.fois': N('CM2-P1', 'frac.calcul', 'annee', 'produit d’un entier et d’une fraction'),
+  'ma.repres:frac.cmp3': N('CM1-P2', 'frac.comparer', 'annee', 'comparer des fractions plus grandes que 1'),
+  'ma.repres:frac.cmp4': N('CM2-P2', 'frac.comparer', 'annee', 'comparer en cherchant un même dénominateur'),
+  'ma.repres:frac.usuelles': N('CM2-P1', 'decimaux', 'annee', 'écriture à virgule de 1/4, 1/2, 3/4, 3/2…'),
   'ma.repres:dec1': N('CM1-P2', 'decimaux', 'bo', 'dixièmes et écriture à virgule'),
   'ma.repres:dec2': N('CM1-P4', 'decimaux', 'courant', 'centièmes (même date que ma.ligne)'),
   'ma.repres:dec3': N('CM2-P1', 'decimaux', 'bo', 'millièmes'),
@@ -86,6 +108,7 @@ export const FAMILIES = Object.freeze({
   'ma.repres:frac.comparer': { child: 'à comparer des fractions', adult: 'Comparer des fractions', icon: '🥧' },
   'ma.repres:frac.egales': { child: 'les fractions égales', adult: 'Fractions égales', icon: '🥧' },
   'ma.repres:frac.sup1': { child: 'les fractions plus grandes que 1', adult: 'Fractions plus grandes que 1', icon: '🥧' },
+  'ma.repres:frac.calcul': { child: 'à calculer avec des fractions', adult: 'Calculer avec des fractions', icon: '🥧' },
   'ma.repres:decimaux': { child: 'les nombres à virgule', adult: 'Nombres décimaux : comparer, passer d’une écriture à l’autre', icon: '🔢' },
   'ma.repres:arrondir': { child: 'à encadrer et à arrondir un nombre', adult: 'Encadrer et arrondir', icon: '🎯' }
 });
@@ -165,7 +188,7 @@ const quelNombre = sens => `Quel est le plus ${sens === 'max' ? 'grand' : 'petit
 function raison(a, b) {
   const [l, m] = [a, b].map(n => String(n).length);
   if (l !== m && Math.max(a, b) > 99) return `${nb(l, 'chiffre')}, c’est ${plusMoins(l - m)} que ${m}`;
-  const r = [1e4, 1e3, 100, 10, 1].find(k => Math.floor(a / k) !== Math.floor(b / k));
+  const r = [1e8, 1e7, 1e6, 1e5, 1e4, 1e3, 100, 10, 1].find(k => Math.floor(a / k) !== Math.floor(b / k));
   const [x, y] = [a, b].map(n => Math.floor(n / r) % 10), haut = Math.floor(a / r / 10);
   const debut = !haut ? '' : haut > 9 ? 'même début, mais ' : `mêmes ${RANG.get(r * 10)[1]}, mais `;
   return `${debut}${nb(x, ...RANG.get(r))}, c’est ${plusMoins(x - y)} que ${y}`;
@@ -188,8 +211,9 @@ const signeEntiers = palier => ({ A, rng }) => {
   const { max, tire } = PALIERS[palier];
   let n, termes;
   do { n = tire(rng, A); termes = chiffres(n).filter(c => c.n).map(c => fmtNum(c.n * c.rang)); } while (termes.length < 2);
-  const m = rng.chance(0.25) ? n : rng.pick(confusions(n, max).slice(0, 5)), somme = m === n || rng.chance(0.3);
-  const x = somme ? { txt: termes.join(' + '), dit: termes.join(' plus '), k: n + 's', v: n } : cote(n);
+  const texte = termes.join(' + '), court = texte.length < 26;      /* 200 000 000 + 8 000 000 + 500 000 ne tient pas sur l'ardoise */
+  const m = court && rng.chance(0.25) ? n : rng.pick(confusions(n, max).slice(0, 5)), somme = m === n || (court && rng.chance(0.3));
+  const x = somme ? { txt: texte, dit: termes.join(' plus '), k: n + 's', v: n } : cote(n);
   const debut = Math.max(n, m) < 100 ? 'Compare les dizaines. Si elles sont pareilles, compare les unités.'
     : String(n).length === String(m).length ? 'Compare chiffre par chiffre, en partant de la gauche.' : 'Compte d’abord les chiffres.';
   return signe(rng, x, cote(m), n,
@@ -215,7 +239,8 @@ const memeNum = (dens, nums) => ({ rng }) => {
     x => (num === 1 ? `C’est ${dit(x)} : ${moins} on fait de parts, plus elles sont ${taille}, et ${x.den} est le plus ${petit} nombre de parts.`
       : `C’est ${dit(x)} : on prend ${num} parts partout, et les ${parts(x.den)} sont les parts les plus ${taille}.`));
 };
-const coteF = f => ({ txt: ecrit(f), dit: dit(f), k: cle(f), v: val(f) });
+const coteF = f => ({ txt: ecrit(f), dit: dit(f), k: cle(f), v: val(f), f });
+const ppcm = (a, b) => { let m = a; while (m % b) m += a; return m; };
 /* un dénominateur multiple de l'autre : 5/6 et 7/12 */
 const multiples = ({ rng }) => {
   const b = rng.int(2, 6), k = rng.int(2, Math.floor(12 / b)), a = rng.int(1, b - 1), den = b * k, x = F(a, b);
@@ -229,6 +254,33 @@ const aUnEntier = ({ rng }) => {
   const den = rng.int(2, 10), e = rng.pick([1, 1, 2, 3]), num = Math.max(1, e * den + rng.pick([-2, -1, -1, 0, 1, 1, 2])), f = F(num, den);
   return signe(rng, coteF(f), cote(e), cle(f), `Combien faut-il de ${parts(den)} pour faire ${e} ?`,
     () => (num !== e * den ? `${dit(F(e * den, den))} font ${e}` : e > 1 ? `${dit(F(den, den))} font 1` : 'on prend toutes les parts'));
+};
+
+/* au-delà de 1 : 17/12 et 17/8 (même nombre de parts), 7/4 et 19/12 (un dénominateur multiple de l'autre), 7/8 et 10/9 (de part et d'autre de 1) */
+const PAR1 = () => 'Compare chacune avec 1 : a-t-on plus ou moins qu’une unité ?';
+const auDela = ({ rng }) => rng.pick([
+  () => {
+    const num = rng.int(7, 19), [x, y] = rng.sample([2, 3, 4, 5, 6, 8, 9, 10, 12].filter(d => d < num && num % d), 2).map(d => F(num, d));
+    return signe(rng, coteF(x), coteF(y), cle(x), `On prend ${num} parts partout. Où les parts sont-elles les plus grandes ?`,
+      (g, d) => `les ${parts(g.f.den)} sont ${g.v > d.v ? 'plus grands' : 'plus petits'} que les ${parts(d.f.den)}`);
+  },
+  () => {
+    const b = rng.int(2, 6), k = rng.int(2, Math.floor(20 / b)), x = F(b * rng.int(1, 2) + rng.int(1, b - 1), b), g = F(x.num * k, b * k), y = F(g.num + rng.pick([-2, -1, 0, 1, 2]), b * k);
+    return signe(rng, coteF(x), coteF(y), cle(x), `Coupe chaque ${part(b)} en ${k} : tu obtiens des ${parts(b * k)}.`,
+      () => (y.num === g.num ? `on coupe chaque ${part(b)} en ${k}` : `${dit(x)}, c’est aussi ${dit(g)}`));
+  },
+  () => {
+    const [d, e] = rng.sample([4, 5, 6, 7, 8, 9, 10], 2), x = F(d - rng.int(1, 2), d), y = F(e + rng.int(1, 2), e);
+    return signe(rng, coteF(x), coteF(y), cle(x), PAR1(), g => (g.v < 1 ? 'la première est plus petite que 1, l’autre plus grande que 1' : 'la première est plus grande que 1, l’autre plus petite que 1'));
+  }
+])();
+/* 7/4 et 17/10 : aucun dénominateur n'est multiple de l'autre ; le même se cherche, 60 au plus */
+const memeDenCherche = ({ rng }) => {
+  const [b, c] = rng.pick([[2, 3], [2, 5], [3, 4], [3, 5], [4, 5], [4, 6], [6, 8], [4, 10], [6, 9], [6, 10], [8, 12]]), m = ppcm(b, c), x = F(b * rng.int(0, 2) + rng.int(1, b - 1), b), cible = val(x) * c;
+  const num = Math.max(1, rng.pick([Math.floor(cible), Math.ceil(cible), Math.round(cible) + 1])), y = F(num, c), [X, Y] = [x, y].map(f => F(f.num * m / f.den, m));
+  if (num % c === 0 || (X.num === Y.num && rng.chance(0.7))) return memeDenCherche({ rng });
+  return signe(rng, coteF(x), coteF(y), cle(x), `Coupe les parts pour avoir des ${parts(m)} des deux côtés.`,
+    g => (X.num === Y.num ? `les deux font ${dit(X)}` : `c’est ${dit(g.f === x ? X : Y)} et ${dit(g.f === x ? Y : X)}`));
 };
 
 /* ---------- décimaux ---------- */
@@ -283,6 +335,19 @@ const extremeDecimaux = palier => ({ rng }) => {
   });
 };
 
+/* les mêmes quatre nombres que pour « le plus grand », tous à remettre dans l'ordre */
+const ranger = make => ({ A, rng }) => {
+  const q = make({ A, rng }), grand = q.data.forme === 'max', f = !!q.choices[0].den, v = c => (f ? val(c) : c.value);
+  const answer = [...q.choices].sort((a, b) => (grand ? v(b) - v(a) : v(a) - v(b))).map(c => c.label);
+  const bouts = f ? ['de la plus petite', 'à la plus grande', 'de la plus grande', 'à la plus petite'] : ['du plus petit', 'au plus grand', 'du plus grand', 'au plus petit'];
+  const sens = bouts.slice(grand ? 2 : 0, grand ? 4 : 2).join(' '), mot = grand ? 'décroissant' : 'croissant', aide = `${capFirst(mot)} : ${sens}. ${q.hint}`;
+  const savant = A >= 2 && aide.length < 109 && rng.chance(0.5);
+  let tuiles;
+  do { tuiles = rng.shuffle(answer); } while (tuiles.join() === answer.join());
+  return { id: q.id, ui: 'tuiles', answer, prompt: `Range ces ${f ? 'fractions' : 'nombres'} ${savant ? 'dans l’ordre ' + mot : sens}.`,
+    hint: savant ? aide : q.hint, explain: q.explain.replace('C’est ', 'On commence par ').replace('. Il est', ','), data: { forme: q.data.forme, tuiles } };
+};
+
 /* ================= FRACTION ET DESSIN ================= */
 /* vraies erreurs : parts blanches, parts blanches prises pour le total, une part de trop ou de moins, puis des fractions
    courantes ; unitaire : rien que des numérateurs 1 (CE1-P2) */
@@ -304,6 +369,69 @@ const figure = (sens, dens, unitaire) => ({ rng }) => {
     hint: 'En bas, c’est le nombre de parts. En haut, ce sont les parts coloriées.',
     explain: `${Dit(f)} : ${den} parts pareilles, et ${colorie(f.num)}.`,
     data: { ...f, dessins: commun.choices.map(c => ({ forme, den: c.den, num: c.num })) } };
+};
+
+/* 5 parts coloriées sur 8 : il en reste 3 */
+const reste = ({ rng }) => {
+  const den = rng.pick([3, 4, 5, 6, 8, 10]), f = F(rng.int(1, den - 1), den), r = F(den - f.num, den), forme = rng.pick(['barre', 'tarte']);
+  if (f.num === r.num) return reste({ rng });
+  return { id: `${cle(r)}:reste-${forme}`, ui: 'choix', answer: ecrit(r), choices: qcm(rng, choixF(r), [f, ...erreurs(rng, r, CE1).filter(g => val(g) !== val(f))].map(choixF), 4, val, duoF(permise(CE1))),
+    prompt: `Quelle fraction de la ${forme} n’est pas coloriée ?`, hint: `La ${forme} entière, c’est ${dit(F(den, den))}. Enlève la partie coloriée.`,
+    explain: `${Dit(F(den, den))} moins ${dit(f)} : il reste ${dit(r)}.`, data: { forme, ...f, reste: true } };
+};
+
+/* ================= CALCULER ================= */
+/* a + b ou a − b (le même dénominateur, ou l'un multiple de l'autre) : le résultat garde le plus grand dénominateur (1/4 + 1/4 = 2/4) ;
+   entier : a est un nombre entier (2 − 3/4). La première erreur est celle du livret officiel : additionner aussi les nombres du bas */
+function additionne(rng, a, b, moins, ok, entier = 0) {
+  const den = Math.max(a.den, b.den), [x, y] = [a, b].map(f => F(f.num * den / f.den, den)), r = F(moins ? x.num - y.num : x.num + y.num, den);
+  const [ta, da] = entier ? [String(entier), String(entier)] : [ecrit(a), dit(a)], signe = moins ? ['−', 'moins'] : ['+', 'plus'];
+  const change = [entier ? null : [a, x], [b, y]].filter(p => p && p[0].den !== den)[0], petit = change && change[0].den;
+  const commun = {
+    prompt: 'Combien cela fait-il ?', say: `${capFirst(da)} ${signe[1]} ${dit(b)} : combien cela fait-il ?`,
+    hint: entier ? `Une unité, c’est ${dit(F(den, den))}. Compte tout en ${parts(den)}.` : change ? `Coupe chaque ${part(petit)} en ${den / petit} : tu obtiens des ${parts(den)}.`
+      : `Les parts ont la même taille : ${moins ? 'enlève-les, puis compte ce qui reste' : 'compte combien il y en a en tout'}.`,
+    /* la conclusion d'abord : après une bonne réponse, seule la première phrase s'affiche */
+    explain: `Cela fait ${dit(r)}${r.num === den ? ', donc 1' : ''}. ${entier ? `${entier}, c’est ${dit(x)}, et ` : change ? `${Dit(change[0])}, c’est ${dit(change[1])}, et ` : ''}${x.num} ${signe[1]} ${y.num}, c’est ${r.num}${change || entier ? '' : ' : les parts gardent la même taille'}.`
+  };
+  const texte = `${ta} ${signe[0]} ${ecrit(b)}`, id = `${cle(r)}:${moins ? 'moins' : 'plus'}-${entier || cle(a)}-${cle(b)}`, montre = { a, b };
+  if (r.num % den === 0 || (r.num !== den / petit && rng.chance(0.4))) return { id: id + ':t', ui: 'pave', answer: r.num, ...commun, data: { forme: 'trou', texte, den2: den, ...montre } };
+  const haut = moins ? Math.abs(a.num - b.num) : a.num + b.num, bas = moins ? Math.abs(a.den - b.den) : a.den + b.den;
+  const faux = [...(entier ? [F(b.num, den), F(entier * den, den), F(entier + b.num, den)] : [F(haut, bas), F(haut, den), F(haut, Math.min(a.den, b.den)), F(moins ? x.num + y.num : Math.abs(x.num - y.num), den)]),
+    F(r.num + 1, den), F(r.num - 1, den), F(r.num, den * 2), F(r.num + 2, den), F(r.num - 2, den), F(r.num - 3, den), F(r.num, den + 1), F(b.num, den + 1), F(1, den - 1), F(r.num + 3, den)].filter(f => ok(f) && val(f) !== val(r));
+  return { id, ui: 'choix', answer: ecrit(r), choices: qcm(rng, choixF(r), faux.map(choixF), 4, val, duoF(f => ok(f) && val(f) !== val(r))), ...commun, data: { forme: 'choix', texte, ...montre } };
+}
+const sage = (max, plus1) => f => f.num > 0 && f.den > 1 && f.den <= max && (plus1 || f.num < f.den);
+/* CE1 : mêmes parts, sans dépasser le tout ; 1 − 3/10 */
+const memesParts = ({ rng }) => {
+  const den = rng.pick([3, 4, 5, 5, 6, 8, 10]), ok = permise(CE1), un = rng.chance(0.2), moins = un || rng.chance(0.45);
+  if (un) return additionne(rng, F(den, den), F(rng.int(1, den - 1), den), true, ok, 1);
+  const x = rng.int(moins ? 2 : 1, den - 1), y = rng.int(1, moins ? x - 1 : den - x);
+  return additionne(rng, F(x, den), F(y, den), moins, ok);
+};
+/* CE2 : 1/2 + 1/4 ; CM : 3/2 + 7/4, 5/6 − 1/12 ; b : petit dénominateur ; max : le plus grand ; plus1 : au-delà de 1 */
+const partsDifferentes = (max, plus1) => ({ A, rng }) => {
+  const haut = A >= 4 ? 40 : max, b = rng.int(2, 8), den = b * rng.int(2, Math.min(10, Math.floor(haut / b) || 2)), ok = sage(haut, plus1), moins = rng.chance(0.45), loin = plus1 && den <= 20;
+  const x = F(rng.int(1, loin ? 2 * b : b - 1), b), y = F(rng.int(1, Math.min(loin ? 2 * den : den - 1, 19)), den), [p, q] = rng.shuffle([x, y]), d = val(p) - val(q), s = val(p) + val(q);
+  if (den > haut || x.num % b === 0 || y.num % den === 0 || (moins ? d < 1e-9 : !plus1 && s > 1 + 1e-9) || (y.num % (den / b) === 0 && rng.chance(0.6))) return partsDifferentes(max, plus1)({ A, rng });
+  return additionne(rng, p, q, moins, ok);
+};
+/* 2 − 3/4 ; 3 + 2/5 est déjà une écriture (voir enMorceaux) */
+const entierMoins = max => ({ rng }) => {
+  const e = rng.int(1, 3), den = rng.int(2, max), f = F(rng.int(1, den - 1), den);
+  return additionne(rng, F(e * den, den), f, true, sage(2 * max, true), e);
+};
+/* 3 × 5/4 : trois fois cinq quarts */
+const produit = ({ rng }) => {
+  const num = rng.int(1, 7), k = rng.int(2, num > 1 ? 6 : 3), den = rng.pick([2, 3, 4, 5, 6, 7, 8, 9, 10, 12]), f = F(num, den), r = F(k * f.num, den);
+  if (f.num === den || (r.num % den === 0 && rng.chance(0.7))) return produit({ rng });
+  const commun = { prompt: 'Combien cela fait-il ?', say: `${k} fois ${dit(f)} : combien cela fait-il ?`,
+    hint: k < 4 ? `C’est ${Array(k).fill(dit(f)).join(', plus ')}.` : `Compte les ${parts(den)} : il y en a ${f.num}, et on les prend ${k} fois.`,
+    explain: `${capFirst(spell(k))} fois ${dit(f)}, cela fait ${dit(r)}. Les parts gardent la même taille.` };
+  const texte = `${k} × ${ecrit(f)}`, id = `${cle(r)}:fois-${k}-${cle(f)}`;
+  if (r.num % den === 0 || rng.chance(0.35)) return { id: id + ':t', ui: 'pave', answer: r.num, ...commun, data: { forme: 'trou', texte, den2: den, a: f } };
+  const ok = g => g.num > 0 && g.den > 1 && val(g) !== val(r), faux = [F(r.num, k * den), F(f.num, k * den), F(k + f.num, den), F(Number(`${k}${f.num}`), den), F(r.num + 1, den), F(r.num - 1, den), F(r.num, den + k)].filter(ok);
+  return { id, ui: 'choix', answer: ecrit(r), choices: qcm(rng, choixF(r), faux.map(choixF), 4, val, duoF(g => ok(g) && g.den <= 72)), ...commun, data: { forme: 'choix', texte, a: f } };
 };
 
 /* ================= FRACTIONS ÉGALES ================= */
@@ -443,6 +571,27 @@ const ecritures = d => ({ rng }) => {
     data: { de, vers, texte: source.label }
   };
 };
+/* 1/4 = 0,25 et 0,75 = 3/4 : à savoir par cœur. [num, den, chiffres après la virgule, l'aide, les erreurs à virgule, les erreurs en fraction] */
+const USUELLES = [
+  [1, 2, 1, 'Deux moitiés font 10 dixièmes. Une moitié, c’est combien de dixièmes ?', '1,2 0,2 1,5 2,1', '1/5 5/2 1/4 2/5'],
+  [3, 2, 1, 'Deux demis font 1. Il reste un demi : combien de dixièmes ?', '3,2 1,2 3,5 2,3', '1/5 5/2 3/4 3/5'],
+  [5, 2, 1, 'Quatre demis font 2. Il reste un demi : combien de dixièmes ?', '5,2 2,1 3,5 1,5', '2/5 3/2 5/4 1/2'],
+  [7, 2, 1, 'Six demis font 3. Il reste un demi : combien de dixièmes ?', '7,2 3,2 2,5 2,7', '3/5 5/2 7/4 3/2'],
+  [1, 4, 2, 'Partage 100 centièmes en quatre parts pareilles.', '1,4 0,4 0,14 1,25', '2/5 1/25 1/2 3/4'],
+  [3, 4, 2, 'Un quart, c’est 25 centièmes. Il y en a trois.', '3,4 0,34 0,25 1,75', '7/5 3/5 1/4 75/10'],
+  [5, 4, 2, 'Quatre quarts font 1. Il reste un quart : combien de centièmes ?', '5,4 1,4 0,25 1,5', '1/25 5/2 3/4 12/5'],
+  [7, 4, 2, 'Quatre quarts font 1. Il reste trois quarts : combien de centièmes ?', '7,4 1,34 0,75 1,4', '1/75 7/2 3/4 17/5']];
+const usuelles = ({ rng }) => {
+  const [num, den, d, piste, enVirgules, enFractions] = rng.pick(USUELLES), f = F(num, den), x = D(num * 10 ** d / den, d), versVirgule = rng.chance(0.55);
+  const [source, bon] = versVirgule ? [enFraction(f), ECRIRE.virgule(x)] : [ECRIRE.virgule(x), enFraction(f)];
+  const faux = versVirgule ? enVirgules.split(' ').map(t => aVirgule(+t.replace(',', ''), t.split(',')[1].length)) : enFractions.split(' ').map(t => enFraction(F(...t.split('/').map(Number))));
+  return {
+    id: `${cle(f)}:usuelle-${versVirgule ? 'virgule' : 'fraction'}`, ui: 'choix', answer: bon.label, choices: parmi(rng, bon, faux), prompt: `Quelle écriture est égale à ${source.label} ?`,
+    say: versVirgule ? `Quelle écriture est égale à ${dit(f)} ?` : 'Quelle écriture montre le même nombre ?',
+    hint: versVirgule ? piste : num < 2 ? `Coupe une tarte en parts pareilles : quelle part vaut ${lire(x)} ?` : d > 1 ? 'Un quart, c’est 25 centièmes. Combien y en a-t-il ici ?' : 'Un demi, c’est 5 dixièmes. Combien y en a-t-il ici ?',
+    explain: `${Dit(f)}, c’est ${lire(x)}.`, data: { de: versVirgule ? 'fraction' : 'virgule', vers: versVirgule ? 'virgule' : 'fraction', texte: source.label }
+  };
+};
 /* 7/4 = 1 + 3/4, dans les deux sens */
 const enMorceaux = ({ rng }) => {
   const den = rng.int(2, 10), e = rng.int(1, 4), r = rng.int(1, den - 1), f = F(e * den + r, den), reste = dit(F(r, den)), tout = dit(F(den, den));
@@ -522,8 +671,9 @@ const arrondir = (d, q = 0) => ({ rng }) => {
 const G = (kind, notions, w, make) => ({ kind, notions, w, make });
 export const gen = moteur(axis, NOTIONS, [
   G('compare', ['n20'], 2, extremeEntiers('n20')),
-  ...['n59', 'n100', 'n500', 'n1000', 'n5000', 'n10000'].flatMap(p => [
+  ...['n59', 'n100', 'n500', 'n1000', 'n5000', 'n10000', 'n999999', 'n1e9'].flatMap(p => [
     G('compare', [p], 2, extremeEntiers(p)),
+    G('ranger', [p], 1.5, ranger(extremeEntiers(p))),
     G('compare', ['signes', p], 2, signeEntiers(p))]),
   G('fraction', ['frac.unit'], 2, figure('lire', CE1, true)),
   G('dessin', ['frac.unit'], 1.5, figure('montrer', CE1, true)),
@@ -533,12 +683,24 @@ export const gen = moteur(axis, NOTIONS, [
   G('colorie', ['frac'], 2.5, colorier(CE1)),
   G('compare', ['frac.cmp'], 1.5, memeDen),
   G('compare', ['frac.cmp'], 1.5, memeNum(CE1, [1])),
+  G('ranger', ['frac.cmp'], 0.7, ranger(memeDen)),
+  G('ranger', ['frac.cmp'], 0.7, ranger(memeNum(CE1, [1]))),
+  G('fraction', ['frac.add', 'frac'], 1, reste),
+  G('calcul', ['frac.add', 'frac'], 2.5, memesParts),
   G('fraction', ['frac.ce2'], 1.5, figure('lire', CE2)),
   G('dessin', ['frac.ce2'], 1.5, figure('montrer', CE2)),
   G('colorie', ['frac.egales'], 2.5, colorierEgal),
   G('egales', ['frac.egales'], 3, egales(PETITES, [4, 6, 8, 9, 10, 12])),
   G('compare', ['frac.cmp2'], 1.5, memeNum(CE2, [2, 3, 4, 5])),
+  G('ranger', ['frac.cmp2'], 0.8, ranger(memeNum(CE2, [2, 3, 4, 5]))),
   G('compare', ['frac.cmp2'], 1.5, multiples),
+  G('calcul', ['frac.add2', 'frac.egales'], 3, partsDifferentes(12, false)),
+  G('calcul', ['frac.add3', 'frac.sup1'], 3, partsDifferentes(20, true)),
+  G('calcul', ['frac.add3', 'frac.sup1'], 1, entierMoins(10)),
+  G('compare', ['frac.cmp3', 'frac.sup1'], 2, auDela),
+  G('calcul', ['frac.fois', 'frac.add3'], 3, produit),
+  G('ecritures', ['frac.usuelles', 'dec2'], 2, usuelles),
+  G('compare', ['frac.cmp4', 'frac.cmp3'], 2, memeDenCherche),
   G('egales', ['frac.sup1', 'frac.egales'], 2, egales(GRANDES, [4, 6, 8, 9, 10, 12, 15, 16, 20, 100])),
   G('compare', ['frac.sup1'], 2, aUnEntier),
   G('ecritures', ['frac.sup1'], 2, enMorceaux),
@@ -547,7 +709,8 @@ export const gen = moteur(axis, NOTIONS, [
   ...[1, 2, 3].flatMap(d => [
     G('ecritures', ['dec' + d], 3, ecritures(d)),
     G('compare', ['dec' + d], 2, signeDecimaux('dec' + d)),
-    G('compare', ['dec' + d], 1.5, extremeDecimaux('dec' + d))]),
+    G('compare', ['dec' + d], 1.5, extremeDecimaux('dec' + d)),
+    G('ranger', ['dec' + d], 1.5, ranger(extremeDecimaux('dec' + d)))]),
   G('encadre', ['encadre', 'dec1'], 1.5, encadreEntiers(1)),
   G('encadre', ['encadre', 'frac.sup1'], 1.5, encadreFraction),
   G('encadre', ['encadre', 'dec2'], 1.5, encadreEntiers(2)),

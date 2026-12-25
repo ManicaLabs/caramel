@@ -34,7 +34,7 @@ export function displayPrompt(prompt) {
    reste dans le nombre (« 1 000 »). */
 export function tokenize(text) {
   const out = [];
-  const re = /(\d[\d\u202F,]*)|([+\u2212\u00D7\u00F7=\u2248])|([()])|(\u2026)|([^\s\d()+\u2212\u00D7\u00F7=\u2248\u2026]+)/gu;
+  const re = /(\d+(?:[\u202F,]\d+)*)|([+\u2212\u00D7\u00F7=\u2248])|([()])|(\u2026)|([^\s\d()+\u2212\u00D7\u00F7=\u2248\u2026]+)/gu;
   let m;
   while ((m = re.exec(String(text || '')))) {
     if (m[1]) out.push({ k: 'num', t: m[1] });
@@ -59,15 +59,19 @@ export function joinTokens(tokens) {
 
 /* énoncé → { lines: [jetons avant le signe, jetons du signe et après], rel, holeLine }
    « 47 + 9 = … »  → [47 + 9] [= …]      « 38 + … = 40 » → [38 + …] [= 40]
-   Sans signe reconnu : une seule ligne. */
+   Sans signe reconnu : une suite se coupe après son troisième nombre, le reste tient sur une seule ligne. */
 export function promptParts(prompt) {
   const s = displayPrompt(prompt);
   const m = REL_RE.exec(s);
   let lines;
   if (m) {
     const left = s.slice(0, m.index), right = s.slice(m.index + m[0].length);
-    lines = [tokenize(left), [{ k: 'op', t: m[1], rel: true }, ...tokenize(right)]];
-  } else lines = [tokenize(s)];
+    const g = tokenize(left), mot = /^(Somme|Différence|Produit)$/.test(g[0] && g[0].t);      /* « Différence » seul sur sa ligne : l'énoncé tient à 320 px */
+    lines = [...(mot ? [g.slice(0, 1), g.slice(1)] : [g]), [{ k: 'op', t: m[1], rel: true }, ...tokenize(right)]];
+  } else {
+    const t = tokenize(s);
+    lines = t[5] && t[5].t === ';' ? [t.slice(0, 6), t.slice(6)] : [t];      /* une suite : trois nombres, puis les autres (les plus longs) et la case */
+  }
   const holeLine = lines.findIndex(l => l.some(t => t.k === 'hole'));
   return { lines, rel: m ? m[1] : null, holeLine };
 }
@@ -77,6 +81,7 @@ export function partsText(parts) { return parts.lines.map(joinTokens).join(' ');
 
 /* lecture à voix haute (aria-label) : « 47 plus 9 égale combien ? » */
 export function promptAria(prompt) {
+  if (!REL_RE.test(prompt)) return String(prompt).replace(/\s*;\s*\u2026$/, ', puis combien ?').replace(/\s*;/g, ',').replace(/\u202F/g, ' ');
   const words = { '+': 'plus', '\u2212': 'moins', '\u00D7': 'fois', '\u00F7': 'divisé par', '=': 'égale', '\u2248': ', c’est environ' };
   const parts = promptParts(prompt);
   const toks = parts.lines.flat();
@@ -141,6 +146,7 @@ const checkValue = (a, b) => a === b || String(a) === String(b);
 /* ligne d'aide affichée au repos sous la pomme */
 export function idleText(item) {
   if (item && Array.isArray(item.choices) && item.choices.length) return 'Calcule un ordre de grandeur, puis choisis le nombre le plus proche.';
+  if (item && item.kind === 'suite') return 'Trouve la règle, puis tape le nombre suivant.';
   return 'Calcule dans ta tête, puis tape ta réponse.';
 }
 

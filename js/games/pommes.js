@@ -732,17 +732,18 @@ function createPommes(root, ctx) {
   /* v2.2.2, voix fluide (ctx.voice.canPrepare) : l'item suivant est tiré dès que celui-ci est rapporté, et son calcul
      calculé pendant que la pomme s'envole ; sans voix fluide, rien ne change */
   let upcoming = null;
+  const tirer = () => ctx.nextItem(undefined, sp.on ? { vite: true } : undefined);      /* sprint : pas de suite ni d'égalité à deux calculs */
   const lineFor = (item, n) => L.promptAria(item.prompt) + (item.assist ? ' ' + frTypo('Petit coup de pouce ! Astuce : ') + item.hint : n <= 1 ? ' ' + L.idleText(item) : '');
   function peekNext() {
     if (upcoming || !alive || ended || (sp.on && sp.over) || !ctx.voice || !ctx.voice.canPrepare) return;
-    const item = safe(() => ctx.nextItem());
+    const item = safe(tirer);
     upcoming = { item };
     if (item) safe(() => ctx.voice.prepareNext(lineFor(item, index + 1)));
   }
   function nextItem() {
     if (!alive || ended) return;
     if (sp.on && sp.over) { finish(); return; }
-    const item = upcoming ? upcoming.item : safe(() => ctx.nextItem());
+    const item = upcoming ? upcoming.item : safe(tirer);
     upcoming = null;
     if (!item) { finish(); return; }
     index++;

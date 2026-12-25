@@ -200,6 +200,15 @@ Ordre de priorité :
 - 2 erreurs de suite → item plus facile (b − 0,5) + indice visuel.
 - 4 réussites de suite → b + 0,3.
 - Jamais 3 erreurs d'affilée sans aide.
+- v2.26 — **le programme du moment** : deux questions par partie au plus (une dans une partie courte) portent sur une notion de l'année que l'enfant n'atteindrait pas encore, là où il a environ une chance sur deux. Sans elles, viser 80 % de réussite ne laissait presque aucune question de l'année à un enfant au niveau attendu (simulation de 20 parties de suite par compétence, à Noël, au CM2) :
+
+| Enfant de CM2, à Noël | Questions sur le programme de CM2 | Réussite | Parties avec 4 erreurs ou plus sur 10 |
+|---|---|---|---|
+| au niveau attendu (θ = 2) | 2 à 9 % → 21 % | 82 % → 80 % | 8 % → 10 % |
+| un peu en retard (θ = 1,5) | 0 à 1 % → 11 % | 81 % → 79 % | 7 % → 14 % |
+| en avance (θ = 2,5) | 32 à 36 % → 41 % | 84 % → 83 % | 6 % → 5 % |
+
+  Jamais en tête ni en dernier, ni juste après une erreur, ni après deux réponses ratées dans la partie ; rien en échauffement, dans un défi ou un sprint, ni pour un enfant en difficulté (θ < 1,6 environ à la rentrée, puis au fil de l'année). À la première rencontre, « Regarde l'exemple » montre d'abord une question résolue.
 
 - v2.4 — **au rythme de la classe** : le niveau demandé (jamais θ) est plafonné à ce qui est vu en classe à la date, selon le calendrier des notions (`js/content/calendar.js`) et le rythme choisi par le parent ; « 🌱 Pas encore appris » repousse une notion au mois suivant (journal v2.4, ARCHITECTURE §5.7 ter).
 

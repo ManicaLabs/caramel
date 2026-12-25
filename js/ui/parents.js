@@ -1305,7 +1305,7 @@ function yearCard(p) {
   const classe = p.classe || 'CM2';
   const card = h('div', { class: 'card pa-card pa-year', id: 'pa-annee' },
     h('h3', { class: 'pa-h3', tabindex: '-1' }, h('span', { 'aria-hidden': 'true' }, '🌱 '), 'Au fil de l’année'),
-    h('p', { class: 'pa-note' }, frTypo('Les jeux proposent les notions quand elles ont été vues en classe. ' + p.name
+    h('p', { class: 'pa-note' }, frTypo('Les jeux proposent les notions quand elles ont été vues en classe. Si tout va bien, une partie en contient au moins une ou deux, au milieu de questions plus faciles. ' + p.name
       + ' peut aussi dire « Pas encore appris » après une erreur : la notion revient le mois suivant, sans effet sur ses progrès.')));
   /* rythme */
   const r = rythmeOf(p);

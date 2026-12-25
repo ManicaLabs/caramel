@@ -40,9 +40,30 @@ const scene = api => {
   const trou = r => h('b', { class: ['fo-trou', r && 'is-right'] }, ...(r ? riche(r) : ['?']));
   const nb = s => h('span', { class: 'fo-nb' }, ...riche(F(s)));
   const ardoise = (...n) => h('div', { class: ['ex-ardoise fo-ardoise', n.reduce((l, x) => l + (x.textContent || '').length, 0) > 16 && 'is-longue'] }, n);
+  /* la fraction cherchée : en entier, ou son nombre du haut au-dessus de den2 */
+  const cherche = (d, r) => (d.forme === 'trou' ? h('span', { class: 'fo-frac' }, h('span', { class: 'sr-only' }, 'sur ' + d.den2), trou(r), h('span', null, String(d.den2))) : trou(r));
   /* deux barres l'une sous l'autre : la même longueur coloriée, coupée autrement (num2 = 0 : à l'enfant de compter) */
-  const barres = (num, den, num2, den2) => (num > den || den2 > 24 ? null
+  const barres = (num, den, num2, den2) => (num > den || num2 > den2 || Math.max(den, den2) > 24 ? null
     : h('div', { class: 'fo-barres' }, image({ forme: 'barre', num, den }, 18), image({ forme: 'barre', num: num2, den: den2 }, 18)));
+
+  /* le calcul en une barre : ce qu'on ajoute est jaune, ce qu'on enlève est en pointillé */
+  function preuve({ a, b, texte }) {
+    const den = b && Math.max(a.den, b.den), [x, y] = b ? [a, b].map(f => f.num * den / f.den) : [], moins = texte.includes('−'), num = moins ? x - y : x + y;
+    if (!b || den > 24 || Math.max(x, num) > den) return null;
+    return h('div', { class: 'fo-barres' }, h('div', { class: 'fo-image is-barre', role: 'img', 'aria-label': nomDe({ forme: 'barre', num, den }),
+      html: dessin({ forme: 'barre', num, den }, 24, { on: i => i < num, attr: i => (i < Math.min(x, num) || i >= Math.max(x, num) ? '' : `class="fo-${moins ? 'ote' : 'ajout'}"`) }) }));
+  }
+
+  /* ranger : une case par nombre, de la place du plus long ; une tuile posée se reprend */
+  let mis = [];
+  function rayon({ answer, data: { tuiles, forme } }, r) {
+    const large = `min-width:${Math.max(...tuiles.map(t => t.replace(/[^\d,]/g, '').length)) + 1.4}ch`, cases = answer.map((bon, i) => {
+      const t = r ? bon : tuiles[mis[i]] ?? '';
+      return t && !r ? h('button', { type: 'button', class: 'fo-trou fo-case is-mis', style: large, 'data-case': t, 'aria-label': 'Reprendre ' + t, on: { click: () => api.onSlot(i) } }, ...riche(t))
+        : h('b', { class: ['fo-trou fo-case', r && 'is-right'], style: large, 'data-case': t }, ...riche(t || '?'));
+    });
+    return h('div', { class: 'ex-ardoise fo-ardoise is-longue fo-rayon' }, cases.flatMap((c, i) => [h('span', { class: 'fo-nb' }, i ? (forme === 'max' ? '> ' : '< ') : '', c), ' ']));
+  }
 
   /* colorier : toucher une part, ou glisser le doigt sur plusieurs ; trace : le geste en cours */
   let plein = new Set(), trace = null;
@@ -81,12 +102,14 @@ const scene = api => {
   function pose(it, r) {
     const d = it.data;
     switch (it.kind) {
+      case 'ranger': return [rayon(it, r)];
       case 'colorie': return [feuille(d, r), r && ardoise(nb(d.fin))];
       case 'fraction': return [image(d), r && ardoise(nb(r))];
       case 'dessin': return [ardoise(h('span', { class: 'fo-nb is-seul' }, fraction(d.num, d.den)))];
+      case 'calcul': return [ardoise(nb(d.texte), ' = ', cherche(d, r)), r && preuve(d)];
       case 'egales': {
         const [n2, d2] = d.forme === 'trou' ? [r, d.den2] : r ? r.split('/') : [];
-        return [ardoise(nb(d.num + '/' + d.den), ' = ', d.forme === 'trou' ? h('span', { class: 'fo-frac' }, h('span', { class: 'sr-only' }, 'sur ' + d.den2), trou(r), h('span', null, String(d.den2))) : trou(r)),
+        return [ardoise(nb(d.num + '/' + d.den), ' = ', cherche(d, r)),
           r && barres(d.num, d.den, +n2, +d2)];
       }
       case 'ecritures': return [ardoise(nb(d.texte), ' = ', trou(r))];
@@ -103,11 +126,13 @@ const scene = api => {
   const dresse = (it, r) => clear(mur).append(...pose(it, r).filter(Boolean));
   return {
     el, target: mur, rich: riche,
-    show(c) { plein = new Set(); trace = null; dresse(c.item); },
+    show(c) { plein = new Set(); trace = null; mis = c.placed || []; dresse(c.item); },
+    tuile: t => (t.includes('/') ? h('span', null, ...riche(t)) : null),
+    fill(c, i) { mis = c.placed; dresse(c.item); if (i !== undefined && !api.reduced()) ctx.motion.pop(mur.querySelectorAll('.fo-case')[i], { scale: 1.12, dur: 200 }); },
     valeur: () => plein.size || '',
     box(node) { mur.querySelector('.fo-trou').replaceWith(node); },
     hint(c) {
-      const { kind, data: d } = c.item, b = kind === 'egales' && d.forme === 'trou' && !mur.querySelector('.fo-barres') && barres(d.num, d.den, 0, d.den2);
+      const { kind, data: d } = c.item, b = mur.querySelector('.fo-barres') ? null : kind === 'egales' && d.forme === 'trou' ? barres(d.num, d.den, 0, d.den2) : kind === 'calcul' && d.b ? barres(d.a.num, d.a.den, d.b.num, d.b.den) : null;
       if (b) mur.append(b);
     },
     label(x, c) {
@@ -117,7 +142,7 @@ const scene = api => {
     },
     cols: c => (c.item.kind === 'dessin' ? 2 : 0),
     done(c) {
-      const it = c.item, bon = (it.choices || []).find(x => x.value === it.answer), r = bon ? String(bon.label) : fmtNum(it.answer);
+      const it = c.item, bon = (it.choices || []).find(x => x.value === it.answer), r = bon ? String(bon.label) : it.kind === 'ranger' ? 'ok' : fmtNum(it.answer);
       if (it.kind === 'colorie' && plein.size !== it.answer) plein = new Set(Array.from({ length: it.answer }, (_, i) => i));      /* montrée : les premières parts */
       dresse(it, F(r));
       if (!api.reduced()) for (const n of mur.querySelectorAll('.fo-trou.is-right, .fo-croco, .fo-feuille .fo-image')) ctx.motion.pop(n, { scale: n.matches('.fo-image') ? 1.06 : 1.2, dur: 360 });

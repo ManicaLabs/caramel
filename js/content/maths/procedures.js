@@ -52,6 +52,13 @@
    |          |   décimal × 5 : 5 × 1,46 = 7,3 (fois5, 4,3) ;                                                  |
    |          |   ÷ 8 par moitiés 260 ÷ 8 = 32,5 (div8, 4,4) ; décimal × 50 : 50 × 12,4 (fois50, 4,5) ;         |
    |          |   deux paires de parenthèses (15 − 7) × (6 + 3), 37 − (3 × (14 − 6)) (parentheses, 4,5)       |
+   | 1 – 5    | Suites (suite) : + un même nombre (1,4), le double, + 1 puis + 2 puis + 3… (1,6), − (2), × 3 × 4  |
+   |          |   × 5 et la moitié (3,1), deux règles chacune son tour 80 ; 85 ; 83 ; 88 (3,3),          |
+   |          |   3 ; 7 ; 12 ; 18 (4) et 7 ; 15 ; 31 ; 63 (4,1). Mots somme, différence, produit (mots, 2,2)  |
+   | 3 – 5    | Égalités à trou : 347 = 20 + …, 5 760 − … = 5 360 (trou, 3), … − 1 = 3 999 (4) ; un calcul de  |
+   |          |   chaque côté 144 + 7 = 142 + …, 2 × 137 × 5 = 137 × … (balance, 3,2), 24 × 5 = … × 10 (3,3),   |
+   |          |   24 × 5 = 20 × 5 + … × 5 (3,5), 178 − … = 6 × 8 (4,1) ; un calcul à remonter                   |
+   |          |   3 × (2 + …) = 27 (inconnu, 3,6), (2 × …) − 5 = 23 (4,1)                                     |
    | 5 – 5,6  | Avancé (toujours programme du CM2) : mélange des procédures du CM2 sur de grands nombres,     |
    |          |   distributivité 23 × 34, × 50 d'un décimal à deux décimales, ÷ 8 non entier d'un nombre      |
    |          |   > 600, parenthèses avec une division ou un résultat intermédiaire > 100 (5) — parenthèses  |
@@ -63,18 +70,19 @@
    { axis: 'ma.procedures', kind, key, A, prompt, answer (nombre), choices? (estimation : 4 choix),
      hint (la stratégie générale, sans la réponse), explain (la stratégie appliquée aux vrais nombres),
      autoMs (5000 ; 7000 pour décimaux, distributivité, estimation, parenthèses et procédures en
-     trois temps ×8 ÷8 ÷4), leitner: false, data }
+     trois temps ×8 ÷8 ÷4 ; 12000 pour les genres « longs » : suite, balance, inconnu), leitner: false, data }
    prompt : '47 + 9 = …', '37 + … = 40', 'moitié de 46 = …', 'double de 13,6 = …', '9 × 40 = …',
-            '260 ÷ 8 = …', '(15 − 7) × (6 + 3) = …', '724 × 68 ≈ …' (nombres fmtNum, « … » = U+2026)
+            '260 ÷ 8 = …', '(15 − 7) × (6 + 3) = …', '724 × 68 ≈ …', '24 × 5 = … × 10', '3 ; 7 ; 11 ; 15 ; …',
+            'somme de 12 et de 25 = …' (nombres fmtNum, « … » = U+2026 : toujours une seule case)
    key    : 'ma.procedures:<kind>:<opérandes ASCII>' — '47+9', '37' (complDiz/compl100 : le nombre de départ),
             '46' (moitie, doubleDec, moitieDec), '4x37' (l'ordre affiché compte), '4.45+0.8', '260/8',
-            '(15-7)x(6+3)', '724x68' (estimation)
+            '(15-7)x(6+3)', '724x68' (estimation), '24x5=_x10' (égalité : « _ » = la case), '3;7;11;15' (suite)
    item.A = niveau réel : max(arrivée de la procédure, niveau du champ numérique et des décimales),
             puis A demandé borné à [ce niveau ; ce niveau + 0,6] (comme ma.faits)
    data   = { strategy: kind, decimals (nombre de décimales de la réponse),
               ardoise: ['57', '56'] (résultats intermédiaires de la stratégie, comme sur l'ardoise) }
    opts   : avoid (Set de clés, jusqu'à 40 tirages), kind (imposé ; s'il n'existe pas encore à ce niveau,
-            l'item est pris au premier niveau où il existe, et item.A le dit).
+            l'item est pris au premier niveau où il existe, et item.A le dit), vite (sprint : pas de genre long).
    item.notion (calendrier, js/content/calendar.js, v2.5) : 'ma.procedures:<kind>.<classe>', la procédure et l'année
             de son niveau réel (« + 19, + 29 » : 'ma.procedures:plus9.ce1'), jamais avant l'année d'arrivée. */
 
@@ -85,7 +93,7 @@ import { procNotion } from '../calendar.js';
 export const axis = 'ma.procedures';
 
 const A_TOP = 5.6, TRIES = 40, SPAN = 0.6;
-const AUTO = 5000, AUTO_SLOW = 7000;
+const AUTO = 5000, AUTO_SLOW = 7000, AUTO_LONG = 12000;     /* long : une règle ou deux calculs à lire avant de chercher */
 const HOLE = '…';
 
 const clampA = A => { const a = Number(A); return Math.min(A_TOP, Math.max(0, Number.isFinite(a) ? a : 0)); };
@@ -1101,6 +1109,196 @@ function parBuild(ops) {
 }
 def('parentheses', { from: 3.6, to: 5.6, w: 0.4, news: [3.6, 4.5, 5], sample: parSample, build: parBuild });
 
+/* ========== ÉGALITÉS À TROU, SUITES, VOCABULAIRE ==========
+   « Algèbre » du CM1 et du CM2 ; les suites commencent au CE1, les mots « somme, différence, produit » au CE2.
+   Clé : l'énoncé entier, « _ » à la place du nombre cherché ('144+7=142+_') ; une suite : ses nombres ('3;7;11;15'). */
+const nombres = (re, ops) => { const m = re.exec(ops); return m && m.slice(1).map(Number); };
+const enonce = ops => ops.replace(/\d+/g, n => f(Number(n))).replace(/[+\-x=]/g, o => ` ${SYM[o] || o} `).replace('_', HOLE);
+/* une égalité à trou : la réponse, sa date, l'aide et le raisonnement ; la conclusion est l'égalité complétée */
+function egalite(ops, x, lo, hint, raison) {
+  if (!isInt(x) || x < 1) return null;
+  return { prompt: enonce(ops), answer: x, lo, nums: [...ops.match(/\d+/g).map(Number), x], slow: true, hint,
+    explain: `${raison} Donc ${enonce(ops.replace('_', S(x)))}.` };
+}
+/* 20, 400, 3 000 : un seul chiffre qui compte → son rang ; −1 sinon */
+const rangSeul = x => { const r = nDigits(x) - 1; return x > 0 && x % POW[r] === 0 ? r : -1; };
+const tient = (x, n) => { const r = rangSeul(x); return r >= 0 && digitAt(n, r) >= x / POW[r]; };      /* n − x sans retenue */
+
+/* ----- le nombre qui manque (347 = 20 + … ; 5 760 − … = 5 360 ; 4 000 − … = 3 999 ; CM2 : … − 1 = 3 999) ----- */
+def('trou', {
+  from: 3, to: 5.6, w: 0.7, news: [3, 4],
+  sample(A, rng) {
+    const N = rng.int(120, rng.chance(0.5) ? 999 : 9999), rond = 100 * rng.int(2, 60), r = rng.int(1, nDigits(N) - 1);
+    const x = POW[r] * rng.int(1, Math.max(1, digitAt(N, r) - 1)), peu = rng.pick([1, 1, 2, 3]);
+    const forme = rng.pick(A >= 4 ? ['plus', 'moins', 'pres', 'debut', 'debut'] : ['plus', 'plus', 'moins', 'moins', 'pres']);
+    if (forme === 'debut') { const k = rng.pick([1, 2, 10, x]); return `_-${k}=${k === x ? N - x : rond - k}`; }
+    return forme === 'plus' ? `${N}=${x}+_` : forme === 'moins' ? `${N}-_=${N - x}` : `${rond}-_=${rond - peu}`;
+  },
+  build(ops) {
+    let m;
+    if ((m = nombres(/^(\d+)=(\d+)\+_$/, ops))) {
+      const [n, k] = m, x = n - k;
+      return tient(k, n) && k >= 10 ? egalite(ops, x, 3, `Enlève ${f(k)} à ${f(n)} : que reste-t-il ?`, `${f(n)} − ${f(k)} = ${f(x)}.`) : null;
+    }
+    if ((m = nombres(/^(\d+)-_=(\d+)$/, ops))) {
+      const [n, r] = m, x = n - r, pres = x <= 3 && n % 100 === 0;
+      return pres || (x >= 10 && tient(x, n)) ? egalite(ops, x, 3, pres ? `Compte de ${f(r)} à ${f(n)} : ils sont tout près.` : `Compare ${f(n)} et ${f(r)} : quel chiffre a changé ?`,
+        `De ${f(r)} à ${f(n)}, il y a ${f(x)}.`) : null;
+    }
+    if ((m = nombres(/^_-(\d+)=(\d+)$/, ops))) {
+      const [k, r] = m, x = r + k;
+      return rangSeul(k) >= 0 ? egalite(ops, x, 4, `On a enlevé ${f(k)}, et il reste ${f(r)} : remets ce qu’on a enlevé.`, `Je remets ce qu’on a enlevé : ${f(r)} + ${f(k)} = ${f(x)}.`) : null;
+    }
+    return null;
+  }
+});
+
+/* ----- un calcul de chaque côté (144 + 7 = 142 + … ; 142 − 14 = … − 17 ; 24 × 5 = … × 10 ; 2 × 137 × 5 = 137 × …) ----- */
+/* l'un des nombres change de « de » à « vers » : l'autre doit compenser */
+function compense(ops, de, vers, autre) {
+  const e = Math.abs(vers - de), moins = vers < de, x = moins ? autre + e : autre - e;
+  if (!e || e > 9 || x === e) return null;
+  return egalite(ops, x, Math.min(de, autre) >= 100 ? 4 : 3.2, `${f(vers)}, c’est ${e} de ${moins ? 'moins' : 'plus'} que ${f(de)} : l’autre nombre doit changer aussi.`,
+    `De ${f(de)} à ${f(vers)}, on ${moins ? 'perd' : 'gagne'} ${e}. On ${moins ? 'rend' : 'prend'} ${e} à ${f(autre)} : ${f(autre)} ${moins ? '+' : '−'} ${e} = ${f(x)}.`);
+}
+function compenseFois(ops, de, vers, autre) {
+  const dbl = vers === 2 * de; if (!dbl && de !== 2 * vers) return null;
+  return egalite(ops, dbl ? autre / 2 : autre * 2, 3.3, `${f(vers)}, c’est ${dbl ? 'le double' : 'la moitié'} de ${f(de)} : l’autre nombre doit changer aussi.`,
+    `${f(vers)}, c’est ${dbl ? 'le double' : 'la moitié'} de ${f(de)}. On prend ${dbl ? 'la moitié' : 'le double'} de ${f(autre)} : ${f(dbl ? autre / 2 : autre * 2)}.`);
+}
+const PAIRES = [[2, 5], [5, 2], [4, 25], [2, 50], [5, 20]];                    /* deux nombres qui font 10 ou 100 */
+def('balance', {
+  from: 3.2, to: 5.6, w: 1.1, news: [3.2, 4], long: true,
+  sample(A, rng) {
+    const grand = A >= 4 && rng.chance(0.6), a = rng.int(grand ? 110 : 30, 490), b = grand ? rng.int(110, 490) : rng.int(6, 29), d = rng.pick([-1, 1]) * rng.int(1, 5);
+    const forme = pickArrived(rng, A, [['a', 3.2], ['b', 3.2], ['moins', 3.2], ['ordre', 3.2], ['fois', 3.3], ['fois2', 3.3], ['coupe', 3.5], ['reste', 4.1]]);
+    if (forme === 'a') return `${a}+${b}=${a + d}+_`;
+    if (forme === 'b') return `${a}+${b}=_+${b + d}`;
+    if (forme === 'moins') return a > b + 9 ? `${a}-${b}=_-${b + d}` : null;
+    if (forme === 'ordre') { const [p, q] = rng.pick(PAIRES), n = rng.int(12, 390); return `${p}x${n}x${q}=${n}x_`; }
+    const n = 2 * rng.int(6, 24), k = rng.pick([5, 5, 15, 25, 35, 45, 50]);
+    if (forme === 'fois') return rng.chance(0.7) ? `${n}x${k}=_x${2 * k}` : `${n / 2}x${2 * k}=_x${k}`;
+    if (forme === 'fois2') return `${n}x${k}=${n / 2}x_`;
+    if (forme === 'coupe') { const t = 10 * rng.int(1, 6), u = rng.int(2, 9), c = rng.int(3, 9); return `${t + u}x${c}=${t}x${c}+_x${c}`; }
+    const p = rng.int(3, 9), q = rng.int(3, 9);
+    return `${p * q + (rng.chance(0.5) ? 10 * rng.int(2, 15) : rng.int(5, 60))}-_=${p}x${q}`;
+  },
+  build(ops) {
+    let m;
+    if ((m = nombres(/^(\d+)\+(\d+)=(\d+)\+_$/, ops))) return compense(ops, m[0], m[2], m[1]);
+    if ((m = nombres(/^(\d+)\+(\d+)=_\+(\d+)$/, ops))) return compense(ops, m[1], m[2], m[0]);
+    if ((m = nombres(/^(\d+)-(\d+)=_-(\d+)$/, ops))) {
+      const [a, b, c] = m, e = Math.abs(c - b), plus = c > b, x = plus ? a + e : a - e, mot = plus ? 'plus' : 'moins';
+      return e && e <= 9 && a > b ? egalite(ops, x, b >= 100 ? 4 : 3.2, `${f(c)}, c’est ${e} de ${mot} que ${f(b)} : l’écart doit rester le même.`,
+        `On enlève ${e} de ${mot} : il faut partir de ${e} de ${mot}. ${f(a)} ${plus ? '+' : '−'} ${e} = ${f(x)}.`) : null;
+    }
+    if ((m = nombres(/^(\d+)x(\d+)x(\d+)=(\d+)x_$/, ops))) {
+      const [p, n, q, n2] = m;
+      return n === n2 && PAIRES.some(([u, v]) => u === p && v === q) ? egalite(ops, p * q, 3.2, 'Change l’ordre : multiplie d’abord les deux nombres qui vont bien ensemble.', `On peut changer l’ordre : ${p} × ${q} = ${p * q}.`) : null;
+    }
+    if ((m = nombres(/^(\d+)x(\d+)=_x(\d+)$/, ops))) return compenseFois(ops, m[1], m[2], m[0]);
+    if ((m = nombres(/^(\d+)x(\d+)=(\d+)x_$/, ops))) return compenseFois(ops, m[0], m[2], m[1]);
+    if ((m = nombres(/^(\d+)x(\d+)=(\d+)x(\d+)\+_x(\d+)$/, ops))) {
+      const [n, c, t, c2, c3] = m, x = n - t;
+      return c === c2 && c === c3 && t % 10 === 0 ? egalite(ops, x, 3.5, `${n}, c’est ${t} et combien encore ?`, `${n} = ${t} + ${x}.`) : null;
+    }
+    if ((m = nombres(/^(\d+)-_=(\d+)x(\d+)$/, ops))) {
+      const [n, p, q] = m, x = n - p * q;
+      return egalite(ops, x, 4.1, `Calcule d’abord ${p} × ${q}.`, `${p} × ${q} = ${p * q}. De ${p * q} à ${f(n)}, il y a ${f(x)}.`);
+    }
+    return null;
+  }
+});
+
+/* ----- remonter un calcul (CM1 : 3 × (2 + …) = 27 ; CM2 : (2 × …) − 5 = 23) ----- */
+def('inconnu', {
+  from: 3.6, to: 5.6, w: 0.5, news: [3.6, 4.1], long: true,
+  sample(A, rng) {
+    const a = rng.int(2, 9), x = rng.int(2, 9), b = rng.int(1, 9);
+    if (A < 4.1 || rng.chance(0.3)) { const s = rng.int(3, 10), u = rng.int(1, s - 1); return `${a}x(${u}+_)=${a * s}`; }
+    if (rng.chance(0.4)) return a * x > b ? `(${a}x_)-${b}=${a * x - b}` : null;
+    return rng.chance(0.5) ? `(${a}x_)+${b}=${a * x + b}` : `${b}+(${a}x_)=${a * x + b}`;
+  },
+  build(ops) {
+    let m;
+    if ((m = nombres(/^(\d+)x\((\d+)\+_\)=(\d+)$/, ops))) {
+      const [a, b, c] = m, s = c / a;
+      return isInt(s) && s - b !== a ? egalite(ops, s - b, 3.6, `${a} fois combien font ${c} ? La parenthèse vaut ce nombre-là.`, `${a} × ${s} = ${c} : la parenthèse vaut ${s}. ${b} + ${s - b} = ${s}.`) : null;
+    }
+    const moins = nombres(/^\((\d+)x_\)-(\d+)=(\d+)$/, ops), plus = nombres(/^\((\d+)x_\)\+(\d+)=(\d+)$/, ops);
+    const avant = nombres(/^(\d+)\+\((\d+)x_\)=(\d+)$/, ops);
+    if (!(m = moins || plus || (avant && [avant[1], avant[0], avant[2]]))) return null;
+    const [a, b, c] = m, t = moins ? c + b : c - b;
+    return egalite(ops, t / a, 4.1, 'Pars de la fin, et fais les calculs à l’envers.', `Je pars de la fin : ${c} ${moins ? '+' : '−'} ${b} = ${t}, puis ${t} ÷ ${a} = ${t / a}.`);
+  }
+});
+
+/* ----- les mots somme, différence, produit (CE2) ----- */
+const MOTS = { '+': ['somme', 'La somme', 'une addition', 'de'], '-': ['différence', 'La différence', 'une soustraction', 'entre'], x: ['produit', 'Le produit', 'une multiplication', 'de'] };
+def('mots', {
+  from: 2.2, to: 5.6, w: 0.4,
+  sample(A, rng) {
+    const c = A >= 3 && rng.chance(0.5) ? 10 : 1, a = rng.int(11, 59), b = rng.int(11, 99 - a), n = 10 * rng.int(5, 10);
+    return rng.pick([`${c * a}+${c * b}`, `${c * n}-${c * rng.int(11, n - 11)}`, `${rng.int(2, A >= 3 ? 9 : 5)}x${rng.pick([7, 8, 9, 11, 12, 20, 25, 30, 40, 50])}`]);
+  },
+  build(ops) {
+    const o = '+-x'.split('').find(c => ops.includes(c)), p = o && bin(ops, o); if (!p || !isInt(p.a) || !isInt(p.b)) return null;
+    const { a, b } = p, r = o === '+' ? a + b : o === '-' ? a - b : a * b, [mot, le, op, de] = MOTS[o]; if (r < 1) return null;
+    return { prompt: `${mot} ${de} ${f(a)} et ${o === '-' ? '' : 'de '}${f(b)} = ${HOLE}`, answer: r, lo: 2.2, nums: [a, b, r], slow: true,
+      hint: `${le}, c’est le résultat d’${op}.`,
+      explain: `${le}, c’est le résultat d’${op}. Donc ${f(a)} ${SYM[o]} ${f(b)} = ${f(r)}.` };
+  }
+});
+
+/* ----- la règle d'une suite (CE1 : 3 ; 7 ; 11 ; 15 et 1 ; 2 ; 4 ; 7 ; 11 ; CM1 : 4 ; 12 ; 36 ; 108 et 80 ; 85 ; 83 ; 88 ; CM2 : 7 ; 15 ; 31 ; 63) ----- */
+function regle(t) {
+  const n = t.length, fin = t[n - 1], e = t.slice(1).map((x, i) => x - t[i]), pas = e[1] - e[0], q = t[1] / t[0];
+  const fait = (next, lo, hint, raison, calcul) => ({ next, lo, hint, explain: `${raison} Donc ${calcul} = ${f(next)}.` });
+  const change = 'Note ce qu’on ajoute à chaque fois : ce nombre change aussi.';
+  if (e.every(x => x === e[0])) {
+    const k = Math.abs(e[0]); if (!k) return null;
+    return e[0] > 0 ? fait(fin + k, k <= 5 || k === 10 ? 1.4 : 2.1, 'Regarde de combien on avance à chaque fois.', `On ajoute ${f(k)} à chaque fois.`, `${f(fin)} + ${f(k)}`)
+      : fait(fin - k, 2, 'Regarde de combien on recule à chaque fois.', `On enlève ${f(k)} à chaque fois.`, `${f(fin)} − ${f(k)}`);
+  }
+  if (isInt(q) && t.every((x, i) => !i || x === q * t[i - 1])) {
+    return fait(fin * q, q === 2 ? 1.6 : 3.1, 'On n’ajoute pas toujours le même nombre : essaie de multiplier.', q === 2 ? 'Chaque nombre est le double de celui d’avant.' : `Chaque nombre est multiplié par ${q}.`, `${f(fin)} × ${q}`);
+  }
+  if (t.every((x, i) => !i || 2 * x === t[i - 1])) return fait(fin / 2, 3.1, 'On n’enlève pas toujours le même nombre : essaie de diviser.', 'Chaque nombre est la moitié de celui d’avant.', `${f(fin)} ÷ 2`);
+  if (e[0] > 0 && pas === 1 && e.every((x, i) => x === e[0] + i)) {
+    return fait(fin + e[0] + n - 1, e[0] === 1 ? 1.6 : 4, change, `On ajoute ${e.join(', puis ')}. Ensuite, on ajoute ${e[0] + n - 1}.`, `${f(fin)} + ${e[0] + n - 1}`);
+  }
+  if (e[0] > 0 && e.every((x, i) => x === e[0] * POW2[i])) {
+    return fait(fin + e[0] * POW2[n - 1], 4.1, change, `On ajoute ${e.join(', puis ')} : c’est le double à chaque fois.`, `${f(fin)} + ${e[0] * POW2[n - 1]}`);
+  }
+  if (n >= 5 && e.every((x, i) => x === e[i % 2])) {
+    const dit = x => `on ${x > 0 ? 'ajoute' : 'enlève'} ${Math.abs(x)}`, k = e[(n - 1) % 2];
+    return fait(fin + k, 3.3, 'Deux règles se suivent, chacune son tour.', `${dit(e[0]).replace('on', 'On')}, puis ${e[1] > 0 ? e[1] : dit(e[1])}, et on recommence.`, `${f(fin)} ${k > 0 ? '+' : '−'} ${Math.abs(k)}`);
+  }
+  return null;
+}
+const POW2 = [1, 2, 4, 8, 16, 32];
+const file = (x, n, suivant) => { const t = [x]; for (let i = 0; i < n - 1; i++) t.push(x = suivant(x, i)); return t.join(';'); };
+def('suite', {
+  from: 1.4, to: 5.6, w: 0.8, news: [1.4, 1.6, 2, 3.1, 3.3, 4, 4.1], long: true,
+  sample(A, rng) {
+    const sorte = pickArrived(rng, A, [['plus', 1.4], ['fois2', 1.6], ['ecart1', 1.6], ['moins', 2], ['fois', 3.1], ['moitie', 3.1], ['tour', 3.3], ['tour', 3.3], ['ecart', 4], ['double', 4.1]]);
+    const k = rng.pick(A < 2.1 ? [2, 3, 4, 5, 10] : [3, 4, 6, 7, 8, 9, 11, 12, 15, 20, 25, 50]), g = rng.int(2, 9);
+    if (sorte === 'plus') return file(rng.int(1, A < 2 ? 30 : 90), 4, x => x + k);
+    if (sorte === 'moins') return file(4 * k + rng.int(1, 60), 4, x => x - k);
+    if (sorte === 'fois2') return file(rng.int(1, 9), rng.int(4, 5), x => 2 * x);
+    if (sorte === 'ecart1') return file(rng.int(1, 9), 5, (x, i) => x + 1 + i);
+    if (sorte === 'fois') { const q = rng.pick([3, 3, 4, 5]); return file(rng.int(1, q === 3 ? 7 : 3), 4, x => q * x); }
+    if (sorte === 'moitie') return file(16 * rng.int(1, 15), 4, x => x / 2);
+    if (sorte === 'tour') { const b = rng.pick([-1, 1]) * rng.int(1, 6); return b === g || b === -g ? null : file(rng.int(b < 0 ? 12 : 1, 90), rng.int(5, 6), (x, i) => x + (i % 2 ? b : g)); }
+    return file(rng.int(1, 20), 4, sorte === 'ecart' ? (x, i) => x + g + i : (x, i) => x + g * POW2[i]);
+  },
+  build(ops) {
+    const t = ops.split(';').map(num); if (t.length < 4 || t.length > 6 || t.some(x => !isInt(x) || x < 1)) return null;
+    const r = regle(t); if (!r || !isInt(r.next) || r.next < 1) return null;
+    return { prompt: T([...t.map(f), HOLE].join(' ; ')), answer: r.next, lo: r.lo, nums: [...t, r.next], hint: r.hint, explain: r.explain };
+  }
+});
+
 /* ========== TIRAGE ========== */
 export const KINDS = Object.keys(DEF);
 
@@ -1112,8 +1310,8 @@ function kindWeight(d, A) {
   if (A >= 5) { if (d.kind === 'parentheses') w *= 3; else if (d.kind === 'estimation') w *= 1.5; }
   return w;
 }
-function pickKind(A, rng) {
-  const ks = KINDS.filter(k => kindWeight(DEF[k], A) > 0);
+function pickKind(A, rng, vite) {
+  const ks = KINDS.filter(k => kindWeight(DEF[k], A) > 0 && !(vite && DEF[k].long));
   return rng.weighted(ks, ks.map(k => kindWeight(DEF[k], A)));
 }
 
@@ -1144,7 +1342,7 @@ function makeItem(kind, ops, A, rng) {
     answer: core.answer,
     hint: T(core.hint),
     explain: T(core.explain),
-    autoMs: slow ? AUTO_SLOW : AUTO,
+    autoMs: d.long ? AUTO_LONG : slow ? AUTO_SLOW : AUTO,
     leitner: false,
     data: { strategy: kind, decimals: dec, ardoise: (core.ardoise || []).map(f) }
   };
@@ -1162,7 +1360,7 @@ export function gen(A, rng, opts = {}) {
   const forced = o.kind && DEF[o.kind] ? o.kind : null;
   let last = null;
   for (let i = 0; i < TRIES; i++) {
-    const kind = forced || pickKind(a, rng);
+    const kind = forced || pickKind(a, rng, o.vite);
     const d = DEF[kind];
     const aa = forced ? Math.max(a, d.from) : a;
     let ops = null;

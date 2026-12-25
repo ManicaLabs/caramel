@@ -78,6 +78,7 @@ const scene = api => {
       case 'dictee': return lettre(r ? h('p', { class: 'bo-mots' }, F(d.lettres)) : h('button', { type: 'button', class: 'bo-ecoute', 'aria-label': 'Réécouter le nombre', on: { click: replay } }, '🔊'), rep);
       case 'lettres': return lettre(h('p', { class: ['bo-mots', d.lettres.length > 44 && 'is-long'] }, F(d.lettres)), rep);
       case 'decomp': return lettre(h('p', { class: ['bo-mots', d.texte.length > 44 && 'is-long'] }, F(d.texte)), rep);
+      case 'multiple': return lettre(r && d.rang ? nombre({ ...d, texte: r }, r) : h('p', { class: 'bo-mots' }, F((r && d.preuve) || d.texte).replace(/ × /g, '\u00A0×\u00A0')), rep);
       case 'mots': case 'rang': return lettre(nombre(d, r), rep);
       case 'cartes': return lettre(cases(it, r));
       case 'prepare': return colis(d, r);

@@ -195,7 +195,7 @@ const BUILTIN_NOTIONS = {
   'fr.conjug:sujet.cm2': N('CM2-P2', 'fr.conjug:sujet', 'caramel', 'sujet inversé, dialogue, question, pronom complément')
 };
 
-/* ---------- ma.procedures (Pommes express) : 46 procédures, chacune datée par son seuil dans le générateur
+/* ---------- ma.procedures (Pommes express) : 51 procédures, chacune datée par son seuil dans le générateur
    (programmes 2024-2025 ; « le plafond suffit », rapport §3.3) ; une notion par procédure ET par année où elle
    s'entraîne : 'ma.procedures:plus9.ce1' (+ 19, + 29 au CE1). Année d'arrivée : la date du générateur ; années
    suivantes : leur période 1. ---------- */
@@ -213,7 +213,8 @@ const PROC = {
   distri: [1.4, 'distri'], fois4: [2.4, 'fois48'], fois8: [2.6, 'fois48'], fois5: [3.3, 'fois5'], fois50: [4.5, 'fois5'],
   decPlus: [3.3, 'decimaux'], decMoins: [3.35, 'decimaux'], decRetenue: [4.2, 'decimaux'], decFois: [3.3, 'decimaux'],
   decDiv: [3.4, 'decimaux'], sommeDec: [4, 'decimaux'], doubleDec: [4.2, 'decimaux'], moitieDec: [4.3, 'decimaux'],
-  div4: [4.2, 'div48'], div8: [4.4, 'div48'], estimation: [3.5, 'estimation'], parentheses: [3.6, 'parentheses']
+  div4: [4.2, 'div48'], div8: [4.4, 'div48'], estimation: [3.5, 'estimation'], parentheses: [3.6, 'parentheses'],
+  suite: [1.4, 'suites'], mots: [2.2, 'mots'], trou: [3, 'egalites'], balance: [3.2, 'egalites'], inconnu: [3.6, 'egalites']
 };
 export const PROC_KINDS = Object.freeze(Object.keys(PROC));
 const CLS = ['cp', 'ce1', 'ce2', 'cm1', 'cm2'];
@@ -283,6 +284,9 @@ const BUILTIN_FAMILIES = {
   'ma.procedures:div48': F('à diviser par 4 ou par 8', 'Diviser par 4, par 8', '⚡'),
   'ma.procedures:estimation': F('les ordres de grandeur', 'Ordres de grandeur', '⚡'),
   'ma.procedures:parentheses': F('les parenthèses', 'Calculs avec parenthèses', '⚡'),
+  'ma.procedures:egalites': F('à trouver le nombre qui manque', 'Égalités à trou, un calcul de chaque côté', '⚡'),
+  'ma.procedures:suites': F('les suites de nombres', 'Trouver la règle d’une suite de nombres', '⚡'),
+  'ma.procedures:mots': F('les mots somme, différence et produit', 'Somme, différence, produit', '⚡'),
 
   'fr.conjug:present': F('le présent', 'Présent', '🎻'),
   'fr.conjug:imparfait': F('l’imparfait', 'Imparfait', '🎻'),

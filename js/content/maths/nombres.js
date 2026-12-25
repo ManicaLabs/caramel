@@ -22,6 +22,10 @@
    | tout      | CE2-P1  | « combien de dizaines en tout ? » (nombre de), à côté du « chiffre des »                   |
    | n999999   | CM1-P3  | 5 et 6 chiffres (4 au plus avant)                                                         |
    | n1e9      | CM2-P3  | 7 à 9 chiffres (6 au plus avant) ; jamais le milliard (6e)                                |
+   | pair      | CE1-P3  | nombres pairs et impairs                                                                  |
+   | multiple  | CE2-P3  | le mot « multiple », avec les tables ; de 2, de 5, de 10                                   |
+   | multiples | CM1-P2  | multiples au-delà des tables, diviseurs jusqu'à 10 (critères de 2, 5 et 10 seulement)      |
+   | communs   | CM2-P2  | tous les diviseurs (jusqu'à 30), diviseurs et multiples communs                            |
 
    ---------- ITEM : { …contrat commun, answer: nombre, data } ----------
    dictee  (pave)  : data { n, lettres }. say = [consigne, { t: le nombre, c: true }] : à dire (et à redire) sans l'afficher ;
@@ -34,6 +38,9 @@
                      'chiffre' (choix) = le chiffre des dizaines ; 'nombre' (pave) = combien de dizaines en tout.
    cartes  (tuiles): data { n, sens: 'grand' | 'petit', tuiles } → ranger des cartes-chiffres toutes différentes pour écrire le plus
                      grand (le plus petit) nombre possible ; answer = les chiffres dans l'ordre ; jamais de zéro devant.
+   multiple        : data { n, texte, preuve? | rang: 1 } → afficher data.texte (« 5 × … », « pair »), puis data.preuve une fois la
+                     réponse trouvée (« 135 = 5 × 27 »), ou le bon nombre, son dernier chiffre en couleur (rang). 'choix' (lequel est
+                     pair, multiple ou diviseur ?) ou 'pave' (le nombre pair juste après, le diviseur qui manque).
    Clé : 'ma.nombres:<kind>:<nombre>[:<variante>]' ; opts : avoid, kind, notion, locked, muet (voir `moteur`). */
 
 import { A_MAX } from '../../core/levels.js';
@@ -42,7 +49,7 @@ import { spell } from '../../core/numbers-fr.js';
 import { atLevel } from '../calendar.js';
 
 export const axis = 'ma.nombres';
-export const KINDS = Object.freeze(['dictee', 'lettres', 'mots', 'decomp', 'rang', 'cartes']);
+export const KINDS = Object.freeze(['dictee', 'lettres', 'mots', 'decomp', 'rang', 'cartes', 'multiple']);
 
 const N = (at, fam, src, note) => ({ at, fam: axis + ':' + fam, src, note });
 export const NOTIONS = Object.freeze({
@@ -61,7 +68,11 @@ export const NOTIONS = Object.freeze({
   'ma.nombres:dizaines': N('CP-P1', 'rangs', 'bo', 'dizaines et unités « dès la période 1 »'),
   'ma.nombres:chiffre': N('CP-P2', 'rangs', 'annee', 'chiffre des dizaines, des unités'),
   'ma.nombres:echange': N('CE2-P1', 'echange', 'caramel', 'plus de 9 dans un rang (au programme dès le CE1)'),
-  'ma.nombres:tout': N('CE2-P1', 'echange', 'caramel', 'nombre de dizaines, de centaines en tout')
+  'ma.nombres:tout': N('CE2-P1', 'echange', 'caramel', 'nombre de dizaines, de centaines en tout'),
+  'ma.nombres:pair': N('CE1-P3', 'pairs', 'annee', 'nombres pairs et impairs'),
+  'ma.nombres:multiple': N('CE2-P3', 'multiples', 'annee', 'le mot « multiple », avec les tables'),
+  'ma.nombres:multiples': N('CM1-P2', 'multiples', 'annee', 'multiples de 2, de 5, de 10 ; diviseurs jusqu’à 10'),
+  'ma.nombres:communs': N('CM2-P2', 'multiples', 'annee', 'tous les diviseurs ; diviseurs et multiples communs')
 });
 export const FAMILIES = Object.freeze({
   'ma.nombres:n100': { child: 'les nombres jusqu’à 100', adult: 'Lire et écrire les nombres jusqu’à 100', icon: '🔢' },
@@ -70,7 +81,9 @@ export const FAMILIES = Object.freeze({
   'ma.nombres:grands': { child: 'les grands nombres', adult: 'Lire et écrire les grands nombres', icon: '🔢' },
   'ma.nombres:lettres': { child: 'à lire les nombres écrits en lettres', adult: 'Nombres écrits en lettres', icon: '🔤' },
   'ma.nombres:rangs': { child: 'les dizaines et les unités', adult: 'Dizaines, centaines… : valeur des chiffres', icon: '🧺' },
-  'ma.nombres:echange': { child: 'à échanger 10 dizaines contre 1 centaine', adult: 'Plus de 9 dizaines, nombre de dizaines en tout', icon: '🔁' }
+  'ma.nombres:echange': { child: 'à échanger 10 dizaines contre 1 centaine', adult: 'Plus de 9 dizaines, nombre de dizaines en tout', icon: '🔁' },
+  'ma.nombres:pairs': { child: 'les nombres pairs et impairs', adult: 'Nombres pairs et impairs', icon: '👯' },
+  'ma.nombres:multiples': { child: 'les multiples et les diviseurs', adult: 'Multiples et diviseurs', icon: '✖️' }
 });
 export const CALENDAR = Object.freeze({ notions: NOTIONS, families: FAMILIES });
 
@@ -428,6 +441,79 @@ const cartes = (de, a) => ({ rng }) => {
     explain: `C’est ${fmtNum(n)} : ${zero ? 'le zéro ne peut pas être devant, alors il vient juste après.' : `les chiffres vont du plus ${grand ? 'grand au plus petit' : 'petit au plus grand'}.`}` };
 };
 
+/* ---------- pairs, multiples, diviseurs ---------- */
+/* quatre nombres, un seul convient ; tire propose les autres */
+function unSeul(rng, bon, convient, tire, reste) {
+  const faux = [], choix = v => ({ label: fmtNum(v), value: v });
+  for (let i = 0; i < 300 && faux.length < 6; i++) { const v = tire(); if (v > 1 && v !== bon && !convient(v) && !faux.includes(v)) faux.push(v); }
+  return { ui: 'choix', answer: bon, choices: qcm(rng, choix(bon), faux.map(choix)), ...reste };
+}
+const GENRE = ['pair', 'impair'], FIN = ['0, 2, 4, 6 ou 8', '1, 3, 5, 7 ou 9'];
+const pair = ({ rng }) => {
+  const p = rng.int(0, 1), genre = GENRE[p], tire = () => (rng.chance(0.5) ? rng.int(11, 99) : rng.int(101, 999));
+  let n;
+  do { n = tire(); } while (n % 2 !== p);
+  return { id: `${n}:${genre}`, ...unSeul(rng, n, v => v % 2 === p, tire, { prompt: `Quel nombre est ${genre} ?`,
+    hint: `Regarde le dernier chiffre : un nombre ${genre} se termine par ${FIN[p]}.`,
+    explain: `C’est ${n}. Il se termine par ${n % 10} : ${p ? 'partagé en deux, il en reste 1' : 'on peut le partager en deux parts égales'}.`, data: { n, texte: genre, rang: 1 } }) };
+};
+/* le nombre pair (ou impair) juste après 770 */
+const pairSuivant = ({ rng }) => {
+  const p = rng.int(0, 1), genre = GENRE[p], n = rng.chance(0.5) ? rng.int(11, 97) : rng.int(101, 995), deja = n % 2 === p, bon = n + (deja ? 2 : 1);
+  return { id: `${n}:apres-${genre}`, ui: 'pave', prompt: `Quel nombre ${genre} vient juste après ${n} ?`, answer: bon,
+    hint: `Les nombres ${genre}s vont de deux en deux. Ils se terminent par ${FIN[p]}.`,
+    explain: `C’est ${bon}. ${n} est ${GENRE[n % 2]} : ${deja ? 'on avance de deux' : `le nombre juste après est ${genre}`}.`, data: { n, texte: fmtNum(n) } };
+};
+const estMultiple = k => v => v % k === 0;
+const leMultiple = (rng, k, n, tire, hint, explain) => ({ id: `${n}:multiple-${k}`, ...unSeul(rng, n, estMultiple(k), tire, { prompt: `Quel nombre est un multiple de ${k} ?`,
+  hint, explain, data: { n, texte: `${k} × …`, preuve: `${fmtNum(n)} = ${k} × ${fmtNum(n / k)}` } }) });
+const REGLE = { 2: 'Les multiples de 2 sont les nombres pairs. Regarde le dernier chiffre.', 5: 'Les multiples de 5 se terminent par 0 ou par 5.', 10: 'Les multiples de 10 se terminent par 0.' };
+const multipleRegle = (de, a) => ({ rng }) => {
+  const k = rng.pick([2, 5, 10]), n = k * rng.int(Math.ceil(de / k), Math.floor(a / k));
+  const tire = () => { const v = rng.int(de, a); return rng.chance(0.5) ? v : k === 10 ? v - v % 10 + 5 : v - v % 100 + 10 * k + rng.int(1, 9); };      /* 354 n'est pas un multiple de 5, 3 005 n'en est pas un de 10 */
+  return leMultiple(rng, k, n, tire, REGLE[k], `C’est ${fmtNum(n)}. Il se termine par ${n % 10} : c’est ${k} fois ${fmtNum(n / k)}.`);
+};
+const voisins = (rng, k, n) => () => rng.pick([n + rng.pick([-2, -1, 1, 2]), 10 * rng.int(1, 9) + k % 10, (k + rng.pick([-1, 1])) * Math.round(n / k)]);
+const multipleTable = ({ rng }) => {
+  const k = rng.pick([3, 4, 6, 7, 8, 9, 25]), m = rng.int(4, k > 10 ? 8 : 10), n = k * m;
+  return leMultiple(rng, k, n, voisins(rng, k, n), `Compte de ${k} en ${k} : ${k}, ${2 * k}, ${3 * k}…`, `C’est ${n} : ${m} fois ${k} font ${n}.`);
+};
+const multipleGrand = ({ rng }) => {
+  const k = rng.pick([3, 4, 6, 7, 8, 9]), m = rng.int(12, 19), n = k * m;
+  return leMultiple(rng, k, n, voisins(rng, k, n), `10 fois ${k}, c’est ${10 * k}. Ce qu’il y a en plus doit être dans la table de ${k}.`,
+    `C’est ${n} : 10 fois ${k}, c’est ${10 * k}, et ${m - 10} fois ${k}, c’est ${n - 10 * k}.`);
+};
+const diviseurs = n => Array.from({ length: n }, (_, i) => i + 1).filter(d => n % d === 0);
+/* jusqu'à 10 au CM1 ; au-delà au CM2 (18 est un diviseur de 72) */
+const diviseur = grand => ({ rng }) => {
+  let n, d;
+  do { n = rng.int(grand ? 24 : 18, 100); d = rng.pick(diviseurs(n)); } while (d < (grand ? 11 : 2) || d > (grand ? 50 : 10) || d === n);
+  return { id: `${n}:diviseur-${d}`, ...unSeul(rng, d, v => n % v === 0, () => (grand ? Math.max(d + rng.int(-5, 5), 11) : rng.int(2, 10)), { prompt: `Quel nombre est un diviseur de ${n} ?`,
+    hint: `Cherche une multiplication qui donne ${n} : ses deux nombres sont des diviseurs.`, explain: `C’est ${d} : ${d} fois ${n / d} font ${n}.`,
+    data: { n, texte: `${n} = … × …`, preuve: `${n} = ${d} × ${n / d}` } }) };
+};
+/* tous les diviseurs de 28 : 1, 2, 4, 7, …, 28 */
+const diviseurManque = ({ rng }) => {
+  const n = rng.pick([12, 16, 18, 20, 24, 27, 28, 30, 8, 10, 14, 15, 21, 22, 26]), tous = diviseurs(n), d = rng.pick(tous.slice(1, -1).filter(x => x * x !== n));
+  return { id: `${n}:manque-${d}`, ui: 'pave', prompt: `Quel diviseur de ${n} manque ?`, answer: d, hint: `Les diviseurs vont par deux : ${n / d} fois combien font ${n} ?`,
+    explain: `C’est ${d} : ${n / d} fois ${d} font ${n}. Les diviseurs de ${n} sont ${frList(tous)}.`, data: { n, texte: tous.map(x => (x === d ? '…' : x)).join(', ') } };
+};
+const pgcd = (a, b) => (b ? pgcd(b, a % b) : a);
+const multipleCommun = ({ rng }) => {
+  const [a, b] = rng.pick([[2, 7], [2, 9], [3, 4], [3, 5], [3, 7], [3, 8], [4, 5], [4, 6], [4, 10], [5, 6], [6, 8], [6, 9], [6, 10], [8, 12], [9, 12], [10, 12]]), m = a * b / pgcd(a, b), n = m * (m < 31 ? rng.int(1, 2) : 1);
+  return { id: `${n}:commun-${a}-${b}`, ...unSeul(rng, n, estMultiple(m), () => rng.pick([a * rng.int(2, 10), b * rng.int(2, 9), a + b]), { prompt: `Quel nombre est un multiple de ${a} et de ${b} ?`,
+    hint: `Compte de ${b} en ${b}. Quel nombre est aussi dans la table de ${a} ?`, explain: `C’est ${n} : ${n / a} fois ${a}, et aussi ${n / b} fois ${b}.`,
+    data: { n, texte: `${a} × … = ${b} × …`, preuve: `${n} = ${a} × ${n / a} = ${b} × ${n / b}` } }) };
+};
+const diviseurCommun = ({ rng }) => {
+  let m, n, g;
+  do { [m, n] = [rng.int(8, 29), rng.int(9, 30)]; g = pgcd(m, n); } while (m >= n || g < 2 || g === m);
+  const d = rng.pick(diviseurs(g).slice(1)), seuls = [...diviseurs(m), ...diviseurs(n)];
+  return { id: `${n}:commun-${m}-${d}`, ...unSeul(rng, d, v => g % v === 0, () => (rng.chance(0.8) ? rng.pick(seuls) : rng.int(2, 12)), { prompt: `Quel nombre est un diviseur de ${m} et de ${n} ?`,
+    hint: `Cherche les diviseurs de ${m}. Lequel est aussi un diviseur de ${n} ?`, explain: `C’est ${d} : ${m / d} fois ${d} font ${m}, et ${n / d} fois ${d} font ${n}.`,
+    data: { n, texte: `${m} et ${n}`, preuve: `${m} = ${d} × ${m / d} et ${n} = ${d} × ${n / d}` } }) };
+};
+
 const GABARITS = Object.keys(PALIERS).flatMap(p => {
   const { max } = PALIERS[p];
   return [
@@ -445,6 +531,7 @@ const GABARITS = Object.keys(PALIERS).flatMap(p => {
 }).concat([['lettres20', 1, 20, 20], ['lettres50', 11, 50, 59], ['lettres', 60, 100, 100]].flatMap(([id, de, a, max]) => {
   const tire = rng => rng.int(de, a);
   return [{ kind: 'lettres', notions: [id], w: 1.5, make: lettres(tire) }, { kind: 'mots', notions: [id], w: 1.5, make: mots(tire, max) }];
-}));
+}), [['pair', pair], ['pair', pairSuivant], ['multiple', multipleTable], ['multiple', multipleRegle(20, 500)], ['multiples', multipleRegle(100, 9999)], ['multiples', multipleGrand], ['multiples', diviseur(false)],
+  ['communs', diviseur(true)], ['communs', diviseurManque], ['communs', multipleCommun], ['communs', diviseurCommun]].map(([id, make]) => ({ kind: 'multiple', notions: [id, 'n1000'], w: { multiples: 0.5, communs: 0.35 }[id] || 1, make })));      /* sinon la moitié du jeu à leur arrivée */
 
 export const gen = moteur(axis, NOTIONS, GABARITS);

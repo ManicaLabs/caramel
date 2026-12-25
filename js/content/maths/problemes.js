@@ -48,6 +48,7 @@
    rendu3, tr.initial.deux depart, fraction.reste fracreste, duree.etapes heures · CM2-P2 : mul.cmp.part foispart, mixte.inverse
    unprix, mul.partage.dec partdec, mesure.etapes cloture · CM2-P3 : algebre.ecart ecartlots, denombrement rencontres ·
    CM2-P4 : algebre.trois troisparts. Et encore : CM2-P1 algebre.inverse moulin · CM2-P2 mesure.unites morceaux · CM2-P3 motifs motifs.
+   v2.26 : algebre.programme CM1-P3 programme (« ajoute 2, puis multiplie par 4 » : l'ordre des étapes compte ; trois étapes au CM2).
    Calendrier : NOTIONS et FAMILIES ci-dessous, exportés aussi en CALENDAR = { notions, families } (format de
    js/content/calendar.js, fusionné par useGenerator) ; item.notion = la notion qui fixe le niveau, item.notions =
    toutes celles que l'énoncé mobilise (la principale en premier).
@@ -109,6 +110,7 @@ export const NOTIONS = Object.freeze({
   'ma.problemes:propor':        { at: 'CM1-P3', fam: 'ma.problemes:proportionnalite', src: 'bo' },
   'ma.problemes:mixte.trois':   { at: 'CM1-P3', fam: 'ma.problemes:etapes', src: 'bo' },
   'ma.problemes:cmp.deux.inv':  { at: 'CM1-P3', fam: 'ma.problemes:etapes', src: 'bo' },
+  'ma.problemes:algebre.programme': { at: 'CM1-P3', fam: 'ma.problemes:etapes', src: 'bo' },
   'ma.problemes:optim':         { at: 'CM1-P4', fam: 'ma.problemes:optimisation', src: 'bo' },
   'ma.problemes:algebre':       { at: 'CM1-P4', fam: 'ma.problemes:algebre', src: 'bo' },
   'ma.problemes:propor.etapes': { at: 'CM2-P1', fam: 'ma.problemes:proportionnalite', src: 'bo' },
@@ -2588,6 +2590,30 @@ kindCM('troisparts', 'algebre.trois', {
       cherche: `On cherche le nombre de ${Q.pl}.`,
       modele: `Sans les ${f(d)} ${N3.pl} en plus, il reste des parts égales : 1 pour les ${N1.pl}, ${f(k)} pour les ${N2.pl} et 1 pour les ${N3.pl}.`,
       schema: { rows: [row(N1.pl, [deux ? sqm(u) : sq(u)]), row(N2.pl, Array.from({ length: k }, () => sg(u, '', { same: true })), deux ? tot(r, true) : null), row(N3.pl, [sg(u, '', { same: true }), sg(d, undefined, { tone: 'b', diff: true })])], cmp: true, brace: tot(t), braceAll: true } };
+  }
+});
+
+/* ---------- programme : suivre un programme de calcul, dans l'ordre (CM1-P3 : deux étapes ; CM2 : trois) ---------- */
+kindCM('programme', 'algebre.programme', {
+  also: ['mixte'],
+  w: 0.9, mul: true, steps: 2, noUseless: true,
+  make(e) {
+    const { rng, A } = e, X = rng.pick(POOL), x = rng.int(3, A < 4 ? 12 : 25), a = rng.int(2, 9), k = rng.int(2, 5), avant = rng.chance(0.6), c = A >= 4 && rng.chance(0.6) ? rng.int(2, 9) : 0;
+    const s = avant ? x + a : x * k, p = avant ? s * k : s + a, r = p - c;
+    if (new Set([x, a, k, c]).size < 4) return null;                                       /* c = 0 : pas de troisième étape */
+    return { scene: (avant ? 'plus-fois' : 'fois-plus') + (c ? '-moins' : ''), unit: O.graine, numbers: [...(avant ? [a, k] : [k, a]), ...(c ? [c] : []), x], answer: r, lo: c ? 4 : 3.4,
+      ops: [avant ? { a: x, op: '+', b: a, r: s } : { a: x, op: '×', b: k, r: s }, avant ? { a: s, op: '×', b: k, r: p } : { a: s, op: '+', b: a, r: p }, ...(c ? [{ a: p, op: '−', b: c, r }] : [])],
+      inter: [{ v: s, txt: `c’est le nombre de graines après la première étape` }, ...(c ? [{ v: p, txt: 'c’est le nombre de graines après la deuxième étape' }] : [])],
+      alt: [{ v: (avant ? x * k + a : (x + a) * k) - c, why: 'inverse' }, { v: s, why: 'etape' }, { v: c ? p : x + a + k, why: 'etape' }],
+      sentences: [`Un moulin magique ${avant ? `ajoute ${qn(a, O.graine)}, puis multiplie le tout par ${f(k)}` : `multiplie les graines par ${f(k)}, puis en ajoute ${f(a)}`}.${c ? ` À la fin, il en garde ${f(c)}.` : ''}`, `${X.Name} y met ${qn(x, O.graine)}.`],
+      question: 'Combien de graines sortent du moulin ?',
+      reponse: `Il sort ${qn(r, O.graine)} du moulin.`,
+      hint: `Fais les calculs dans l’ordre du moulin. D’abord : ${f(x)} graines, ${avant ? `et ${f(a)} de plus` : `multipliées par ${f(k)}`}.`,
+      cherche: 'On cherche le nombre de graines à la sortie du moulin.',
+      modele: `On suit l’ordre du moulin : ${avant ? `+${NB}${f(a)}, puis ×${NB}${f(k)}` : `×${NB}${f(k)}, puis +${NB}${f(a)}`}${c ? `, puis −${NB}${f(c)}` : ''}.`,
+      schema: { rows: [...(avant ? [row('', [sg(x), sg(a, undefined, { tone: 'b' })]), row('', Array.from({ length: k }, () => sqm(s)), c ? null : tot(r, true))]
+        : [row('', [...Array.from({ length: k }, () => sg(x)), sg(a, undefined, { tone: 'b' })], c ? null : tot(r, true))]),
+      ...(c ? [row('', [sq(r, { sub: 'sorties' }), sg(c, undefined, { tone: 'b', sub: 'gardées' })])] : [])], cmp: true } };
   }
 });
 

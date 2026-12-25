@@ -378,8 +378,8 @@ test('calendrier : notions datées, familles, CALENDAR au format de js/content/c
 
 test('cours moyen : chaque objectif officiel du CM2 sort, et les vieux problèmes du CE ne prennent plus toute la place', () => {
   /* programme du cycle 3 (BO d'avril 2025) : plusieurs étapes, comparaison multiplicative, dénombrement, optimisation, algèbre, proportionnalité en deux pas */
-  const attendus = { CM1: [3.5, ['foistout', 'trajet', 'rangement', 'refdeux']],
-    CM2: [4.7, ['rendu3', 'depart', 'propor3', 'fracreste', 'heures', 'foispart', 'unprix', 'partdec', 'cloture', 'ecartlots', 'rencontres', 'troisparts', 'maxi', 'moulin', 'morceaux', 'motifs']] };
+  const attendus = { CM1: [3.5, ['foistout', 'trajet', 'rangement', 'refdeux', 'programme']],
+    CM2: [4.7, ['rendu3', 'depart', 'propor3', 'fracreste', 'heures', 'foispart', 'unprix', 'partdec', 'cloture', 'ecartlots', 'rencontres', 'troisparts', 'maxi', 'moulin', 'morceaux', 'motifs', 'programme']] };
   for (const [classe, [A, kinds]] of Object.entries(attendus)) {
     const rng = makeRng('cm-' + classe), vus = {}, n = 2500;
     let niveau = 0, une = 0;

@@ -8,6 +8,8 @@ import { absLevel, relLevel } from '../js/core/levels.js';
 import { addDays, weekKey } from '../js/core/util.js';
 import { mancheSize } from '../js/games/index.js';
 import * as vocab from '../js/content/fr/vocab.js';
+import * as repres from '../js/content/maths/repres.js';
+import { notion } from '../js/content/calendar.js';
 
 const D = '2026-10-02';
 const T0 = 1759400000000;
@@ -341,6 +343,30 @@ test('un exemple d’abord (v2.17) : notion de l’année ou de la précédente 
   assert.equal(vus.length, 2);
   const m2 = manche();
   for (let i = 0; i < 30; i++) { const it = m2.nextItem(), ex = m2.exemple(it); assert.ok(!ex || !vus.includes(it.notions[0])); }
+});
+
+test('le programme du moment (v2.26) : au plus deux questions de l’année par partie, ni en tête, ni en dernier, ni après une erreur ; rien pour qui peine, en échauffement ou en défi', () => {
+  const N = '2026-12-25';                                /* CM2 à Noël : le tirage habituel (θ = 2) s'arrête au milieu du CM1 */
+  const rangs = (t, rate = [1], extra = {}) => Array.from({ length: 40 }, (_, s) => {
+    setup({ skills: { 'ma.repres': t }, today: N });
+    const clock = fakeClock(), m = createManche({ gameId: 'formes', axis: 'ma.repres', count: 10, today: N, seed: 'pm' + s, generators: { 'ma.repres': repres }, clock, ...extra });
+    const habituel = () => absLevel('CM2', targetB(skillOf(store.getProfile(), 'ma.repres').t, m.adj + (extra.offset || 0)), N), vus = [];
+    for (let i = 0, A = habituel(), it = m.nextItem(); it; i++, A = habituel(), it = m.nextItem()) {
+      if (notion(it.notion).level >= Math.max(4, A + 1e-9)) vus.push(i);
+      clock.step(10000);
+      m.report(it, { correct: !rate.includes(i), hinted: false, ms: 1500 });
+    }
+    return vus;
+  });
+  const total = l => l.flat().length, bons = rangs(2);
+  assert.ok(bons.every(l => l.length <= 2 && l.every(i => i > 1 && i < 9)), JSON.stringify(bons));
+  assert.ok(total(bons) > 60, `${total(bons)} questions de l’année en 40 parties`);
+  const deux = rangs(2, [1, 5]);
+  assert.ok(total(deux) > 25 && deux.flat().every(i => i > 2 && i < 6), 'après deux erreurs, plus rien de nouveau : ' + JSON.stringify(deux));
+  assert.ok(total(rangs(1.5, [])) > 40, 'un peu en retard : les notions de la rentrée');
+  assert.equal(total(rangs(1.2)), 0, 'en difficulté : rien au-dessus de son niveau');
+  assert.equal(total(rangs(2, [1], { offset: -0.6 })), 0, 'échauffement');
+  assert.equal(total(rangs(2, [1], { mode: 'defi' })), 0, 'défi : la même série pour chacun');
 });
 
 test('une notion manquée revient (v2.18) : deux questions plus loin avec une autre question, puis un autre jour, jusqu’à la savoir', () => {

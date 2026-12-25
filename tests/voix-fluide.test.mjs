@@ -472,7 +472,7 @@ test('branchements : jeux, bilan, visite guidée préparent à l’avance ; sans
   const tb = SRC('js/games/tables.js'), pm = SRC('js/games/pommes.js');
   for (const [name, g] of [['tables', tb], ['pommes', pm]]) {
     assert.match(g, /if \(upcoming \|\| !alive \|\| ended[^\n]*\|\| !ctx\.voice \|\| !ctx\.voice\.canPrepare\) return;/, name + ' : item suivant tiré seulement si la voix fluide est prête');
-    assert.match(g, /const item = upcoming \? upcoming\.item : safe\(\(\) => ctx\.nextItem\(\)\);\s*upcoming = null;/, name);
+    assert.match(g, /const item = upcoming \? upcoming\.item : safe\((?:\(\) => ctx\.nextItem\(\)|tirer)\);\s*upcoming = null;/, name);
     assert.equal((g.match(/peekNext\(\);/g) || []).length, 2, name + ' : après un rapport (juste, ou « J’ai compris »)');
   }
   assert.match(tb, /ctx\.voice\.prepareNext\(lineFor\(item, index \+ 1\)\)/, 'la question suivante passe avant les astuces');
