@@ -386,7 +386,7 @@ function buildSub(aStr, bStr, method, unit) {
         one = g.add(host.r, host.c, '1', 'mark', { small: true, hidden: true, pos: 'avant' });
         marks.push(one);
         cur[p] += 10;
-        const lack = zeros.length ? ` et il n’y a ${zeros.length === 1 ? `pas de ${rk(zeros[0], 1)}` : `ni ${zeros.map(z => rk(z, 1)).reverse().join(' ni ')}`} à casser` : '';
+        const lack = zeros.length ? ` et il n’y a ${zeros.length === 1 ? `pas ${zeros[0] ? 'de ' : 'd’'}${rk(zeros[0], 1)}` : `ni ${zeros.map(z => rk(z, 1)).reverse().join(' ni ')}`} à casser` : '';
         let txt = `${before} < ${bt}${lack} : je casse 1 ${rk(q, 1)}. Le ${dq} des ${rk(q)} devient ${nv}`;
         for (const z of zeros) txt += `, et le 0 des ${rk(z)} devient 10. Je casse 1 de ces ${rk(z)} : il en reste 9`;
         txt += `, et le ${before} des ${rk(p)} devient ${before + 10}.`;

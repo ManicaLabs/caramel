@@ -184,14 +184,15 @@ const forme = ({ rng }) => {
     explain: `Ligne ${bille(rows[r])}, colonne des ${FORMES[cols[c]]} : c’est un ${cols[c]} ${rows[r]}.`,
     data: { titre: 'Le tableau des formes', table: { cols, rows, cases: rows.map(x => cols.map(y => [y, x])), trou: [r, c], vise: [[r, c]], formes: true } } };
 };
-/* tableaux à double entrée : une question par case ; total : la ligne et la colonne « Total » */
+/* tableaux à double entrée : une question par case ; total : la ligne et la colonne « Total ». Les grands nombres sont pour le premier
+   (838 poneys noirs, 862 garçons en voiture : non) */
 const TABLES = [
   { id: 'jours', titre: 'Les visiteurs du ranch', rows: ['mardi', 'mercredi', 'samedi', 'dimanche'], cols: ['matin', 'après-midi'], q: (r, c) => `Combien de visiteurs sont venus ${r} ${c} ?`, qr: r => `Combien de visiteurs sont venus ${r} en tout ?`, qc: c => `Combien de visiteurs sont venus le ${c} en tout ?`.replace('le après-midi', 'l’après-midi') },
   { id: 'ecole', titre: 'Pour aller à l’école', rows: ['à pied', 'à vélo', 'en voiture', 'en bus'], cols: ['filles', 'garçons'], q: (r, c) => `Combien de ${c} vont à l’école ${r} ?`, qr: r => `Combien d’élèves vont à l’école ${r} ?`, qc: c => `Combien de ${c} y a-t-il en tout ?` },
   { id: 'robes', titre: 'Les animaux du ranch', rows: ['lapins', 'poneys', 'moutons', 'canards'], cols: ['blancs', 'noirs', 'bruns'], q: (r, c) => `Combien de ${r} ${c} y a-t-il ?`, qr: r => `Combien de ${r} y a-t-il en tout ?`, qc: c => `Combien d’animaux sont ${c} en tout ?` }
 ];
 const croise = (rng, bas, haut, nl) => {
-  const T = rng.pick(TABLES), pris = rng.shuffle(T.rows).slice(0, nl), garde = T.rows.filter(x => pris.includes(x));
+  const T = rng.pick(haut > 100 ? TABLES.slice(0, 1) : TABLES), pris = rng.shuffle(T.rows).slice(0, nl), garde = T.rows.filter(x => pris.includes(x));
   const v = jusqua(() => garde.map(() => T.cols.map(() => rng.int(bas, haut))), m => differents(m.flat()));
   return { T, rows: garde, cols: T.cols, v, sl: v.map(somme), sc: T.cols.map((x, j) => somme(v.map(l => l[j]))) };
 };
@@ -210,7 +211,7 @@ const complete = (bas, haut, nl) => ({ rng }) => {
   const ligne = !somm || parLigne, reste = ligne ? t.v[r].filter((x, j) => somm || j !== c) : t.v.map(l => l[c]), total = ligne ? t.sl[r] : t.sc[c], nom = ligne ? `la ligne « ${t.rows[r]} »` : `la colonne « ${t.cols[c]} »`;
   return { id: cle(t, `m${R}${C}`), ui: 'pave', prompt: 'Quel nombre manque dans le tableau ?', answer: a,
     hint: somm ? `C’est le total : ajoute tous les nombres de ${nom}.` : `Regarde ${nom} : son total est ${nb(total)}. Que faut-il ajouter à ${reste.length > 1 ? 'ses autres nombres' : reste[0]} pour y arriver ?`,
-    explain: somm ? `${reste.map(nb).join(' + ')} = ${nb(a)}.` : `Dans ${nom}, le total est ${nb(total)} : ${nb(total)} − ${reste.join(' − ')} = ${a}.`,
+    explain: somm ? `${reste.map(x => nb(x)).join(' + ')} = ${nb(a)}.` : `Dans ${nom}, le total est ${nb(total)} : ${nb(total)} − ${reste.join(' − ')} = ${a}.`,
     data: { titre: t.T.titre, table: { rows: [...t.rows, 'Total'], cols: [...t.cols, 'Total'], cases, trou: [R, C], vise: ligne ? [...t.cols, 0].map((x, j) => [R, j]) : [...t.rows, 0].map((x, i) => [i, C]) } } };
 };
 const TARIFS = [['balade à poney', 5, 9], ['tour de calèche', 2, 6], ['goûter à la ferme', 3, 8], ['atelier fromage', 4, 9], ['entrée du ranch', 2, 7]];
@@ -242,7 +243,7 @@ const lireCourbe = ({ rng }) => {
     hint: `Pars de « ${nom} » en bas, monte jusqu’à la courbe, puis va voir le nombre à gauche.`, explain: `Au-dessus de « ${nom} », le point est ${v % pas ? arret(v, pas).replace('au milieu, ', '') : arret(v, pas)}${NB}${S.unite}.`, data: courbe(S, pas, { vise: [i] }) };
 };
 const moment = ({ rng }) => {
-  const [S, pas] = suit(rng), v = S.l.map(c => c.v), chaud = S.unite === '°C' && rng.chance(0.4), i = chaud ? v.indexOf(Math.max(...v)) : jusqua(() => rng.int(0, 5), k => seul(v, v[k])), x = `${v[i]}${NB}${S.unite}`;
+  const [S, pas] = suit(rng), v = S.l.map(c => c.v), chaud = S.unite === '°C' && rng.chance(0.4), i = chaud ? v.indexOf(Math.max(...v)) : jusqua(() => rng.int(0, 5), k => seul(v, v[k]) && !v.some((y, j) => j < 5 && (y - v[k]) * (v[j + 1] - v[k]) < 0)), x = `${v[i]}${NB}${S.unite}`;
   return { id: id(S, S.l, (chaud ? 'x' : 'm') + i), ui: 'wagon', prompt: S.unite === 'cm' ? `En quelle semaine mesure-t-il ${x} ? Touche le point.` : chaud ? 'À quelle heure fait-il le plus chaud ? Touche le point.' : `À quelle heure fait-il ${x} ? Touche le point.`, answer: i,
     hint: chaud ? 'Cherche le point le plus haut de la courbe.' : `Pars de ${v[i]} à gauche, et avance tout droit jusqu’à la courbe.`, explain: chaud ? `Le point le plus haut est au-dessus de ${S.l[i].nom} : ${x}.` : `En face de ${v[i]}, la courbe passe au-dessus de ${S.unite === 'cm' ? quand(S)(S.l[i].nom) : S.l[i].nom}.`, data: courbe(S, pas, { vise: [i], sens: 'gauche' }) };
 };

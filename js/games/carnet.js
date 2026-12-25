@@ -127,7 +127,7 @@ const scene = api => {
     /* tableau à compléter : le nombre s'écrit dans la case vide */
     box(node) { const t = place.querySelector('.ca-trou'); if (t && it.ui === 'pave') t.replaceWith(node); },
     show(c) {
-      it = c.item; haut = 0; tenue = false;
+      it = c.item; haut = 0; tenue = false; cadre = null;
       el.className = `ex-scene ca is-${it.kind} est-${it.ui}` + (it.data.tas ? ' a-tas' : '') + ' a-' + (it.data.dessin || 'table');
       titre.textContent = F(it.data.titre);
       sansPastille();

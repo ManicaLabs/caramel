@@ -975,7 +975,7 @@ function groupsSchema(n, k, total, { each = true, total: totalKnown = false, cou
   const show = !count ? Math.min(2, n) : n <= 8 ? n : 4;
   const segs = [];
   for (let i = 0; i < show; i++) segs.push(each ? sg(k) : sq(k, { soft: i > 0 }));
-  if (show < n) segs.push({ v: k, t: '…', dots: true });
+  if (show < n || !count) segs.push({ v: k, t: '…', dots: true });
   return { rows: [row('', segs, tot(total, !totalKnown), { n: { v: n, t: count ? f(n) : '?', q: !count } })], groups: n };
 }
 
@@ -1109,8 +1109,9 @@ kind('partition', 'mul.partage', {
 /* n parts égales inconnues, total connu */
 function shareSchema(n, r, t, money = false) {
   const segs = [];
-  const show = Math.min(n, 8);
+  const show = n <= 8 ? n : 4;
   for (let i = 0; i < show; i++) segs.push(sq(r, { soft: i > 0 }));
+  if (show < n) segs.push({ v: r, t: '…', dots: true });
   return { rows: [row(f(n) + ' parts', segs, tot(t, false, money ? eur(t) : undefined))], groups: n };
 }
 
@@ -1229,16 +1230,16 @@ kind('plus', 'cmp', {
   }
 });
 /* deux barres alignées à gauche : la plus longue = la plus courte + l'écart ; unk : 'a' (première), 'b' (deuxième),
-   'd' (écart) */
-function cmpSchema(la, a, lb, b, d, unk, softUnk = false) {
+   'd' (écart) ; ecrit : comment écrire les nombres (« 5,90 € ») */
+function cmpSchema(la, a, lb, b, d, unk, softUnk = false, ecrit = f) {
   const small = Math.min(a, b);
   const aBig = a >= b;
   const mk = (isBig, label, val, unknown) => {
     if (isBig) {
-      return row(label, [sg(small, '', { same: true }), unk === 'd' ? sq(d, { tone: 'b', diff: true }) : sg(d, undefined, { tone: 'b', diff: true })],
-        unknown && softUnk ? mid(val) : tot(val, unknown));
+      return row(label, [sg(small, '', { same: true }), unk === 'd' ? sq(d, { tone: 'b', diff: true }) : sg(d, ecrit(d), { tone: 'b', diff: true })],
+        unknown && softUnk ? mid(val) : tot(val, unknown, ecrit(val)));
     }
-    return row(label, [unknown ? (softUnk ? sqm(val) : sq(val)) : sg(val)], null);
+    return row(label, [unknown ? (softUnk ? sqm(val) : sq(val)) : sg(val, ecrit(val))], null);
   };
   const ua = unk === 'a', ub = unk === 'b';
   /* la valeur de la plus courte est écrite dans sa barre ; la plus longue porte son total à droite */
@@ -1902,7 +1903,7 @@ kind('propor', 'propor', {
     if (a === k || b === q) return null;
     const what = sc.N.head ? sc.N.head + 's' : sc.N.pl;
     const base = { numbers: [a, q, b], answer: r, ops: [{ a: b, op: '÷', b: a, r: k }, { a: q, op: '×', b: k, r }],
-      inter: [{ v: k, txt: `${f(b)} ${what}, c’est ${f(k)} fois ${f(a)} ${what}` }],
+      inter: [{ v: k, txt: `c’est le nombre de fois ${f(a)} ${what} dans ${f(b)} ${what}` }],
       alt: [{ v: r2(q + b - a), why: 'inverse' }, { v: r2(q * b), why: 'inverse' }, { v: r2(q + k), why: 'inverse' }], dec: ndec(r) };
     const sch = { rows: [row(f(a) + ' ' + (sc.N.head ? sc.N.head + 's' : sc.N.pl), [sg(q, sc.money ? eur(q) : undefined)]),
       row(f(b) + ' ' + (sc.N.head ? sc.N.head + 's' : sc.N.pl), Array.from({ length: Math.min(k, 8) }, () => sg(q, '', { same: true })).concat(k > 8 ? [{ v: q, t: '…', dots: true }] : []), tot(r, true))], cmp: true, times: k };
@@ -2181,7 +2182,7 @@ kindCM('refdeux', 'cmp.deux.inv', {
       hint: `Attention : c’est ${(more ? A1 : B1).name} qui a le plus d’argent. D’abord : combien a ${B1.name} ?`,
       cherche: `On cherche l’argent de ${A1.name} et ${B1.name} ensemble.`,
       modele: `Étape 1 : ${B1.name} a ${eur(d)} de ${more ? 'moins' : 'plus'} que ${A1.name}. Étape 2 : on ajoute les deux.`,
-      schema: { ...cmpSchema(A1.name, a, B1.name, b, d, 'b', true), brace: tot(r, true), braceAll: true } };
+      schema: { ...cmpSchema(A1.name, a, B1.name, b, d, 'b', true, cent ? eur : f), brace: tot(r, true), braceAll: true } };
   }
 });
 
@@ -2306,11 +2307,12 @@ kindCM('propor3', 'propor.passage', {
     if (!Number.isInteger(u) || b > 40) return null;
     const N = [O.sac, O.sachet, O.tour, O.cheval][v], c = N.head ? N.head + 's' : N.pl, c1 = N.head || N.sg;
     const pour = g > 1 ? `pour ${f(g)} ${c}` : `pour un seul ${c1}`;
+    const part = `${['le poids de', 'le prix de', 'la durée de', 'le foin pour'][v]} ${g > 1 ? f(g) + ' ' + c : v === 3 ? 'un cheval' : 'un seul ' + c1}`.replace('de un', 'd’un');
     const base = { numbers: [a, q, b], consts: [m, n, g].filter(x => x > 1), answer: r, ops: [{ a: q, op: '÷', b: m, r: u }, { a: u, op: '×', b: n, r }],
-      inter: [{ v: u, txt: `c’est ${['le poids de', 'le prix de', 'la durée de', 'le foin pour'][v]} ${g > 1 ? f(g) + ' ' + c : v === 3 ? 'un cheval' : 'un seul ' + c1}`.replace('de un', 'd’un') }],
+      inter: [{ v: u, txt: 'c’est ' + part }],
       alt: [{ v: q + b - a, why: 'inverse' }, { v: u, why: 'etape' }, { v: q * 2, why: 'inverse' }, { v: q + u, why: 'etape' }],
       hint: g > 1 ? `${f(a)} ${c}, c’est ${f(m)} fois ${f(g)} ${c}. Cherche d’abord ${pour}.` : `Cherche d’abord ${pour}.`,
-      modele: g > 1 ? `${f(a)} ${c}, c’est ${f(m)} fois ${f(g)} ${c} ; ${f(b)} ${c}, c’est ${f(n)} fois ${f(g)} ${c}.` : `Étape 1 : on partage en ${f(a)} pour trouver un seul ${c1}. Étape 2 : on prend ${f(b)} fois ce nombre.`,
+      modele: g > 1 ? `${f(a)} ${c}, c’est ${f(m)} fois ${f(g)} ${c} ; ${f(b)} ${c}, c’est ${f(n)} fois ${f(g)} ${c}.` : `Étape 1 : on partage en ${f(a)} pour trouver ${part}. Étape 2 : on prend ${f(b)} fois ce nombre.`,
       schema: { rows: [row(`${f(a)} ${c}`, Array.from({ length: m }, () => sqm(u)), tot(q, false, v === 1 ? eur(q) : undefined)), row(`${f(b)} ${c}`, Array.from({ length: n }, () => sg(u, '', { same: true })), tot(r, true))], cmp: true } };
     if (v === 0) return { ...base, scene: 'sacs', unit: 'kg', sentences: [`${qn(a, N)} identiques pèsent ${kg(q)}.`], question: `Combien pèsent ${qn(b, N)} ?`,
       reponse: `${qn(b, N)} pèsent ${kg(r)}.`, cherche: `On cherche le poids de ${qn(b, N)}.` };
@@ -2665,9 +2667,9 @@ const DETAILS = [                                    /* [objet de l'énoncé, un
   ['pomme', /\bk?g\b/, x => `Une pomme pèse environ ${x}${NB}g.`, 120, 200, 10], ['carotte', /\bk?g\b/, x => `Une carotte pèse environ ${x}${NB}g.`, 60, 120, 10],
   ['œuf', /\bk?g\b/, x => `Un œuf pèse environ ${x}${NB}g.`, 50, 70, 5], ['ruban', /\bc?m\b/, x => `Un ruban mesure ${x}${NB}cm.`, 20, 60, 5],
   ['foin', /\bkg\b|kilo/, x => `Une botte de foin pèse ${x}${NB}kg.`, 10, 20, 1], ['de grain', /\bkg\b|kilo/, x => `Un sac de grain pèse ${x}${NB}kg.`, 20, 30, 1],
-  ['seau', /litre/, x => `Un seau contient ${x} litres.`, 8, 12, 1], ['poney', /litre|\bjour/, x => `Un poney boit ${x} litres d’eau par jour.`, 15, 25, 1],
+  ['seau', /litre|d’eau/, x => `Un seau contient ${x} litres.`, 8, 12, 1], ['poney', /litre|\bjour/, x => `Un poney boit ${x} litres d’eau par jour.`, 15, 25, 1],
   ['cheva', /litre|\bjour/, x => `Un cheval boit ${x} litres d’eau par jour.`, 30, 50, 5], ['piquet', /\bc?m\b/, x => `Un piquet mesure ${x}${NB}cm.`, 120, 180, 10],
-  ['visiteur', /heure/, x => `La fête commence à ${x} heures.`, 10, 15, 1], ['invité', /heure/, x => `Le dîner commence à ${x} heures.`, 18, 20, 1], ['lait', /vache/, x => `La ferme a ${x} vaches.`, 20, 60, 1]
+  ['visiteur', /heure/, x => `Le ranch ouvre à ${x} heures.`, 8, 11, 1], ['invité', /heure/, x => `Le dîner commence à ${x} heures.`, 18, 20, 1], ['lait', /vache/, x => `La ferme a ${x} vaches.`, 20, 60, 1]
 ];
 const VITRINE = [['selle', 'une selle', 85, 240], ['couverture', 'une couverture', 25, 60], ['casque', 'un casque', 30, 70], ['brouette', 'une brouette', 45, 90], ['bottes', 'une paire de bottes', 20, 45]];
 const AU_RANCH = [[2, 9, x => `Au ranch, il y a ${qn(x, O.chien)}.`], [12, 28, x => `Aujourd’hui, il fait ${qn(x, O.degre)}.`], [8, 40, x => `Devant le ranch, il y a ${qn(x, O.banc)}.`],
@@ -2739,7 +2741,7 @@ function youngMinus({ a, b, r }) {
 /* 19,20 € ÷ 4 : les euros, puis ce qui reste avec les centimes (ou les mètres, puis les dixièmes) */
 function decimalLines(o, unit) {
   const k = unit === '€' ? 100 : 10, mot = unit === '€' ? 'centimes' : 'dixièmes', E = Math.floor(o.a), q = Math.floor(E / o.b), rest = E - q * o.b, bas = Math.round(o.a * k) - (E - rest) * k;
-  return [`${f(E)} ÷ ${f(o.b)} = ${f(q)}${rest ? `, et il reste ${f(rest)}${NB}${rest === 1 ? unit.replace(/s$/, '') : unit}` : ''}`, `${f(bas)} ${mot} ÷ ${f(o.b)} = ${f(bas / o.b)} ${mot}`, opLine(o, unit)];
+  return [`${f(E)} ÷ ${f(o.b)} = ${f(q)}${rest ? `, et il reste ${f(rest)}${NB}${rest === 1 ? unit.replace(/s$/, '') : unit}` : ''}`, `${f(bas)} ${mot} ÷ ${f(o.b)} = ${f(bas / o.b)} ${bas === o.b ? mot.slice(0, -1) : mot}`, opLine(o, unit)];
 }
 function opLine(o, unit, euros = false) {
   const money = unit === '€' && ((euros && !o.lab) || !Number.isInteger(o.a) || !Number.isInteger(o.r) || !Number.isInteger(o.b));
@@ -2757,8 +2759,8 @@ function build(K, spec, A, rng, opts) {
   let use = null;
   if (A >= 2.2 && !K.noUseless && !spec.noUseless && rng.chance(A >= 4 ? 0.33 : 0.2)) {
     use = useless(rng, spec);
-    /* en tête, ou juste avant la question si aucun pronom ne risque de changer de sens */
-    if (use) { if (!use.fin && (rng.chance(0.5) || /\blui\b/.test(spec.question))) sentences.unshift(use.s); else sentences.push(use.s); }
+    /* en tête, ou juste avant la question si aucun pronom ne risque de changer de sens (« lui », « à elles deux », « Combien de tours a-t-elle vendus ? ») */
+    if (use) { if (!use.fin && (rng.chance(0.5) || /\blui\b|à (?:eux|elles) deux|de tours a-t-elle/.test(spec.question))) sentences.unshift(use.s); else sentences.push(use.s); }
   }
   const numbers = spec.numbers.slice();
   const nsteps = spec.ops.length;
@@ -2843,9 +2845,10 @@ export function gen(A, rng, opts = {}) {
   const o = opts && typeof opts === 'object' ? opts : {};
   const avoid = toSet(o.avoid), locked = toSet(o.locked);
   const forced = o.kind && BY_ID[o.kind] ? BY_ID[o.kind] : null;
+  const vises = KINDS.filter(k => k.notion === o.notion);     /* une notion ratée revient (manche.js, reprise) */
   let last = null;
   for (let i = 0; i < TRIES; i++) {
-    let K = forced || pickKind(a, rng, locked);
+    let K = forced || (vises.length ? rng.weighted(vises, vises.map(k => k.w)) : pickKind(a, rng, locked));
     if (!K) K = pickKind(a, rng, new Set());          /* tout est verrouillé : on ignore le verrou pour ce tirage */
     if (!K) K = BY_ID.retrait;
     const aa = Math.max(a, K.lo);

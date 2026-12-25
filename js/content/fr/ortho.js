@@ -141,7 +141,7 @@ function melange(rng, { mot, plus }) {
   }
   return t;
 }
-const serre = t => t.replace(/(?<=[^\p{L}]\p{L}), (?=\p{L}(?!\p{L}))/gu, ',\u00a0');      /* « a, i » ne se coupe pas en fin de ligne */
+const serre = t => t.replace(/([^\p{L}])((?:\p{L}, )+)(?=\p{L}(?!\p{L}))/gu, (m, avant, l) => avant + l.replaceAll(', ', ',\u00a0'));      /* « a, i » ne se coupe pas en fin de ligne */
 /* une note qui contient tout le mot (« pour » et « quoi », « bon » et « té ») attend l'explication */
 const aideMot = ({ mot, note }) => (!note ? `Il commence par « ${mot[0]} » et finit par « ${mot.at(-1)} ».`
   : [...note.matchAll(/« (.+?) »/g)].map(x => x[1]).join('') !== mot ? capFirst(serre(note)) + '.'
@@ -196,6 +196,9 @@ const REGLES = {
   finales:  [x => (/ti?$/.test(x.mot.slice(0, x.trou[0])) ? 'La fin « ée » est fréquente au féminin, mais rare après « t » et « ti ».' : GENRE), x => (x.bon === 'é' ? 'presque jamais de « e » après « té » et « tié », même au féminin' : 'c’est un nom féminin, et il ne finit pas par « té »')],
   oir:      [x => (x.raison ? 'Ce nom masculin fait partie des exceptions.' : GENRE), nom]
 };
+/* l'indice du groupe mènerait à la mauvaise réponse : « bonbon », « portefeuille », « montée », « sonore », « atelier »… */
+const EXCEPTION = /exception|alors que|n’est pas un verbe|mais il vient/;
+const PIEGE = 'Attention, ce mot est un piège : il ne s’écrit pas comme ceux qui lui ressemblent.';
 const trou = g => ({
   kind: 'trou', notions: ['trou.' + g],
   make({ rng }) {
@@ -203,7 +206,7 @@ const trou = g => ({
     const c = v => ({ value: v, label: v }), raison = x.raison && !/^muettes/.test(g) ? x.raison : regle(x);
     return {
       id: `${cle(x.mot)}:${g}`, ui: 'choix', prompt, say: [prompt, dit(M + '.'), ...(x.phrase ? [dit(complete(x.phrase, x.mot))] : [])],
-      answer: x.bon, choices: qcm(rng, c(x.bon), x.autres.map(c)), nommer: false, hint: piste(x), explain: `${M} s’écrit avec « ${x.bon} » : ${raison}.`,
+      answer: x.bon, choices: qcm(rng, c(x.bon), x.autres.map(c)), nommer: false, hint: g !== 'oir' && EXCEPTION.test(x.raison) ? PIEGE : piste(x), explain: `${M} s’écrit avec « ${x.bon} » : ${raison}.`,
       data: { mot: x.mot, trou: x.trou, phrase: phraseDe(x.phrase), ...(x.img ? { img: x.img } : {}) }
     };
   }
@@ -225,11 +228,11 @@ const TRUCS = {
   ces: ['Demande-toi si on montre quelque chose, ou si on parle des siens.', { ses: ['veut dire « les siens » ou « les siennes »'], ces: ['sert à montrer : « ceux-là », « celles-là »'] }],
   cest: ['Essaie de dire « cela est » à la place.', { 'c’est': ['convient : on peut dire « cela est »'], 's’est': ['convient : avec « je », on dirait « je me suis »'] }],
   la: ['Essaie de dire « ici », puis « l’avait », à la place.', { la: ['n’a pas d’accent : au pluriel, on dirait « les »'], là: ['prend un accent : on peut dire « ici »'], 'l’a': ['convient : on peut dire « l’avait »', 'l’avait'] }],
-  leur: ['Regarde le mot qui suit : un verbe, un nom au singulier ou un nom au pluriel ?', {
+  leur: ['Ce mot va-t-il avec un verbe, un nom au singulier ou un nom au pluriel ?', {
     leurs: [x => `prend un « s », car « ${x.nom} » est au pluriel`], leur: [x => `n’a pas de « s », car « ${x.nom} » est au singulier`], 'leur*': ['ne prend jamais de « s » avec un verbe : il veut dire « à eux » ou « à elles »'] }],
   peu: ['Essaie de dire « pouvait » ou « pouvais » à la place.', {
     peut: ['convient : on peut dire « pouvait »', 'pouvait'], peux: ['finit par « x » avec « je » et « tu » : on peut dire « pouvais »', 'pouvais'], peu: [x => (/un ~/.test(x.phrase) ? 'convient : « un peu », c’est une petite quantité, ou un petit moment' : 'veut dire « pas beaucoup »')] }],
-  sans: ['Cherche le sens : le contraire d’« avec », le verbe « sentir », ou le nombre 100 ?', {
+  sans: ['Cherche le sens : le contraire d’« avec », « sentir », le nombre 100, ou « je m’en » avec « je » ?', {
     sans: ['est le contraire d’« avec »'], 's’en': ['convient : avec « je », on dirait « je m’en »'], sent: ['vient du verbe « sentir » : on peut dire « sentait »', 'sentait'], cent: ['est le nombre 100'] }],
   quel: ['Essaie de dire « qu’il » ou « qu’ils » à la place. Sinon, cherche le nom qui suit.', {
     quel: accord('quel'), quelle: accord('quelle'), quels: accord('quels'), quelles: accord('quelles'),

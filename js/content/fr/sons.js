@@ -376,7 +376,7 @@ const LETTRES_GEN = {
     const g = rng.pick(GRAPHS[palier]);
     const sonne = SON_DE[g] || g;
     /* la graphie n'est qu'une fois dans le mot, et on l'y entend vraiment */
-    const m = rng.pick(MOTS.filter(x => x.syl.some((s, i) => graphiesDe(s).includes(g) && sonsDe(x.son[i]).join('').includes(sonne)) && x.syl.flatMap(graphiesDe).filter(y => y === g).length === 1));
+    const m = rng.pick(MOTS.filter(x => x.syl.some((s, i) => graphiesDe(s).includes(g) && sonsDe(sonne).every(y => sonsDe(x.son[i]).includes(y))) && x.syl.flatMap(graphiesDe).filter(y => y === g).length === 1));
     if (!m) return null;
     const tout = m.syl.flatMap(graphiesDe), i = tout.indexOf(g), vus = new Set([sonne]);
     const faux = rng.shuffle([...GRAPHS[palier], ...(palier === 2 ? GRAPHS[1] : [])]).filter(x => { const s = SON_DE[x] || x; if (vus.has(s)) return false; vus.add(s); return true; }).slice(0, 3);
@@ -452,7 +452,9 @@ const DECO_GEN = {
     const { ok, neufs } = lisibles(A, m => m.syl.length > 1 && m.syl.length <= (A < 0.6 ? 3 : 4) && !/(.)\1/.test(m.w) && new Set(m.syl).size === m.syl.length);
     const m = rng.pick(rng.chance(0.75) ? neufs : ok);
     const n = m.syl.length;
-    const intrus = A >= 0.7 && n < 4 ? rng.sample(ok.flatMap(x => x.syl).filter(s => s.length > 1 && !m.syl.includes(s)), 1) : [];
+    /* la syllabe en trop ne s'entend pas comme une bonne (« to » pour « bateau ») et n'en est pas le singulier (« seau » pour « ciseaux ») */
+    const nue = s => s.replace(/[xst]$/, ''), prises = m.syl.map(nue);
+    const intrus = A >= 0.7 && n < 4 ? rng.sample(ok.flatMap(x => x.syl.filter((s, i) => s.length > 1 && !prises.includes(nue(s)) && !m.son.includes(x.son[i]))), 1) : [];
     let tuiles = rng.shuffle([...m.syl, ...intrus]);
     if (!intrus.length && tuiles.join() === m.syl.join()) tuiles = [...tuiles.slice(1), tuiles[0]];
     return base('fr.decodage', 'ordre', NOTION_LIRE[m.n], NIV[m.n] + (n - 2) * 0.1, m.w, {

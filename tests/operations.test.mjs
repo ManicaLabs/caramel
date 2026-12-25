@@ -495,6 +495,7 @@ test('opérations : soustraction, les deux techniques sur les mêmes nombres', (
   assert.equal(k.data.grid.cells.filter(x => x.strike).length, 3);
   assert.equal(k.data.steps.filter(s => s.type === 'mark').length, 1, 'un seul cassage en cascade');
   assert.match(k.data.steps.find(s => s.type === 'mark').say, /il n’y a ni dizaine ni centaine à casser/);
+  assert.match(O.fromKey('ma.operations:sub:60.56-46.61:cassage', 5).data.steps.map(s => s.say || '').join(' '), /il n’y a pas d’unité à casser/);
   /* compensation : « 1 » devant le chiffre du haut et « +1 » sous la colonne suivante */
   const c = O.fromKey('ma.operations:sub:364-18:compensation', 5);
   const one = c.data.grid.cells.find(x => x.pos === 'avant'), plus = c.data.grid.cells.find(x => x.ch === '+1');

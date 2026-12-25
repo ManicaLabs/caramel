@@ -38,7 +38,8 @@ const REFAIT = {
     return manque(col, r);
   },
   tarif(it, d) { const t = d.table, r = t.rows.findIndex(x => it.prompt.toLowerCase().startsWith(x)), [e, a] = nombres(it.prompt); assert.ok(r >= 0, it.prompt); return e * t.cases[r][0] + a * t.cases[r][1]; },
-  moment(it, d) { const v = d.serie.map(s => s.v), m = /le plus chaud/.test(it.prompt) ? Math.max(...v) : nombres(it.prompt).pop(), l = v.flatMap((x, i) => (x === m ? [i] : [])); assert.equal(l.length, 1, it.key); return l[0]; },
+  moment(it, d) { const v = d.serie.map(s => s.v), m = /le plus chaud/.test(it.prompt) ? Math.max(...v) : nombres(it.prompt).pop(), l = v.flatMap((x, i) => (x === m ? [i] : [])); assert.equal(l.length, 1, it.key);
+    assert.ok(!v.some((x, i) => i < v.length - 1 && (x - m) * (v[i + 1] - m) < 0), it.key + ' : la courbe repasse par ' + m + ', entre deux points'); return l[0]; },
   quel(it, d) { const n = somme(d.table.cases[0]), v = d.table.cases[0].map(x => x / n), l = it.choices.filter(c => c.parts.every((p, i) => p === v[i])); assert.equal(l.length, 1, it.key); for (const c of it.choices) assert.equal(somme(c.parts), 1); return l[0].value; },
   part(it, d) { const n = nombres(it.prompt)[0]; assert.equal(somme(d.serie.map(s => s.v)), n, it.key); assert.ok(Math.abs(somme(d.serie.map(s => part(s.f))) - 1) < 1e-9, it.key); for (const s of d.serie) assert.ok(Math.abs(n * part(s.f) - s.v) < 1e-9, it.key); return d.serie.find(s => plat(it.prompt).includes(s.nom + ' ?')).v; },
   hasard(it, d) { const p = d.parts.filter(x => x === d.couleur).length / d.parts.length; return p === 0 ? 'impossible' : p < 0.5 ? 'peu probable' : p === 0.5 ? 'une chance sur deux' : p < 1 ? 'probable' : 'certain'; },
@@ -69,9 +70,11 @@ test('textes : courts, bien écrits, jamais « 1 lapins », et l’aide ne donne
     for (const [k, max] of [['prompt', 60], ['hint', 110], ['explain', 160]]) {
       assert.ok(it[k].length <= max, `${k} ${it[k].length} : ${it[k]}`);
       assert.equal(frTypo(it[k]), it[k], it[k]);
+      assert.ok(!/\d,\d/.test(it[k]), 'nombre à virgule : ' + it[k]);
       assert.ok(!/undefined|NaN|\bde l’|\bde [aeiouéèêœ]/.test(it[k]), it[k]);
       assert.ok(!/(?<![\d,])1[\s\u00a0](?!mètre)\p{L}+s\b(?<!fois|sur)/u.test(it[k]), it[k]);
     }
+    if (it.kind === 'complete' && it.answer > 200) assert.equal(it.data.titre, 'Les visiteurs du ranch', '838 poneys noirs ?');
     if (it.ui === 'pave' && it.answer > 9) assert.ok(!nombres(it.hint.replace(/«[^»]*»/g, '')).includes(it.answer), it.hint);
   }
 });

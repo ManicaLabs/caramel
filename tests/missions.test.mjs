@@ -71,6 +71,7 @@ test('saisie : juste, faux, résultat intermédiaire jamais faux, décimaux', ()
       assert.ok(r.step, 'étape reconnue : ' + it.key);
       const msg = stepMessage(it, r.step);
       assert.match(msg, /^Bien ! .+\. Et maintenant \?$/);
+      assert.doesNotMatch(msg, /^Bien ! [^ ]+(?:\u00A0€)?, \d/, 'deux nombres de suite se lisent comme un nombre à virgule : ' + msg);
     }
   }
   const it = gen(2.4, makeRng('dec'), { kind: 'achats' });

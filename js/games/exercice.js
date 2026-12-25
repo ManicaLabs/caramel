@@ -39,10 +39,10 @@ const NEW_MS = 400;                             /* question tout juste arrivée 
 const READ_MS = 22, SHORT = 90;                 /* juste : temps de lecture par signe ; au-delà de 90 signes, la 1re phrase suffit */
 const EARLY = ['CP', 'CE1'];                    /* petits lecteurs : la phrase de la réussite est dite aussi */
 const list = x => (Array.isArray(x) ? x : x ? [x] : []);
-/* « On peut dire : « C’est le chat qui dort. » Le sujet… » → la 1re phrase, guillemet fermant compris */
 /* à brancher sur « touchmove » là où l'on glisse (touch-action: none) : sans cela, Chrome avale un toucher donné moins de 300 ms après un glisser */
 export const sansElan = e => e.preventDefault();
-export const firstSentence = s => (/^.*?[.!?…](?:[\s\u00A0\u202F]*»)?(?=\s|$)/su.exec(s) || [s])[0];
+/* « On peut dire : « C’est le chat qui dort. » Le sujet… » → la 1re phrase, guillemet fermant compris ; un « ? » cité en route ne l'arrête pas */
+export const firstSentence = s => (/^(?:«[^»]*»|[^«])*?(?:[.!?…]|«[^»]*[.!?…]\s*»)(?=\s+[\p{Lu}\d«]|\s*$)/su.exec(s) || [s])[0];
 /* colonnes de la grille : n choix, le plus long de len signes */
 export const colsOf = (n, len) => (len > 22 ? 1 : n === 3 ? (len > 7 ? 1 : 3) : len > 6 || (n === 4 && len > 3) ? 2 : n);
 

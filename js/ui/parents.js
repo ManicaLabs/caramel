@@ -1363,7 +1363,7 @@ function yearCard(p) {
         h('button', { type: 'button', class: 'pa-prog-row is-' + f.state, 'data-fk': 'prog-' + f.fam, on: { click: () => famSheet(f) } },
           h('span', { class: 'pa-prog-ico', 'aria-hidden': 'true' }, f.icon),
           h('span', { class: 'pa-prog-name' }, f.adult),
-          h('span', { class: 'pa-prog-st' }, FAM_STATE[f.state])))))) : null);
+          h('span', { class: 'pa-prog-st' }, FAM_STATE[f.state])))))) : null).filter(Boolean);
     details.append(h('summary', null, frTypo('Le programme du ' + classe + ', période par période')),
       h('p', { class: 'pa-help' }, frTypo('Le calendrier suit les programmes 2024-2025 (et, à défaut, les progressions les plus courantes). Chaque classe avance à son rythme : touchez une notion pour indiquer qu’elle a déjà été vue en classe, ou pas encore.')),
       ...lists);

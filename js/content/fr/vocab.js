@@ -509,7 +509,7 @@ avoir la chair de poule > avoir des frissons | avoir des plumes, manger du poule
 @CM2-P3
 mettre la main à la pâte > participer au travail | préparer une tarte, se salir les mains, donner des ordres # Pour finir la cabane, chacun met la main à la pâte.
 avoir les yeux plus gros que le ventre > se servir plus qu'on ne peut manger | avoir de grands yeux, être très curieux, avoir mal au ventre # Il ne finit pas ses crêpes, il a eu les yeux plus gros que le ventre.
-jeter l'éponge > abandonner | faire la vaisselle, se mettre en colère, gagner un match # Le puzzle était trop dur. Nous avons jeté l'éponge, et nous l'avons rangé.
+jeter l'éponge > abandonner | faire la vaisselle, se mettre en colère, gagner un match # Le puzzle était trop dur. Nous avons jeté l'éponge et rangé les pièces.
 se lever du pied gauche > être de mauvaise humeur | être gaucher, se lever très tôt, marcher de travers # Ne lui parle pas ce matin, il s'est levé du pied gauche.
 tomber dans les pommes > s'évanouir | glisser au verger, manger trop de fruits, s'endormir très vite # Il faisait si chaud qu'elle est tombée dans les pommes.
 avoir une mémoire d'éléphant > se souvenir de tout | oublier très vite, avoir une grosse tête, aimer les animaux # Elle se rappelle toutes les dates, elle a une mémoire d'éléphant.

@@ -560,7 +560,7 @@ const aireDemi = ({ rng }) => {
   if (rng.chance(0.5)) plan = plan.reverse().map(r => [...r].map(c => BASCULE[c] || c).join(''));
   const e = somme(pleins(plan)), d = [...plan.join('')].filter(c => /[A-D]/.test(c)).length, n = e + d / 2;
   return { id: idp(plan), ui: 'pave', prompt: 'Quelle est l’aire de la figure ?', say: 'Un carreau, c’est 1 centimètre carré. Quelle est l’aire de la figure ?', answer: n,
-    hint: 'Deux moitiés de carreau font un carreau entier.', explain: `${e} carreaux entiers, et ${d} moitiés qui en font ${d / 2} : ${dit([n, 'cm²'])}.`, data: { forme: 'carreaux', plan, unite: 'cm²' } };
+    hint: 'Deux moitiés de carreau font un carreau entier.', explain: `${e} ${e > 1 ? 'carreaux entiers' : 'carreau entier'}, et ${d} moitiés qui en font ${d / 2} : ${dit([n, 'cm²'])}.`, data: { forme: 'carreaux', plan, unite: 'cm²' } };
 };
 const aireRect = ({ rng }) => {
   const [L, l] = rect(rng, 2, 9, 12), u = rng.pick(['cm', 'm', 'm']), n = L * l, carre = L === l;

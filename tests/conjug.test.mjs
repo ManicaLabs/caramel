@@ -140,6 +140,7 @@ function checkItem(it, A, ctx = '') {
       }
       assert.equal(ok, 1, where + ' un seul sujet possible');
       assert.ok(!(d.person === '1s' && /^[aeiouyéèêh]/i.test(form)), where + ' « j’ » proposé seul');
+      if (g === 'f' && isEtreVerb(verb) && COMPOUND(d.tense)) assert.ok(!it.choices.some(c => /^les (élèves|enfants)/.test(c.value)), where + ' « Les élèves sont allées » se dit de filles');
       break;
     }
     case 'participe': {
@@ -158,6 +159,10 @@ function checkItem(it, A, ctx = '') {
   }
   /* indicateur de temps cohérent avec le temps demandé */
   if (d.indicator) assert.ok(G._internals.CUE_OK[d.indicator].includes(d.tense), where + ' indicateur ' + d.indicator);
+  /* … et avec ce que dit la phrase */
+  for (const [i, suite] of [[/matin/i, /nuit|étoile/], [/soir/i, /soleil/], [/dimanche|samedi/i, /à l’école/], [/^(Chaque|Tous|D’hab|Le )/, /une idée|de la chance|en panne/],
+    [/^(Hier|Demain|Dans|Samedi|Dimanche)/, /\s(habit|aim)/]]) if (i.test(d.indicator || '')) assert.ok(!suite.test(full), where + ' : ' + full);
+  assert.ok(!/ramassée?s? (dans|sur)/.test(full) || !d.cod, where + ' : ' + full);
   return true;
 }
 

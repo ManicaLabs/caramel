@@ -49,6 +49,7 @@ test('première phrase et colonnes des réponses', () => {
   assert.equal(firstSentence('C’est un nom. Les autres sont des verbes.'), 'C’est un nom.');
   assert.equal(firstSentence(frTypo('On peut dire : « C’est le chat qui dort. » Le sujet est « le chat ».')), frTypo('On peut dire : « C’est le chat qui dort. »'));
   assert.equal(firstSentence('sans point'), 'sans point');
+  assert.equal(firstSentence(frTypo('À « qui est-ce qui ? », on répond « moi », donc « je ». Le sujet est « je ».')), frTypo('À « qui est-ce qui ? », on répond « moi », donc « je ».'));
   assert.deepEqual([colsOf(4, 2), colsOf(4, 6), colsOf(4, 30), colsOf(3, 5), colsOf(3, 9), colsOf(2, 9)], [4, 2, 1, 3, 1, 2]);
 });
 
@@ -79,6 +80,8 @@ test('chaque question a ce que son écran attend', async () => {
       n++;
       assert.ok(UI[id].includes(it.ui), ou + ' : ' + it.ui);
       for (const k of ['prompt', 'hint', 'explain']) assert.ok(typeof it[k] === 'string' && it[k], ou + ' ' + k);
+      const court = firstSentence(it.explain);                              /* la bulle d'une réussite : jamais coupée au milieu d'une citation */
+      assert.ok(court.split('«').length === court.split('»').length && /[.?!»]$/.test(court), ou + ' : ' + court);
       if (it.ui === 'choix') assert.equal(it.choices.filter(c => String(c.value) === String(it.answer)).length, 1, ou);
       if (it.ui === 'pave') assert.ok(Number.isFinite(it.answer) && it.answer >= 0, ou);
       if (id === 'riviere') assert.ok(etiquette(it), ou);

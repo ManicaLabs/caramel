@@ -202,6 +202,7 @@ test('accord : typographie, élisions, ton ; l’indice ne donne pas la réponse
       assert.ok(!/(^|\s)(le|la|de|je|ne|se|me|te|que) [aeiouyàâéèêîôœ]/i.test(t), ou);
       assert.ok(!/\b(faux|fausse|erreur|raté)/i.test(t), ou);
     }
+    for (const [, mot, fin] of it.explain.matchAll(/«\u202F([\p{L}-]+)\u202F» finit (?:déjà )?(?:en|par un) -(\p{L}+)/gu)) assert.ok(mot.endsWith(fin), it.explain);
     assert.ok(!it.hint.includes(`«\u202F${it.answer}\u202F»`), `${it.key} : ${it.hint}`);
     if (it.kind !== 'determinant') assert.ok(!new RegExp(`(^|\\s)${it.answer}(\\s|$)`).test(it.hint), `${it.key} : ${it.hint}`);   /* « un seul » */
     const s = it.data.sentence;

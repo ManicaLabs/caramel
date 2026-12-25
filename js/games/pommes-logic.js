@@ -94,7 +94,7 @@ export function keepMath(text) {
 export function explainSentences(text) {
   const s = String(text || '').trim();
   if (!s) return [];
-  return s.split(/(?<=[.!?])\s+(?=[A-ZÀÂÄÇÉÈÊËÎÏÔÖÙÛÜ0-9(])/u).map(t => ({ t, conclusion: /^Donc\b/.test(t) }));
+  return s.replace(/([.!?])\s+(?=[A-ZÀÂÄÇÉÈÊËÎÏÔÖÙÛÜ0-9(])/gu, '$1\n').split('\n').map(t => ({ t, conclusion: /^Donc\b/.test(t) }));
 }
 
 /* ---------- réponse ---------- */

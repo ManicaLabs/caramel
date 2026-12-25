@@ -287,8 +287,8 @@ const nomAccorde = (x, n) => `${cite(formeNom(x, n))} est un nom ${GENRE[x.g]}, 
 const FORMES = ['ms', 'mp', 'fs', 'fp'];
 /* « des chats gris » : l'adjectif qui ne bouge pas au pluriel (jamais deux dans un même groupe) */
 const figes = (adj, f) => { const a = f === 'mp' && adj.find(b => b.ms === b.mp); return a ? `${cite(a.ms)} finit déjà par un -${a.ms.at(-1)} : il ne change pas.` : ''; };
-/* « prend un -s », « prend un -x », « finit en -aux » */
-const marque = (un, des) => (des === un + 's' ? 'prend un -s' : des === un + 'x' ? 'prend un -x' : 'finit en -aux');
+/* « prend un -s », « prend un -x », « devient « bocaux » » */
+const marque = (un, des) => (des === un + 's' ? 'prend un -s' : des === un + 'x' ? 'prend un -x' : 'devient ' + cite(des));
 
 const FAIRE = {
   genre(s) {

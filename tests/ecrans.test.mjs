@@ -2,7 +2,7 @@
    élision et listes partagées (util.js), arrivée d'un nouvel enfant (« Suivant » jamais muet, question des parents),
    carte enfant unique pour « Qui joue ? ». Prénoms fictifs uniquement. */
 import { test, assert } from './_t.mjs';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { accorde, deNom, frList } from '../js/core/util.js';
 import { AXES } from '../js/core/axes.js';
 import { axisEmoji } from '../js/ui/radar.js';
@@ -12,6 +12,13 @@ import { wornWord, chosenWord } from '../js/ui/companion.js';
 
 const SRC = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const code = p => SRC(p).replace(/\/\*[\s\S]*?\*\//g, '');
+
+/* v2.24.1 : « Pas besoin maintenant null » au village. h() saute les valeurs vides, l'append du navigateur les écrit */
+test('append du navigateur : jamais « … : null » en dernier argument', () => {
+  for (const f of readdirSync(new URL('../js/', import.meta.url), { recursive: true }).filter(f => f.endsWith('.js'))) {
+    assert.ok(!/\.append\([^\n]*: null\);/.test(readFileSync(new URL('../js/' + f, import.meta.url), 'utf8')), f);
+  }
+});
 
 test('accorde : participe accordé en genre et en nombre', () => {
   assert.equal(accorde('porté'), 'porté');

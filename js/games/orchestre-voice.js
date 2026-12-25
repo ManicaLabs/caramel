@@ -49,7 +49,7 @@ const RX = {
   in: new RegExp('(ain|ein|aim|in|im|yn|ym|un|um)' + NOT_VN, 'g'),
   an: new RegExp('(an|am|en|em)' + NOT_VN, 'g'),
   on: new RegExp('(on|om)' + NOT_VN, 'g'),
-  sz: new RegExp('(?<=[' + VOW + '])s(?=[' + VOW + '])', 'g'),
+  sz: new RegExp('([' + VOW + '])s(?=[' + VOW + '])', 'g'),
   glide: /[iy](?=[aeoUéøÃÕẼ])/g,
   eOpen: new RegExp('e(?=[^' + VOW + ']{2}|[^' + VOW + ']$)', 'g'),
   vowel: new RegExp('[' + VOW.replace('e', '') + ']')
@@ -74,7 +74,7 @@ export function wordKey(word) {
   x = x.replace(/ch/g, 'S').replace(/ph/g, 'f').replace(/gn/g, 'N').replace(/qu/g, 'k').replace(/th/g, 't');
   x = x.replace(/gu(?=[eéiy])/g, 'g').replace(/ge(?=[aoUâôÃÕ])/g, 'Z').replace(/g(?=[eéiyè])/g, 'Z');
   x = x.replace(/c(?=[eéiyè])/g, 'Ç').replace(/ç/g, 'Ç').replace(/c/g, 'k');
-  x = x.replace(/ss/g, 'Ç').replace(RX.sz, 'z').replace(/Ç/g, 's');
+  x = x.replace(/ss/g, 'Ç').replace(RX.sz, '$1z').replace(/Ç/g, 's');
   x = x.replace(/x/g, 'ks').replace(/h/g, '');
   x = x.replace(/[âà]/g, 'a').replace(/[îï]/g, 'i').replace(/ô/g, 'o').replace(/[ûùü]/g, 'u');
   x = x.replace(RX.glide, 'j').replace(/y/g, 'i');

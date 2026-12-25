@@ -589,7 +589,7 @@ const FR = {
   ],
   grandir: [
     { s: 'K', c: ['vite', 'très vite'], nocue: 1 },
-    { s: 'plant', c: ['vite', 'au soleil'], l: ['dans le jardin'] },
+    { s: 'plant', c: ['vite', 'au soleil'], l: ['dans le jardin'], nocue: 1 },
     { s: [gn('le poulain', 'm', 's', { pl: 'les poulains' }), gn('les poulains', 'm', 'p'), gn('le chiot', 'm', 's', { pl: 'les chiots' }),
       gn('les chiots', 'm', 'p')], c: ['vite', 'très vite'], nocue: 1 }
   ],
@@ -715,8 +715,7 @@ const QUESTIONS = [
    o = [GN démonstratif, genre, nombre, GN indéfini (COD placé après)] */
 const COD = [
   { v: 'ramasser', s: 'H', o: [['ces feuilles', 'f', 'p', 'des feuilles'], ['ces marrons', 'm', 'p', 'des marrons'], ['ces coquillages', 'm', 'p', 'des coquillages'],
-    ['cette pomme', 'f', 's', 'une pomme'], ['ce caillou', 'm', 's', 'un caillou'], ['ces châtaignes', 'f', 'p', 'des châtaignes']],
-    l: ['dans le jardin', 'sur la plage', 'dans la forêt'] },
+    ['cette pomme', 'f', 's', 'une pomme'], ['ce caillou', 'm', 's', 'un caillou'], ['ces châtaignes', 'f', 'p', 'des châtaignes']] },
   { v: 'préparer', s: 'H', o: [['ces crêpes', 'f', 'p', 'des crêpes'], ['ce gâteau', 'm', 's', 'un gâteau'], ['cette tarte', 'f', 's', 'une tarte'],
     ['ces sandwichs', 'm', 'p', 'des sandwichs'], ['cette surprise', 'f', 's', 'une surprise']] },
   { v: 'dessiner', s: 'H', o: [['ces fleurs', 'f', 'p', 'des fleurs'], ['ce cheval', 'm', 's', 'un cheval'], ['cette maison', 'f', 's', 'une maison'],
@@ -1425,6 +1424,18 @@ function keyOf(spec) {
   return KEY + (spec.kind === 'temps' ? 'temps|' : '') + spec.verb + '|' + spec.tense + '|' + spec.person + gPart;
 }
 
+/* [indicateur, phrase] qui se contredisent : « Chaque matin, tu dis bonne nuit », « Le dimanche, vous allez à l’école »,
+   « Tous les jours, tu as une idée », « Hier, le chiot a aimé les promenades » (la phrase = sujet + infinitif + complément) */
+const HEURTS = [
+  [/matin/i, /nuit|étoile|lune|dans le ciel|rentrer|(^| )tard|goûter/],
+  [/soir/i, /soleil|arc-en-ciel|très tôt|goûter|à l’école|la classe|au marché|récréation/],
+  [/dimanche|samedi|mercredi/i, /école|classe|maître|du travail|récréation/],
+  [/^(Chaque|Tous|D’habitude|Le (mercredi|dimanche))/, /une idée|de la chance|mal au|en panne|orage|cadeau|surprise|bougies|dentiste|bonhomme| fleurir /],
+  [/^(?!Maintenant|En ce moment|Aujourd’hui|Autrefois|Il y a|À cette|Plus tard|Bientôt)/, / (habiter|aimer) /]
+];
+const heurte = (cue, spec, c) => HEURTS.some(([i, phrase]) => i.test(cue) && phrase.test(spec.subj.t + ' ' + spec.verb + ' ' + c));
+const complements = spec => (spec.frame.c || []).map(c => compText(c, spec.subj.n)).filter(Boolean);
+
 /* indicateur de temps (ou null) */
 function pickCue(rng, spec, prob) {
   if (spec.frame.nocue) return null;
@@ -1439,6 +1450,8 @@ function pickCue(rng, spec, prob) {
   if (spec.frame.state) list = list.filter(c => !['Soudain', 'Tout à coup', 'Un matin'].includes(c)).concat(t === 'passe_simple' ? ['À cette époque'] : []);
   /* passé simple : de préférence un indicateur qui exclut l'imparfait (la confusion à travailler) */
   else if (t === 'passe_simple') list = SOUDAINS.has(spec.verb) ? (rng.chance(0.6) ? ['Soudain', 'Tout à coup'] : list) : list.slice().filter(c => !/^(Soudain|Tout)/.test(c));
+  const suites = [...complements(spec), ...(spec.frame.l || [])];
+  list = list.filter(cue => suites.some(c => !heurte(cue, spec, c)));
   return list.length ? rng.pick(list) : null;
 }
 
@@ -1459,9 +1472,8 @@ function buildSentence(rng, spec, cue) {
     Object.assign(s, { order: 'vs', head: quote, dial: quote });
     return s;
   }
-  const n = subj.n;
-  const cs = (frame.c || []).map(c => compText(c, n)).filter(Boolean);
-  const ls = frame.l || [];
+  const va = c => !cue || !heurte(cue, spec, c);
+  const cs = complements(spec).filter(va), ls = (frame.l || []).filter(va);
   if (spec.struct === 'pre' && ls.length) {
     s.lead = cap(rng.pick(ls)) + ',';
     if (cs.length) s.after = rng.pick(cs);
@@ -1816,6 +1828,7 @@ function buildSujet(rng, spec, A) {
   const valid = cands.filter(c => {
     const f = formOf(verb, tense, personOf(c), { g: c.g });
     if (f === form) return false;
+    if (g === 'f' && isEtreVerb(verb) && isCompound(tense) && /^les (élèves|enfants)/.test(c.t)) return false;      /* « Les élèves sont allées » : se dit de filles */
     if (personOf(c) === '1s' && startsWithVowel(f)) return false;
     /* avant l'accord du participe avec être (milieu du CM1) : pas de distracteur de même personne */
     if (etreEarly && personOf(c) === person) return false;

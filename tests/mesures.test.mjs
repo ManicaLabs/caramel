@@ -246,6 +246,9 @@ test('textes : longueurs, typographie, unités dites en toutes lettres et accord
     const bon = it.ui === 'pave' ? String(it.answer).replace('.', ',') : it.ui === 'choix' ? it.choices.find(c => c.value === it.answer).dit : it.kind === 'compare' && it.data.liste ? it.data.liste[it.answer].dit : null;      /* « 1 mètre, c'est 100 centimètres » ne montre pas un ruban d'1 m */
     if (bon && !(it.kind === 'compare' && /^1[0\u202F]*\u00A0/.test(bon))) assert.ok(!new RegExp(`(?<![\\d\\p{L},\u202F-])${bon.replace(/[.]/g, '\\$&')}(?![\\d\\p{L}\u202F-]|,\\d)`, 'iu').test(it.hint), `l’indice donne la réponse : ${it.key} ${it.hint}`);
   }
+  /* un seul carreau entier : rare, donc cherché exprès */
+  const demi = Array.from({ length: 900 }, (_, i) => gen(3.6, makeRng('demi-' + i), { notion: 'ma.mesures:aire.demi' }).explain).filter(t => /^1 /.test(t));
+  assert.ok(demi.length > 3 && demi.every(t => t.startsWith('1 carreau entier, et ')), demi.length + ' ' + demi[0]);
 });
 
 test('vraisemblance et classe : un objet pèse ce qu’il peut peser ; l’aide connaît toutes les unités proposées ; pas de nombre au-delà de la classe', () => {

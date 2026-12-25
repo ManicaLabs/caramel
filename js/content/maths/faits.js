@@ -185,7 +185,7 @@ function mulStrategy(x, y) {
 function mulHint(x, y) {
   const { t, n } = mulStrategy(x, y);
   switch (t) {
-    case 0: return `Imagine ${n} paquets vides : combien d’objets en tout ?`;
+    case 0: return `Imagine ${n} ${n > 1 ? 'paquets vides' : 'paquet vide'} : combien d’objets en tout ?`;
     case 1: return 'Multiplier par 1 ne change pas le nombre.';
     case 10: return `× 10 : les unités deviennent des dizaines.`;
     case 2: return `× 2, c’est le double : ${n} + ${n}.`;
@@ -207,7 +207,7 @@ function mulExplain(a, b) {
   const { t, n } = mulStrategy(x, y);
   const eq = `${a} × ${b} = ${f(p)}`;
   switch (t) {
-    case 0: return `${eq} : ${a === 0 ? `0 fois ${b}, c’est 0` : `${a} paquets de 0 objet, cela fait 0 objet`}.`;
+    case 0: return `${eq} : ${a === 0 ? `0 fois ${b}, c’est 0` : `${a} ${a > 1 ? 'paquets' : 'paquet'} de 0 objet, cela fait 0 objet`}.`;
     case 1: return `${eq} : 1 fois ${n}, c’est ${n}.`;
     case 10: return `${eq} : ${n} fois 10, c’est ${n} ${n > 1 ? 'dizaines' : 'dizaine'}.`;
     case 2: return `${eq} : c’est le double de ${f(n)}, car ${f(n)} + ${f(n)} = ${f(p)}.`;

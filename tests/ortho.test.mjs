@@ -160,6 +160,8 @@ test('explication : la première phrase donne la réponse et la raison ; longueu
     const un = plat(firstSentence(it.explain)), lim = date(it.notion) < 2 ? 8 : date(it.notion) < 3 ? 12 : 16;
     assert.ok(it.ui === 'tuiles' ? un.toLowerCase().startsWith(it.data.mot + ' : ') : un.includes(`« ${it.answer} »`), un);
     if (it.kind === 'trou') assert.ok(un.toLowerCase().startsWith(it.data.mot + ' '), un);
+    /* « montée », « bonbon », « sonore » : l'indice du groupe mènerait à la mauvaise réponse */
+    if (it.kind === 'trou' && /exception|alors que|n’est pas un verbe|mais il vient/.test(it.explain)) assert.ok(/piège|exceptions/.test(it.hint), `${it.data.mot} : ${it.hint}`);
     assert.ok(un.split(' ').length >= 4, un);
     if (it.prompt.length > 60) loin.push('consigne ' + it.prompt);
     if (it.hint.length > 110) loin.push(`indice ${it.hint.length} : ${it.hint}`);

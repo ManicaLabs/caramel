@@ -204,6 +204,11 @@ test('français : élisions, pluriels, inversions, participes, adjectifs, typogr
         assert.match(m[1], /[dt]$/u, 'inversion sans -t- : ' + m[0] + ' — ' + t);
       }
     }
+    assert.doesNotMatch(it.explain, /(^|[^\d\u202F,])1 (dixième|centime)s/, it.explain);
+    /* la donnée inutile : jamais entre un pronom et ce qu'il remplace, jamais en contradiction avec l'énoncé (12 litres d'eau pour 3 kg) */
+    const inutile = it.data.uselessText;
+    if (inutile && /à (?:eux|elles) deux|Combien de tours a-t-elle/.test(it.data.question)) assert.ok(it.data.sentences.at(-1) !== inutile || /\bans\.$/.test(inutile), it.prompt);
+    if (inutile && /litres/.test(inutile)) assert.doesNotMatch(it.data.sentences.filter(s => s !== inutile).join(' '), /seaux? d’eau/, it.prompt);
     /* questions : « Combien de N … a-t-il <participe> » accordé avec N */
     for (const p of PROFILES) {
       const q = fillTemplate(it.data.question, p);
@@ -313,7 +318,9 @@ test('schéma en barres : données cohérentes (inconnue marquée, parties = tou
     let unknown = 0;
     for (const r of s.rows) {
       assert.ok(r.segs.length >= 1 && r.segs.length <= 10, it.key);
-      if (r.n && r.n.q) unknown++;
+      if (r.n && r.n.q) { unknown++; assert.ok(r.segs.at(-1).dots, 'nombre de groupes cherché : « … », sinon le dessin donne la réponse ' + it.key); }
+      if (/ parts$/.test(r.label)) assert.ok(r.segs.length === parseInt(r.label, 10) || r.segs.at(-1).dots, r.label + ' : ' + it.key);
+      if (it.unit === '€') for (const g of [...r.segs, r.total || { t: '' }]) assert.doesNotMatch(g.t, /,\d$/, 'prix sans « € » ou à un seul chiffre après la virgule ' + it.key);
       for (const g of r.segs) { assert.ok(g.v > 0, it.key); if (g.q) unknown++; assert.equal(typeof g.t, 'string'); }
       if (r.total) {
         if (r.total.q) unknown++;
@@ -358,6 +365,8 @@ test('calendrier : notions datées, familles, CALENDAR au format de js/content/c
   assert.ok(atLevel(NOTIONS['ma.problemes:pt'].at) < atLevel(NOTIONS['ma.problemes:pt.partie'].at));
   assert.ok(atLevel(NOTIONS['ma.problemes:pt.partie'].at) < atLevel(NOTIONS['ma.problemes:tr.ecart'].at));
   assert.ok(atLevel(NOTIONS['ma.problemes:tr.ecart'].at) < atLevel(NOTIONS['ma.problemes:tr.initial'].at));
+  /* une notion ratée se redemande, quel que soit le hasard */
+  for (const k of KIND_IDS) for (let i = 0; i < 5; i++) assert.equal(gen(KIND_INFO[k].lo, makeRng(k + i), { notion: KIND_INFO[k].notion }).notion, KIND_INFO[k].notion);
   /* verrou : aucune notion verrouillée ; tout verrouillé → on l'ignore plutôt que de ne rien proposer */
   const locked = new Set(Object.keys(NOTIONS).filter(n => n !== 'ma.problemes:pt'));
   for (let i = 0; i < 100; i++) assert.equal(gen(2.5, makeRng('lk-' + i), { locked }).notion, 'ma.problemes:pt');
@@ -407,6 +416,10 @@ test('variété : au moins 200 énoncés différents par palier ; avoid respect�
   const rng = makeRng('avoid');
   const first = gen(1, rng);
   for (let i = 0; i < 30; i++) assert.notEqual(gen(1, makeRng('avoid-' + i), { avoid: new Set([first.key]) }).key === first.key && i === 0, true);
+});
+
+test('passage par l’unité : on cherche un poids, un prix, une durée ou du foin, pas « un seul cheval »', () => {
+  for (let i = 0; i < 300; i++) assert.doesNotMatch(gen(4.2, makeRng('unite-' + i), { kind: 'propor3' }).explain, /pour trouver une? /);
 });
 
 test('outils de français', () => {

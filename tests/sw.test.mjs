@@ -1,7 +1,7 @@
 /* Service worker (contrat §8.4) : cohérence de la liste ASSETS avec les fichiers, version, et comportement
    réel de sw.js exécuté dans un bac à sable Node (vm) avec Cache Storage / fetch simulés. */
 import { test, assert } from './_t.mjs';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
@@ -87,6 +87,13 @@ test('ASSETS de sw.js = exactement les fichiers présents (node tools/precache.m
   for (const f of inSw) assert.ok(!/^(models|tests|docs|tools)\//.test(f) && f !== 'sw.js', f);
   for (const f of ['index.html', 'manifest.webmanifest', 'icon-192.png', 'css/base.css', 'js/main.js', 'js/router.js', 'js/core/speech.js'])
     assert.ok(inSw.includes(f), f);
+});
+
+/* v2.24.1 : Safari ne lit « (?<=…) » que depuis iOS 16.4 ; une seule de ces expressions rend tout son fichier illisible, et plus aucun écran ne s'ouvre */
+test('statique : aucun regard arrière dans le code servi (iPhone et iPad avant iOS 16.4)', () => {
+  const jeux = readdirSync(join(root, 'jeux'), { recursive: true }).map(f => 'jeux/' + f), l = ['sw.js', ...new Set([...assetsInSw(), ...jeux])].filter(f => /\.(m?js|html)$/.test(f));
+  assert.ok(l.length > 100 && l.some(f => f.startsWith('jeux/')), String(l.length));
+  for (const f of l) assert.ok(!/\(\?<[=!]/.test(readFileSync(join(root, f), 'utf8')), f);
 });
 
 test('VERSION de sw.js (et méta de index.html) = version de package.json', () => {

@@ -119,7 +119,7 @@ export function openBuildingSheet(ctx, id, { onUpgrade } = {}) {
     const o = careOffer(p, B.kind, dayStr());
     const b = h('button', { type: 'button', class: 'btn big block vl-do' + (o.ok ? '' : ' is-off'), 'aria-disabled': o.ok ? null : 'true' });
     const label = o.ok ? B.em + NB + B.act : o.why === 'short' ? missingText(o.missing) : frTypo('Pas besoin maintenant');
-    b.append(h('span', null, label), o.ok ? h('span', { class: 'vl-do-price' }, o.free ? 'gratuit' : price(o.price)) : null);
+    b.append(h('span', null, label), o.ok ? h('span', { class: 'vl-do-price' }, o.free ? 'gratuit' : price(o.price)) : '');
     b.setAttribute('aria-label', o.ok ? B.act + ', ' + (o.free ? 'gratuit' : o.price + ' pommes') : label);
     b.addEventListener('click', () => {
       const now = careOffer(ctx.profile(), B.kind, dayStr());

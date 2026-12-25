@@ -62,7 +62,7 @@ function partsFromPrompt(prompt) {
   const s = String(prompt || '').trim();
   if (!s) return [HOLE_PART];
   const out = [];
-  for (const tok of s.split(/ (?=[+×÷=−])|(?<=[+×÷=−]) /)) {
+  for (const tok of s.replace(/ (?=[+×÷=−])/g, '\n').replace(/([+×÷=−]) /g, '$1\n').split('\n')) {
     const w = tok.trim();
     if (!w) continue;
     if (w === HOLE || w === '...' || w === '?') out.push(HOLE_PART);

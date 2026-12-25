@@ -95,6 +95,8 @@ test('lettres et syllabes : aucune autre réponse juste parmi les choix', () => 
       assert.equal(a + g + b, it.data.mot.w, it.key);
       const v = it.choices.map(c => son(c.value));
       assert.equal(new Set(v).size, v.length, it.key + ' : deux façons d’écrire le même son');
+      const { syl, son: dits } = it.data.mot, k = syl.findIndex((s, i) => syl.slice(0, i + 1).join('').length > a.length);
+      if (/^[aeiou]$/.test(g)) assert.ok(!dits[k].includes(g + 'n'), `${it.data.mot.w} : on entend « ${g}n », pas « ${g} »`);
     }
     if (kind === 'initiale') {
       assert.equal(it.data.mot.w[0], it.answer);
@@ -108,7 +110,12 @@ test('lettres et syllabes : aucune autre réponse juste parmi les choix', () => 
       assert.ok(!it.data.tuiles.some(t => /^(eau|au)$/.test(t)), it.key);
     }
     if (kind === 'casse' && it.answer === 'i') assert.ok(it.choices.every(c => c.value !== 'l'), 'I et l se confondent');
-    if (kind === 'ordre') assert.notEqual(it.data.tuiles.join(), it.answer.join(), it.key + ' : déjà dans l’ordre');
+    if (kind === 'ordre') {
+      assert.notEqual(it.data.tuiles.join(), it.answer.join(), it.key + ' : déjà dans l’ordre');
+      const { syl, son: dits } = it.data.mot, trop = it.data.tuiles.find(t => !syl.includes(t));
+      if (trop) assert.ok(MOTS.some(x => x.syl.some((s, i) => s === trop && !dits.includes(x.son[i]))), `${it.data.mot.w} : la syllabe en trop « ${trop} » s’entend comme une bonne`);
+      if (trop) assert.ok(!syl.includes(trop + 'x') && !syl.includes(trop + 's'), it.data.mot.w + ' : ' + trop);
+    }
   }
 });
 

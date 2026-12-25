@@ -150,7 +150,8 @@ function createMissions(root, ctx) {
     if (!schema) return;
     const W = Math.max(220, Math.round(textEl.clientWidth || bodyEl.clientWidth - 24));
     const font = W < 330 ? 14 : 15;
-    const lay = L.schemaLayout(schema, W, { font });
+    /* la colonne des noms se mesure sur le vrai nom de l'animal, pas sur « {N} » */
+    const lay = L.schemaLayout(schema.rows ? { ...schema, rows: schema.rows.map(r => ({ ...r, label: F(r.label) })) } : schema, W, { font });
     const S = svg('svg', { class: 'mi-svg' + (reduced() ? '' : ' is-drawing'), viewBox: `0 0 ${lay.w} ${lay.h}`, width: String(lay.w), height: String(lay.h),
       role: 'img', 'aria-label': solved ? 'Le dessin du problème, complété' : 'Le dessin du problème : le point d’interrogation, c’est ce qu’on cherche' });
     let k = 0;

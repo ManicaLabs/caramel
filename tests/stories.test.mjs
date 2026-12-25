@@ -68,7 +68,9 @@ const V2_REWRITES = [
   ['le courant pousse un peu,', 'le courant pousse plus fort,'],
   ['en colimaçon, qui tourne comme une coquille,', 'en colimaçon,'],
   ['un ciel rempli de mille étoiles, vu depuis', 'un coucher de soleil depuis'],
-  ['Selon une légende, une nuit par an,', 'Une légende raconte que, une nuit par an,']
+  ['Selon une légende, une nuit par an,', 'Une légende raconte que, une nuit par an,'],
+  /* v2.24.1 : « la chouette avance, la chouette vole » quand le compagnon est une chouette */
+  ['Quand {N} avance, la chouette vole', 'Chaque fois que {leM} avance, la chouette vole']
 ];
 const V11_FORMS = t => V2_REWRITES.reduce((x, [v2, v11]) => x.replace(v2, v11), t)
   .replace(/\{(\w+)\}/g, (all, k) => (k in V2_TOKENS ? V2_TOKENS[k] : all));

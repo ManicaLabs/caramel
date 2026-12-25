@@ -79,9 +79,9 @@ const MAL_LUS = { ranch: 'ranche', dos: 'dau', bruns: 'brun', viking: 'vikinng',
   iguane: 'igouane', iguanes: 'igouane', zigzagua: 'zigzaga', kiwi: 'ki oui', kiwis: 'ki oui', pizza: 'pidza', pizzas: 'pidza', steak: 'stèque', steaks: 'stèque', pull: 'pule', pulls: 'pule', papy: 'papi', jury: 'juri',
   box: 'boxe', puzzle: 'peuzle', puzzles: 'peuzle', parking: 'parkinng', camping: 'campinng', foot: 'foute', football: 'foutebole', igloo: 'iglou', igloos: 'iglou', mammouth: 'mamoute', mammouths: 'mamoute',
   'assieds-toi': 'assié-toi', 'plus-que-parfait': 'plusse-que-parfait', nathan: 'Natan', noah: 'Noa', samy: 'Sami', maya: 'Maïa', rayan: 'Raïane', yanis: 'Yanisse', mohammed: 'Mohamède' };
-const MAL_LUS_RE = new RegExp(`(?<![\\p{L}-])(?:${Object.keys(MAL_LUS).join('|')})(?!\\p{L})`, 'giu');
-export const bienLu = t => t.replace(MAL_LUS_RE, m => MAL_LUS[m.toLowerCase()]).replace(/(?<=\p{L}ou)(?:es|ent)(?!\p{L})/gu, 'e')
-  .replace(/(?<=\p{L}(?:ien|or|ar|er|on))[td]-(?=(?:ils?|elles?|on)(?!\p{L}))/gu, '-t-').replace(/(?<=\p{L})s-y(?!\p{L})/gu, '-zi').replace(/(?<![Ll]es |[Dd]es )(?<!\p{L})fils(?!\p{L})/gu, 'fisse');
+const MAL_LUS_RE = new RegExp(`(^|[^\\p{L}-])(${Object.keys(MAL_LUS).join('|')})(?!\\p{L})`, 'giu');
+export const bienLu = t => t.replace(MAL_LUS_RE, (m, avant, mot) => avant + MAL_LUS[mot.toLowerCase()]).replace(/(\p{L}ou)(?:es|ent)(?!\p{L})/gu, '$1e')
+  .replace(/(\p{L}(?:ien|or|ar|er|on))[td]-(?=(?:ils?|elles?|on)(?!\p{L}))/gu, '$1-t-').replace(/(\p{L})s-y(?!\p{L})/gu, '$1-zi').replace(/([LlDd]es |\p{L})?fils(?!\p{L})/gu, (m, avant) => (avant ? m : 'fisse'));
 
 /* ---------- texte pour la voix fluide (Piper calculé sur l'appareil, js/core/voice-fluid.js) ----------
    texte affiché → ce que Piper lit : speakable(), puis les corrections de prononciation du prototype (PT-proto, phonèmes

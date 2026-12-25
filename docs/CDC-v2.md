@@ -431,6 +431,8 @@ docs/CDC-v2.md
 - Une version = un commit `v2.x : …` ; ce CDC est mis à jour à chaque déploiement.
 - Avant tout push : `node tools/precache.mjs` (liste ASSETS + version de sw.js) puis `node tools/check.mjs` (syntaxe + tests). Changer `version` dans package.json pour chaque version publiée (le nom du cache du service worker en dépend).
 - Textes lus à voix haute : chaque mot doit exister dans le lexique Vosk (`tests/lexicon.mjs`) ; aucune élision possible devant un prénom (« de Inès ») ; accords du duo héros + compagnon par jetons (`{ils}`, `{tousD}`…, cf. `tplMap`).
+- Expressions régulières : jamais de regard arrière (`(?<=…)`, `(?<!…)`) dans le code servi. Safari ne les lit que depuis iOS 16.4 ; avant, tout le fichier devient illisible, et les écrans qui l'importent ne s'ouvrent plus (v2.24.1, `tests/sw.test.mjs`).
+- `append()` du navigateur écrit « null » à l'écran quand on lui donne une valeur vide (`h()`, lui, la saute) : `''` ou `.filter(Boolean)`.
 - Caractères invisibles (espace fine U+202F, insécable U+00A0, accents combinants) : toujours en séquence d'échappement dans le code (`\u202f`), jamais en littéral.
 - Polices : les fichiers Fredoka ont été modifiés (ajout d'un glyphe U+202F de 0,2 em, absent à l'origine) ; ne pas les remplacer par une version téléchargée sans refaire cet ajout.
 - Bancs d'essai : `tests/harness/game.html?id=<jeu>&classe=…&theta=…` monte un jeu avec le vrai ctx et une sauvegarde en mémoire ; `window.__caramelDebug = {}` expose l'item en cours dans l'app réelle (tests automatisés). Tests vocaux : voix de synthèse Piper en faux micro (`--use-file-for-fake-audio-capture`), outil de développement hors dépôt.
@@ -449,6 +451,22 @@ docs/CDC-v2.md
 
 ## 18. Journal de livraison
 
+### v2.24.1 (25/12/2026) — les versions de la nuit relues à neuf
+
+Trois regards neufs (moteur et jeux, maths, français) sur tout ce qui a changé depuis la 2.20.1, avant de publier. Corrigé :
+
+- **iPhone et iPad d'avant iOS 16.4** : Safari n'y lit pas les expressions à regard arrière (`(?<=…)`). L'une d'elles, écrite pour la voix (v2.22, jamais publiée), rendait `voice-lines.js` illisible : plus aucun écran ne s'ouvrait. Réécrite à l'identique, comme quatre autres, plus anciennes, qui empêchaient déjà les Missions, les Tables, Pommes express, le Chef d'orchestre ou Lettres envolées de s'ouvrir sur ces appareils. `tests/sw.test.mjs` les refuse dans tout le code servi.
+- **Le Carnet du ranch** : « 41 + 57,0 = 98 » dans l'explication d'un tableau ; une température que la courbe retraversait entre deux points ; l'aide du diagramme en rond, qui ne montrait plus la part après une question à barres ; « 838 poneys noirs » (les grands nombres comptent des visiteurs) ; sur un téléphone court, « Pas encore appris » qui cachait le haut du tableau.
+- **Les Missions du ranch** : un seau de 12 litres d'eau qui pesait 3 kg ; « 1 dixièmes » ; la donnée inutile ne se glisse plus entre un pronom et ce qu'il remplace (« une selle coûte 130 €. Combien de tours a-t-elle vendus ? ») ; sur le dessin, les prix au centime s'écrivent « 5,90 € », et « … » dit qu'il y a d'autres groupes quand on en cherche le nombre ; le nom de l'animal n'y est plus coupé (« Caram… »). « Bien ! 10, 30 sachets, c'est… » se lisait comme un nombre à virgule ; « on partage en 5 pour trouver un seul cheval » (c'est le foin pour un cheval). Une sorte de problème ratée revient maintenant à coup sûr.
+- **Le Caméléon des accords** : « « bocal » finit en -aux » devient « « bocal » devient « bocaux » ».
+- **Conjugaison** (Chef d'orchestre, Clôture) : l'indicateur de temps ne contredit plus la phrase (« Chaque matin, tu dis bonne nuit », « Le dimanche, vous allez à l'école », « Hier, le chiot a aimé les promenades »).
+- **Les Lettres envolées** : l'aide générale menait à la mauvaise réponse pour les exceptions (« bonbon », « portefeuille », « montée », « sonore ») ; elle prévient maintenant que le mot est un piège.
+- **Le Train des sons** : on n'y dit plus que « tambour » fait entendre « a » ; la syllabe en trop ne s'entend plus comme la bonne (« to » pour « bateau »).
+- **La Grange aux mesures, les opérations posées** : « 1 carreaux entiers », « pas de unité à casser ».
+- **La chouette blanche** (histoire) : quand le compagnon est lui-même une chouette, on ne savait plus laquelle vole (« la chouette avance, la chouette vole »).
+- **La bulle d'une réussite** ne s'arrête plus au « ? » d'une question citée (« À « qui est-ce qui ? »… »).
+- **« null »** ne s'affiche plus au village (soin dont l'animal n'a pas besoin) ni dans le programme du CM2 de l'espace parents.
+
 ### v2.24.0 (25/12/2026) — les temps d'avant reviennent au CM2
 
 - **Le Chef d'orchestre** : au CM2, une question sur quatre revient au présent, à l'imparfait, au futur ou au passé composé, dans les phrases du CM2 (sujet après le verbe, sujet éloigné) ; avant, le passé simple et le plus-que-parfait prenaient neuf questions sur dix.
@@ -457,7 +475,7 @@ docs/CDC-v2.md
 ### v2.23.0 (25/12/2026) — l'accord de l'attribut, des questions de CM2 mieux réparties
 
 - **Le Caméléon des accords** : accord de l'attribut avec le sujet (programme du CM2 : « appliquer la chaîne d'accords sujet/verbe, sujet/attribut du sujet »), 36 phrases avec être, sembler, paraître, rester, devenir ; d'abord un nom et son complément, puis deux noms.
-- **Tirage des questions** (Caméléon, Marché aux mots, Rivière des phrases, Jardin des mots) : aucune notion ne prend plus d'un tiers des questions ; tout le CM2 reste au premier plan jusqu'à la fin de l'année ; en fin de CM2, les révisions du Caméléon et du Jardin ne reviennent plus aux questions du CP et du CE1.
+- **Tirage des questions** (Caméléon, Marché aux mots, Rivière des phrases, Jardin des mots) : aucune notion ne prend plus la moitié des questions (au CM2, un tiers environ au plus) ; tout le CM2 reste au premier plan jusqu'à la fin de l'année ; en fin de CM2, les révisions du Caméléon et du Jardin ne reviennent plus aux questions du CP et du CE1.
 
 ### v2.22.0 (25/12/2026) — le carnet du ranch, vingt problèmes de plus, une voix qui dit mieux
 Un jeu de plus : 23 pour apprendre.

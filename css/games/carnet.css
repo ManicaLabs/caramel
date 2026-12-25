@@ -131,4 +131,10 @@ button.ca-col:active { background: #ffe27a55; }
 @container (max-height: 290px) { .ca-tas span { width: 30px; height: 30px; font-size: 1.32rem; } }
 @container (max-height: 250px) { .ca-axe span:nth-child(even) { visibility: hidden; } .ca-noms i { display: none; } }
 @container (max-height: 215px) { .ca-tete { min-height: 22px; } .ca-titre { font-size: .95rem; } .ca-axe { font-size: .84rem; } .ca-table { font-size: .98rem; } .ca-table :is(th, td) { padding-block: 3px; } .ca-sac { padding-block: 16px 8px; } .ca-sac i { width: 34px; height: 34px; } .ca-pet { width: 38px; } }
+/* la place du titre ne suffit plus : la pastille garde son dessin, dans le coin (son texte reste pour les lecteurs d'écran) */
+@container (max-height: 215px) {
+  .ca > .ex-later { inset: 0 auto auto 2px; }
+  .ca .kit-later { margin: 0; padding: 0; width: 44px; justify-content: center; }
+  .ca .kit-later span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 @container (max-height: 165px) { .ca-tete { display: none; } .ca-noms i { display: none; } .ca-table { font-size: .9rem; } .ca-table th { font-size: .86rem; } .ca-table :is(th, td) { padding-block: 1px; } .ca-pieces span { width: 48px; height: 48px; } }

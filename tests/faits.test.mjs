@@ -269,6 +269,8 @@ test('faits : fromKey reconstruit le même fait, présenté selon A', () => {
       if (A < 3) assert.notEqual(it.kind, 'div', `${key} : pas de division sous 3`);
     }
   }
+  /* « 1 paquet vide », jamais « 1 paquets » */
+  for (let s = 0; s < 20; s++) { const it = F.fromKey('ma.faits:0x1', 1.2, makeRng(s)); assert.doesNotMatch(it.hint + it.explain, /(^|\D)1 paquets/); }
   /* les trois présentations apparaissent pour un même fait au CM */
   const forms = new Set();
   for (let s = 0; s < 60; s++) forms.add(F.fromKey('ma.faits:7x8', 4, makeRng(s)).kind);
