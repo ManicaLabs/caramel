@@ -1,12 +1,13 @@
 /* ============ COMPRENDRE UN TEXTE LU — axe 'fr.comp_ecrit' · jeu « Le Détective du ranch » (v2.19, CDC v2 §6, jeu 4) ============
    L'enfant LIT un texte, puis répond à ses 4 questions, le texte toujours sous les yeux. Module pur ; les textes, tous originaux,
-   sont dans textes-1.js (CE1, CE2) et textes-2.js (CM1, CM2), qui décrivent leur format.
+   sont dans textes-1.js (CE1, CE2), textes-2.js (CM1, CM2) et textes-3.js (les documents, v2.26), qui décrivent leur format.
 
    ---------- SOURCES (lues le 24/12/2026) ----------
    Français, cycle 2 (BO n°41 du 31/10/2024, annexe 3) et cycle 3 (BO n°16 du 17/04/2025, annexe 1), « Comprendre un texte » : l'ANNÉE est
    fixée, pas la période (src 'annee'). CP : retrouver les informations, qui est « il » (« le lion, il, le fauve »), inférences simples,
    chronologie, mot inconnu, justifier par un retour au texte. CE1 : donner un titre, recette et règle du jeu. CE2 : ce que ressentent les
-   personnages. CM1 : informations implicites, théâtre, documents composites. CM2 : restituer l'essentiel.
+   personnages, texte qui raconte, qui renseigne ou qui dit comment faire, sous-titres. CM1 : informations implicites, nature et source
+   d'un document, théâtre, poème, documents composites. CM2 : restituer l'essentiel, nommer les genres, rapprocher deux documents.
    Évaluations nationales 2026 de début de CE2 et de CM2 (fiches Éduscol) : 4 réponses au choix, sur les mêmes types de questions.
 
    ---------- TIRAGE ----------
@@ -17,11 +18,12 @@
    Clé : 'fr.comp_ecrit:<texte>:<numéro de la question>'. Un texte à éviter en entier : 'fr.comp_ecrit:<texte>:lu' dans avoid.
 
    ---------- ITEM : { …contrat commun, data } ----------
-   info, infere, reprise, mot, idee → ui 'choix' (4 réponses) ; ordre → ui 'tuiles' (3 événements ; data.tuiles, answer = tableau) ;
+   info, infere, reprise, mot, idee, genre, partie, croise → ui 'choix' (4 réponses) ; ordre → ui 'tuiles' (3 événements ; data.tuiles, answer = tableau) ;
    preuve → ui 'geste' (toucher la phrase ; answer = son rang, en texte ; data.preuves = tous les rangs acceptés).
    data = { text: id, title, genre, lignes: [{ t, b, n? }], indices: [rang, …], mot?: { rang, debut, fin }, tuiles?, preuves? }
      b, la place de la ligne : '' (suite du paragraphe), 'para', 'dit' (réplique), 'theatre' (« NOM. – … »), 'scene' (indication), 'titre'
-       (petit titre, jamais une réponse), 'puce', 'etape' (numéro n), 'centre', 'droite' ;
+       (petit titre : la réponse de « partie », jamais une phrase à toucher), 'puce', 'etape' (numéro n), 'centre', 'droite', 'vers',
+       'strophe' (son premier vers) ;
      indices, dès 0 : les lignes qui prouvent la réponse ; la première est celle que la feuille vient montrer ;
      mot : le mot repris ou à comprendre, à encadrer dans la ligne rang (questions reprise et mot).
    À FAIRE RELIRE PAR UN ADULTE : chaque texte et ses questions (une seule réponse défendable). */
@@ -31,6 +33,7 @@ import { A_MAX } from '../../core/levels.js';
 import { atLevel } from '../calendar.js';
 import { TEXTES_1 } from './textes-1.js';
 import { TEXTES_2 } from './textes-2.js';
+import { TEXTES_3 } from './textes-3.js';
 
 export const axis = 'fr.comp_ecrit';
 
@@ -43,7 +46,10 @@ export const NOTIONS = Object.freeze({
   'fr.comp_ecrit:reprise': N('CP-P5', 'reprises', 'CP : « le lion, il, le fauve » ; CE1 : lever les ambiguïtés'),
   'fr.comp_ecrit:mot':     N('CP-P5', 'mots', 'CP : s’appuyer sur le contexte ; CM : contexte et formation du mot'),
   'fr.comp_ecrit:ordre':   N('CP-P5', 'ordre', 'CP : construire la chronologie du récit'),
-  'fr.comp_ecrit:idee':    N('CE1-P1', 'idee', 'CE1 : sens global, donner un titre ; CM2 : restituer l’essentiel')
+  'fr.comp_ecrit:idee':    N('CE1-P1', 'idee', 'CE1 : sens global, donner un titre ; CM2 : restituer l’essentiel'),
+  'fr.comp_ecrit:genre':   N('CE2-P2', 'genres', 'CE2 : raconter, renseigner, dire comment faire ; CM1 : nature et source ; CM2 : nommer les genres'),
+  'fr.comp_ecrit:partie':  N('CE2-P3', 'documents', 'CE2 : se servir des sous-titres ; CM1 : documents composites'),
+  'fr.comp_ecrit:croise':  N('CM2-P2', 'documents', 'CM2 : rapprocher deux documents de genres différents')
 });
 /* child complète « Tu n’as pas encore appris … en classe ? » */
 export const FAMILIES = Object.freeze({
@@ -52,13 +58,15 @@ export const FAMILIES = Object.freeze({
   'fr.comp_ecrit:reprises':  { child: 'à trouver qui est « il » ou « elle » dans un texte', adult: 'Reprises (il, elle, lui, les siens)', icon: '🔗' },
   'fr.comp_ecrit:mots':      { child: 'à comprendre un mot grâce au texte', adult: 'Sens d’un mot dans son contexte', icon: '💬' },
   'fr.comp_ecrit:ordre':     { child: 'à remettre un texte lu dans l’ordre', adult: 'Ordre des événements', icon: '🔢' },
-  'fr.comp_ecrit:idee':      { child: 'à dire de quoi parle un texte', adult: 'Idée principale, titre, but du texte', icon: '🏷️' }
+  'fr.comp_ecrit:idee':      { child: 'à dire de quoi parle un texte', adult: 'Idée principale, titre, but du texte', icon: '🏷️' },
+  'fr.comp_ecrit:genres':    { child: 'à reconnaître le genre d’un texte', adult: 'Genre et source d’un texte (conte, lettre, article, fable…)', icon: '📚' },
+  'fr.comp_ecrit:documents': { child: 'à lire un document', adult: 'Lire un document : ses parties, deux documents à rapprocher', icon: '🗂️' }
 });
 export const CALENDAR = Object.freeze({ notions: NOTIONS, families: FAMILIES });
 export const KINDS = Object.freeze(Object.keys(NOTIONS).map(id => id.split(':')[1]));
 
 /* ================= DÉPLIAGE : TEXTS (les textes) et BANK (une entrée = une question) ================= */
-const PLACES = { '+': 'para', '–': 'dit', '=': 'titre', '-': 'puce', '^': 'centre', '>': 'droite', _: 'scene' };
+const PLACES = { '+': 'para', '–': 'dit', '=': 'titre', '-': 'puce', '^': 'centre', '>': 'droite', _: 'scene', '/': 'vers', '*': 'strophe' };
 /* une ligne de texte → { t, b, n? } ; [mot] et {mot} sont relevés dans marques, puis retirés */
 function deplie(l, rang, marques) {
   const etape = /^(\d)\./.exec(l), b = etape ? 'etape' : PLACES[l[0]] || (/^\p{Lu}{2}.* – /u.test(l) ? 'theatre' : '');
@@ -70,7 +78,7 @@ function deplie(l, rang, marques) {
   return Object.freeze({ t, b, ...(etape && { n: +etape[1] }) });
 }
 export const BANK = [];
-export const TEXTS = Object.freeze((TEXTES_1.trim() + '\n\n' + TEXTES_2.trim()).replace(/'/g, '’').split('\n\n').map(bloc => {
+export const TEXTS = Object.freeze([TEXTES_1, TEXTES_2, TEXTES_3].map(t => t.trim()).join('\n\n').replace(/'/g, '’').split('\n\n').map(bloc => {
   const [tete, ...lignes] = bloc.split('\n'), [, id, at, genre, title] = /^(\S+) (\S+) (\S+) (.+)$/.exec(tete), marques = {}, A = atLevel(at);
   const texte = { id, at, genre, title, A, lignes: Object.freeze(lignes.filter(l => l[0] !== '?').map((l, i) => deplie(l, i, marques))) };
   texte.questions = lignes.filter(l => l[0] === '?').map((l, i) => {

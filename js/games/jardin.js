@@ -89,9 +89,11 @@ const scene = api => {
       const [signe, dit] = LIENS[it.kind];
       if (d.tokens) pancarte.append(h('span', { class: 'jd-phrase' }, ...mots(d.tokens)));
       if (!d.tokens || r) pancarte.append(h('span', { class: 'jd-liste' }, mot(d.word), r ? [h('span', { class: 'jd-lien', role: 'img', 'aria-label': dit }, signe), mot(r, true)] : ''));
-    } else if (d.tokens) pancarte.append(h('span', { class: 'jd-phrase' }, ...mots(d.tokens)));
+    } else if (d.tokens) pancarte.append(h('span', { class: 'jd-phrase' }, ...mots(d.tokens)), r ? mot(r, true) : '');
     else if (d.sense) pancarte.append(mot(d.word), h('span', { class: 'jd-phrase' }, F('« ' + d.sense + ' »')));
     else if (d.expr) pancarte.append(h('span', { class: 'jd-phrase' }, F('« ' + d.expr + ' »')));
+    else if (d.def) pancarte.append(h('span', { class: 'jd-phrase is-def' }, F(d.def)), r ? mot(r, true) : '');
+    else if (d.alphabet) pancarte.append(h('span', { class: 'jd-alpha', role: 'img', 'aria-label': 'L’alphabet' }, [...'abcdefghijklmnopqrstuvwxyz'].map(l => h('i', null, l))), r ? mot(r, true) : '');
     else pancarte.append(mot(r || '?', !!r));
   }
   return {

@@ -41,6 +41,23 @@ test('une seule bonne réponse, présente une fois ; choix tous différents', ()
   }
 });
 
+test('dictionnaire, niveaux de langue et définitions (vocab-2.js) : tout est recalculé', () => {
+  const de = k => ITEMS.filter(it => it.kind === k), nu = w => w.replace(/^(une?|les?|la) |^l’/, '').toLowerCase();
+  const rang = [0.6, 1.2, 2, 2.8, 3.6];                                       /* CP-P4 : 1re lettre … CM1-P4 : 5e */
+  for (const it of de('alphabet')) {
+    const m = it.choices.map(c => c.value).sort((a, b) => a.localeCompare(b, 'fr')), n = [...m[0]].findIndex((c, i) => m.some(x => x[i] !== c));
+    assert.match(m.join(''), /^[a-z]+$/, it.key + ' : un accent brouillerait l’ordre des lettres');
+    assert.equal(new Set(m.map(x => x[n])).size, 4, it.key + ' : quatre lettres différentes au même rang');
+    assert.equal(it.answer, /dernier/.test(it.prompt) ? m[3] : m[0], it.key);
+    assert.ok(Math.abs(it.A - rang[n]) < 1e-9, `${it.key} : rang ${n + 1} à A = ${it.A}`);
+  }
+  for (const it of de('dico')) assert.ok(it.answer !== it.data.word && it.choices.some(c => c.value === it.data.word), it.key);
+  for (const it of de('definition')) assert.ok(!it.data.def.toLowerCase().includes(nu(it.answer)), it.key + ' : la définition dit le mot');
+  /* un mot familier ou soutenu l'est partout : il n'est jamais donné comme le mot de tous les jours */
+  const marque = new Set(de('niveau').map(it => it.data.word || it.answer));
+  for (const it of de('niveau')) if (it.data.word) assert.ok(!marque.has(it.answer), it.key);
+});
+
 test('longueurs : consigne 60, indice 110, explication 160 ; phrases courtes selon la classe', () => {
   const max = A => (A < 2 ? 8 : A < 3 ? 12 : 16), loin = [];
   for (const it of ITEMS) {
@@ -58,7 +75,7 @@ test('longueurs : consigne 60, indice 110, explication 160 ; phrases courtes sel
 test('typographie et français : espaces, apostrophes, élisions, contractions, rien d’illisible par la voix', () => {
   const V = 'aeiouyàâéèêëîïôöùûœh', soucis = [];
   const elision = new RegExp(`(^|[ ’])(le|la|de|ne|que|se|me|te|je|ce) [${V}]`, 'i');
-  const aspire = /(le|la|de|ce) (hibou|haut|hamster|héros|huit|hêtre|hache|harpe|halle|onze|oui|yoyo|yaourt|hockey)/i;
+  const aspire = /(le|la|de|ce) (hibou|haut|hamster|héros|huit|hêtre|hache|harpe|halle|onze|oui|yoyo|yaourt|hockey|hurlement|hérisson)/i;
   for (const it of ITEMS) for (const t of textes(it)) {
     const s = sansTypo(t), dis = [];
     if (/ {2}|^\s|\s$/.test(t)) dis.push('espace');
@@ -116,7 +133,7 @@ test('contraires et synonymes : la banque ne se contredit pas', () => {
 test('dans une phrase : chaque choix s’accorde et s’écrit bien à la place du mot', () => {
   const soucis = [];
   for (const it of ITEMS) {
-    if (!it.data.tokens) continue;
+    if (!it.data.tokens || it.kind === 'dico') continue;                  /* dico : la réponse ne prend pas la place du mot */
     const i = it.data.tokens.findIndex(t => t.on), mot = it.data.tokens[i].t, avant = i ? it.data.tokens[i - 1].t.split(' ').pop().toLowerCase() : '';
     assert.equal(it.data.tokens.filter(t => t.on).length, 1, it.key);
     if (/’$/.test(avant)) soucis.push('article élidé : ' + it.key);
@@ -125,8 +142,8 @@ test('dans une phrase : chaque choix s’accorde et s’écrit bien à la place 
       const w = label.split(' ').pop(), voyelle = /^[aeiouyàâéèêîôùûœh]/i.test(label);
       /* au féminin (« la, une, cette… » en dernier avant l'adjectif), chaque choix finit par e */
       const det = ([...it.data.tokens.slice(0, i).map(t => t.t).join(' ').matchAll(/(?:^| )(le|la|un|une|ce|cette|mon)(?= |$)/gi)].pop() || ['', ''])[1];
-      const feminin = /^(la|une|cette)$/i.test(det) && /^(est|très|vraiment|restée|paraît|surface|une|la|cette)$/.test(avant);
-      for (const fin of ['nt', 's', ...(feminin ? ['e'] : [])]) if (mot.endsWith(fin) && !/^(lentement|obéissant)$/.test(mot)) {
+      const feminin = it.kind !== 'niveau' && /^(la|une|cette)$/i.test(det) && /^(est|très|vraiment|restée|paraît|surface|une|la|cette)$/.test(avant);
+      for (const fin of ['nt', 's', ...(feminin ? ['e'] : [])]) if (mot.endsWith(fin) && !/^(lentement|obéissant|marrant|barbant|las)$/.test(mot)) {
         const ok = fin === 's' ? /[sx]$/.test(w) : w.endsWith(fin);
         if (!ok) soucis.push(`accord : ${it.key} ${mot} → ${label}`);
         break;

@@ -1,4 +1,4 @@
-/* Comprendre un texte lu (axe fr.comp_ecrit, « Le Détective du ranch ») — js/content/fr/comp-ecrit.js, textes-1.js, textes-2.js.
+/* Comprendre un texte lu (axe fr.comp_ecrit, « Le Détective du ranch ») — js/content/fr/comp-ecrit.js, textes-1.js à textes-3.js.
    Tous les textes et toutes les questions sont relus : contrat, longueurs par classe, indices justes, typographie et français, réponse
    qu'on ne devine pas sans lire ; puis le tirage : déterminisme, dates, un texte suivi de ses 4 questions, notion demandée, textes déjà lus. */
 import { test, assert } from './_t.mjs';
@@ -33,11 +33,11 @@ test('contrat de l’item, clés uniques, poids des modules', () => {
     const { text, title, genre, lignes, indices } = it.data;
     assert.ok(text === it.key.split(':')[1] && title && genre && lignes.length >= 6, it.key);
     assert.ok(indices.length && indices.every(i => Number.isInteger(i) && lignes[i]), it.key + ' : ' + indices);
-    assert.ok(indices.every(i => lignes[i].b !== 'titre') || it.kind === 'idee' || id(it) === 'carnet:1', it.key + ' : un petit titre ne prouve rien');
+    assert.ok(indices.every(i => lignes[i].b !== 'titre') || it.kind === 'idee' || it.kind === 'partie' || id(it) === 'carnet:1', it.key + ' : un petit titre ne prouve rien');
     assert.ok(lignes[indices[0]].b !== 'titre', it.key + ' : la feuille montre une phrase');
   }
   for (const k of KINDS) assert.ok(ITEMS.some(it => it.kind === k), 'type jamais servi : ' + k);
-  for (const f of ['comp-ecrit', 'textes-1', 'textes-2']) {
+  for (const f of ['comp-ecrit', 'textes-1', 'textes-2', 'textes-3']) {
     const poids = statSync(new URL(`../js/content/fr/${f}.js`, import.meta.url)).size;
     assert.ok(poids <= 60000, `${f} trop lourd : ${poids}`);
   }
@@ -55,7 +55,7 @@ test('textes : neuf par classe au moins, longueur du texte et des phrases, genre
       for (const l of t.lignes) if (nbMots(l.t) > parPhrase) soucis.push(`${t.id} : ${nbMots(l.t)} mots « ${l.t} »`);
       if (kinds.length !== 4) soucis.push(`${t.id} : ${kinds.length} questions`);
       if (!kinds.includes('infere')) soucis.push(t.id + ' : pas d’inférence');
-      if (!kinds.some(k => k === 'info' || k === 'preuve')) soucis.push(t.id + ' : rien à retrouver dans le texte');
+      if (!kinds.some(k => /^(info|preuve|partie)$/.test(k))) soucis.push(t.id + ' : rien à retrouver dans le texte');
       if (new Set(kinds).size < 3) soucis.push(t.id + ' : questions peu variées ' + kinds);
     }
   }
@@ -100,6 +100,24 @@ test('réponses : 4 choix différents et une seule bonne ; preuves et tuiles jus
       assert.equal(it.answer, String(it.data.preuves[0]), it.key);
       assert.match(it.prompt, /Touche la (phrase|ligne) /, it.key);
     }
+  }
+});
+
+test('documents : la bonne partie est celle de la phrase montrée ; rapprocher demande les deux documents ; un poème est tout en vers', () => {
+  for (const it of ITEMS) {
+    const { lignes, indices, genre } = it.data, titres = lignes.map((l, i) => (l.b === 'titre' ? i : -1)).filter(i => i >= 0);
+    const partie = i => titres.filter(t => t < i).pop();
+    if (it.kind === 'partie') {
+      assert.ok(it.choices.every(c => titres.some(t => lignes[t].t === c.value)), it.key + ' : les réponses sont les petits titres');
+      assert.equal(lignes[partie(indices[0])].t, it.answer, it.key);
+      assert.ok(!dedans(it.prompt, nu(it.answer)), it.key + ' : le titre est dans la question');
+    }
+    if (it.kind === 'croise') assert.ok(genre === 'dossier' && new Set(indices.map(partie)).size > 1, it.key + ' : un seul document suffit');
+  }
+  for (const t of TEXTS) {
+    if (t.genre === 'dossier') assert.ok(t.lignes[0].b === 'titre' && t.lignes.filter(l => l.b === 'titre').length >= 2, t.id);
+    const vers = t.lignes.filter(l => l.b === 'vers' || l.b === 'strophe').length;
+    assert.equal(vers, /^(poeme|fable)$/.test(t.genre) ? t.lignes.length : 0, t.id + ' : vers');
   }
 });
 
@@ -157,7 +175,7 @@ test('typographie et français : espaces, apostrophes, élisions, guillemets, ri
     verifie(t.id, frTypo(t.title), true);
     for (const l of t.lignes) {
       verifie(t.id, l.t, false);
-      const libre = ['titre', 'puce', 'centre', 'droite'].includes(l.b) || /,$/.test(l.t) && t.genre === 'lettre';
+      const libre = ['titre', 'puce', 'centre', 'droite', 'vers', 'strophe'].includes(l.b) || /,$/.test(l.t) && /^(lettre|dossier)$/.test(t.genre);
       if (!/^(– )?[«\u202f ]*[\p{Lu}\d]/u.test(l.t) && l.b !== 'puce') soucis.push(t.id + ' : majuscule « ' + l.t + ' »');
       if (!libre && !/([.!?…]|»)$/.test(l.t)) soucis.push(t.id + ' : point final « ' + l.t + ' »');
     }

@@ -2,6 +2,7 @@
    Un dossier arrive : l'enfant LIT le texte (« La suite ▼ » descend d'une page, « J’ai lu ✓ » au bout), puis viennent ses quatre
    questions, une par écran, la feuille toujours sous les yeux ; une patte s'allume à chaque réussite.
    Quatre réponses au choix, ou un geste d'enquêteur : toucher la phrase qui le prouve, ranger trois événements dans l'ordre.
+   v2.26 : des documents (petits titres, genre du texte, deux documents à rapprocher), un poème, une fable.
    1re erreur (ou joker) : la feuille va d'elle-même au passage, qui s'éclaire ; ensuite, la phrase exacte est surlignée.
    La voix ne lit jamais le texte. profile.detective : les derniers textes lus, évités les jours suivants.
    Contenu : js/content/fr/comp-ecrit.js ; déroulé : js/games/exercice.js. */
@@ -12,7 +13,7 @@ import { defineGame } from './exercice.js';
 
 const RETIENT = 8;                 /* textes évités ; un niveau en compte 9 à 12 */
 const PAGE = 0.8, DOUBLE_MS = 350; /* « La suite » : une page moins deux lignes ; le second appui d'un double appui ne compte pas */
-const AUTOUR = { ordre: 0, preuve: 2 };          /* phrases éclairées de part et d'autre de l'indice (1 sinon ; à prouver : il reste à choisir) */
+const AUTOUR = { ordre: 0, preuve: 2, croise: 0 };          /* phrases éclairées de part et d'autre de l'indice (1 sinon ; à prouver : il reste à choisir) */
 const dejaLus = p => (p && Array.isArray(p.detective) ? p.detective : []);
 
 /* la casquette d'enquêteur (origine : milieu du bord) et la loupe (origine : le manche, dans la bouche) */
@@ -142,8 +143,9 @@ const scene = api => {
     fill: c => epingle(c.placed.map(j => (j === null ? '' : c.item.data.tuiles[j]))),
     miss() { const e = lignes[choisi]; presse(null); if (e) e.disabled = true; },
     hint(c) {
-      const { kind, data: { indices: [i] } } = c.item, n = AUTOUR[kind] ?? 1;
-      eclaire(lignes.map((_, k) => k).filter(k => Math.abs(k - i) <= n), 'is-passage');
+      const { kind, data: { indices, lignes: L } } = c.item, [i] = indices, n = AUTOUR[kind] ?? 1;
+      /* croise : une phrase dans chaque document ; jamais un petit titre, qui serait la réponse de « partie » */
+      eclaire(lignes.map((_, k) => k).filter(k => L[k].b !== 'titre' && (kind === 'croise' ? indices : [i]).some(x => Math.abs(k - x) <= n)), 'is-passage');
       montre(lignes[i]);
     },
     done(c) {

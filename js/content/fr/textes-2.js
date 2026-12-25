@@ -72,7 +72,7 @@ BLAIREAU. – Tiens, ça sent la tarte…
 RENARDE. – Tiens, ça sent la rose…
 _Ils se penchent, chacun de son côté, et se retrouvent nez à nez.
 BLAIREAU ET RENARDE. – Enfin ! Tu es en retard !
-? info 6 : Qu'apporte Renarde ? > une tarte | des fleurs | une montre | un parapluie # Regarde comment elle entre en scène. # Renarde entre avec une tarte. Le bouquet, c'est Blaireau qui l'apporte.
+? genre 4,5 : À quoi voit-on que c'est une pièce de théâtre ? > au nom écrit avant chaque parole | aux rimes à la fin des lignes | aux petits titres des parties | à la signature de l'auteur # Comment sait-on qui parle ? # Le nom de celui qui parle est écrit avant ses paroles. Les lignes penchées disent les gestes.
 ? infere 2,5,8,11 : Pourquoi ne se voient-ils pas ? > la fontaine est entre eux | l'un des deux est en retard | il y a trop de monde | ils se sont trompés de jour # Où s'assoit chacun d'eux ? # Chacun est d'un côté de l'énorme fontaine. Même quand ils tournent, elle reste entre eux.
 ? preuve 18,19 : Touche la ligne où ils se voient enfin. # Cherche une expression avec le mot « nez ». # « Nez à nez » : ils sont enfin face à face.
 ? infere 4,7 : Qui était vraiment en retard ? > personne | Renarde | Blaireau | tous les deux # À quelle heure chacun est-il arrivé ? # Tous les deux arrivent à midi pile. Personne n'était en retard !
@@ -288,7 +288,7 @@ Chaque année, le martinet retrouve le même nid et y élève ses petits.
 Mais quand on répare une façade, on bouche souvent les trous.
 À son retour, l'oiseau {trouve porte close}.
 Heureusement, des habitants installent des nichoirs avant le printemps.
-? info 7 : Jusqu'où les martinets montent-ils, le soir ? > à plus de mille mètres | juste au-dessus des toits | au sommet des arbres | à cent mètres environ # Cherche le mot « soir ». # Le soir, ils montent à plus de mille mètres. Puis ils planent pour dormir.
+? partie 15,12 : Dans quelle partie lit-on où il passe l'hiver ? > Fiche d'identité | Une vie en l'air | Presque sans pieds | Un locataire à aider # Quel petit titre annonce des renseignements courts ? # La fiche d'identité donne des renseignements courts : sa nourriture, son nid, son hiver en Afrique.
 ? infere 18,5 : Pourquoi le martinet se pose-t-il deux mois par an ? > pour élever ses petits | pour se reposer du voyage | pour changer de plumes | pour attendre l'été # Que fait-il quand il retrouve son nid ? # Il vole dix mois sur douze. Il ne se pose vraiment que pour son nid et ses petits.
 ? mot 20,19 : Que veut dire « trouver porte close », ici ? > son trou est bouché | la maison est à vendre | il s'est trompé de ville | il arrive en pleine nuit # Que fait-on quand on répare une façade ? # Le trou du mur a été bouché pendant les travaux. L'oiseau ne peut plus entrer chez lui.
 ? idee 6,10,7 : De quoi ce texte ne parle-t-il pas ? > du nombre d'œufs | de la nourriture | des pattes | du sommeil # Cherche chaque sujet dans le texte : un seul manque. # On apprend ce que l'oiseau mange, comment il dort et à quoi servent ses pattes. Rien sur ses œufs !

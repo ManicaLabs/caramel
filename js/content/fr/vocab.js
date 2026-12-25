@@ -1,27 +1,29 @@
 /* ============ VOCABULAIRE — axe 'fr.vocab' · jeu « Le Jardin des mots » (CDC v2 §6, jeu 7) ============
    Module pur. gen(A, rng, opts) → item, déterministe, pour tout A ∈ [0 ; 5,6] (core/levels.js).
    SOURCES (lues le 23/12/2026) : programmes de français du cycle 2 (BO n°41 du 31/10/2024, annexe 3) et du cycle 3 (BO n°16
-   du 17/04/2025, annexe 1), « Établir des relations entre les mots » : seule l'année est donnée (src 'annee'), souvent
-   plus tôt qu'ici ; la progression suivie est celle du CDC §5.2.
+   du 17/04/2025, annexe 1), « Établir des relations entre les mots » : seule l'année est donnée (src 'annee') ;
+   progression : CDC §5.2.
 
    CE QUE L'ÉCRAN REÇOIT (ui 'choix', sauf paires : voir paires.js ; clé 'fr.vocab:<kind>:<sujet>[:<variante>]') : data =
      categorie  { words: ['une pomme', 'une poire', 'une fraise'] } (champ lexical, au CM2 : mots sans article)
      contraire, synonyme  { word } ; dès le CE2 { word, tokens } : la phrase, le mot en valeur porte on: true
      famille    { word }          intrus  { of: 'categorie' | 'famille' | 'champ' } (les quatre mots sont les choix)
      prefixe, suffixe  { affix } (la question entière est dans prompt)          figure  { expr }
+     alphabet  { alphabet }   definition  { def }   dico, niveau  { word, tokens }   niveau, degre  {} (v2.26 : vocab-2.js)
      sens       { word, tokens, mode: 'sens' } : choisir le sens ; { word, sense, mode: 'phrase' } : choisir la phrase
    tokens : [{ t, on?, p? }], une espace entre deux morceaux (jamais d'article élidé avant le mot en valeur).
-   opts : avoid (un sujet déjà vu, fruits ou dent, n'est resservi sous aucune forme tant qu'il reste autre chose), kind (type
-   imposé), notion, locked (notions à ne pas utiliser ; ignoré si tout est verrouillé).
+   opts : avoid (un sujet déjà vu, fruits ou dent, ne revient sous aucune forme tant qu'il reste autre chose), kind, notion
+   (imposés), locked (notions à éviter ; ignoré si tout est verrouillé).
    À FAIRE RELIRE PAR UN ADULTE : chaque ligne des banques (une seule bonne réponse). */
 
 import { frTypo, clamp, slug, capFirst, frList, firstFit, EXPLAIN_MAX } from '../../core/util.js';
 import { A_MAX } from '../../core/levels.js';
 import { atLevel } from '../calendar.js';
 import { relie, trios } from './paires.js';
+import { complete } from './vocab-2.js';
 
 export const axis = 'fr.vocab';
-export const KINDS = Object.freeze(['categorie', 'contraire', 'synonyme', 'famille', 'intrus', 'prefixe', 'suffixe', 'sens', 'figure', 'paires']);
+export const KINDS = Object.freeze(['categorie', 'contraire', 'synonyme', 'famille', 'intrus', 'prefixe', 'suffixe', 'sens', 'figure', 'paires', 'alphabet', 'dico', 'niveau', 'degre', 'definition']);
 
 /* ================= CALENDRIER DES NOTIONS ================= */
 const N = (at, fam, src, note) => ({ at, fam: 'fr.vocab:' + fam, src, note });
@@ -30,7 +32,7 @@ export const NOTIONS = Object.freeze({
   'fr.vocab:contraire':        N('CP-P1', 'contraires', 'annee', 'CP : trouver des antonymes (lourd, léger)'),
   'fr.vocab:intrus':           N('CP-P3', 'categories', 'annee', 'CP : justifier un rangement'),
   'fr.vocab:categorie.fine':   N('CE1-P1', 'categories', 'annee', 'CE1 : termes génériques plus précis'),
-  'fr.vocab:synonyme':         N('CE1-P1', 'synonymes', 'annee', 'au programme dès le CP ; CE1 ici'),
+  'fr.vocab:synonyme':         N('CE1-P1', 'synonymes', 'annee', 'programme : dès le CP'),
   'fr.vocab:contraire.ce1':    N('CE1-P2', 'contraires', 'annee', 'mots moins fréquents'),
   'fr.vocab:synonyme.phrase':  N('CE2-P1', 'synonymes', 'annee', 'remplacer un mot dans une phrase'),
   'fr.vocab:famille':          N('CE2-P1', 'familles', 'annee', 'CE2 : partie commune (port, portuaire, aéroport)'),
@@ -41,7 +43,14 @@ export const NOTIONS = Object.freeze({
   'fr.vocab:sens':             N('CM1-P3', 'sens', 'annee', 'CM1 : mots polysémiques en contexte'),
   'fr.vocab:figure':           N('CM2-P1', 'figure', 'annee', 'expressions rencontrées dès le cycle 2'),
   'fr.vocab:sens.phrase':      N('CM2-P2', 'sens', 'caramel', 'format Repères (CM2, exercice 28)'),
-  'fr.vocab:champ':            N('CM2-P3', 'champs', 'annee', 'CM2 : différents univers')
+  'fr.vocab:champ':            N('CM2-P3', 'champs', 'annee', 'CM2 : différents univers'),
+  'fr.vocab:alphabet':         N('CP-P4', 'dictionnaire', 'annee', 'CP'),
+  'fr.vocab:alphabet.suite':   N('CE1-P2', 'dictionnaire', 'annee', 'CE1 : la 2e lettre'),
+  'fr.vocab:dico':             N('CE2-P1', 'dictionnaire', 'annee', 'CE2'),
+  'fr.vocab:niveau':           N('CE1-P4', 'niveaux', 'annee', 'CE1'),
+  'fr.vocab:niveau.soutenu':   N('CE2-P5', 'niveaux', 'annee', 'CE2'),
+  'fr.vocab:degre':            N('CE2-P4', 'degres', 'annee', 'CE2, cycle 3'),
+  'fr.vocab:matieres':         N('CM1-P2', 'matieres', 'annee', 'toutes les disciplines')
 });
 /* child complète « Tu n’as pas encore appris … en classe ? » */
 export const FAMILIES = Object.freeze({
@@ -53,7 +62,11 @@ export const FAMILIES = Object.freeze({
   'fr.vocab:suffixes':   { child: 'les suffixes', adult: 'Suffixes', icon: '🍃' },
   'fr.vocab:sens':       { child: 'les mots qui ont plusieurs sens', adult: 'Mots à plusieurs sens (polysémie)', icon: '🔀' },
   'fr.vocab:figure':     { child: 'les expressions imagées', adult: 'Sens propre et sens figuré', icon: '🎭' },
-  'fr.vocab:champs':     { child: 'les champs lexicaux', adult: 'Champs lexicaux', icon: '🌾' }
+  'fr.vocab:champs':     { child: 'les champs lexicaux', adult: 'Champs lexicaux', icon: '🌾' },
+  'fr.vocab:dictionnaire': { child: 'à chercher un mot dans le dictionnaire', adult: 'Ordre alphabétique et dictionnaire', icon: '📖' },
+  'fr.vocab:niveaux':    { child: 'les mots familiers et les mots soutenus', adult: 'Niveaux de langue', icon: '🎩' },
+  'fr.vocab:degres':     { child: 'à trouver le mot le plus fort', adult: 'Du mot le plus faible au plus fort', icon: '🌡️' },
+  'fr.vocab:matieres':   { child: 'les mots des sciences et de l’histoire', adult: 'Mots précis : sciences, histoire, géographie', icon: '🔬' }
 });
 export const CALENDAR = Object.freeze({ notions: NOTIONS, families: FAMILIES });
 
@@ -695,6 +708,7 @@ each(CHAMPS, ([theme, mots, faux, intrus], A) => {
   }));
 });
 BANK.push(...trios(BANK));
+complete({ add, phrase, list, g, G });
 Object.freeze(BANK);
 
 /* ================= TIRAGE ================= */
